@@ -72,7 +72,8 @@ test('séance de démonstration complète au tap', async ({ page }) => {
 	await shot(page, 's11-bilan');
 	await page.getByTestId('feel-ok').click();
 	await page.clock.runFor(5200);
-	await expect(page).toHaveURL(/\/$/);
+	// The end of a session goes back to / : onboarding without a profile, Aujourd'hui otherwise.
+	await expect(page).toHaveURL(/\/(onboarding|aujourdhui)$/);
 
 	expect(dialogs).toEqual([]);
 	expect(errors).toEqual([]);

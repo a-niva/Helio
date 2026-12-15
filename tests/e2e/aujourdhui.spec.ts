@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readEvents, watch } from './helpers-l11';
+import { laterMic } from './seance-helpers';
 
 test.use({ hasTouch: true });
 
 /** Onboarding with dumbbells and a pull-up bar, every day ticked (never a rest day), 45 min. */
 async function onboard(page: Page) {
+	await laterMic(page); // answer the microphone pre-prompt (S24, L9) ahead
 	await page.goto('/onboarding');
 	await page.getByTestId('goal-hypertrophy').tap();
 	await page.getByTestId('exp-intermediate').tap();
