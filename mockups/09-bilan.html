@@ -1,32 +1,33 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio — S11 Bilan</title><link rel="stylesheet" href="style.css">
-<style>.kpi{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.kpi>div{padding:12px 0 10px}.kpi>div+div{border-left:1px solid var(--line);padding-left:10px}</style>
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio v3 — S11 Bilan</title><link rel="stylesheet" href="style.css"><script src="theme.js"></script>
+<!-- AUDIT-UX : E09-01 un ressenti = fin de séance (1 tap) + Annuler 5 s, L-22 ; E09-02 trois indicateurs ; E09-03 RecordStamp (M-08). Jamais d'élément négatif. -->
+<style>@keyframes stamp{from{transform:scale(1.6) rotate(-14deg);opacity:0}to{transform:scale(1) rotate(-5deg);opacity:1}} .stamp{animation:stamp var(--d-5) var(--e-spring) both} @media (prefers-reduced-motion:reduce){.stamp{animation:none}}</style>
 <body><div class="phone">
-  <div class="status"><span>18:59</span><i></i></div>
   <div class="scroll">
-    <div class="label" style="padding-top:10px">Séance terminée · mardi 15 déc.</div>
-    <h1 class="title" style="font-size:54px;margin-top:8px">Full<br>body A</h1>
-    <div class="kpi" style="margin-top:16px">
-      <div><div class="num" style="font-size:34px">33</div><div class="label" style="margin-top:4px">min</div></div>
-      <div><div class="num" style="font-size:34px">16</div><div class="label" style="margin-top:4px">séries</div></div>
-      <div><div class="num" style="font-size:34px">97</div><div class="label" style="margin-top:4px">reps PDC</div></div>
-      <div><div class="num" style="font-size:34px">2 450</div><div class="label" style="margin-top:4px">kg</div></div>
+    <div class="t-label" style="padding-top:var(--s-4)">Séance terminée · mardi 15 déc.</div>
+    <h1 class="t-h1" style="margin-top:var(--s-2)">Full body A</h1>
+    <div class="kpi" style="margin-top:var(--s-4)">
+      <div><div class="t-h1">33</div><div class="t-label">min</div></div>
+      <div><div class="t-h1">16</div><div class="t-label">séries</div></div>
+      <div><div class="t-h1 pr">1</div><div class="t-label">record</div></div>
     </div>
-    <div style="display:flex;gap:16px;align-items:center;margin-top:20px">
+    <div style="display:flex;gap:var(--s-4);align-items:center;margin-top:var(--s-5)">
       <span class="stamp">Record</span>
-      <div><div style="font-weight:700;font-size:17px">Pompes : 15 reps</div><div class="mono dust" style="font-size:12px;margin-top:4px">précédent 14 · série 1</div></div>
+      <div><b>Pompes : 15 reps</b><div class="sub">avant : 14 · série 1</div></div>
     </div>
-    <div class="label" style="margin-top:22px">Ressenti global</div>
-    <div class="chips" style="margin-top:8px"><span class="chip txt">Facile</span><span class="chip txt on">Correct</span><span class="chip txt">Dur</span></div>
-    <div class="label" style="margin-top:22px">Pour la prochaine fois</div>
-    <div class="note stack" style="margin-top:10px;--gap:8px">
-      <div><b class="coach">Pompes : pieds surélevés.</b> 15 reps atteintes à 2 de réserve, 2 séances de suite.</div>
+    <div class="t-label" style="margin-top:var(--s-6)">Pour la prochaine fois</div>
+    <div class="stack t-small" style="--gap:var(--s-2);margin-top:var(--s-2);border-left:3px solid var(--coach);padding-left:var(--s-3)">
+      <div><b class="coach">Pompes : pieds surélevés.</b> 15 reps à 2 de réserve, deux séances de suite.</div>
       <div><b class="coach">Gainage jeudi.</b> Retiré aujourd'hui pour tenir en 30 min.</div>
     </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px">
-      <div class="week"><b class="done">L</b><b class="done">M</b><b>M</b><b>J</b><b>V</b></div>
-      <span class="mono" style="font-size:12px;text-align:right">2 / 3 cette semaine<br><span class="dust">rythme intact</span></span>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:var(--s-5)">
+      <div class="week"><b class="done">L</b><b class="done">M</b><b>M</b><b class="plan">J</b><b>V</b><b>S</b><b>D</b></div>
+      <span class="t-data" style="text-align:right">2 / 3<br><span class="dust">cette semaine</span></span>
     </div>
-    <div class="mono mute" style="font-size:11px;margin-top:14px">13 séries comptées à la voix · 1 corrigée</div>
+    <p class="t-small dust" style="margin-top:var(--s-4)">13 séries comptées à la voix · 1 corrigée</p>
   </div>
-  <div class="dock"><button class="btn primary">Terminer</button></div>
+  <div class="dock">
+    <div class="t-label">Comment c'était&nbsp;?</div>
+    <div class="chips"><button class="chip txt">Facile</button><button class="chip txt">Correct</button><button class="chip txt">Dur</button></div>
+    <button class="btn text">Finir sans noter</button>
+  </div>
 </div></body></html>

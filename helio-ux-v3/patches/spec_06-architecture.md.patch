@@ -1,0 +1,18 @@
+--- a/spec/06-architecture.md
++++ b/spec/06-architecture.md
+@@ -59,11 +59,12 @@
+     domain/        types, unités, événements (contrats partagés, figés au lot 1)
+     db/            Dexie, journal, vues dérivées
+     catalog/       exercices (JSON), matériel, chaînes de variantes
+-    coach/         estimateurs, décisions, gabarits d'explication, worker
++    coach/         estimators/ (modèle bayésien, ml/MODELE.md), decisions/, explain/, worker
+     voice/         engines/ (webspeech, vosk, fake), lexicon, counter, phases, controller
+     device/        posture, wakelock, audio, haptics
+-    ui/            composants du design system
+-  routes/          écrans (S01…S22)
++    ui/            composants du design system, tokens.css (thèmes), motion.ts (withTransition),
++                   theme.ts (Sombre · Clair · Système), strings.fr.ts (textes L-xx)
++  routes/          écrans (S01…S26, S07P)
+ tests/
+   unit/            vitest (fixtures de transcriptions, scénarios coach)
+   e2e/             playwright (faux moteur vocal)

@@ -1,37 +1,30 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio — S14 Pourquoi ?</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio v3 — S14 Pourquoi ?</title><link rel="stylesheet" href="style.css"><script src="theme.js"></script>
+<!-- AUDIT-UX : P18 (ouvert par ◆), E11-01 échelle lisible + barreau --current, E11-02 lignes de 48 px, E11-03 « Choisir moi-même », DS-07g Fermer. -->
 <style>
-  .data{display:grid;grid-template-columns:auto 1fr auto;column-gap:14px;font:500 14px var(--f-mono)}
-  .data span{height:32px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
-  .conf{display:flex;gap:3px}.conf i{width:22px;height:8px;background:var(--coach)}.conf i.off{background:var(--line)}
-  .ladder{display:flex;gap:4px;font:500 11px var(--f-mono)}
-  .ladder span{flex:1;padding:6px 4px;border:1px solid var(--line);text-align:center;color:var(--mute)}
-  .ladder span.done{color:var(--dust);text-decoration:line-through}.ladder span.now{border-color:var(--coach);color:var(--coach)}
+  .ladder{display:flex;gap:var(--s-1);margin-top:var(--s-2)} .ladder span{flex:1;height:40px;display:grid;place-items:center;border:1px solid var(--line);font:var(--t-label);font-size:12px;color:var(--dust);text-align:center}
+  .ladder span.done{text-decoration:line-through} .ladder span.now{background:var(--current);color:var(--on-current);border-color:var(--current)}
+  .data{display:grid;grid-template-columns:auto 1fr auto;column-gap:var(--s-3);font:var(--t-data)} .data span{min-height:36px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
+  .conf{display:flex;gap:3px} .conf i{width:22px;height:8px;background:var(--coach)} .conf i.off{background:var(--line)}
+  .link{display:flex;align-items:center;justify-content:space-between;min-height:48px;border-top:1px solid var(--line);font:var(--t-small)}
 </style>
 <body><div class="phone">
-  <div class="status"><span>18:06</span><i></i></div>
-  <div class="scroll" style="opacity:.4"><h1 class="title" style="font-size:54px;margin-top:70px">Full<br>body A</h1></div>
+  <div class="scroll" style="opacity:.35"><h1 class="t-h1" style="margin-top:var(--s-7)">Full body A</h1></div>
   <div class="scrim"></div>
-  <div class="sheet stack" style="--gap:12px">
-    <div class="label coach">◆ Suggestion du coach · Rowing un bras</div>
-    <div class="num coach" style="font-size:52px">24 kg × 10–12 <span style="font-size:26px">· 3 s ↓</span></div>
-    <p style="font-size:17px">24 kg est ton maximum et tu fais 12 reps avec 3 de réserve. On ralentit la descente pour garder la progression.</p>
-    <div>
-      <div class="label">Progression sans charge supplémentaire</div>
-      <div class="ladder" style="margin-top:6px"><span class="done">+ reps</span><span class="now">tempo 3 s</span><span>pause 1 s</span><span>variante</span></div>
-    </div>
-    <div>
-      <div class="label">Données utilisées</div>
-      <div class="data" style="margin-top:2px">
-        <span class="dust">12 déc.</span><span>24 kg × 12 · 12 · 12</span><span>rés. 3</span>
-        <span class="dust">Matériel</span><span>haltères jusqu'à 24 kg</span><span>max</span>
-      </div>
-    </div>
-    <div style="display:flex;justify-content:space-between;align-items:center"><span class="label">Confiance · 11 séances</span><span class="conf"><i></i><i></i><i></i><i></i><i class="off"></i></span></div>
-    <button class="btn primary" style="margin-top:6px">Accepter</button>
-    <div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1;font-size:18px">Garder 12 reps</button><button class="btn ghost" style="flex:1;font-size:18px">Choisir</button></div>
-    <div style="display:flex;justify-content:space-between">
-      <a class="mono dust" style="font-size:12px">Ne plus ajuster cet exercice</a>
-      <a class="mono coach" style="font-size:12px">Journal du coach →</a>
+  <div class="sheet" style="max-height:92%;overflow-y:auto">
+    <div class="grip"></div>
+    <div class="shd"><span class="t-label coach">Suggestion du coach · Rowing un bras</span><button class="iconbtn" aria-label="Fermer" style="width:44px;height:44px"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="t-h1 coach">24&nbsp;kg × 10–12 <span class="t-h2">· descente 3 s</span></div>
+    <p style="margin-top:var(--s-3)">24 kg est ton maximum et tu fais 12 reps avec 3 de réserve. On ralentit la descente pour continuer à progresser.</p>
+    <div class="t-label" style="margin-top:var(--s-4)">Progression sans charge en plus</div>
+    <div class="ladder"><span class="done">+ reps</span><span class="now">tempo 3 s</span><span>pause 1 s</span><span>variante</span></div>
+    <div class="t-label" style="margin-top:var(--s-4)">Données utilisées</div>
+    <div class="data"><span class="dust">12 déc.</span><span>24 kg × 12 · 12 · 12</span><span>réserve 3</span><span class="dust">Matériel</span><span>haltères jusqu'à 24 kg</span><span>max</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:var(--s-3)"><span class="t-label">Confiance · 11 séances</span><span class="conf" aria-label="Confiance 4 sur 5"><i></i><i></i><i></i><i></i><i class="off"></i></span></div>
+    <button class="btn primary" style="margin-top:var(--s-4)">Accepter</button>
+    <div style="display:flex;gap:var(--s-2);margin-top:var(--s-2)"><button class="btn ghost" style="flex:1;font-size:18px">Garder 12 reps</button><button class="btn ghost" style="flex:1;font-size:18px">Choisir moi-même</button></div>
+    <div style="margin-top:var(--s-3)">
+      <div class="link"><span>Journal du coach</span><svg class="chev" viewBox="0 0 24 24" style="transform:rotate(-90deg)"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="link dust"><span>Ne plus ajuster cet exercice</span><svg class="chev" viewBox="0 0 24 24" style="transform:rotate(-90deg)"><path d="M6 9l6 6 6-6"/></svg></div>
     </div>
   </div>
 </div></body></html>

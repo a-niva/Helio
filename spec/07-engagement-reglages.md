@@ -16,7 +16,7 @@ Règle : **célébrer un progrès réel, ne jamais exploiter la peur de perdre.*
 | **Reprise en douceur** | S21 après 10 jours ou plus |
 | **Rappels** | **Désactivés par défaut** ; activables : une notification à l'heure habituelle apprise, au plus une par jour |
 
-**Interdits :** compteur d'absences, messages culpabilisants, récompense pour une simple ouverture.
+**Interdits :** compteur d'absences, messages culpabilisants, récompense pour une simple ouverture. La liste des mots interdits (design system § Textes d'interface) est vérifiée par test.
 
 ## Réglages
 
@@ -41,10 +41,12 @@ Règle : **célébrer un progrès réel, ne jamais exploiter la peur de perdre.*
 | | Affichage des charges | **Par haltère** · Total | Valeur principale |
 | **Matériel** | Mon matériel | Voir S18 | Exercices et charges possibles |
 | **Retours** | Sons | **Oui** · Non | Sons courts |
+| | Volume des sons | Faible · **Moyen** · Fort | Gain relatif 0,4 · 0,7 · 1,0 |
 | | Vibrations | **Oui** · Non | Retour haptique |
 | **Engagement** | Objectif hebdomadaire | 1 à 6 (**3**) | Base du rythme |
 | | Rappels | Oui · **Non** | Notification à l'heure habituelle |
-| **Affichage** | Taille du compteur | Grande · **Énorme** | Lecture à distance |
+| **Affichage** | Thème | **Sombre** · Clair · Système | Lisibilité ; Système suit le réglage du téléphone |
+| | Taille du compteur | Grande (180 px) · **Énorme (240 px)** | Lecture à distance |
 | | Main dominante | Gauche · **Droite** | Position des actions |
 | | Unité | **kg** · lb | Toutes les valeurs |
 | **Données** | Exporter / Importer | JSON | Sauvegarde manuelle, voir [architecture](06-architecture.md#sauvegarde) |
@@ -56,7 +58,7 @@ Tout est sur l'appareil. Aucun compte, aucun traceur, aucun serveur applicatif. 
 
 ## Accessibilité
 
-Contraste de 7:1 au moins sur les chiffres et textes principaux ; cibles de 56 px en séance ; chaque geste a un bouton équivalent ; libellés pour lecteur d'écran sur les steppers et le compteur ; `prefers-reduced-motion` respecté.
+Contraste de 7:1 au moins sur les chiffres et textes principaux, **dans les deux thèmes** (vérifié par test) ; cibles de 44 px partout et 56 px en séance ; aucun texte informatif sous 13 px ; chaque geste a un bouton équivalent ; l'appui maintenu accepte Entrée, Espace et l'activation du lecteur d'écran ; libellés pour lecteur d'écran sur les steppers, le compteur et le rail ; `prefers-reduced-motion` respecté (fondus seulement).
 
 ## Critères de qualité
 
@@ -75,6 +77,6 @@ L'app est réussie si, après un mois d'usage personnel :
 
 ## Décisions de l'utilisateur
 
-- Pas de thème clair pour l'instant ; les couleurs passent toutes par des variables CSS pour qu'un thème s'ajoute plus tard sans toucher aux composants ([design system](08-design-system.md#couleurs)).
+- Thème : Sombre · Clair · Système, toutes les couleurs passant par des variables CSS ([design system](08-design-system.md#couleurs-et-thèmes)).
 - Export de fichier seul pour la sauvegarde.
 - Réponses sur la voix : voir [voix](04-assistant-vocal.md#réponses-de-lutilisateur-15-décembre-2026).

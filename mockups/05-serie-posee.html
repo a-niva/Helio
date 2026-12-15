@@ -1,27 +1,34 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio — S05 Série posée, comptage vocal</title><link rel="stylesheet" href="style.css">
-<body><div class="phone posed">
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio v3 — S05 Série posée</title><link rel="stylesheet" href="style.css"><style>.adj{display:flex;align-items:center;justify-content:space-between;width:300px;margin:var(--s-4) auto 0}.adjb{width:56px;height:56px;font:600 28px/1 var(--f-txt);color:var(--dust)}</style><script src="theme.js"></script>
+<!-- AUDIT-UX : E05-01 appui maintenu (fonctionnel), E05-02 PosedLayout, E05-03 jauge, E05-04 consigne L-05, E05-05 pas de glisser, E05-08 ± (exclus de la zone d'appui), E05-09 bandeau posé, DS-07 en-tête, DS-07b rail. -->
+<body><div class="phone posed" id="ph">
   <div class="hazard"></div>
-  <div class="status" style="opacity:.6"><span>18:31</span><i></i></div>
-  <div style="flex:1;display:flex;flex-direction:column;padding:6px var(--pad) 0">
-    <div style="display:flex;justify-content:space-between;align-items:baseline">
-      <span class="title" style="font-size:44px">Pompes</span>
-      <span class="mono" style="font-size:16px">SÉRIE <b class="plate">2</b>/4</span>
-    </div>
-    <div class="mono dust" style="font-size:13px">poids du corps · réserve cible 2</div>
-
-    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center">
-      <div class="label" style="letter-spacing:.3em">Reps</div>
-      <div class="num" style="font-size:260px;line-height:.85;margin-top:8px">12</div>
-      <div class="mono" style="font-size:15px;margin-top:14px"><span class="dust">cible</span> 10–15 <span class="dust">· dernière fois</span> 14</div>
-    </div>
-
-    <div style="border-top:1px solid var(--line);padding:18px 0 0;display:flex;align-items:center;gap:16px">
-      <span class="vring"><svg viewBox="0 0 24 24"><path d="M12 3v11M8 7v4a4 4 0 0 0 8 0V7a4 4 0 0 0-8 0M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
-      <div style="flex:1">
-        <div class="label coach">À l'écoute</div>
-        <div class="mono" style="font-size:15px;margin-top:6px;color:var(--mute)">… dix · onze · <b style="color:var(--bone)">douze</b></div>
-      </div>
-    </div>
-    <div class="mono mute" style="font-size:11px;text-align:center;padding:16px 0 26px;letter-spacing:.06em">« stop » pour finir · toucher l'écran = série faite · glisser ↓ = annuler</div>
+  <div class="shead">
+    <button class="iconbtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    <span class="t-data">18:31</span>
+    <div class="rail" aria-label="Série 2 sur 4 de pompes, exercice 1 sur 5"><span class="g"><i class="done"></i><i class="now"></i><i></i><i></i></span><span class="g"><i></i><i></i><i></i><i></i></span><span class="g"><i></i><i></i><i></i></span><span class="g"><i></i><i></i><i></i></span><span class="g"><i></i><i></i><i></i></span></div>
+    <span class="voice"><b></b>ÉCOUTE</span>
   </div>
-</div></body></html>
+  <div class="posedl">
+    <div class="ctx"><span class="t-ctx">Pompes</span><span class="t-ctx">2<span class="dust">/4</span></span></div>
+    <div class="main" id="zone">
+      <div class="t-giant" id="cnt" aria-live="polite">12</div>
+      <div class="gauge"><span class="fill" style="width:66.6%"></span><span class="notch" style="left:55.5%"></span><span class="notch" style="left:83.3%"></span></div>
+      <div class="adj"><button class="iconbtn adjb" aria-label="Moins une rep">−</button><span class="t-data dust">cible 10–15</span><button class="iconbtn adjb" aria-label="Plus une rep">+</button></div>
+      <svg class="hold-ring" id="ring" viewBox="0 0 112 112"><circle cx="56" cy="56" r="53"/></svg>
+    </div>
+    <div class="foot">
+      <span class="vring"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v11M8 7v4a4 4 0 0 0 8 0V7a4 4 0 0 0-8 0M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+      <div style="flex:1"><div class="t-small dust">dix · onze · <b style="color:var(--bone)">douze</b></div><div class="t-label" style="margin-top:var(--s-1)">Maintiens l'écran pour valider</div></div>
+    </div>
+  </div>
+  <div class="toast-posed" id="toast" hidden><span>Série 2 · <span id="tr">12</span> reps</span><b>Annuler</b></div>
+</div>
+<script>
+// Démonstration de HoldToConfirm : < 300 ms = rien, ≥ 300 ms = validation + bandeau 5 s. Entrée = validation immédiate.
+const z=document.getElementById('zone'), ring=document.getElementById('ring'), toast=document.getElementById('toast'); let t=null;
+function confirm(){ navigator.vibrate&&navigator.vibrate(20); document.getElementById('tr').textContent=document.getElementById('cnt').textContent; toast.hidden=false; setTimeout(()=>toast.hidden=true,5000); }
+z.addEventListener('pointerdown',e=>{const r=z.getBoundingClientRect(); ring.style.left=(e.clientX-r.left)+'px'; ring.style.top=(e.clientY-r.top)+'px'; ring.classList.add('on'); t=setTimeout(()=>{ring.classList.remove('on');confirm();t=null},300)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>z.addEventListener(ev,()=>{if(t){clearTimeout(t);t=null} ring.classList.remove('on')}));
+z.tabIndex=0; z.setAttribute('role','button'); z.setAttribute('aria-label','Valider la série'); z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();confirm()}});
+</script>
+</body></html>

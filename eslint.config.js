@@ -22,6 +22,15 @@ export default ts.config(
 		}
 	},
 	{
-		ignores: ['build/', '.svelte-kit/', 'node_modules/', 'static/', 'spec/', 'mockups/']
+		ignores: [
+			'build/',
+			'.svelte-kit/',
+			'node_modules/',
+			'static/',
+			'spec/',
+			'mockups/',
+			'helio-ux-v3/',
+			'ml/'
+		]
 	}
 );

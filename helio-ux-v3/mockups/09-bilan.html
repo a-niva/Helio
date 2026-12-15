@@ -1,0 +1,33 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio v3 — S11 Bilan</title><link rel="stylesheet" href="style.css"><script src="theme.js"></script>
+<!-- AUDIT-UX : E09-01 un ressenti = fin de séance (1 tap) + Annuler 5 s, L-22 ; E09-02 trois indicateurs ; E09-03 RecordStamp (M-08). Jamais d'élément négatif. -->
+<style>@keyframes stamp{from{transform:scale(1.6) rotate(-14deg);opacity:0}to{transform:scale(1) rotate(-5deg);opacity:1}} .stamp{animation:stamp var(--d-5) var(--e-spring) both} @media (prefers-reduced-motion:reduce){.stamp{animation:none}}</style>
+<body><div class="phone">
+  <div class="scroll">
+    <div class="t-label" style="padding-top:var(--s-4)">Séance terminée · mardi 15 déc.</div>
+    <h1 class="t-h1" style="margin-top:var(--s-2)">Full body A</h1>
+    <div class="kpi" style="margin-top:var(--s-4)">
+      <div><div class="t-h1">33</div><div class="t-label">min</div></div>
+      <div><div class="t-h1">16</div><div class="t-label">séries</div></div>
+      <div><div class="t-h1 pr">1</div><div class="t-label">record</div></div>
+    </div>
+    <div style="display:flex;gap:var(--s-4);align-items:center;margin-top:var(--s-5)">
+      <span class="stamp">Record</span>
+      <div><b>Pompes : 15 reps</b><div class="sub">avant : 14 · série 1</div></div>
+    </div>
+    <div class="t-label" style="margin-top:var(--s-6)">Pour la prochaine fois</div>
+    <div class="stack t-small" style="--gap:var(--s-2);margin-top:var(--s-2);border-left:3px solid var(--coach);padding-left:var(--s-3)">
+      <div><b class="coach">Pompes : pieds surélevés.</b> 15 reps à 2 de réserve, deux séances de suite.</div>
+      <div><b class="coach">Gainage jeudi.</b> Retiré aujourd'hui pour tenir en 30 min.</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:var(--s-5)">
+      <div class="week"><b class="done">L</b><b class="done">M</b><b>M</b><b class="plan">J</b><b>V</b><b>S</b><b>D</b></div>
+      <span class="t-data" style="text-align:right">2 / 3<br><span class="dust">cette semaine</span></span>
+    </div>
+    <p class="t-small dust" style="margin-top:var(--s-4)">13 séries comptées à la voix · 1 corrigée</p>
+  </div>
+  <div class="dock">
+    <div class="t-label">Comment c'était&nbsp;?</div>
+    <div class="chips"><button class="chip txt">Facile</button><button class="chip txt">Correct</button><button class="chip txt">Dur</button></div>
+    <button class="btn text">Finir sans noter</button>
+  </div>
+</div></body></html>

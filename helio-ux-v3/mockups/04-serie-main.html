@@ -1,0 +1,44 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio v3 — S04 Série en main</title><link rel="stylesheet" href="style.css"><script src="theme.js"></script>
+<!-- AUDIT-UX : E04-01 rail au lieu du tableau (aucun défilement), E04-02 en-tête, E04-04 consigne de barreau L-21, E04-06 réserve en CoachValue, DS-07f + désactivé expliqué (L-19), E04-05 badge Chargement. -->
+<style>
+  .val{display:flex;align-items:center;gap:var(--s-3)} .val .t-value{flex:1;text-align:center}
+  .sq{width:var(--stepper);height:var(--stepper);flex:none;display:grid;place-items:center;background:var(--slab-2);border-radius:var(--r-2);font:700 34px/1 var(--f-txt)}
+  .sq[aria-disabled="true"]{color:var(--mute)}
+  .tip{position:absolute;right:0;top:calc(100% + var(--s-2));z-index:2;max-width:280px;box-shadow:0 4px 0 rgb(0 0 0 / .25);background:var(--bone);color:var(--floor);font:var(--t-small);padding:var(--s-2) var(--s-3);border-radius:var(--r-2);}
+  .tip a{color:var(--floor);font-weight:700}
+  .cue{display:flex;align-items:center;gap:var(--s-3);margin-top:var(--s-3)}
+  .cue .bar{flex:1;height:8px;background:var(--timer-track);position:relative}.cue .bar i{position:absolute;inset:0 40% 0 0;background:var(--coach)}
+  .badge{font:var(--t-label);background:var(--coach);color:var(--floor);padding:2px 6px;border-radius:var(--r-1);margin-left:var(--s-1)}
+</style>
+<body><div class="phone">
+  <div class="hazard"></div>
+  <div class="shead">
+    <button class="iconbtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    <span class="t-data">18:46</span>
+    <div class="rail"><span class="g"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i></span><span class="g"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i></span><span class="g"><i class="done"></i><i class="now"></i><i></i></span><span class="g"><i></i><i></i><i></i></span><span class="g"><i></i><i></i><i></i></span></div>
+    <span class="voice"><b></b>ÉCOUTE</span>
+  </div>
+  <div class="scroll" style="overflow:visible">
+    <h1 class="t-h1" style="margin-top:var(--s-3)">Rowing un bras</h1>
+    <div class="t-data dust" style="margin-top:var(--s-2)">Série 2/3 · 10–12 reps · réserve <span class="coachv"><b>2</b><span class="why" aria-label="Pourquoi ?"><svg viewBox="0 0 10 10"><path d="M5 0l5 5-5 5-5-5z"/></svg></span></span></div>
+    <div class="cue"><span class="t-label coach">Descente en 3 s</span><span class="bar" aria-hidden="true"><i></i></span></div>
+    <div class="t-label" style="margin-top:var(--s-5)">Charge · par haltère</div>
+    <div class="val" style="margin-top:var(--s-2);position:relative">
+      <button class="sq" aria-label="Moins 2 kg">−</button><span class="t-value">24<small class="t-h2"> kg</small></span><button class="sq" aria-disabled="true" aria-label="Plus 2 kg, indisponible : charge maximale">+</button>
+      <span class="tip" role="status">24 kg, c'est ton max. Nouveau matériel&nbsp;? <a>Mon matériel</a></span>
+    </div>
+    <div class="t-label" style="margin-top:var(--s-5)">Répétitions</div>
+    <div class="val" style="margin-top:var(--s-2)">
+      <button class="sq" aria-label="Moins une">−</button><span class="t-value coach">12</span><button class="sq" aria-label="Plus une">+</button>
+    </div>
+    <div class="t-small dust" style="text-align:center;margin-top:var(--s-3)">Dernière fois · jeudi 24 kg × 11</div>
+  </div>
+  <div class="dock">
+    <div style="display:flex;gap:var(--s-2)">
+      <button class="btn ghost" style="flex:1">Chargement <span class="badge">+2 kg</span></button>
+      <button class="btn ghost" style="flex:1">Remplacer</button>
+      <button class="btn ghost" style="width:var(--stepper);flex:none" aria-label="Plus d'actions"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/></svg></button>
+    </div>
+    <button class="btn primary xl">Série faite</button>
+  </div>
+</div></body></html>

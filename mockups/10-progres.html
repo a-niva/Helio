@@ -1,40 +1,35 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio — S13 Progrès</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio v3 — S12 Progrès</title><link rel="stylesheet" href="style.css"><script src="theme.js"></script>
+<!-- AUDIT-UX : E10-01 sélecteur 44 px, E10-02 question entière tappable + mini-courbe, E10-03 « Voir en tableau » 44 px, E10-04 couleurs en jetons, records en forme (losange) + couleur. -->
 <style>
-  .q{border-bottom:1px solid var(--line);padding:14px 0}
-  .q h2{font:800 22px var(--f-num);letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
-  .q h2 span{font:500 18px var(--f-mono);color:var(--mute)}
-  .q p{font-size:15px;margin-top:6px}
-  .pills{display:flex;gap:6px;margin-top:12px}
-  .pills span{height:36px;padding:0 12px;display:grid;place-items:center;border:2px solid var(--line);border-radius:var(--r);font:800 15px var(--f-num);letter-spacing:.06em;text-transform:uppercase;color:var(--dust)}
-  .pills span.on{border-color:var(--bone);color:var(--bone)}
+  .q{border-bottom:1px solid var(--line)} .q:last-child{border:0}
+  .qh{display:flex;align-items:center;gap:var(--s-3);min-height:56px;width:100%;text-align:left}
+  .qh .t-h2{flex:1;font-size:22px}
+  .q p{margin:0 0 var(--s-4)}
+  .spark{width:64px;height:24px;stroke:var(--bone);stroke-width:2;fill:none}
 </style>
 <body><div class="phone">
-  <div class="status"><span>21:15</span><i></i></div>
+  <div class="top"><span class="t-h1" style="font-size:40px;flex:1">Progrès</span></div>
   <div class="scroll">
-    <h1 class="title" style="font-size:38px;padding-top:8px">Progrès</h1>
-
     <section class="q">
-      <h2>Est-ce que je progresse&nbsp;? <span>−</span></h2>
-      <p><b>Tractions : 6 → 9 reps</b> sur la meilleure série en 12 semaines.</p>
-      <div class="pills"><span>Pompes</span><span class="on">Tractions</span><span>Goblet</span></div>
-      <svg viewBox="0 0 350 168" width="350" height="168" style="display:block;margin-top:12px" role="img" aria-label="Meilleure série de tractions, de 6 à 9 reps en 12 semaines">
-        <g stroke="#34312B"><line x1="0" y1="10" x2="330" y2="10"/><line x1="0" y1="80" x2="330" y2="80"/><line x1="0" y1="150" x2="330" y2="150"/></g>
-        <g font-family="JetBrains Mono" font-size="10" fill="#6E695F"><text x="0" y="7">10</text><text x="0" y="77">7</text><text x="0" y="147">4</text><text x="10" y="166">SEPT.</text><text x="122" y="166">OCT.</text><text x="234" y="166">NOV.</text><text x="300" y="166">DÉC.</text></g>
-        <polygon fill="#7FB2FF" fill-opacity=".16" points="10,78 38,72.8 66,74.6 94,62.4 122,57.2 150,59 178,46.8 206,41.6 234,36.4 262,38.2 290,26 318,20.8 318,41.2 290,50 262,65.8 234,67.6 206,76.4 178,85.2 150,101 122,102.8 94,111.6 66,127.4 38,129.2 10,138"/>
-        <polyline fill="none" stroke="#F2EDE3" stroke-width="2" stroke-linejoin="round" points="10,108 38,101 66,101 94,87 122,80 150,80 178,66 206,59 234,52 262,52 290,38 318,31"/>
-        <g fill="#FF4B2B" stroke="#11110F" stroke-width="2"><circle cx="94" cy="87" r="5"/><circle cx="178" cy="66" r="5"/><circle cx="290" cy="38" r="5"/><circle cx="318" cy="31" r="6"/></g>
-        <text x="318" y="18" text-anchor="middle" font-family="JetBrains Mono" font-size="11" font-weight="700" fill="#F2EDE3">9</text>
+      <button class="qh" aria-expanded="true"><span class="t-h2">Est-ce que je progresse&nbsp;?</span><svg class="chev" viewBox="0 0 24 24" style="transform:rotate(180deg)"><path d="M6 9l6 6 6-6"/></svg></button>
+      <p><b>Tractions : 6 → 9 reps</b> sur la meilleure série, en 12 semaines.</p>
+      <div class="pills"><span>Pompes</span><span class="on">Tractions</span><span>Goblet squat</span><span>Rowing</span></div>
+      <svg viewBox="0 0 358 168" width="358" height="168" style="display:block;margin-top:var(--s-3);color:var(--bone)" role="img" aria-label="Meilleure série de tractions : de 6 à 9 reps en 12 semaines">
+        <g stroke="var(--line)"><line x1="24" y1="10" x2="350" y2="10"/><line x1="24" y1="80" x2="350" y2="80"/><line x1="24" y1="150" x2="350" y2="150"/></g>
+        <g font-family="JetBrains Mono" font-size="12" fill="var(--dust)"><text x="0" y="14">10</text><text x="6" y="84">7</text><text x="6" y="154">4</text><text x="30" y="166">SEPT.</text><text x="140" y="166">OCT.</text><text x="248" y="166">NOV.</text><text x="314" y="166">DÉC.</text></g>
+        <polygon fill="var(--coach)" fill-opacity=".18" points="32,78 60,73 88,75 116,62 144,57 172,59 200,47 228,42 256,36 284,38 312,26 340,21 340,41 312,50 284,66 256,68 228,76 200,85 172,101 144,103 116,112 88,127 60,129 32,138"/>
+        <polyline fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" points="32,108 60,101 88,101 116,87 144,80 172,80 200,66 228,59 256,52 284,52 312,38 340,31"/>
+        <g fill="var(--pr)" stroke="var(--floor)" stroke-width="2"><path d="M116 80l7 7-7 7-7-7z"/><path d="M200 59l7 7-7 7-7-7z"/><path d="M312 31l7 7-7 7-7-7z"/><path d="M340 23l8 8-8 8-8-8z"/></g>
       </svg>
-      <div class="mono dust" style="font-size:11px;margin-top:4px"><span class="pr">●</span> record · zone bleue = variation habituelle · <u>voir en tableau</u></div>
+      <div class="t-small dust" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s-3)"><span><span class="pr">◆</span> record · bleu : variation habituelle</span><button class="btn text" style="width:auto;color:var(--bone)">Voir en tableau</button></div>
     </section>
-
-    <section class="q"><h2>Suis-je équilibré&nbsp;? <span>+</span></h2><p>Dos sous la cible <b>3 semaines sur 4</b>. Le reste est dans la cible.</p></section>
-    <section class="q"><h2>Suis-je régulier&nbsp;? <span>+</span></h2><p><b>7 semaines</b> au rythme. 1 joker utilisé en novembre.</p></section>
-    <section class="q" style="border:0"><h2>Le coach a-t-il raison&nbsp;? <span>+</span></h2><p><b>82 %</b> de ses suggestions acceptées telles quelles. Le plus souvent corrigé : rowing un bras.</p></section>
+    <section class="q"><button class="qh"><span class="t-h2">Suis-je équilibré&nbsp;?</span><svg class="spark" viewBox="0 0 64 24"><path d="M2 18h12M18 10h12M34 14h12M50 6h12"/></svg><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><p class="t-small">Dos sous la cible <b>3 semaines sur 4</b>. Le reste est dans la cible.</p></section>
+    <section class="q"><button class="qh"><span class="t-h2">Suis-je régulier&nbsp;?</span><svg class="spark" viewBox="0 0 64 24"><path d="M2 20l12-4 12 2 12-8 12-2 12-4"/></svg><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><p class="t-small"><b>7 semaines</b> au rythme. 1 joker utilisé en novembre.</p></section>
+    <section class="q"><button class="qh"><span class="t-h2">Le coach a-t-il raison&nbsp;?</span><svg class="spark" viewBox="0 0 64 24"><path d="M2 16l12-2 12 1 12-6 12-1 12-3"/></svg><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><p class="t-small"><b>82 %</b> de ses suggestions gardées telles quelles. Le plus souvent corrigé : rowing un bras.</p></section>
   </div>
   <nav class="tabs">
-    <a href="02-aujourdhui.html"><svg viewBox="0 0 24 24"><path d="M2 12h3M19 12h3M5 7v10M19 7v10M8 5v14M16 5v14M8 12h8"/></svg>Aujourd'hui</a>
-    <a class="on"><svg viewBox="0 0 24 24"><path d="M3 20h18M4 16l5-5 4 3 7-8"/></svg>Progrès</a>
-    <a><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>Plan</a>
+    <a><svg class="ico" viewBox="0 0 24 24"><path d="M2 12h3M19 12h3M5 7v10M19 7v10M8 5v14M16 5v14M8 12h8"/></svg>Aujourd'hui</a>
+    <a class="on"><svg class="ico" viewBox="0 0 24 24"><path d="M3 20h18M4 16l5-5 4 3 7-8"/></svg>Progrès</a>
+    <a><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>Plan</a>
   </nav>
 </div></body></html>
