@@ -1,7 +1,7 @@
 # Helio — Audit UI/UX : changements par lot
 
 > Version 3 (15/12/2026). Sources auditées : `SPEC.md`, `spec/01…08`, `mockups/*.html`, `mockups/prototype.html`. Méthode : `.claude/skills/audit-ux-helio/SKILL.md`.
-> **Tout est produit dans `helio-ux-v3/`** : docs v3 complètes et patchs, 26 maquettes, prototype de séance testé, jetons, lexique, scénarios d'acceptation, modèle du coach (`ml/`). Procédure d'intégration : `helio-ux-v3/README.md`. Inventaire : §4.
+> **Intégré par le lot D1 (15/12/2026)** : docs v3 dans `SPEC.md` et `spec/`, 26 maquettes et prototype dans `mockups/`, jetons dans `src/lib/ui/tokens.css`, lexique dans `src/lib/ui/strings.fr.ts`, scénarios d'acceptation dans `acceptance/`, modèle du coach dans `ml/`. Correspondances avec l'ancien dossier de livraison : §4.
 > Ce document **complète** `PLAN-DEV.md` : mêmes lots, mêmes dossiers possédés. En cas de conflit avec la spec, **ce document prévaut** jusqu'à ce que le lot D1 ait reporté les changements dans `spec/`.
 
 ## 0. Mode d'emploi pour un agent
@@ -100,7 +100,7 @@ Constat : le jaune portait 9 rôles ; le rouge signifiait aussi « muscle au rep
 | DS-04g | — | — | — | SVG : `currentColor` ou `var(--…)`, aucune couleur en dur | P0 |
 | DS-04h | `--m-1…8` | 8 teintes désaturées | idem | Muscles (pectoraux, cuisses, dos, abdominaux, épaules, bras, fessiers, mollets), ordre fixe, toujours avec le nom (P16) | P1 |
 
-Ratios vérifiés par `helio-ux-v3/design-system/check-contrast.mjs` (14 paires × 2 thèmes, tout conforme) ; L3b en fait un test Vitest.
+Ratios vérifiés par `tests/unit/ui/contrast.test.ts` (14 paires × 2 thèmes, tout conforme).
 
 ### 1.5 Espacements et mise en page
 
@@ -157,7 +157,7 @@ Mécanisme : `withTransition(fn)` (fourni par L3b) enveloppe `document.startView
 - Le coach parle à la 1re personne seulement dans les notes (« Je le remets jeudi ») ; l'interface, elle, est impersonnelle et directe.
 - Jargon interdit : « PDC », « RIR », « 1RM » hors S12 ; dire « poids du corps », « réserve », « force estimée ».
 
-**Textes de référence** (à utiliser tels quels ; `{…}` = variable ; version données : `helio-ux-v3/design-system/lexique.fr.json`) :
+**Textes de référence** (à utiliser tels quels ; `{…}` = variable ; version code : `src/lib/ui/strings.fr.ts`) :
 
 | ID | Où | Texte |
 |---|---|---|
@@ -201,24 +201,24 @@ Mécanisme : `withTransition(fn)` (fourni par L3b) enveloppe `document.startView
 - **Objectif :** reporter cet audit dans la spec et les maquettes avant que les lots de code s'y réfèrent.
 - **Possède :** `SPEC.md`, `spec/`, `mockups/`, `PLAN-DEV.md`, `AUDIT-UX.md`.
 - **Dépend de :** rien. **Bloque :** L3b.
-- **État :** **tout est produit** dans `helio-ux-v3/` ; le lot se réduit à l'intégration (`helio-ux-v3/README.md`, script `integrate.sh`).
+- **État :** **intégré** le 15/12/2026 (commit `5c2d25a`).
 
-| ID | Changement | Produit dans `helio-ux-v3/` | Prio |
+| ID | Changement | Emplacement | Prio |
 |---|---|---|---|
-| D1-01 | `spec/08` : couleurs par rôle et thèmes, typographie, espacements, composants, mouvement, son, haptique, textes d'interface | `docs/spec/08-design-system.md` (réécrit) | P0 |
-| D1-02 | `SPEC.md` : persona, P3, P12, P13–P18, carte des fichiers, écarts 21–24, Changements v3.0 | `docs/SPEC.md` | P0 |
-| D1-03 | `spec/01` : inventaire porté à S26 + S07P + unilatéral ; tous les écrans mis à jour ; glisser-annuler supprimé | `docs/spec/01-ecrans.md` (réécrit) | P0 |
-| D1-04 | `spec/02` : IDs corrigés (J1 S07, J2 S11, J7 S21), J1 avec S25/S24, repos posé, J9 Pause, J10 Unilatéral | `docs/spec/02-parcours.md` | P0 |
-| D1-05 | `spec/05` : verrou de 1,5 s, repli « Mode posé », vibrations, volume | `docs/spec/05-appareil.md` | P1 |
-| D1-06 | `spec/07` : Thème Sombre · Clair · Système, Volume, Taille 180/240, accessibilité renforcée, question n° 1 close ; `spec/06` : fichiers `ui/` et routes | `docs/spec/07-engagement-reglages.md`, `docs/spec/06-architecture.md` | P1 |
+| D1-01 | `spec/08` : couleurs par rôle et thèmes, typographie, espacements, composants, mouvement, son, haptique, textes d'interface | `spec/08-design-system.md` (réécrit) | P0 |
+| D1-02 | `SPEC.md` : persona, P3, P12, P13–P18, carte des fichiers, écarts 21–24, Changements v3.0 | `SPEC.md` | P0 |
+| D1-03 | `spec/01` : inventaire porté à S26 + S07P + unilatéral ; tous les écrans mis à jour ; glisser-annuler supprimé | `spec/01-ecrans.md` (réécrit) | P0 |
+| D1-04 | `spec/02` : IDs corrigés (J1 S07, J2 S11, J7 S21), J1 avec S25/S24, repos posé, J9 Pause, J10 Unilatéral | `spec/02-parcours.md` | P0 |
+| D1-05 | `spec/05` : verrou de 1,5 s, repli « Mode posé », vibrations, volume | `spec/05-appareil.md` | P1 |
+| D1-06 | `spec/07` : Thème Sombre · Clair · Système, Volume, Taille 180/240, accessibilité renforcée, question n° 1 close ; `spec/06` : fichiers `ui/` et routes | `spec/07-engagement-reglages.md`, `spec/06-architecture.md` | P1 |
 | D1-07 | `mockups/style.css` sur jetons, `tokens.css`, `theme.js`, `states.js` ; fausse barre d'état supprimée | `mockups/` | P0 |
 | D1-08 | Maquettes P0 : 04, 05, 06, 07 refaites ; 14 à 17 créées | `mockups/` | P0 |
 | D1-09 | `13-reprise.html` titré S21 | `mockups/13-reprise.html` | P2 |
 | D1-10 | Prototype de séance v3 | `mockups/prototype.html` ; test `acceptance/prototype.test.mjs` (17/17) | P1 |
-| D1-11 | `PLAN-DEV.md` : lots D1 et L3b, vague 2b, renvoi à l'audit dans 10 lots, tableau « Statut des lots », risque « deux machines » | `docs/PLAN-DEV.md` | P0 |
+| D1-11 | `PLAN-DEV.md` : lots D1 et L3b, vague 2b, renvoi à l'audit dans 10 lots, tableau « Statut des lots », risque « deux machines » | `PLAN-DEV.md` | P0 |
 | D1-12 | Maquettes P1 : 01, 02, 03, 08–13 refaites ; 18–26 créées ; galerie à bascule de thème | `mockups/` | P1 |
 
-**Acceptation :** `integrate.sh --check` sans divergence non résolue ; `mockups/index.html` affiche les 26 écrans dans les deux thèmes ; `node helio-ux-v3/acceptance/prototype.test.mjs` passe.
+**Acceptation :** `mockups/index.html` affiche les 26 écrans dans les deux thèmes ; `node acceptance/prototype.test.mjs` passe (Chrome requis).
 
 ---
 
@@ -226,7 +226,7 @@ Mécanisme : `withTransition(fn)` (fourni par L3b) enveloppe `document.startView
 
 - **Possède :** `src/lib/ui/` (dont `tokens.css`), `src/routes/dev/ui/`.
 - **Dépend de :** D1, L3. **Bloque :** les parties visuelles de L6, L9–L14.
-- **Livrables prêts :** `helio-ux-v3/design-system/tokens.css` (→ `src/lib/ui/tokens.css`), `check-contrast.mjs` (→ test Vitest), `lexique.fr.json` (→ `src/lib/ui/strings.fr.ts`). Scénarios Playwright : `helio-ux-v3/acceptance/scenarios.md` § L3b.
+- **Livré :** jetons dans `src/lib/ui/tokens.css`, contraste en test Vitest (`tests/unit/ui/contrast.test.ts`), lexique dans `src/lib/ui/strings.fr.ts`. Scénarios Playwright : `acceptance/scenarios.md` § L3b.
 - **Livrables :** jetons et thèmes (§1.4–1.7) ; `motion.ts` (`withTransition`) ; `theme.ts` (application de `data-theme`, écoute de `prefers-color-scheme` en mode Système) ; composants ci-dessous ; mise à jour des composants de L3 ; page `dev/ui` montrant chaque état.
 
 | ID | Composant | Spécification | Prio |
@@ -480,18 +480,18 @@ Animations à fournir (actions ou classes Svelte) :
 
 ---
 
-## 4. Inventaire de `helio-ux-v3/`
+## 4. Ancien dossier `helio-ux-v3/` : où trouver chaque élément
 
-Produit sur une machine sans le code, en fichiers **nouveaux** uniquement : rien n'entre en conflit avec `src/`. Procédure : `helio-ux-v3/README.md`.
+Le dossier de livraison `helio-ux-v3/` a été intégré par le lot D1 (commit `5c2d25a`, 15/12/2026), puis retiré du dépôt. Tout son contenu utile est à l'emplacement ci-dessous.
 
-| Élément | Contenu | Lot qui l'intègre |
-|---|---|---|
-| `docs/` | Versions v3 complètes de `SPEC.md`, `PLAN-DEV.md`, `spec/01, 02, 03, 05, 06, 07, 08` (04 inchangé) | D1 |
-| `patches/` | Mêmes changements en diff unifié (base = commit `4dd13f8`), vérifiés : appliqués à la base, ils reproduisent `docs/` à l'identique | D1 (si la base a divergé) |
-| `BASE.sha256` | Empreintes des fichiers de base, pour détecter une divergence | D1 |
-| `mockups/` | Dossier `mockups/` complet de remplacement : 26 écrans et états, galerie, prototype v3 | D1 |
-| `design-system/` | `tokens.css` (2 thèmes, contrastes vérifiés), `check-contrast.mjs`, `lexique.fr.json` | L3b, L14 |
-| `acceptance/` | `prototype.test.mjs` (17 scénarios, Chrome headless, sans dépendance) ; `scenarios.md` (scénarios Playwright par lot + conventions `data-testid`) | D1, puis chaque lot |
-| `ml/` | Modèle du coach : `MODELE.md` (choix, équations, banc d'essai), implémentation de référence, 17 tests, simulateur | → `ml/` à la racine ; L5 le porte en TypeScript |
-| `skill/` | Skill `audit-ux-helio` (méthode d'audit) | → `.claude/skills/` |
-| `integrate.sh` | Vérifie la base et copie, ou signale les fichiers à fusionner | D1 |
+| Élément d'origine | Emplacement actuel |
+|---|---|
+| `docs/SPEC.md`, `docs/PLAN-DEV.md`, `docs/spec/*` | `SPEC.md`, `PLAN-DEV.md`, `spec/` (fusionnés avec les décisions de l'utilisateur : Vosk par défaut, export de fichier seul, aucun backend) |
+| `patches/`, `BASE.sha256`, `integrate.sh`, `README.md` | Outils d'intégration à usage unique, devenus inutiles |
+| `mockups/` | `mockups/` (identique) |
+| `design-system/tokens.css` | `src/lib/ui/tokens.css` (mêmes valeurs, polices variables ajoutées) |
+| `design-system/lexique.fr.json` | `src/lib/ui/strings.fr.ts` (`STR`, `fmt`, `LEXICON_RULES` ; les 70 textes) |
+| `design-system/check-contrast.mjs` | `tests/unit/ui/contrast.test.ts` (14 paires × 2 thèmes) |
+| `acceptance/` | `acceptance/` : `scenarios.md` (scénarios Playwright par lot, conventions `data-testid`) et `prototype.test.mjs` (test du prototype, Chrome requis) |
+| `ml/` | `ml/` (identique ; porté en TypeScript par L5 dans `src/lib/coach/`) |
+| `skill/audit-ux-helio/` | `.claude/skills/audit-ux-helio/` |

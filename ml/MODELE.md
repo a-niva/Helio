@@ -135,7 +135,7 @@ Chaque décision renvoie ses **termes** (`terms`), que les gabarits de L13 trans
 
 ## 7. Banc d'essai
 
-`node helio-ux-v3/ml/sim/simulate.mjs 1000` (3,2 s, graine fixe) ; `ABLATION=1` ajoute les variantes.
+`node ml/sim/simulate.mjs 1000` (3,2 s, graine fixe) ; `ABLATION=1` ajoute les variantes.
 
 **Utilisateurs synthétiques** : force initiale de 16 à 34 kg ; endurance `k` réelle de 20 à 40 ; biais de réserve de −1 à +1,5 ; réserve déclarée une série sur deux (pastilles 0 à 4+) ; fatigue intra-séance propre à chacun ; gain de force selon la proximité de l'échec, décroissant avec le temps ; plateau en semaines 12 à 16 ; pause en semaines 19 à 21 ; erreur de ±25 % sur l'estimation de départ. L'utilisateur fait les reps prescrites, ou va jusqu'à l'échec s'il ne peut pas.
 
@@ -230,6 +230,6 @@ Sur le banc d'essai (1 000 utilisateurs, graine fixe), le modèle porté en Type
 ml/
 ├── MODELE.md                       ← ce document
 ├── reference/coach-model.mjs       ← implémentation de référence (à porter en TypeScript, L5)
-├── reference/coach-model.test.mjs  ← 17 tests : node --test helio-ux-v3/ml/reference/coach-model.test.mjs
-└── sim/simulate.mjs                ← banc d'essai : node helio-ux-v3/ml/sim/simulate.mjs 1000 [ABLATION=1]
+├── reference/coach-model.test.mjs  ← 17 tests : node --test ml/reference/coach-model.test.mjs
+└── sim/simulate.mjs                ← banc d'essai : node ml/sim/simulate.mjs 1000 [ABLATION=1]
 ```

@@ -1,4 +1,4 @@
-// Tests de l'implémentation de référence. Usage : node --test helio-ux-v3/ml/reference/
+// Tests de l'implémentation de référence. Usage : node --test ml/reference/
 // À porter en Vitest dans tests/unit/coach/ (lot L5).
 import test from 'node:test';
 import assert from 'node:assert/strict';

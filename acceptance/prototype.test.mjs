@@ -1,5 +1,5 @@
 // Test fonctionnel du prototype de séance v3 (mockups/prototype.html), via le protocole DevTools de Chrome, sans dépendance.
-// Usage : node helio-ux-v3/acceptance/prototype.test.mjs [chemin/vers/prototype.html]
+// Usage : node acceptance/prototype.test.mjs [chemin/vers/prototype.html]
 // Chrome : détecté automatiquement (macOS, Linux) ou via la variable CHROME. Node ≥ 22 (WebSocket natif).
 // Résultat de référence (15/12/2026) : 17 scénarios sur 17.
 import { spawn } from 'node:child_process';

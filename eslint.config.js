@@ -29,7 +29,7 @@ export default ts.config(
 			'static/',
 			'spec/',
 			'mockups/',
-			'helio-ux-v3/',
+			'acceptance/',
 			'ml/'
 		]
 	}

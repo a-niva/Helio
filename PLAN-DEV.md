@@ -25,7 +25,7 @@ Vague 2   ├── L2 Catalogue & matériel
           ├── L4 Voix — cœur (lexique + compteur)
           └── L5 Coach — moteur
             │
-Vague 2b  ├── D1 Spec & maquettes v3 (intégration de helio-ux-v3/)
+Vague 2b  ├── D1 Spec & maquettes v3 (audit UX, intégré)
           └── L3b Révision du design system (jetons, thèmes, composants)  ← D1, L3
             │
 Vague 3   ├── L6 Boucle de séance (tap)          ← L2, L3b
@@ -94,10 +94,10 @@ Format de chaque lot : objectif, spec à lire, dossiers possédés, livrables, t
 ### D1 — Spec et maquettes v3
 
 - **Objectif :** intégrer l'audit UI/UX dans la spec et les maquettes avant que les lots de code s'y réfèrent.
-- **Spec :** `AUDIT-UX.md` §2.1 ; procédure : `helio-ux-v3/README.md`.
+- **Spec :** `AUDIT-UX.md` §2.1.
 - **Possède :** `SPEC.md`, `spec/`, `mockups/`, `ml/`, `PLAN-DEV.md`, `AUDIT-UX.md`.
-- **Livrables :** produits à l'avance dans `helio-ux-v3/` (docs v3 complètes, patchs, 26 maquettes, prototype v3, lexique, jetons, modèle du coach `ml/`). Le lot consiste à les intégrer : copie directe si les fichiers de base n'ont pas bougé, fusion par patch sinon.
-- **Acceptation :** `helio-ux-v3/integrate.sh --check` sans divergence non résolue ; `mockups/index.html` affiche les 26 écrans dans les deux thèmes ; le test du prototype (`helio-ux-v3/acceptance/prototype.test.mjs`) passe.
+- **Livrables :** intégrés le 15/12/2026 (commit `5c2d25a`) : docs v3 dans `SPEC.md` et `spec/`, 26 maquettes et prototype dans `mockups/`, modèle du coach dans `ml/`, scénarios d'acceptation dans `acceptance/`, jetons et lexique dans `src/lib/ui/`.
+- **Acceptation :** `mockups/index.html` affiche les 26 écrans dans les deux thèmes ; `node acceptance/prototype.test.mjs` passe (Chrome requis).
 - **Dépend de :** rien. **Bloque :** L3b.
 
 ### L3b — Révision du design system
@@ -294,8 +294,8 @@ Revue avant fusion : le pilote (Opus) vérifie le rapport, relance les tests, co
 | D1 | secondaire → principale | Intégré | 15/12/2026 | Fusion manuelle de PLAN-DEV, spec/07, spec/08 (Vosk par défaut, export seul conservés) |
 | L6 (delta v3) | principale | Livré | 15/12/2026 | P0 et P1 faits ; E04-07 (Mode posé dans ⋯) attend L9. Pause et réordonnancement sans événement de journal (pause en mémoire ; « Y aller » = saut + ré-ajout). Unilatéral : `SetResultExt.sides` (`ext-l6.ts`). Bouchon `WhySheet` en attendant S14 (L13) |
 | L11 | principale | Livré | 15/12/2026 | S01, S18, S19 (sauvegarde : import vide bloqué, `lastExportAt`, `appVersion`), S20, S25. Thème en localStorage (pas de champ dans `Settings`). Jours préférés : `SettingChanged` `engagement.days` (`ext-l11.ts`, `preferredDays`). `needsOnboarding(events)` exporté pour la redirection de `/` (L10). lb enregistré mais non affiché |
-| L9, L10 | — | À faire (étape 4) | | Lots complets (jamais livrés). L9 : brancher voix + posture sur `SetScreen` (prop `posture`), E04-07. L10 : `/` → onboarding si `needsOnboarding`, onglets, coach (`planSessionDetailed`, `SuggestionShown`, `DeloadDecision`), route `/seance/remplacer` |
-| L12 – L15 | — | À faire (étapes 5–6) | | Lots complets. Fiches `AUDIT-UX.md` §2.9 à §2.12 ; scénarios `helio-ux-v3/acceptance/scenarios.md` |
+| L9, L10 | — | À faire (étape 4) | | Lots complets (jamais livrés). L9 : brancher voix + posture sur `SetScreen` (prop `posture`), E04-07. L10 : `/` → onboarding si `needsOnboarding`, onglets, coach (`planSessionDetailed`, `SuggestionShown`, `DeloadDecision`) |
+| L12 – L15 | — | À faire (étapes 5–6) | | Lots complets. Fiches `AUDIT-UX.md` §2.9 à §2.12 ; scénarios `acceptance/scenarios.md`. L13 crée `/seance/remplacer` et la feuille S14, qui remplace le bouchon `WhySheet` de L6 |
 | L17 | — | À faire (avec l'utilisateur) | | Recette téléphone : voix réelle, bip, posture, appui maintenu, thème clair |
 
 **Points ouverts transmis par les agents :** nouveaux sons v3 (série validée, non compris, tic 10 s, annulation) à ajouter à `SoundId` ; L-05 dépasse 8 mots ; `HoldToConfirm` non verrouillé au clavier ; textes mono 11–12 px dans `src/routes/seance/` (règle 13 px) ; pastilles de réserve en S04 ou S07 ; alternatives 3 ou 5 ; écriture des `SuggestionShown` par l'app après `planSessionDetailed` ; décision automatique d'allègement à écrire par l'app (`DeloadDecision`) ; « verbosité complète » absente de `Settings` (L6 déclenche le tic des 10 s si `voice.nextSetAnnouncement === 'voice'`) ; `MicIndicator` affiche « COUPÉ » tant que L9 n'a pas branché la voix ; « Ton plan » propose à un débutant au poids du corps des exercices difficiles (choix du coach à revoir) ; « Réinitialiser le coach » sans événement ; Playwright ne réutilise plus de serveur existant (`reuseExistingServer: false`).
