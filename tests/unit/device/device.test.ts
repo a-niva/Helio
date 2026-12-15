@@ -127,6 +127,24 @@ describe('sounds', () => {
 		p.play('keyword');
 		expect(gains[0].gain.exponentialRampToValueAtTime.mock.calls[0][0]).toBeCloseTo(0.5 * 0.4);
 	});
+	it('plays at least one note for every v3 sound', () => {
+		const ids = [
+			'keyword',
+			'set_done',
+			'not_understood',
+			'rest_tick',
+			'rest_end',
+			'hold_tick',
+			'hold_end',
+			'record',
+			'cancel'
+		] as const;
+		for (const id of ids) {
+			const { ctx, created } = fakeCtx();
+			createSoundPlayer({ createContext: () => ctx as unknown as AudioContext }).play(id);
+			expect(created.length, id).toBeGreaterThan(0);
+		}
+	});
 	it('is a silent no-op without AudioContext', () => {
 		expect(() => createSoundPlayer().play('keyword')).not.toThrow();
 	});

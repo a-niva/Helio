@@ -15,7 +15,16 @@ export interface WakeLockControl {
 	readonly held: boolean;
 }
 
-export type SoundId = 'keyword' | 'rest_end' | 'hold_tick' | 'hold_end' | 'record';
+export type SoundId =
+	| 'keyword'
+	| 'set_done'
+	| 'not_understood'
+	| 'rest_tick'
+	| 'rest_end'
+	| 'hold_tick'
+	| 'hold_end'
+	| 'record'
+	| 'cancel';
 
 export interface SoundPlayer {
 	play(id: SoundId): void;
