@@ -2,7 +2,7 @@ import { browserWakeLock, createHaptics, createSoundPlayer } from '$lib/device';
 import { createSessionController, type SessionController } from './controller.svelte';
 
 export * from './controller.svelte';
-export { buildDemoPlan } from './demo-plan';
+export { buildDemoPlan, type DemoOptions } from './demo-plan';
 export * from './format';
 export { loadingAdvice, plateBreakdown, type LoadingAdvice } from './loading';
 export { summarize, type SessionSummary } from './summary';
@@ -20,3 +20,4 @@ export function getSessionController(): SessionController {
 	});
 	return instance;
 }
+export * from './view';

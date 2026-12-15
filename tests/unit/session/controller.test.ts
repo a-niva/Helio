@@ -330,10 +330,11 @@ describe('skip exercise', () => {
 
 describe('end of session', () => {
 	async function playAll(c: SessionController) {
-		for (let i = 0; i < 13; i++) {
+		for (let i = 0; i < 40 && c.phase !== 'summary'; i++) {
 			if (c.phase === 'hold_ready') {
 				await c.validate({ holdS: 45 });
 			} else await c.validate();
+			c.skipSideSwitch();
 			if (c.phase === 'rest') await c.skipRest();
 		}
 	}
