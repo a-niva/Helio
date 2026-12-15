@@ -33,6 +33,7 @@ import type { ExtendedHapticPattern } from '$lib/device/haptics';
 import type { SetResultExt, SideValues } from '$lib/domain/ext-l6';
 import { withTransition } from '$lib/ui/motion';
 import { fmt, STR } from '$lib/ui/strings.fr';
+import { applyAdjustments, type AdjustFn } from './adjust';
 import { buildDemoPlan, type DemoOptions } from './demo-plan';
 import { exerciseName } from './format';
 
@@ -95,6 +96,8 @@ export interface ControllerOptions {
 	now?: () => number;
 	device?: SessionDevice;
 	tickMs?: number;
+	/** In-session coach corrections (L10); without it the planned values stay as they are. */
+	adjust?: AdjustFn;
 	/** Wraps each phase change (default: view transition). Tests inject a spy. */
 	transition?: (update: () => void | Promise<void>) => Promise<void>;
 }
@@ -158,6 +161,7 @@ export class SessionController {
 	#timer: ReturnType<typeof setInterval> | undefined;
 	#abandonTimer: ReturnType<typeof setTimeout> | undefined;
 	#transition: NonNullable<ControllerOptions['transition']>;
+	#adjust: AdjustFn | undefined;
 	#queue: Promise<unknown> = Promise.resolve();
 	#finishTimer: ReturnType<typeof setTimeout> | undefined;
 	#pausedAt = $state(0);
@@ -189,11 +193,21 @@ export class SessionController {
 		if (!s?.position) return null;
 		const { blockIndex, setIndex } = s.position;
 		const block = s.blocks[blockIndex].block;
+		const last = this.lastSet;
+		const planned =
+			this.#adjust && last && last.blockId === block.blockId
+				? applyAdjustments(
+						block.sets[setIndex],
+						this.#adjust(this.events, s.sessionId, last.eventId),
+						block.blockId,
+						setIndex
+					)
+				: block.sets[setIndex];
 		return {
 			block,
 			exercise: exerciseById(block.exerciseId),
 			name: exerciseName(block.exerciseId),
-			planned: block.sets[setIndex],
+			planned,
 			blockIndex,
 			setIndex,
 			setCount: block.sets.length
@@ -303,6 +317,7 @@ export class SessionController {
 		this.#device = opts.device ?? {};
 		this.#tickMs = opts.tickMs ?? DEFAULT_TICK_MS;
 		this.#transition = opts.transition ?? withTransition;
+		this.#adjust = opts.adjust;
 		this.nowMs = this.#now();
 	}
 

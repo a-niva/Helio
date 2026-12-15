@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import type { HelioEvent, Profile } from '$lib/domain';
+import { acceptFrequencyEvents, cycleView, frequencyProposal } from '$lib/today';
+
+const DAY = 86_400_000;
+const NOW = new Date(2026, 11, 14, 18).getTime();
+const ended = (daysAgo: number, i: number) =>
+	({
+		id: `e${i}`,
+		at: NOW - daysAgo * DAY,
+		v: 1,
+		type: 'SessionEnded',
+		payload: { sessionId: `s${i}`, feeling: null }
+	}) as HelioEvent;
+
+describe('cycleView', () => {
+	it('marks done, current, upcoming weeks and a hatched deload week', () => {
+		const c = cycleView({ active: false, weeksSince: 2, threshold: 5 });
+		expect(c.week).toBe(3);
+		expect(c.cells).toEqual(['done', 'done', 'now', 'todo', 'todo', 'light']);
+	});
+	it('shows the deload week as current', () => {
+		const c = cycleView({ active: true, weeksSince: 5, threshold: 5 });
+		expect(c.week).toBeNull();
+		expect(c.cells.slice(0, 5)).toEqual(Array(5).fill('done'));
+	});
+	it('clamps an overdue cycle to the last week', () => {
+		expect(cycleView({ active: false, weeksSince: 9, threshold: 4 }).week).toBe(4);
+	});
+});
+
+describe('frequencyProposal', () => {
+	it('proposes a lower frequency when practice is 2 a week for a goal of 3', () => {
+		const ev = [1, 4, 8, 11, 15, 18].map(ended);
+		expect(frequencyProposal(ev, NOW, 3)).toEqual({ from: 3, to: 2, done: 6 });
+	});
+	it('proposes a higher frequency', () => {
+		const ev = Array.from({ length: 12 }, (_, i) => ended(i * 1.7 + 0.5, i));
+		expect(frequencyProposal(ev, NOW, 3)?.to).toBe(4);
+	});
+	it('stays silent when practice matches, or when there is too little data', () => {
+		expect(frequencyProposal([1, 8, 15].map(ended), NOW, 1)).toBeNull();
+		expect(frequencyProposal([1, 8].map(ended), NOW, 3)).toBeNull();
+	});
+	it('ignores sessions older than 3 weeks', () => {
+		expect(frequencyProposal([30, 33, 40, 44].map(ended), NOW, 3)).toBeNull();
+	});
+});
+
+describe('acceptFrequencyEvents', () => {
+	it('writes the profile with the new frequency, other fields untouched', () => {
+		const p: Profile = {
+			goal: 'hypertrophy',
+			experience: 'beginner',
+			sessionsPerWeek: 3,
+			sessionMinutes: 45,
+			bodyKg: null
+		};
+		const [e] = acceptFrequencyEvents(p, 2);
+		expect(e).toEqual({ type: 'ProfileSet', payload: { profile: { ...p, sessionsPerWeek: 2 } } });
+	});
+});

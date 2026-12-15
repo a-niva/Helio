@@ -1,0 +1,191 @@
+import { describe, expect, it } from 'vitest';
+import type { HelioEvent, SessionPlan } from '$lib/domain';
+import { DEFAULT_SETTINGS } from '$lib/domain';
+import { defaultAnswers, draftToEquipment, onboardingEvents, toProfile } from '$lib/settings';
+import {
+	applyEdits,
+	blockScheme,
+	buildToday,
+	dateLabel,
+	parseChecks,
+	readyWhen,
+	startEvents,
+	weekCells,
+	type TodayInput
+} from '$lib/today';
+
+// Monday 14 Dec 2026, 18:00 local time (Monday is a preferred day of the default answers).
+const MONDAY = new Date(2026, 11, 14, 18, 0).getTime();
+const TUESDAY = MONDAY + 86_400_000;
+
+function setup(at = MONDAY) {
+	const a = defaultAnswers();
+	a.equipment.dumbbells.on = true;
+	a.equipment.bench.on = true;
+	a.equipment.pullupBar = true;
+	const events = onboardingEvents(a).map(
+		(e, i) => ({ ...e, id: `e${i}`, at: at - 100_000 + i, v: 1 }) as HelioEvent
+	);
+	const input: TodayInput = {
+		now: at,
+		events,
+		equipment: draftToEquipment(a.equipment),
+		settings: DEFAULT_SETTINGS,
+		profile: { ...toProfile(a), sessionMinutes: 45 },
+		readiness: null
+	};
+	return { a, input };
+}
+
+const stamp = (e: object, i: number, at: number) => ({ ...e, id: `x${i}`, at, v: 1 }) as HelioEvent;
+
+describe('Aujourd’hui (S02)', () => {
+	it('lists every block with a unit on each value (E02-01)', () => {
+		const v = buildToday(setup().input);
+		expect(v.state.kind).toBe('plan');
+		expect(v.rows.length).toBeGreaterThan(0);
+		for (const r of v.rows) expect(r.value, r.name).toMatch(/(kg|s|élastique.*|× \d+|×\u00a0\d+)$/);
+		for (const r of v.rows) {
+			expect(r.muscle.length).toBeGreaterThan(0);
+			expect(r.muscleIndex).toBeGreaterThanOrEqual(1);
+			expect(r.muscleIndex).toBeLessThanOrEqual(8);
+		}
+	});
+
+	it('flags coach values and keeps their suggestions', () => {
+		const v = buildToday(setup().input);
+		const coach = v.rows.filter((r) => r.coach);
+		expect(coach.length).toBeGreaterThan(0);
+		const ids = new Set(v.suggestions.map((s) => s.id));
+		for (const r of coach) expect(ids.has(r.suggestionId as string)).toBe(true);
+		expect(startEvents(v)).toHaveLength(v.suggestions.length);
+		expect(startEvents(v).every((e) => e.type === 'SuggestionShown')).toBe(true);
+	});
+
+	it('fits the time available: 45 then 30 min (± 3)', () => {
+		const { input } = setup();
+		const v45 = buildToday({ ...input, availableMin: 45 });
+		const v30 = buildToday({ ...input, availableMin: 30 });
+		expect(Math.abs(v30.plan.estimatedMin - 30)).toBeLessThanOrEqual(3);
+		const sets = (p: SessionPlan) => p.blocks.reduce((a, b) => a + b.sets.length, 0);
+		expect(sets(v30.plan)).toBeLessThan(sets(v45.plan));
+	});
+
+	it('« Fatigué » lightens the session', () => {
+		const { input } = setup();
+		const normal = buildToday({ ...input, readiness: 'normal' });
+		const tired = buildToday({ ...input, readiness: 'tired' });
+		const sets = (p: SessionPlan) => p.blocks.reduce((a, b) => a + b.sets.length, 0);
+		expect(sets(tired.plan)).toBeLessThanOrEqual(sets(normal.plan));
+		expect(tired.plan.blocks[0].sets[0].rirTarget ?? 0).toBeGreaterThanOrEqual(
+			normal.plan.blocks[0].sets[0].rirTarget ?? 0
+		);
+	});
+
+	it('is a rest day outside the preferred days, unless « M’entraîner quand même »', () => {
+		const { input } = setup(TUESDAY);
+		const v = buildToday(input);
+		expect(v.state.kind).toBe('rest');
+		if (v.state.kind === 'rest') expect(v.state.text).toContain('Prochaine séance demain');
+		expect(buildToday({ ...input, trainAnyway: true }).state.kind).toBe('plan');
+	});
+
+	it('offers to resume an interrupted session (L-25)', () => {
+		const { input } = setup();
+		const plan = buildToday(input).plan;
+		const events = [
+			...input.events,
+			stamp(
+				{ type: 'SessionStarted', payload: { sessionId: plan.sessionId, plan, readiness: null } },
+				1,
+				MONDAY - 60_000
+			)
+		];
+		const v = buildToday({ ...input, events });
+		expect(v.state.kind).toBe('interrupted');
+		if (v.state.kind === 'interrupted')
+			expect(v.state.label).toMatch(/^Reprendre — .+, série 1\/\d+$/);
+	});
+
+	it('marks the days with an ended session this week', () => {
+		const { input } = setup();
+		const plan = buildToday(input).plan;
+		const events = [
+			...input.events,
+			stamp(
+				{ type: 'SessionStarted', payload: { sessionId: 's1', plan, readiness: null } },
+				1,
+				MONDAY - 3_600_000
+			),
+			stamp(
+				{ type: 'SessionEnded', payload: { sessionId: 's1', feeling: 'ok' } },
+				2,
+				MONDAY - 1_800_000
+			)
+		];
+		const week = weekCells(events, MONDAY, [0, 2, 4]);
+		expect(week).toHaveLength(7);
+		expect(week[0]).toMatchObject({ letter: 'L', done: true, today: true, planned: true });
+		expect(week[1]).toMatchObject({ done: false, today: false, planned: false });
+		expect(buildToday({ ...input, events }).weekDone).toBe(1);
+	});
+
+	it('gives a recovery sentence', () => {
+		expect(buildToday(setup().input).recovery.sentence.length).toBeGreaterThan(0);
+	});
+});
+
+describe('Préparer (S03) edits', () => {
+	it('removes and reorders blocks, scaling the duration', () => {
+		const plan = buildToday(setup().input).plan;
+		expect(plan.blocks.length).toBeGreaterThan(2);
+		const [a, b] = plan.blocks;
+		const removed = applyEdits(plan, { removed: [a.blockId] });
+		expect(removed.plan.blocks.map((x) => x.blockId)).not.toContain(a.blockId);
+		expect(removed.plan.estimatedMin).toBeLessThan(plan.estimatedMin);
+		expect(removed.ordered).toHaveLength(plan.blocks.length);
+		const swapped = applyEdits(plan, { order: [b.blockId, a.blockId] });
+		expect(swapped.plan.blocks[0].blockId).toBe(b.blockId);
+		expect(swapped.plan.blocks[1].blockId).toBe(a.blockId);
+	});
+
+	it('unpairs a superset whose partner is removed', () => {
+		const plan = buildToday(setup().input).plan;
+		const [a, b] = plan.blocks;
+		const paired: SessionPlan = {
+			...plan,
+			blocks: [
+				{ ...a, supersetWith: b.blockId },
+				{ ...b, supersetWith: a.blockId },
+				...plan.blocks.slice(2)
+			]
+		};
+		const out = applyEdits(paired, { removed: [b.blockId] });
+		expect(out.plan.blocks[0].supersetWith).toBeNull();
+	});
+
+	it('splits checks into ok and caution', () => {
+		expect(parseChecks(['✓ Jambes récupérées', '! Dos sollicité'])).toEqual([
+			{ kind: 'ok', text: 'Jambes récupérées' },
+			{ kind: 'caution', text: 'Dos sollicité' }
+		]);
+	});
+});
+
+describe('formatting', () => {
+	it('labels dates and readiness days', () => {
+		expect(dateLabel(MONDAY)).toBe('Lun. 14 déc.');
+		expect(readyWhen(MONDAY, MONDAY + 86_400_000)).toBe('demain');
+		expect(readyWhen(MONDAY, MONDAY + 3 * 86_400_000)).toBe('jeudi');
+	});
+
+	it('writes the scheme with the coach tempo', () => {
+		const plan = buildToday(setup().input).plan;
+		const b = plan.blocks[0];
+		const s = blockScheme({
+			...b,
+			sets: b.sets.map((x) => ({ ...x, tempo: { eccentricS: 3, pauseS: 0 } }))
+		});
+		expect(s).toMatch(/^\d+ × .+ · descente 3\u00a0s$/);
+	});
+});

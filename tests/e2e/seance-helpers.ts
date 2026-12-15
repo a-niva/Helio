@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export function watch(page: Page) {
 	const errors: string[] = [];
@@ -13,8 +13,32 @@ export function watch(page: Page) {
 	return { errors, dialogs };
 }
 
+/** L9: answers the micro pre-permission (S24) in advance, so a session starts straight on S04. */
+export async function laterMic(page: Page) {
+	await page.addInitScript(() => localStorage.setItem('helio.mic', 'later'));
+}
+
+/**
+ * Press and hold (HoldToConfirm, 300 ms) at the centre of `target`. With a fake clock installed,
+ * pass `clock: true` so that the hold timer is advanced by the test.
+ */
+export async function holdPress(
+	page: Page,
+	target: Locator,
+	opts: { ms?: number; clock?: boolean } = {}
+) {
+	const ms = opts.ms ?? 350;
+	// hover() waits for the target to be stable and to receive events (view transitions)
+	await target.hover();
+	await page.mouse.down();
+	if (opts.clock) await page.clock.runFor(ms);
+	else await page.waitForTimeout(ms);
+	await page.mouse.up();
+}
+
 /** 3 exercises x 3 sets: push-ups, goblet squat, one-arm row (unilateral). */
 export async function startCompact(page: Page) {
+	await laterMic(page);
 	await page.goto('/seance?plan=compact');
 	await page.getByTestId('start-demo').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();

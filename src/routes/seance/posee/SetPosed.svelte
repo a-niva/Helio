@@ -1,0 +1,207 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { HoldToConfirm, Icon, PosedLayout, RangeGauge, VoiceCounter } from '$lib/ui';
+	import { STR } from '$lib/ui/strings.fr';
+	import { getSessionController } from '$lib/session';
+	import SessionHeader from '../SessionHeader.svelte';
+	import VoiceBanner from './VoiceBanner.svelte';
+	import VoiceFooter from './VoiceFooter.svelte';
+	import { getHandsFree } from './live.svelte';
+
+	/** The screen goes dark after this long without a number, a keyword or a touch (E05-07). */
+	const SLEEP_MS = 20_000;
+
+	const ctrl = getSessionController();
+	const hf = getHandsFree();
+
+	const cur = $derived(ctrl.current);
+	const planned = $derived(cur?.planned);
+	const bridge = $derived(hf.bridgeState);
+	const shown = $derived(bridge.count ?? ctrl.draft.reps ?? 0);
+	const low = $derived(planned?.repsMin ?? planned?.plannedReps ?? 0);
+	const high = $derived(planned?.repsMax ?? planned?.plannedReps ?? 0);
+	const counterState = $derived(
+		bridge.count === null ? 'ghost' : high > 0 && bridge.count > high ? 'over' : 'counting'
+	);
+	const sideLabel = $derived(ctrl.side === 'left' ? STR['L-20'].left : STR['L-20'].right);
+
+	let lastEvent = $state(Date.now());
+	let now = $state(Date.now());
+	const asleep = $derived(now - lastEvent >= SLEEP_MS);
+
+	onMount(() => {
+		const id = setInterval(() => (now = Date.now()), 1000);
+		return () => clearInterval(id);
+	});
+
+	$effect(() => {
+		// any number, keyword or change of count wakes the screen
+		void bridge.countSeq;
+		void bridge.keyword;
+		void bridge.count;
+		lastEvent = Date.now();
+		now = lastEvent;
+	});
+
+	$effect(() => {
+		if (bridge.count !== null) hf.markHintSeen();
+	});
+
+	function touch() {
+		lastEvent = Date.now();
+		now = lastEvent;
+		hf.noteTap();
+	}
+</script>
+
+{#if cur && planned}
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div class="fill" data-testid="set-posed" onpointerdown={touch}>
+		<HoldToConfirm
+			exclude="button"
+			disabledUntil={hf.lockedUntil}
+			label="Valider la série"
+			onconfirm={() => void ctrl.validate()}
+		>
+			<PosedLayout hazard={false}>
+				{#snippet header()}
+					<SessionHeader posed />
+					<VoiceBanner />
+				{/snippet}
+				{#snippet context()}
+					<span class="name" data-testid="posed-context">
+						{cur.name}{#if ctrl.unilateral}
+							· <span data-testid="side-label">{sideLabel}</span>{/if}
+					</span>
+					<span>{cur.setIndex + 1}<span class="dust">/{cur.setCount}</span></span>
+				{/snippet}
+				{#snippet main()}
+					{#if ctrl.sideSwitching}
+						<div class="switch" data-testid="side-switch">
+							<span class="coach">{STR['L-20'].switch}</span>
+							<span class="giant" data-testid="side-count">{ctrl.sideSwitchRemainingS}</span>
+						</div>
+					{:else}
+						<div class="vt-counter">
+							<VoiceCounter
+								value={shown}
+								state={counterState}
+								size="huge"
+								posedSize={hf.counterSize}
+							/>
+						</div>
+						<RangeGauge value={bridge.count ?? 0} {low} {high} posed />
+						<div class="adj">
+							<button
+								type="button"
+								class="adjb"
+								data-testid="posed-minus"
+								aria-label="Moins une répétition"
+								onclick={() => hf.bridge.adjust(-1)}
+							>
+								<Icon name="minus" size={32} />
+							</button>
+							<span class="data dust">cible {low === high ? low : `${low}–${high}`}</span>
+							<button
+								type="button"
+								class="adjb"
+								data-testid="posed-plus"
+								aria-label="Plus une répétition"
+								onclick={() => hf.bridge.adjust(1)}
+							>
+								<Icon name="plus" size={32} />
+							</button>
+						</div>
+						{#if !hf.hintSeen && bridge.count === null}
+							<p class="hint" data-testid="first-hint">{STR['L-05']}</p>
+						{/if}
+					{/if}
+				{/snippet}
+				{#snippet footer()}
+					<VoiceFooter hint={STR['L-06']} />
+				{/snippet}
+			</PosedLayout>
+			{#if asleep}<div class="veil" data-testid="posed-veil" aria-hidden="true"></div>{/if}
+		</HoldToConfirm>
+	</div>
+{/if}
+
+<style>
+	.fill {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.fill > :global(.hold) {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		view-transition-name: exercise-title;
+	}
+	.dust {
+		color: var(--dust);
+	}
+	.coach {
+		color: var(--coach);
+		font: var(--t-ctx);
+		text-transform: uppercase;
+	}
+	.vt-counter {
+		view-transition-name: counter;
+	}
+	.adj {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-4);
+		margin-top: var(--s-3);
+	}
+	.adjb {
+		width: 56px;
+		height: 56px;
+		display: grid;
+		place-items: center;
+		color: var(--dust);
+		border: 2px solid var(--line);
+		border-radius: var(--r-2);
+	}
+	.adjb:focus-visible {
+		outline: 3px solid var(--coach);
+		outline-offset: 2px;
+	}
+	.data {
+		font: var(--t-data);
+	}
+	.hint {
+		font: var(--t-body);
+		color: var(--dust);
+		margin-top: var(--s-3);
+	}
+	.switch {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.giant {
+		font: var(--t-giant);
+		font-variant-numeric: tabular-nums;
+	}
+	.veil {
+		position: absolute;
+		inset: 0;
+		background: var(--posed);
+		opacity: 0.7;
+		pointer-events: none;
+		z-index: 5;
+		transition: opacity var(--d-4);
+	}
+</style>

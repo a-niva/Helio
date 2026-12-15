@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('home shows HELIO', async ({ page }) => {
+test('home opens the onboarding on a fresh device', async ({ page }) => {
 	await page.goto('/');
-	await expect(page.getByRole('heading', { name: 'HELIO' })).toBeVisible();
+	await expect(page).toHaveURL(/\/onboarding$/);
 });

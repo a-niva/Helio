@@ -11,8 +11,10 @@
 	import SessionHeader from './SessionHeader.svelte';
 	import SideSwitch from './SideSwitch.svelte';
 	import WhySheet from './WhySheet.svelte';
+	import { getHandsFree } from './posee/live.svelte';
 
 	const ctrl = getSessionController();
+	const hf = getHandsFree();
 
 	let loadingOpen = $state(false);
 	let moreOpen = $state(false);
@@ -70,6 +72,11 @@
 		moreOpen = false;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- route owned by L10
 		void goto(`${resolve('/seance')}/remplacer`);
+	}
+
+	function posedMode() {
+		moreOpen = false;
+		hf.forcePosed();
 	}
 
 	function skip() {
@@ -189,6 +196,7 @@
 
 	<Sheet bind:open={moreOpen} label="Plus d'actions">
 		<div class="menu">
+			<Button variant="ghost" testid="posed-mode" onclick={posedMode}>Mode posé</Button>
 			<Button variant="ghost" testid="replace" onclick={replace}>Remplacer</Button>
 			<Button variant="ghost" testid="skip-exercise" onclick={skip}>Passer l'exercice</Button>
 		</div>
