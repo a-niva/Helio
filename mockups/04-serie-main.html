@@ -1,0 +1,53 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio — S04 Série, en main</title><link rel="stylesheet" href="style.css">
+<style>
+  .sets{display:grid;grid-template-columns:34px 1fr 64px;font:500 15px var(--f-mono)}
+  .sets>div{height:38px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
+  .sets .d{color:var(--mute)} .sets .r{justify-content:flex-end}
+  .sets .act{color:var(--floor);background:var(--plate);font-weight:700}
+  .sets .act:first-child{padding-left:8px} .sets .act.r{padding-right:8px}
+  .val{display:flex;align-items:center;gap:10px} .val .big{flex:1;text-align:center}
+  .swap{font:500 11px var(--f-mono);letter-spacing:.08em;border:1px solid var(--line);padding:3px 6px;border-radius:2px;color:var(--dust)}
+</style>
+<body><div class="phone">
+  <div class="hazard"></div>
+  <div class="status"><span>18:31</span><i></i></div>
+  <div class="scroll">
+    <header style="display:flex;align-items:center;justify-content:space-between;height:48px">
+      <button class="sq" style="width:48px;height:48px;font-size:16px" aria-label="Pause">❚❚</button>
+      <span class="mono" style="font-size:17px">24:18</span>
+      <span class="mic"><i></i>MICRO</span>
+      <span class="mono dust" style="font-size:13px">1/4</span>
+    </header>
+
+    <h1 class="title clamp2" style="font-size:54px;margin-top:12px">Squat</h1>
+    <div class="mono dust" style="font-size:13px;margin-top:6px">4 × 6–8 · réserve cible <span class="plate">2</span></div>
+
+    <div class="sets" style="margin-top:12px">
+      <div class="d">S1</div><div class="d">100 kg × 8</div><div class="d r">rés. 3</div>
+      <div class="d">S2</div><div class="d">100 kg × 8</div><div class="d r">rés. 3</div>
+      <div class="act">S3</div><div class="act">en cours</div><div class="act r"></div>
+      <div class="dust">S4</div><div class="dust">102,5 kg × 7</div><div></div>
+    </div>
+
+    <div style="margin-top:18px;display:flex;justify-content:space-between;align-items:center">
+      <span class="label">Charge · <span class="swap">TOTAL ⇄ CÔTÉ</span></span><span class="mono coach" style="font-size:12px">◆ ajusté +2,5</span>
+    </div>
+    <div class="val" style="margin-top:8px">
+      <button class="sq" aria-label="Moins 2,5 kilos">−</button><span class="num big coach" style="font-size:96px">102,5</span><button class="sq" aria-label="Plus 2,5 kilos">+</button>
+    </div>
+    <div class="label" style="margin-top:12px">Répétitions</div>
+    <div class="val" style="margin-top:6px">
+      <button class="sq" aria-label="Moins une">−</button><span class="num big" style="font-size:96px">7</span><button class="sq" aria-label="Plus une">+</button>
+    </div>
+    <div class="mono dust" style="font-size:12px;text-align:center;margin-top:10px">Mardi dernier · 100 × 7 &nbsp;·&nbsp; appui long = parler</div>
+  </div>
+  <div class="dock stack" style="--gap:10px">
+    <div style="display:flex;gap:8px">
+      <button class="btn ghost" style="flex:1">Disques</button>
+      <a class="btn ghost" href="08-remplacer.html" style="flex:1;text-decoration:none">Remplacer</a>
+      <button class="btn ghost" style="width:64px;flex:none" aria-label="Plus d'actions">···</button>
+    </div>
+    <button class="btn primary xl">Série faite
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
+  </div>
+</div></body></html>

@@ -1,0 +1,83 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio — Prototype de la boucle de séance</title><link rel="stylesheet" href="style.css">
+<style>
+  body{display:flex;gap:40px;justify-content:center;align-items:center;padding:24px;flex-wrap:wrap}
+  .panel{width:280px}.panel .btn{margin-top:8px;height:52px;font-size:18px}
+  .sets{display:grid;grid-template-columns:34px 1fr 64px;font:500 15px var(--f-mono)}
+  .sets>div{height:38px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
+  .sets .d{color:var(--mute)}.sets .r{justify-content:flex-end}
+  .sets .act{color:var(--floor);background:var(--plate);font-weight:700}.sets .act:first-child{padding-left:8px}
+  .val{display:flex;align-items:center;gap:10px}.val .big{flex:1;text-align:center}
+  .drop{animation:drop .16s cubic-bezier(.3,1.4,.6,1)}@keyframes drop{from{transform:translateY(-12px);opacity:.3}}
+  .tap{position:absolute;inset:0;cursor:pointer}
+  .voice{position:absolute;left:12px;right:12px;bottom:140px;background:var(--slab);border:2px solid var(--coach);border-radius:var(--r);padding:12px 14px;display:none}
+  .posed .voice{bottom:70px}
+  .toast{display:none}.toast.on{display:flex}.toast::after{transition:width 5s linear}
+  .hide{display:none!important}
+</style>
+<body>
+<div class="phone" id="ph">
+  <div class="hazard"></div>
+  <div class="status"><span>18:31</span><i></i></div>
+  <div id="main" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
+  <div class="voice" id="voice"><div class="mono dust" style="font-size:12px" id="vraw"></div><div style="font:800 26px var(--f-num);letter-spacing:.04em;margin-top:2px" id="vnorm"></div></div>
+  <div class="toast" id="toast"><span id="ttxt">Série enregistrée</span><b id="undo" style="cursor:pointer">Annuler</b></div>
+</div>
+
+<div class="panel">
+  <div class="label">Prototype · boucle de séance</div>
+  <p class="dust" style="font-size:14px;margin:8px 0 14px">Touchez le téléphone comme sur mobile. Les boutons ci-dessous simulent les capteurs et la voix. Repos raccourci à 20 s.</p>
+  <button class="btn ghost" id="pose">Poser le téléphone</button>
+  <button class="btn ghost" data-say="huit">Dire « huit »</button>
+  <button class="btn ghost" data-say="série faite">Dire « série faite »</button>
+  <button class="btn ghost" data-say="plus trente">Dire « plus trente »</button>
+  <button class="btn ghost" data-say="annule">Dire « annule »</button>
+  <p class="mono mute" style="font-size:11px;margin-top:14px">Son et vibration (Android) en fin de repos.</p>
+</div>
+
+<script>
+const plan=[{w:100,r:8},{w:100,r:8},{w:102.5,r:7},{w:102.5,r:7}];
+let done=[{w:100,r:8,rir:3},{w:100,r:8,rir:3}], cur={...plan[2]}, phase='set', posed=false, rest=0, total=20, timer=null, toastT=null;
+const $=id=>document.getElementById(id), fmt=w=>String(w).replace('.',','), mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function beep(){try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.5);o.start();o.stop(a.currentTime+.5)}catch(e){} navigator.vibrate&&navigator.vibrate([60,80,60])}
+function rows(){let h='';plan.forEach((p,i)=>{const d=done[i];if(d)h+=`<div class="d ${i==done.length-1?'drop':''}">S${i+1}</div><div class="d">${fmt(d.w)} kg × ${d.r}</div><div class="d r">rés. ${d.rir??'–'}</div>`;else if(i==done.length&&phase=='set')h+=`<div class="act">S${i+1}</div><div class="act">en cours</div><div class="act"></div>`;else h+=`<div class="dust">S${i+1}</div><div class="dust">${fmt(p.w)} kg × ${p.r}</div><div></div>`});return h}
+function render(){
+  const ph=$('ph'); ph.classList.toggle('posed',posed); $('pose').textContent=posed?'Reprendre le téléphone':'Poser le téléphone';
+  const coach=cur.w!==plan[done.length]?.w?'':'coach';
+  if(phase==='set'&&!posed) $('main').innerHTML=`<div class="scroll">
+    <header style="display:flex;justify-content:space-between;align-items:center;height:44px"><span class="mono" style="font-size:16px">24:18</span><span class="mic"><i></i>MICRO</span><span class="mono dust" style="font-size:13px">1/4</span></header>
+    <h1 class="title" style="font-size:52px;margin-top:6px">Squat</h1><div class="mono dust" style="font-size:13px;margin-top:4px">4 × 6–8 · réserve cible <span class="plate">2</span></div>
+    <div class="sets" style="margin-top:10px">${rows()}</div>
+    <div class="label" style="margin-top:14px">Charge · kg</div>
+    <div class="val" style="margin-top:6px"><button class="sq" onclick="adj('w',-2.5)">−</button><span class="num big ${coach}" style="font-size:92px">${fmt(cur.w)}</span><button class="sq" onclick="adj('w',2.5)">+</button></div>
+    <div class="label" style="margin-top:10px">Répétitions</div>
+    <div class="val" style="margin-top:6px"><button class="sq" onclick="adj('r',-1)">−</button><span class="num big" style="font-size:92px">${cur.r}</span><button class="sq" onclick="adj('r',1)">+</button></div></div>
+    <div class="dock"><button class="btn primary xl" onclick="validate()">Série faite ✓</button></div>`;
+  else if(phase==='set') $('main').innerHTML=`<div style="flex:1;display:flex;flex-direction:column;padding:6px 20px;position:relative">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="title" style="font-size:40px">Squat</span><span class="mono" style="font-size:16px">SÉRIE <b class="plate">${done.length+1}</b>/4</span></div>
+    <div style="flex:1;display:grid;place-content:center;text-align:center"><div class="num ${coach}" style="font-size:172px">${fmt(cur.w)}</div><div class="mono dust" style="letter-spacing:.3em;margin:6px 0">KG ×</div><div class="num" style="font-size:172px">${cur.r}</div></div>
+    <div class="mono mute" style="font-size:11px;text-align:center;padding-bottom:26px">toucher l'écran = série faite · ou parlez</div>
+    <div class="tap" onclick="validate()"></div></div>`;
+  else { const off=653*(1-rest/total), nx=plan[done.length]; $('main').innerHTML=`<div class="scroll">
+    <div class="label" style="padding-top:6px">Série ${done.length} · réserve&nbsp;?</div>
+    <div class="chips" style="margin-top:8px">${[0,1,2,3,'4+'].map(v=>`<span class="chip ${done.at(-1).rir===v?'on':''}" onclick="setRir(${JSON.stringify(v)})" style="cursor:pointer">${v}</span>`).join('')}</div>
+    <div style="position:relative;width:232px;height:232px;margin:${posed?40:22}px auto 0"><svg width="232" height="232" viewBox="0 0 232 232" style="transform:rotate(-90deg)"><circle cx="116" cy="116" r="104" fill="none" stroke="#25231F" stroke-width="18"/><circle cx="116" cy="116" r="104" fill="none" stroke="${rest<=3?'#5BC27A':'#FFC21A'}" stroke-width="18" stroke-dasharray="653" stroke-dashoffset="${off}" style="transition:stroke-dashoffset 1s linear"/></svg>
+    <div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><span class="label">Repos</span><span class="num" style="font-size:84px">${mmss(rest)}</span></div></div>
+    ${nx?`<div class="mono" style="text-align:center;margin-top:14px;font-size:14px">Ensuite · <b>${fmt(nx.w)} × ${nx.r}</b></div>`:`<div class="mono ok" style="text-align:center;margin-top:14px">Dernière série du squat faite</div>`}
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn ghost" style="flex:1" onclick="rest=Math.max(0,rest-15);render()">−15 s</button><button class="btn ghost" style="flex:1" onclick="rest+=30;total+=30;render()">+30 s</button><button class="btn ghost" style="flex:1.3;border-color:var(--bone)" onclick="endRest()">Passer</button></div></div>`; }
+}
+function adj(k,d){cur[k]=Math.max(0,Math.round((cur[k]+d)*10)/10);render()}
+function setRir(v){done.at(-1).rir=v;render()}
+function validate(){ if(phase!=='set')return; done.push({...cur,rir:null}); phase='rest'; rest=total=20; clearInterval(timer); timer=setInterval(()=>{rest--; if(rest<=0)endRest(true); else render()},1000);
+  const t=$('toast'); $('ttxt').textContent=`Série ${done.length} · ${fmt(cur.w)} × ${cur.r}`; t.classList.add('on'); t.style.setProperty('--t','100%'); requestAnimationFrame(()=>requestAnimationFrame(()=>t.style.setProperty('--t','0%')));
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),5000); navigator.vibrate&&navigator.vibrate(20); render() }
+function endRest(sound){ clearInterval(timer); if(sound)beep(); if(done.length>=plan.length){done=done.slice(0,2)} phase='set'; cur={...plan[done.length]}; render() }
+function undo(){ if(phase!=='rest')return; clearInterval(timer); const last=done.pop(); cur={w:last.w,r:last.r}; phase='set'; $('toast').classList.remove('on'); render() }
+$('undo').onclick=undo;
+$('pose').onclick=()=>{posed=!posed;render()};
+document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>{const s=b.dataset.say, v=$('voice');
+  const map={'huit':['8 REPS',()=>{if(phase==='set'){cur.r=8}else if(done.length){done.at(-1).r=8}}],'série faite':['SÉRIE FAITE',validate],'plus trente':['REPOS +30 S',()=>{if(phase==='rest'){rest+=30;total+=30}}],'annule':['ANNULÉ',undo]};
+  $('vraw').textContent='« '+s+' »'; $('vnorm').textContent=map[s][0]; v.style.display='block';
+  setTimeout(()=>{v.style.display='none'; map[s][1](); render()},1100)});
+render();
+</script>
+</body></html>

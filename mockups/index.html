@@ -1,34 +1,36 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio — Maquettes</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio v2 — Maquettes</title><link rel="stylesheet" href="style.css">
 <style>
-  body { display:block; padding:48px; }
-  h1 { font-size:72px; } .lede { max-width:640px; margin:12px 0 28px; color:var(--dust); }
-  .sw-row { display:flex; gap:10px; margin-bottom:40px; flex-wrap:wrap; }
-  .sw-row div { width:110px; } .sw-row i { display:block; height:44px; border:1px solid var(--line); }
-  .grid { display:flex; flex-wrap:wrap; gap:40px; }
-  figure iframe { width:390px; height:844px; border:0; display:block; outline:1px solid var(--line); }
-  figcaption { margin-top:12px; }
+  body{display:block;padding:48px}
+  .lede{max-width:700px;margin:12px 0 26px;color:var(--dust)}
+  .sw-row{display:flex;gap:10px;margin-bottom:36px;flex-wrap:wrap}.sw-row div{width:108px}.sw-row i{display:block;height:40px;border:1px solid var(--line)}
+  .grid{display:flex;flex-wrap:wrap;gap:36px}
+  figure iframe{width:390px;height:844px;border:0;display:block;outline:1px solid var(--line)}
+  figcaption{margin-top:10px}
+  .proto{display:inline-flex;margin-bottom:36px;width:auto;padding:0 24px;text-decoration:none}
 </style>
 <body>
   <div class="hazard" style="width:180px;margin-bottom:20px"></div>
-  <h1 class="title">Helio · maquettes</h1>
-  <p class="lede">Direction « Fonte &amp; Craie » : palette des disques olympiques, chiffres en signalétique condensée, actions dans la zone du pouce. Bleu = suggestion du coach. Rouge = record.</p>
+  <h1 class="title" style="font-size:72px">Helio · maquettes v2</h1>
+  <p class="lede">« Fonte &amp; Craie » : couleurs des disques olympiques, chiffres en signalétique condensée. Bleu = proposé par Helio (valeur, voix, explication). Rouge = record ou prudence. Deux postures en séance : en main et posé.</p>
+  <a class="btn primary proto" href="prototype.html">Ouvrir le prototype interactif →</a>
   <div class="sw-row">
-    <div><i style="background:#11110F"></i><span class="label">floor</span></div>
-    <div><i style="background:#1B1A17"></i><span class="label">slab</span></div>
-    <div><i style="background:#F2EDE3"></i><span class="label">bone</span></div>
-    <div><i style="background:#FFC21A"></i><span class="label">plate · action</span></div>
-    <div><i style="background:#7FB2FF"></i><span class="label">coach</span></div>
-    <div><i style="background:#FF4B2B"></i><span class="label">pr · record</span></div>
-    <div><i style="background:#5BC27A"></i><span class="label">ok</span></div>
+    <div><i style="background:#11110F"></i><span class="label">floor</span></div><div><i style="background:#000"></i><span class="label">posed</span></div>
+    <div><i style="background:#F2EDE3"></i><span class="label">bone</span></div><div><i style="background:#FFC21A"></i><span class="label">plate · action</span></div>
+    <div><i style="background:#7FB2FF"></i><span class="label">coach · voix</span></div><div><i style="background:#FF4B2B"></i><span class="label">record</span></div><div><i style="background:#5BC27A"></i><span class="label">ok · prêt</span></div>
   </div>
   <div class="grid">
-    <figure><iframe src="01-onboarding.html"></iframe><figcaption class="label">E1 · Onboarding</figcaption></figure>
-    <figure><iframe src="02-aujourdhui.html"></iframe><figcaption class="label">E2 · Aujourd'hui</figcaption></figure>
-    <figure><iframe src="03-seance.html"></iframe><figcaption class="label">E3 · Série active</figcaption></figure>
-    <figure><iframe src="04-repos.html"></iframe><figcaption class="label">E4/E5 · Repos + disques</figcaption></figure>
-    <figure><iframe src="05-bilan.html"></iframe><figcaption class="label">E7 · Bilan</figcaption></figure>
-    <figure><iframe src="06-progres.html"></iframe><figcaption class="label">E8 · Progrès</figcaption></figure>
-    <figure><iframe src="07-pourquoi.html"></iframe><figcaption class="label">E9 · Pourquoi ?</figcaption></figure>
-    <figure><iframe src="08-reglages.html"></iframe><figcaption class="label">E13 · Réglages</figcaption></figure>
+    <figure><iframe src="01-onboarding.html"></iframe><figcaption class="label">S01 · Onboarding — lieux</figcaption></figure>
+    <figure><iframe src="02-aujourdhui.html"></iframe><figcaption class="label">S02 · Aujourd'hui</figcaption></figure>
+    <figure><iframe src="03-preparer.html"></iframe><figcaption class="label">S03 · Préparer</figcaption></figure>
+    <figure><iframe src="04-serie-main.html"></iframe><figcaption class="label">S04 · Série en main</figcaption></figure>
+    <figure><iframe src="05-serie-posee.html"></iframe><figcaption class="label">S05 + S23 · Série posée, voix</figcaption></figure>
+    <figure><iframe src="06-repos.html"></iframe><figcaption class="label">S06 + S09 · Repos, FC, disques</figcaption></figure>
+    <figure><iframe src="07-ecran-verrouille.html"></iframe><figcaption class="label">S07 · Écran verrouillé, montre</figcaption></figure>
+    <figure><iframe src="08-remplacer.html"></iframe><figcaption class="label">S10 · Remplacer</figcaption></figure>
+    <figure><iframe src="09-bilan.html"></iframe><figcaption class="label">S12 · Bilan</figcaption></figure>
+    <figure><iframe src="10-progres.html"></iframe><figcaption class="label">S13 · Progrès</figcaption></figure>
+    <figure><iframe src="11-pourquoi.html"></iframe><figcaption class="label">S15 · Pourquoi ?</figcaption></figure>
+    <figure><iframe src="12-capteurs.html"></iframe><figcaption class="label">S21 · Capteurs</figcaption></figure>
+    <figure><iframe src="13-reprise.html"></iframe><figcaption class="label">S22 · Reprise</figcaption></figure>
   </div>
 </body></html>

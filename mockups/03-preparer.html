@@ -1,0 +1,48 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio — S03 Préparer</title><link rel="stylesheet" href="style.css">
+<style>
+  .track{position:relative;height:8px;background:var(--slab-2);margin:22px 12px 8px}
+  .track .fill{position:absolute;left:0;top:0;bottom:0;width:36%;background:var(--plate)}
+  .track .thumb{position:absolute;left:36%;top:50%;width:32px;height:44px;margin:-22px 0 0 -16px;background:var(--bone);border-radius:2px;box-shadow:inset 0 -3px 0 #0004}
+  .ticks{display:flex;justify-content:space-between;font:500 11px var(--f-mono);color:var(--mute);padding:0 2px}
+  .drag{width:48px;height:48px;display:grid;place-items:center;flex:none;margin-left:-14px}
+  .drag svg{width:20px;height:20px;stroke:var(--mute);stroke-width:2.5}
+  .m{width:8px;height:28px;flex:none}
+  .ex .num{font-size:26px;width:70px;text-align:right}
+  .gone{opacity:.42;text-decoration:line-through}
+</style>
+<body><div class="phone">
+  <div class="status"><span>18:07</span><i></i></div>
+  <div class="scroll">
+    <header style="display:flex;align-items:center;gap:12px;height:56px">
+      <a class="sq" href="02-aujourdhui.html" style="width:48px;height:48px" aria-label="Retour"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></a>
+      <h1 class="title" style="font-size:34px">Préparer</h1>
+    </header>
+
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:14px">
+      <span class="label">Temps disponible</span><span class="num" style="font-size:44px">45<small class="mono dust" style="font-size:13px"> MIN</small></span>
+    </div>
+    <div class="track"><span class="fill"></span><span class="thumb" aria-label="45 minutes"></span></div>
+    <div class="ticks"><span>20 min</span><span>90 min</span></div>
+    <div class="note" style="margin-top:14px">Sans le leg curl pour tenir en 45 min. <span class="dust">Ischios déjà sous la cible cette semaine : je l'ajoute vendredi.</span></div>
+
+    <div class="label" style="margin-top:18px">Ordre · glisser pour changer</div>
+    <div>
+      <div class="row ex"><span class="drag"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span><span class="m" style="background:#C9A46B"></span><div class="grow"><b style="font-weight:600">Squat</b><div class="sub mono">4 × 6–8</div></div><span class="num coach">102,5</span></div>
+      <div class="row ex"><span class="drag"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span><span class="m" style="background:#9A7FB8"></span><div class="grow"><b style="font-weight:600">Soulevé roumain</b><div class="sub mono">3 × 8–10 · <span class="coach">−1 série</span></div></div><span class="num">90</span></div>
+      <div class="row ex"><span class="drag"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span><span class="m" style="background:#C9A46B"></span><div class="grow"><b style="font-weight:600">Fentes bulgares</b><div class="sub mono">3 × 10 · par côté</div></div><span class="num coach">2×20</span></div>
+      <div class="row ex"><span class="drag"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span><span class="m" style="background:#6FA38E"></span><div class="grow"><b style="font-weight:600">Mollets debout</b><div class="sub mono">3 × 12–15</div></div><span class="num">60</span></div>
+      <div class="row ex gone"><span class="drag"></span><span class="m" style="background:#9A7FB8"></span><div class="grow"><b style="font-weight:600">Leg curl</b><div class="sub mono">retiré · budget</div></div><span class="num">45</span></div>
+    </div>
+
+    <div class="label" style="margin-top:16px">Vérifications</div>
+    <div style="margin-top:4px">
+      <div class="check"><b class="y">✓</b><span>Quadriceps et fessiers récupérés</span></div>
+      <div class="check"><b class="w">!</b><span>Ischios sollicités dimanche : soulevé roumain à 2 séries</span></div>
+      <div class="check"><b class="y">✓</b><span>Tout est faisable à la Salle du centre · ~44 min</span></div>
+    </div>
+  </div>
+  <div class="dock" style="display:flex;gap:8px">
+    <button class="btn ghost" style="width:128px;height:72px;flex:none">Régénérer</button>
+    <a class="btn primary" href="prototype.html" style="text-decoration:none">Démarrer</a>
+  </div>
+</div></body></html>

@@ -1,26 +1,23 @@
-# Maquettes Helio
+# Maquettes Helio v2
 
-Ouvrir `index.html` dans un navigateur pour voir les 8 écrans côte à côte (polices chargées depuis Google Fonts, connexion requise pour le rendu exact).
+Ouvrir `index.html` pour la galerie, `prototype.html` pour la boucle de séance interactive.
 
-**Format :** HTML + une feuille CSS partagée (`style.css`, qui porte tous les jetons de design). Ce format a été choisi parce qu'il donne un rendu net à toute taille, s'ouvre sans outil et reste léger : chaque écran ne contient que sa structure. Cadre : 390 × 844 px (iPhone 14/15).
+**Format :** HTML + une feuille partagée (`style.css`, qui porte les jetons de [`spec/08-design-system.md`](../spec/08-design-system.md)). Cadre de 390 × 844 px ; les zones centrales défilent réellement. Les polices sont chargées depuis Google Fonts **pour l'aperçu seulement** ; le produit les auto-héberge (voir [architecture](../spec/06-architecture.md#stack)).
 
-| Fichier | Écran (voir `SPEC.md` §6) | Ce qu'il montre |
+| Fichier | Écran | Décision illustrée |
 |---|---|---|
-| `01-onboarding.html` | E1 · Onboarding (étape 3/4) | Une question par écran, gros choix, « Passer » toujours visible |
-| `02-aujourdhui.html` | E2 · Aujourd'hui | Séance du jour, charges suggérées en bleu, note du coach, « Démarrer » dans la zone du pouce |
-| `03-seance.html` | E3 · Série active | Chiffres en 96 px, steppers 64 px, bouton « Série faite » de 88 px : un tap par série |
-| `04-repos.html` | E4 + E5 · Repos et disques | Saisie RIR en un tap, anneau de repos, barre chargée aux couleurs des disques |
-| `05-bilan.html` | E7 · Bilan | Tampon « RECORD », ressenti en 3 choix, ajustements annoncés, rythme intact |
-| `06-progres.html` | E8 · Progrès | Courbe du 1RM estimé avec bande d'incertitude, volume par muscle avec cible, records |
-| `07-pourquoi.html` | E9 · Pourquoi ? | Explication d'une suggestion, données utilisées, confiance, 4 façons de reprendre la main |
-| `08-reglages.html` | E13 · Réglages | Autonomie du coach, progression, séance, affichage (thème, main dominante) |
-| `index.html` | Galerie | Palette et tous les écrans |
-| `style.css` | Jetons et composants | Couleurs, typo, boutons, pastilles, lignes, feuille modale, tampon |
-
-## Direction artistique : « Fonte & Craie »
-
-- **Palette tirée des disques olympiques** : jaune 15 kg pour l'action principale, bleu 20 kg pour tout ce que propose le coach, rouge 25 kg pour les records, vert 10 kg pour les séries réussies, sur un noir caoutchouc chaud (`#11110F`) et un texte blanc os (`#F2EDE3`).
-- **Typographie** : Big Shoulders Display (chiffres et titres condensés, style signalétique industrielle), Archivo (texte), JetBrains Mono (étiquettes et données tabulaires, style ticket de pesée).
-- **Formes** : angles vifs (4 px maximum), listes à filets plutôt que cartes empilées, bande hachurée jaune et noire pour signaler le mode séance.
-- **Ergonomie** : actions dans le tiers inférieur, cibles de 56 à 88 px en séance, contraste ≥ 7:1 sur les chiffres, aucune saisie clavier nécessaire pendant une série.
-- **Volontairement absent** : dégradés, verre dépoli, ombres décoratives, émojis, cartes uniformes, mise en page de tableau de bord SaaS.
+| `01-onboarding.html` | S01 · étape Lieux | Le lieu détermine le matériel ; aucune permission pendant l'onboarding |
+| `02-aujourdhui.html` | S02 | Forme du jour préremplie (Health Connect), carte de récupération, Démarrer et Préparer dans la zone du pouce |
+| `03-preparer.html` | S03 | Budget de temps, ordre glissable, vérifications à la place d'un score |
+| `04-serie-main.html` | S04 | Un geste par série, total ⇄ par côté, micro disponible |
+| `05-serie-posee.html` | S05 + S23 | Lecture à 2 m sur fond noir, commande vocale comprise avant exécution |
+| `06-repos.html` | S06 + S09 | Réserve dite à la voix, repos appris, FC et seuil « prêt », disques sans changement |
+| `07-ecran-verrouille.html` | S07 | Notification persistante avec actions ; fin de repos relayée sur la montre |
+| `08-remplacer.html` | S10 | Motif + alternative faisable en 2 taps, charges estimées |
+| `09-bilan.html` | S12 | Record, ressenti en 1 tap, ajustements annoncés, écriture Health Connect |
+| `10-progres.html` | S13 | Quatre questions, réponse avant le graphique |
+| `11-pourquoi.html` | S15 | Raison, données, confiance, 4 façons de reprendre la main |
+| `12-capteurs.html` | S21 | Chaque source, son usage, un interrupteur |
+| `13-reprise.html` | S22 | Retour sans culpabilité, charges à 90 % |
+| `prototype.html` | S04 ⇄ S05 → S06 | Valider, annuler pendant 5 s, repos à rebours avec son et vibration, bascule de posture, commandes vocales simulées |
+| `style.css` | — | Jetons et composants partagés |
