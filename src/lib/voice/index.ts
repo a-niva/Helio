@@ -24,3 +24,15 @@ export {
 	type VoiceSession,
 	type VoiceSessionOptions
 } from './phases';
+export {
+	createVoiceController,
+	IDLE_PAUSE_MS,
+	MUTE_TAIL_MS,
+	type IntentInfo,
+	type VoiceController,
+	type VoiceControllerOptions,
+	type VoiceStatus
+} from './controller.svelte';
+export { createVoiceLog, VOICE_LOG_CAPACITY, type VoiceLog } from './log';
+export { createModelManager, DEFAULT_MODEL_URL, type ModelManager, type ModelState } from './model';
+export * from './engines';
