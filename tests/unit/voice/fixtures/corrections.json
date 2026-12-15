@@ -1,0 +1,946 @@
+[
+	{
+		"name": "stop alone validates with count 0",
+		"phase": "set",
+		"phaseEnd": "correction",
+		"events": [
+			{
+				"text": "stop",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "validate"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "douze stop read as provisional then final",
+		"phase": "set",
+		"phaseEnd": "correction",
+		"events": [
+			{
+				"text": "douze",
+				"final": false,
+				"t": 0
+			},
+			{
+				"text": "douze stop",
+				"final": false,
+				"t": 300
+			},
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 900
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "cumulative count then stop",
+		"phase": "set",
+		"phaseEnd": "correction",
+		"events": [
+			{
+				"text": "un",
+				"final": false,
+				"t": 300
+			},
+			{
+				"text": "un deux",
+				"final": false,
+				"t": 600
+			},
+			{
+				"text": "un deux trois",
+				"final": false,
+				"t": 900
+			},
+			{
+				"text": "un deux trois quatre",
+				"final": false,
+				"t": 1200
+			},
+			{
+				"text": "un deux trois quatre cinq",
+				"final": false,
+				"t": 1500
+			},
+			{
+				"text": "un deux trois quatre cinq stop",
+				"final": false,
+				"t": 1800
+			},
+			{
+				"text": "un deux trois quatre cinq stop",
+				"final": true,
+				"t": 2400
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 5
+	},
+	{
+		"name": "douze stop non onze in one sentence is not a correction",
+		"phase": "set",
+		"phaseEnd": "correction",
+		"events": [
+			{
+				"text": "douze stop non onze",
+				"final": false,
+				"t": 0
+			},
+			{
+				"text": "douze stop non onze",
+				"final": true,
+				"t": 900
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "count, stop, then non onze",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux trois stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "non onze",
+				"final": true,
+				"t": 3000
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			},
+			{
+				"type": "correct",
+				"n": 11
+			}
+		],
+		"count": 11
+	},
+	{
+		"name": "onze without non corrects (not weak)",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "onze",
+				"final": true,
+				"t": 2000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			},
+			{
+				"type": "correct",
+				"n": 11
+			}
+		],
+		"count": 11
+	},
+	{
+		"name": "weak cette without non is ignored in correction",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "cette",
+				"final": true,
+				"t": 2000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "non cette corrects to 7",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "non cette",
+				"final": true,
+				"t": 2000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			},
+			{
+				"type": "correct",
+				"n": 7
+			}
+		],
+		"count": 7
+	},
+	{
+		"name": "correction after 10 s is refused",
+		"phase": "set",
+		"phaseEnd": "rest",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "non onze",
+				"final": true,
+				"t": 10500
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "correction at 10000 ms is refused",
+		"phase": "set",
+		"phaseEnd": "rest",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "non onze",
+				"final": true,
+				"t": 10000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "correction at 9900 ms is accepted",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "non onze",
+				"final": true,
+				"t": 9900
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			},
+			{
+				"type": "correct",
+				"n": 11
+			}
+		],
+		"count": 11
+	},
+	{
+		"name": "window is measured from the validation time",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 5000
+			},
+			{
+				"text": "non onze",
+				"final": true,
+				"t": 14000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			},
+			{
+				"type": "correct",
+				"n": 11
+			}
+		],
+		"count": 11
+	},
+	{
+		"name": "late correction measured from validation time",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 5000
+			},
+			{
+				"text": "non onze",
+				"final": true,
+				"t": 15500
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "annule in correction window undoes",
+		"phase": "set",
+		"phaseEnd": "set",
+		"events": [
+			{
+				"text": "un deux trois stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "annule",
+				"final": true,
+				"t": 2000
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			},
+			{
+				"type": "undo"
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "count resumes after undo",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux trois stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "annule",
+				"final": true,
+				"t": 2000
+			},
+			{
+				"text": "quatre",
+				"final": true,
+				"t": 3000
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			},
+			{
+				"type": "undo"
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			}
+		],
+		"count": 4
+	},
+	{
+		"name": "annule during a set resets the counter",
+		"phase": "set",
+		"phaseEnd": "set",
+		"events": [
+			{
+				"text": "un deux trois annule",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "reset_count"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "annule in the middle of a replayed sentence",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux",
+				"final": false,
+				"t": 0
+			},
+			{
+				"text": "un deux annule",
+				"final": false,
+				"t": 300
+			},
+			{
+				"text": "un deux annule un",
+				"final": false,
+				"t": 600
+			},
+			{
+				"text": "un deux annule un deux",
+				"final": false,
+				"t": 900
+			},
+			{
+				"text": "un deux annule un deux trois",
+				"final": true,
+				"t": 1200
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "reset_count"
+			},
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "annule after the window does nothing",
+		"phase": "set",
+		"phaseEnd": "rest",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "annule",
+				"final": true,
+				"t": 11000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "two corrections in a row",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "non onze",
+				"final": true,
+				"t": 2000
+			},
+			{
+				"text": "non dix",
+				"final": true,
+				"t": 4000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			},
+			{
+				"type": "correct",
+				"n": 11
+			},
+			{
+				"type": "correct",
+				"n": 10
+			}
+		],
+		"count": 10
+	},
+	{
+		"name": "correction to the same value is silent",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "non douze",
+				"final": true,
+				"t": 2000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "weak noise in correction is ignored",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "oui",
+				"final": true,
+				"t": 2000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "non onze replayed as provisional corrects once",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "non",
+				"final": false,
+				"t": 2000
+			},
+			{
+				"text": "non onze",
+				"final": false,
+				"t": 2300
+			},
+			{
+				"text": "non onze",
+				"final": false,
+				"t": 2500
+			},
+			{
+				"text": "non onze",
+				"final": true,
+				"t": 2800
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			},
+			{
+				"type": "correct",
+				"n": 11
+			}
+		],
+		"count": 11
+	},
+	{
+		"name": "stop inside the correction window is ignored",
+		"phase": "set",
+		"phaseEnd": "correction",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "stop",
+				"final": true,
+				"t": 2000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "undo restores the corrected count",
+		"phase": "set",
+		"phaseEnd": "set",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "non onze",
+				"final": true,
+				"t": 1000
+			},
+			{
+				"text": "annule",
+				"final": true,
+				"t": 2000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			},
+			{
+				"type": "correct",
+				"n": 11
+			},
+			{
+				"type": "undo"
+			}
+		],
+		"count": 11
+	},
+	{
+		"name": "non and the number in separate sentences",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "non",
+				"final": true,
+				"t": 2000
+			},
+			{
+				"text": "onze",
+				"final": true,
+				"t": 3000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			},
+			{
+				"type": "correct",
+				"n": 11
+			}
+		],
+		"count": 11
+	},
+	{
+		"name": "non zero is not a correction",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "non zéro",
+				"final": true,
+				"t": 2000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "correction phase entered by the host",
+		"phase": "correction",
+		"events": [
+			{
+				"text": "non onze",
+				"final": true,
+				"t": 3000
+			}
+		],
+		"intents": [
+			{
+				"type": "correct",
+				"n": 11
+			}
+		],
+		"count": 11
+	},
+	{
+		"name": "numbers after a stop in the same sentence are ignored",
+		"phase": "set",
+		"phaseEnd": "correction",
+		"events": [
+			{
+				"text": "un deux stop trois",
+				"final": false,
+				"t": 0
+			},
+			{
+				"text": "un deux stop trois",
+				"final": true,
+				"t": 500
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 2
+	}
+]

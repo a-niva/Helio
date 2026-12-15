@@ -1,0 +1,511 @@
+[
+	{
+		"name": "announced total: vingt et un",
+		"phase": "set",
+		"events": [
+			{
+				"text": "vingt et un",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 21
+			}
+		],
+		"count": 21
+	},
+	{
+		"name": "announced total: vingt un",
+		"phase": "set",
+		"events": [
+			{
+				"text": "vingt un",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 21
+			}
+		],
+		"count": 21
+	},
+	{
+		"name": "announced total: trente et un",
+		"phase": "set",
+		"events": [
+			{
+				"text": "trente et un",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 31
+			}
+		],
+		"count": 31
+	},
+	{
+		"name": "announced total: quarante",
+		"phase": "set",
+		"events": [
+			{
+				"text": "quarante",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 40
+			}
+		],
+		"count": 40
+	},
+	{
+		"name": "announced total: soixante et onze",
+		"phase": "set",
+		"events": [
+			{
+				"text": "soixante et onze",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 71
+			}
+		],
+		"count": 71
+	},
+	{
+		"name": "announced total: soixante onze",
+		"phase": "set",
+		"events": [
+			{
+				"text": "soixante onze",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 71
+			}
+		],
+		"count": 71
+	},
+	{
+		"name": "announced total: soixante dix sept",
+		"phase": "set",
+		"events": [
+			{
+				"text": "soixante dix sept",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 77
+			}
+		],
+		"count": 77
+	},
+	{
+		"name": "announced total: quatre vingt",
+		"phase": "set",
+		"events": [
+			{
+				"text": "quatre vingt",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 80
+			}
+		],
+		"count": 80
+	},
+	{
+		"name": "announced total: quatre vingts",
+		"phase": "set",
+		"events": [
+			{
+				"text": "quatre vingts",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 80
+			}
+		],
+		"count": 80
+	},
+	{
+		"name": "announced total: quatre vingt dix neuf",
+		"phase": "set",
+		"events": [
+			{
+				"text": "quatre vingt dix neuf",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 99
+			}
+		],
+		"count": 99
+	},
+	{
+		"name": "announced total: quatre-vingt-dix-neuf",
+		"phase": "set",
+		"events": [
+			{
+				"text": "quatre-vingt-dix-neuf",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 99
+			}
+		],
+		"count": 99
+	},
+	{
+		"name": "announced total: Soixante-Dix",
+		"phase": "set",
+		"events": [
+			{
+				"text": "Soixante-Dix",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 70
+			}
+		],
+		"count": 70
+	},
+	{
+		"name": "announced total: quatre vingt onze",
+		"phase": "set",
+		"events": [
+			{
+				"text": "quatre vingt onze",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 91
+			}
+		],
+		"count": 91
+	},
+	{
+		"name": "announced total: cent",
+		"phase": "set",
+		"events": [
+			{
+				"text": "cent",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 100
+			}
+		],
+		"count": 100
+	},
+	{
+		"name": "announced total: septante",
+		"phase": "set",
+		"events": [
+			{
+				"text": "septante",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 70
+			}
+		],
+		"count": 70
+	},
+	{
+		"name": "announced total: huitante deux",
+		"phase": "set",
+		"events": [
+			{
+				"text": "huitante deux",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 82
+			}
+		],
+		"count": 82
+	},
+	{
+		"name": "announced total: octante",
+		"phase": "set",
+		"events": [
+			{
+				"text": "octante",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 80
+			}
+		],
+		"count": 80
+	},
+	{
+		"name": "announced total: nonante et un",
+		"phase": "set",
+		"events": [
+			{
+				"text": "nonante et un",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 91
+			}
+		],
+		"count": 91
+	},
+	{
+		"name": "announced total: nonante neuf",
+		"phase": "set",
+		"events": [
+			{
+				"text": "nonante neuf",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 99
+			}
+		],
+		"count": 99
+	},
+	{
+		"name": "counting across 19 to 22 in words",
+		"phase": "set",
+		"events": [
+			{
+				"text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "vingt vingt et un vingt deux",
+				"final": true,
+				"t": 9000
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 6,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 7,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 8,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 9,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 10,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 11,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 12,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 13,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 14,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 15,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 16,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 17,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 18,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 19,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 20,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 21,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 22,
+				"filled": []
+			}
+		],
+		"count": 22
+	},
+	{
+		"name": "quatre vingt followed by quatre vingt un",
+		"phase": "set",
+		"events": [
+			{
+				"text": "soixante dix neuf",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "quatre vingt quatre vingt un quatre vingt deux",
+				"final": true,
+				"t": 2000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 79
+			},
+			{
+				"type": "count",
+				"n": 80,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 81,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 82,
+				"filled": []
+			}
+		],
+		"count": 82
+	}
+]
