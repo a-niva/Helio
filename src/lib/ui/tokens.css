@@ -16,6 +16,15 @@
 	--posed: #000000;
 	--hazard: repeating-linear-gradient(-45deg, var(--plate) 0 9px, var(--floor) 9px 18px);
 
+	/* Derived tones (alpha / shade variants of the colors above) */
+	--scrim: rgba(7, 7, 6, 0.74);
+	--coach-halo-1: rgba(127, 178, 255, 0.2);
+	--coach-halo-2: rgba(127, 178, 255, 0.16);
+	--coach-halo-3: rgba(127, 178, 255, 0.07);
+	--edge-soft: rgba(0, 0, 0, 0.22);
+	--edge-step: rgba(0, 0, 0, 0.4);
+	--plate-ink: #8a6200;
+
 	/* Font families */
 	--f-display: 'Big Shoulders Display Variable', 'Arial Narrow', sans-serif;
 	--f-body: 'Archivo Variable', 'Helvetica Neue', sans-serif;
