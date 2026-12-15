@@ -140,9 +140,6 @@
 </div>
 
 <style>
-	.plan {
-		padding-bottom: calc(88px + env(safe-area-inset-bottom));
-	}
 	.big {
 		font-size: 40px;
 		flex: 1;
