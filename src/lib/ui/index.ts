@@ -35,3 +35,4 @@ export type { StrId } from './strings.fr';
 export { getTheme, initTheme, setTheme, subscribeTheme } from './theme';
 export type { ThemeMode } from './theme';
 export { prefersReducedMotion, VT_NAMES, withTransition } from './motion';
+export { default as WhySheet } from './sheets/why/WhySheet.svelte';

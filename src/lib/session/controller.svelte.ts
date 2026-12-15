@@ -26,6 +26,7 @@ import type {
 	SetResult,
 	Settings,
 	SoundId,
+	Suggestion,
 	SwapReason,
 	WakeLockControl
 } from '$lib/domain';
@@ -613,6 +614,90 @@ export class SessionController {
 		});
 	}
 
+	/**
+	 * Replace an exercise by an alternative (S09). The journal has no payload for the new values, so
+	 * the new block is added with its own sets, labelled as a swap, and the old one is left aside.
+	 */
+	async swapExercise(
+		toId: string,
+		sets: PlannedSet[],
+		reason: SwapReason | null,
+		suggestion: Suggestion | null = null,
+		blockId?: string
+	): Promise<boolean> {
+		return this.#run(async () => {
+			const s = this.session;
+			const id = blockId ?? s?.position?.blockId;
+			const bs = s?.blocks.find((b) => b.block.blockId === id);
+			if (!s || !bs || bs.skipped || bs.sets.length >= bs.block.sets.length || sets.length === 0)
+				return false;
+			if (bs.block.exerciseId === toId) return false;
+			const fromId = bs.block.exerciseId;
+			const base = bs.block.blockId.split('+')[0];
+			const added = s.blocks.filter((b) => b.block.blockId.startsWith(`${base}+`)).length;
+			const newId = `${base}+${added + 1}`;
+			if (suggestion) await this.#append({ type: 'SuggestionShown', payload: { suggestion } });
+			await this.#append(
+				{
+					type: 'BlockAdded',
+					payload: {
+						sessionId: s.sessionId,
+						block: {
+							...bs.block,
+							blockId: newId,
+							exerciseId: fromId,
+							sets: sets.map((x, index) => ({ ...x, index })),
+							restS: exerciseById(toId)?.defaultRestS ?? bs.block.restS,
+							rung: suggestion?.rung ?? bs.block.rung
+						},
+						afterBlockId: bs.block.blockId
+					}
+				},
+				false
+			);
+			await this.#append({
+				type: 'ExerciseSwapped',
+				payload: { sessionId: s.sessionId, blockId: newId, fromId, toId, reason }
+			});
+			await this.#append({
+				type: 'ExerciseSkipped',
+				payload: { sessionId: s.sessionId, blockId: bs.block.blockId, reason }
+			});
+			return true;
+		});
+	}
+
+	/** « Reporter en fin »: the remaining sets of an exercise move after the last block. */
+	async postponeExercise(blockId?: string): Promise<boolean> {
+		return this.#run(async () => {
+			const s = this.session;
+			const id = blockId ?? s?.position?.blockId;
+			const bs = s?.blocks.find((b) => b.block.blockId === id);
+			const last = s?.blocks.at(-1);
+			if (!s || !bs || !last || bs.skipped || bs.sets.length >= bs.block.sets.length) return false;
+			if (last.block.blockId === bs.block.blockId) return false;
+			const sets = bs.block.sets.slice(bs.sets.length).map((x, index) => ({ ...x, index }));
+			const base = bs.block.blockId.split('+')[0];
+			const added = s.blocks.filter((b) => b.block.blockId.startsWith(`${base}+`)).length;
+			await this.#append(
+				{
+					type: 'ExerciseSkipped',
+					payload: { sessionId: s.sessionId, blockId: bs.block.blockId, reason: null }
+				},
+				false
+			);
+			await this.#append({
+				type: 'BlockAdded',
+				payload: {
+					sessionId: s.sessionId,
+					block: { ...bs.block, blockId: `${base}+${added + 1}`, sets },
+					afterBlockId: last.block.blockId
+				}
+			});
+			return true;
+		});
+	}
+
 	/** Bring a skipped exercise back, with its remaining sets, right after its old place. */
 	async resumeExercise(blockId: string): Promise<boolean> {
 		return this.#run(async () => {
@@ -797,7 +882,8 @@ export class SessionController {
 		return next;
 	}
 
-	async #append(e: Parameters<Journal['append']>[0]): Promise<void> {
+	/** `animate = false`: the event is one of several written together, only the last one transitions. */
+	async #append(e: Parameters<Journal['append']>[0], animate = true): Promise<void> {
 		// Payloads may hold $state proxies (the draft), which IndexedDB cannot clone.
 		const ev = await this.#journal.append($state.snapshot(e) as typeof e);
 		const apply = () => {
@@ -805,7 +891,7 @@ export class SessionController {
 			this.nowMs = this.#now();
 			this.#afterChange();
 		};
-		if (!PHASE_EVENTS.has(e.type)) return apply();
+		if (!animate || !PHASE_EVENTS.has(e.type)) return apply();
 		// P13: the phase change runs inside a view transition; never block the loop on it.
 		let applied = false;
 		const run = async () => {
