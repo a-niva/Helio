@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { onboard } from './helpers-l10';
-import { watch } from './helpers-l11';
+import { readEvents, watch } from './helpers-l11';
 
 test.use({ hasTouch: true });
 
@@ -32,6 +32,9 @@ test('10-3 Préparer : 30 min, retirer puis remettre, démarrer', async ({ page 
 
 	await page.getByTestId('start').tap();
 	await expect(page).toHaveURL(/\/seance$/);
-	await expect(page.getByTestId('set-hand')).toBeVisible();
+	await expect(
+		page.getByTestId('set-hand').or(page.getByTestId('hold-screen')).first()
+	).toBeVisible();
+	expect((await readEvents(page)).some((e) => e.type === 'SessionStarted')).toBe(true);
 	expect(errors).toEqual([]);
 });
