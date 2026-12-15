@@ -37,7 +37,7 @@
 	let theme = $state<ThemeMode>(getTheme());
 	let message = $state('');
 	let importError = $state('');
-	let pending = $state<Extract<PreparedImport, { ok: true }> | null>(null);
+	let pending = $state.raw<Extract<PreparedImport, { ok: true }> | null>(null);
 	let importOpen = $state(false);
 	let eraseOpen = $state(false);
 	let undoErase = $state<(() => Promise<void>) | null>(null);

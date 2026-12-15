@@ -259,7 +259,7 @@
 					<div class="kv">
 						<span>Reconnus</span>
 						<span class="t-h2" data-testid="recognized">
-							{result.stats.recognized + result.stats.learned.length}&nbsp;/&nbsp;{TEST_TARGET}
+							{result.stats.recognized}&nbsp;/&nbsp;{TEST_TARGET}
 						</span>
 					</div>
 					<div class="kv">
