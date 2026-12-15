@@ -335,6 +335,17 @@ describe('plan edits (N-06)', () => {
 	});
 });
 
+describe('plan edits, unique ids', () => {
+	it('goToBlock after a bonus set keeps block ids unique', async () => {
+		const c = await mk({ compact: true });
+		await c.addBonusSet();
+		await c.goToBlock('b3');
+		const ids = c.session!.blocks.map((b) => b.block.blockId);
+		expect(new Set(ids).size).toBe(ids.length);
+		expect(c.current?.block.blockId).toBe('b3');
+	});
+});
+
 describe('phase transitions (P13)', () => {
 	it('every phase change goes through the transition wrapper', async () => {
 		const spy = vi.fn();

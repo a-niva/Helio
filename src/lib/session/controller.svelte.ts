@@ -722,12 +722,16 @@ export class SessionController {
 			const target = s.blocks.findIndex((b) => b.block.blockId === blockId);
 			if (target < 0 || target < pos.blockIndex) return false;
 			let after = blockId;
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local
+			const used = new Set<string>();
 			for (const bs of s.blocks.slice(pos.blockIndex, target)) {
 				if (bs.skipped || bs.sets.length >= bs.block.sets.length) continue;
 				const sets = bs.block.sets.slice(bs.sets.length).map((x, index) => ({ ...x, index }));
 				const base = bs.block.blockId.split('+')[0];
-				const n = s.blocks.filter((b) => b.block.blockId.startsWith(`${base}+`)).length;
-				const copyId = `${base}+${n + 1}`;
+				let n = s.blocks.filter((b) => b.block.blockId.startsWith(`${base}+`)).length + 1;
+				while (used.has(`${base}+${n}`)) n++;
+				const copyId = `${base}+${n}`;
+				used.add(copyId);
 				await this.#append({
 					type: 'ExerciseSkipped',
 					payload: { sessionId: s.sessionId, blockId: bs.block.blockId, reason: null }
