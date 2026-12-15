@@ -118,10 +118,12 @@ function blank(
 	};
 }
 
+const GOAL_LABEL = { strength: 'force', hypertrophy: 'muscle', fitness: 'forme' } as const;
+
 function calibData(env: Env, label: string): ExplanationDatum[] {
 	return [
 		{ label: 'Historique', value: 'Aucune séance', note: null },
-		{ label: 'Profil', value: label, note: env.profile.goal }
+		{ label: 'Profil', value: label, note: `objectif ${GOAL_LABEL[env.profile.goal]}` }
 	];
 }
 
