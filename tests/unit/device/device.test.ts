@@ -248,7 +248,7 @@ describe('createDevice', () => {
 		const d = createDevice({
 			...DEFAULT_SETTINGS,
 			session: { ...DEFAULT_SETTINGS.session, autoPosture: false },
-			feedback: { sounds: false, haptics: false }
+			feedback: { sounds: false, haptics: false, volume: 'medium' }
 		});
 		expect(d.posture).toBeNull();
 		expect(d.sounds.enabled).toBe(false);

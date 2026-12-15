@@ -25,7 +25,7 @@ export interface Settings {
 		holdCountdownS: 0 | 3 | 5;
 		loadDisplay: 'per_implement' | 'total';
 	};
-	feedback: { sounds: boolean; haptics: boolean };
+	feedback: { sounds: boolean; haptics: boolean; volume: 'low' | 'medium' | 'high' };
 	engagement: { weeklyGoal: number; reminders: boolean; reminderHour: number | null };
 	display: { counterSize: 'large' | 'huge'; hand: 'left' | 'right'; unit: 'kg' | 'lb' };
 	data: { lastExportAt: number | null };
@@ -55,7 +55,7 @@ export const DEFAULT_SETTINGS: Settings = {
 		holdCountdownS: 3,
 		loadDisplay: 'per_implement'
 	},
-	feedback: { sounds: true, haptics: true },
+	feedback: { sounds: true, haptics: true, volume: 'medium' },
 	engagement: { weeklyGoal: 3, reminders: false, reminderHour: null },
 	display: { counterSize: 'huge', hand: 'right', unit: 'kg' },
 	data: { lastExportAt: null }
