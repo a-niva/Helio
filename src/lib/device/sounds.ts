@@ -1,0 +1,86 @@
+import type { SoundId, SoundPlayer } from '../domain/device';
+
+export interface ToggleableSoundPlayer extends SoundPlayer {
+	enabled: boolean;
+}
+
+type Note = {
+	f: number;
+	at: number;
+	dur: number;
+	gain: number;
+	type?: OscillatorType;
+	f2?: number;
+};
+
+const NOTES: Record<SoundId, Note[]> = {
+	keyword: [{ f: 140, f2: 90, at: 0, dur: 0.06, gain: 0.5, type: 'triangle' }],
+	rest_end: [
+		{ f: 880, at: 0, dur: 0.12, gain: 0.35, type: 'square' },
+		{ f: 1175, at: 0.16, dur: 0.16, gain: 0.35, type: 'square' }
+	],
+	hold_tick: [{ f: 880, at: 0, dur: 0.06, gain: 0.3, type: 'square' }],
+	hold_end: [{ f: 1480, at: 0, dur: 0.25, gain: 0.35, type: 'square' }],
+	record: [
+		{ f: 110, f2: 60, at: 0, dur: 0.12, gain: 0.5, type: 'triangle' },
+		{ f: 523, at: 0.1, dur: 0.5, gain: 0.2, type: 'sine' },
+		{ f: 659, at: 0.1, dur: 0.5, gain: 0.2, type: 'sine' },
+		{ f: 784, at: 0.1, dur: 0.5, gain: 0.2, type: 'sine' }
+	]
+};
+
+export function createSoundPlayer(
+	opts: { enabled?: boolean; createContext?: () => AudioContext | null } = {}
+): ToggleableSoundPlayer {
+	let ctx: AudioContext | null = null;
+	const create =
+		opts.createContext ?? (() => (typeof AudioContext !== 'undefined' ? new AudioContext() : null));
+
+	function getCtx(): AudioContext | null {
+		if (!ctx) {
+			try {
+				ctx = create();
+			} catch {
+				ctx = null;
+			}
+		}
+		if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => {});
+		return ctx;
+	}
+
+	if (typeof document !== 'undefined') {
+		const unlock = () => {
+			if (player.enabled) getCtx();
+			for (const ev of ['pointerdown', 'keydown', 'touchstart'])
+				document.removeEventListener(ev, unlock, true);
+		};
+		for (const ev of ['pointerdown', 'keydown', 'touchstart'])
+			document.addEventListener(ev, unlock, true);
+	}
+
+	const player: ToggleableSoundPlayer = {
+		enabled: opts.enabled ?? true,
+		play(id) {
+			if (!player.enabled) return;
+			const c = getCtx();
+			if (!c) return;
+			const t0 = c.currentTime;
+			for (const n of NOTES[id]) {
+				const osc = c.createOscillator();
+				const g = c.createGain();
+				osc.type = n.type ?? 'sine';
+				const start = t0 + n.at;
+				osc.frequency.setValueAtTime(n.f, start);
+				if (n.f2) osc.frequency.exponentialRampToValueAtTime(n.f2, start + n.dur);
+				g.gain.setValueAtTime(0.0001, start);
+				g.gain.exponentialRampToValueAtTime(n.gain, start + 0.005);
+				g.gain.exponentialRampToValueAtTime(0.0001, start + n.dur);
+				osc.connect(g);
+				g.connect(c.destination);
+				osc.start(start);
+				osc.stop(start + n.dur + 0.02);
+			}
+		}
+	};
+	return player;
+}
