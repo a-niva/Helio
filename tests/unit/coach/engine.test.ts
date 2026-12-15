@@ -3,6 +3,8 @@ import { CoachClient, type WorkerLike } from '../../../src/lib/coach/client';
 import { createCoachEngine, coachEngine } from '../../../src/lib/coach/engine';
 import { handleRequest, type WorkerState } from '../../../src/lib/coach/protocol';
 import type { CoachRequestExt, CoachResponseExt } from '../../../src/lib/domain/ext-l5';
+import { MODEL_VERSION } from '../../../src/lib/coach/estimators/model';
+import { createEnv } from '../../../src/lib/coach/env';
 import { SCENARIOS, runSim, type SimResult } from './sim';
 
 const engine = createCoachEngine();
@@ -30,7 +32,7 @@ describe('determinism', () => {
 		});
 		expect(a).toEqual(b);
 		expect(engine.recovery(ctx)).toEqual(engine.recovery({ ...ctx, events: [...ctx.events] }));
-		expect(engine.version).toBe('1.0.0');
+		expect(engine.version).toBe(MODEL_VERSION);
 	});
 });
 
@@ -48,6 +50,20 @@ describe('performance', () => {
 		times.sort((a, b) => a - b);
 		expect(times[Math.floor(times.length * 0.9)]).toBeLessThan(20);
 	});
+
+	it('replays a year of journal into the model state in under 50 ms (journal build included)', () => {
+		const year = runSim({ ...SCENARIOS.progression, weeks: 52 }, engine);
+		const times: number[] = [];
+		for (let i = 0; i < 10; i++) {
+			const ctx = { ...year.finalCtx(), events: [...year.events] };
+			const t0 = performance.now();
+			createEnv(ctx).models();
+			times.push(performance.now() - t0);
+		}
+		times.sort((a, b) => a - b);
+		expect(year.sessions.length).toBeGreaterThanOrEqual(150);
+		expect(times[Math.floor(times.length * 0.5)]).toBeLessThan(50);
+	}, 60_000);
 
 	it('plans a session in well under 200 ms on 6 months of journal', () => {
 		const ctx = { ...sim.finalCtx(), events: [...sim.events] };

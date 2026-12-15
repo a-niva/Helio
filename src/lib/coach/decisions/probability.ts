@@ -40,6 +40,23 @@ export function indexNotAbove(loads: readonly number[], kg: number): number {
 	return idx;
 }
 
+/** Reps per set at a given load: intra-session fatigue lowers what can be held (e.g. 12, 12, 11). */
+export function repsForLoad(
+	f: StrengthFilter,
+	w: number,
+	o: Pick<LoadedOptions, 'lo' | 'hi' | 'rirTarget' | 'sets' | 'decay' | 'rest'>
+): number[] {
+	return Array.from({ length: o.sets }, (_, j) =>
+		Math.max(
+			o.lo,
+			Math.min(
+				o.hi,
+				Math.floor(f.predictFailureReps(w, o.decay ? o.decay.factor(j, o.rest) : 1) - o.rirTarget)
+			)
+		)
+	);
+}
+
 export function decideLoaded(f: StrengthFilter, o: LoadedOptions): LoadedDecision {
 	const last = o.sets - 1;
 	const dec = o.decay ? o.decay.factor(last, o.rest) : 1;
@@ -65,17 +82,8 @@ export function decideLoaded(f: StrengthFilter, o: LoadedOptions): LoadedDecisio
 		const w = o.loads[0];
 		pick = { i: 0, w, p: f.probAtLeast(o.lo + o.rirTarget, w, dec) };
 	}
-	// Reps per set: intra-session fatigue lowers what can be held (e.g. 12, 12, 11).
 	const w = pick.w;
-	const repsBySet = Array.from({ length: o.sets }, (_, j) =>
-		Math.max(
-			o.lo,
-			Math.min(
-				o.hi,
-				Math.floor(f.predictFailureReps(w, o.decay ? o.decay.factor(j, o.rest) : 1) - o.rirTarget)
-			)
-		)
-	);
+	const repsBySet = repsForLoad(f, w, o);
 	const ladder = pick.i === top && f.probAtLeast(o.hi + o.rirTarget, pick.w, dec) >= o.pStar;
 	const est = f.estimate();
 	return {

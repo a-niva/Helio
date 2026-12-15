@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createCoachEngine } from '../../../src/lib/coach/engine';
 import { createEnv } from '../../../src/lib/coach/env';
-import { estimateStrength, loadForReps, setE1rm } from '../../../src/lib/coach/estimators/strength';
-import { estimateCapacity } from '../../../src/lib/coach/estimators/capacity';
-import { estimateResponse } from '../../../src/lib/coach/estimators/response';
-import { muscleFatigue, recoveryLevels } from '../../../src/lib/coach/estimators/fatigue';
+import { StrengthFilter } from '../../../src/lib/coach/estimators/model';
+import { createCatalogPort } from '../../../src/lib/coach/catalog-port';
+import { EXERCISES } from '../../../src/lib/catalog';
 import { loadRatio } from '../../../src/lib/coach/estimators/load-ratio';
 import { buildJournal, type EffSet } from '../../../src/lib/coach/journal';
 import { createSimplePort } from '../../../src/lib/coach/simple-catalog';
@@ -98,120 +97,195 @@ describe('journal', () => {
 	});
 });
 
-describe('estimators', () => {
-	const mk = (reps: number, rir: number | null, w = 1): EffSet => ({
-		eventId: 'x',
-		at: T0,
-		sessionId: 's',
-		blockId: 'b',
-		exerciseId: 'one-arm-row',
-		setIndex: 0,
-		result: {
-			mode: 'load_reps',
-			load: dumbbell(20),
-			reps,
-			holdS: null,
-			rir,
-			tempo: { eccentricS: 0, pauseS: 0 },
-			side: 'both'
-		},
-		channel: 'tap',
-		w,
-		planned: null
-	});
+describe('estimators (model replayed from the journal)', () => {
+	/** Sessions of one exercise, every gapDays days: [reps, rir] per set. */
+	function history(
+		exerciseId: string,
+		load: Load,
+		sessions: [number, number | null][][],
+		channel: 'tap' | 'voice_counted' | 'voice_announced' = 'tap',
+		gapDays = 1
+	): HelioEvent[] {
+		const mode = load.kind === 'none' ? 'bodyweight_reps' : 'load_reps';
+		return sessions.flatMap((sets, i) =>
+			sets.map(([reps, rir], k) =>
+				setEv(
+					T0 + i * gapDays * DAY + k * 100_000,
+					`h${exerciseId}${i}`,
+					exerciseId,
+					k,
+					{ mode, load, reps, rir },
+					channel
+				)
+			)
+		);
+	}
+	const modelOf = (events: HelioEvent[], exerciseId: string, now = T0 + 30 * DAY) =>
+		createEnv(ctxOf(events, now)).models().byEx.get(exerciseId)!;
 
-	it('estimates a 1RM with Epley from reps and reserve, and inverts it', () => {
-		expect(setE1rm(mk(10, 2), 20)).toBeCloseTo(20 * (1 + 12 / 30), 6);
-		expect(loadForReps(28, 10, 2)).toBeCloseTo(20, 6);
-		expect(setE1rm(mk(10, 2), 20, 1)).toBeLessThan(setE1rm(mk(10, 2), 20, 0)!);
-	});
-
-	it('smooths over sessions and shrinks the uncertainty', () => {
-		const ses = [0, 1, 2, 3, 4, 5].map((i) => ({
-			sessionId: `s${i}`,
-			at: T0 + i * DAY,
-			sets: [mk(10, 2)],
-			rung: null,
-			feeling: null,
-			readiness: null
-		}));
-		const e1 = estimateStrength(ses.slice(0, 1), (l) => (l.kind === 'implement' ? l.kg : 0))!;
-		const e6 = estimateStrength(ses, (l) => (l.kind === 'implement' ? l.kg : 0))!;
-		expect(e6.e1rm).toBeCloseTo(28, 1);
-		expect(e6.sigma).toBeLessThan(e1.sigma);
-		expect(e6.n).toBe(6);
+	it('rebuilds a strength filter per exercise from reps and reserve', () => {
+		const ses: [number, number | null][][] = Array.from({ length: 6 }, () => [
+			[10, 2],
+			[10, 2],
+			[10, 2]
+		]);
+		const one = modelOf(history('one-arm-row', dumbbell(20), ses.slice(0, 1)), 'one-arm-row');
+		const six = modelOf(history('one-arm-row', dumbbell(20), ses), 'one-arm-row');
+		expect(six.filter.estimate().value).toBeGreaterThan(24);
+		expect(six.filter.estimate().value).toBeLessThan(30);
+		expect(six.filter.confidence()).toBeGreaterThanOrEqual(one.filter.confidence());
+		expect(six.sessions).toBe(6);
 	});
 
 	it('weighs a voice-announced total at half', () => {
-		const kg = (l: Load) => (l.kind === 'implement' ? l.kg : 0);
-		const mkSes = (sets: EffSet[]) => [
-			{ sessionId: 'a', at: T0, sets: [mk(10, 2)], rung: null, feeling: null, readiness: null },
-			{ sessionId: 'b', at: T0 + DAY, sets, rung: null, feeling: null, readiness: null }
-		];
-		const counted = estimateStrength(mkSes([mk(20, 2, 1)]), kg)!.e1rm;
-		const announced = estimateStrength(mkSes([mk(20, 2, 0.5)]), kg)!.e1rm;
-		expect(announced - 28).toBeLessThan(counted - 28);
+		const first: [number, number | null][][] = [[[10, 2]], [[10, 2]]];
+		const counted: [number, number | null][][] = [...first, [[20, 2]]];
+		const a = modelOf(history('one-arm-row', dumbbell(20), counted), 'one-arm-row');
+		const b = modelOf(
+			history('one-arm-row', dumbbell(20), counted, 'voice_announced'),
+			'one-arm-row'
+		);
+		const base = modelOf(history('one-arm-row', dumbbell(20), first), 'one-arm-row');
+		const move = (m: typeof a) => Math.abs(m.filter.m[0] - base.filter.m[0]);
+		expect(move(b)).toBeLessThan(move(a));
 	});
 
-	it('estimates bodyweight capacity and the trend of the last 6 sessions', () => {
-		const sets = (reps: number): EffSet[] => [
-			{
-				...mk(reps, 1),
-				result: { ...mk(reps, 1).result, load: { kind: 'none' }, mode: 'bodyweight_reps' }
-			}
-		];
-		const up = [10, 11, 12, 13, 14, 15].map((r, i) => ({
-			sessionId: `s${i}`,
-			at: T0 + i * DAY,
-			sets: sets(r),
-			rung: null,
-			feeling: null,
-			readiness: null
-		}));
-		const flat = [12, 12, 12, 12, 12, 12].map((r, i) => ({
-			sessionId: `s${i}`,
-			at: T0 + i * DAY,
-			sets: sets(r),
-			rung: null,
-			feeling: null,
-			readiness: null
-		}));
-		const down = [...up].reverse().map((s, i) => ({ ...s, at: T0 + i * DAY }));
-		const kg = () => 0;
-		expect(estimateCapacity(up)!.reps).toBeGreaterThan(13);
-		expect(estimateResponse(up, 'bodyweight_reps', kg).trend).toBe('progress');
-		expect(estimateResponse(flat, 'bodyweight_reps', kg).trend).toBe('stable');
-		expect(estimateResponse(down, 'bodyweight_reps', kg).trend).toBe('decline');
-		expect(estimateResponse(up.slice(0, 2), 'bodyweight_reps', kg).trend).toBe('stable');
+	it('reads bodyweight capacity and the trend of the slope', () => {
+		const run = (reps: number[]) =>
+			modelOf(
+				history(
+					'push-up',
+					{ kind: 'none' },
+					reps.map((r): [number, number | null][] => [[r, 1]]),
+					'tap',
+					3
+				),
+				'push-up',
+				T0 + 40 * DAY
+			);
+		// One session every 3 days, one rep more each time.
+		const up = run([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+		expect(up.filter.estimate().value).toBeGreaterThan(14);
+		expect(up.filter.trend()).toBe('progress');
+		expect(run([12, 12, 12, 12, 12, 12, 12, 12]).filter.trend()).toBe('stable');
+		expect(run([10, 11]).filter.trend()).toBe('stable');
 	});
 
-	it('decays muscle fatigue exponentially into 3 recovery levels', () => {
-		const sets: EffSet[] = [0, 1, 2, 3].map((i) => ({
-			...mk(10, 2),
-			at: T0,
-			setIndex: i,
-			exerciseId: 'one-arm-row'
-		}));
-		const at = (h: number) =>
-			recoveryLevels(muscleFatigue(sets, (id) => port.byId(id), T0 + h * 3_600_000));
+	it('reads a falling slope as a decline', () => {
+		const f = new StrengthFilter({ mode: 'bodyweight', s0: Math.log(20) });
+		[19, 18, 17, 16, 15, 14, 13, 12, 11, 10].forEach((reps, i) =>
+			f.updateSession([{ reps, rir: 1, setIndex: 0 }], { rirTarget: 2 }, (i * 3) / 7)
+		);
+		expect(f.trend()).toBe('decline');
+	});
+
+	it('decays muscle fatigue exponentially into 3 recovery levels, with a time of return', () => {
+		const sets = (n: number) =>
+			Array.from({ length: n }, (_, k) =>
+				setEv(T0 + k, 's0', 'one-arm-row', k, { load: dumbbell(20), reps: 10, rir: 2 })
+			);
+		const at = (h: number, n = 8) => createEnv(ctxOf(sets(n), T0 + h * 3_600_000)).recovery();
 		expect(at(1).back).toBe(2);
+		expect(at(1, 4).back).toBe(1);
 		expect(at(300).back).toBe(0);
 		expect(at(24).back).toBeGreaterThanOrEqual(at(72).back);
 		expect(at(1).quads).toBe(0);
+		const m = createEnv(ctxOf(sets(8), T0)).models().fatigue;
+		expect(m.level(T0 / 3_600_000 + 24, 'back').readyAtHours).toBeGreaterThan(T0 / 3_600_000 + 24);
+	});
+
+	it('keeps the reserve bias within bounds even on inconsistent data', () => {
+		// Short reserve declared on sets the model finds far too light: the bias must not run away.
+		const calm: [number, number | null][][] = Array.from({ length: 5 }, () => [[10, 2]]);
+		const wild: [number, number | null][][] = Array.from({ length: 12 }, () => [
+			[3, 0],
+			[3, 0]
+		]);
+		const m = createEnv(
+			ctxOf(history('one-arm-row', dumbbell(20), [...calm, ...wild]), T0 + 30 * DAY)
+		).models();
+		expect(Math.abs(m.bias.value)).toBeLessThanOrEqual(2);
+	});
+
+	it('replays to identical states', () => {
+		const ses: [number, number | null][][] = Array.from({ length: 8 }, (_, i) => [
+			[10 + (i % 3), i % 2 ? 2 : null],
+			[9, 2]
+		]);
+		const ev = history('one-arm-row', dumbbell(16), ses);
+		const a = modelOf(ev, 'one-arm-row');
+		const b = modelOf([...ev], 'one-arm-row');
+		expect(a.filter.m).toEqual(b.filter.m);
+		expect(a.filter.P).toEqual(b.filter.P);
 	});
 
 	it('flags a high 7d / 28d ratio only with enough history', () => {
-		const old: EffSet[] = Array.from({ length: 28 }, (_, i) => ({
-			...mk(10, 2),
-			at: T0 + i * DAY
-		}));
-		const spike: EffSet[] = Array.from({ length: 40 }, (_, i) => ({
-			...mk(10, 2),
-			at: T0 + 28 * DAY + (i % 7) * 3600_000
-		}));
+		const mk = (at: number): EffSet => ({
+			eventId: 'x',
+			at,
+			sessionId: 's',
+			blockId: 'b',
+			exerciseId: 'one-arm-row',
+			setIndex: 0,
+			result: {
+				mode: 'load_reps',
+				load: dumbbell(20),
+				reps: 10,
+				holdS: null,
+				rir: 2,
+				tempo: { eccentricS: 0, pauseS: 0 },
+				side: 'both'
+			},
+			channel: 'tap',
+			w: 1,
+			planned: null
+		});
+		const old: EffSet[] = Array.from({ length: 28 }, (_, i) => mk(T0 + i * DAY));
+		const spike: EffSet[] = Array.from({ length: 40 }, (_, i) =>
+			mk(T0 + 28 * DAY + (i % 7) * 3600_000)
+		);
 		expect(loadRatio(old, T0 + 28 * DAY).level).toBe('normal');
 		expect(loadRatio([...old, ...spike], T0 + 29 * DAY).level).toBe('high');
 		expect(loadRatio(spike.slice(0, 5), T0 + 29 * DAY).level).toBe('normal');
+	});
+});
+
+describe('catalog ports', () => {
+	const real = createCatalogPort(CATALOG, eq);
+	it('gives the same loads as the simple port on a plain adjustable-dumbbell kit', () => {
+		for (const ex of CATALOG.filter((e) => real.feasible(e)))
+			expect(real.achievableLoads(ex), ex.id).toEqual(port.achievableLoads(ex));
+		expect(real.loadKg({ kind: 'band', levelId: 'black' })).toBe(12);
+	});
+	it('reads "dumbbell_adjustable" as any dumbbells, fixed ones included', () => {
+		const fixed = createCatalogPort(CATALOG, {
+			items: [
+				{ kind: 'dumbbell_fixed', weightsKg: [8, 12, 16], pairs: true },
+				{ kind: 'bench', incline: false }
+			]
+		});
+		const row = fixed.byId('one-arm-row')!;
+		expect(fixed.feasible(row)).toBe(true);
+		expect(fixed.achievableLoads(row).map((l) => fixed.loadKg(l))).toEqual([8, 12, 16]);
+		expect(fixed.isAtMax(row, dumbbell(16))).toBe(true);
+		expect(fixed.isAtMax(row, dumbbell(12))).toBe(false);
+		expect(fixed.nextHarder(row)?.id).toBe('renegade-row');
+		expect(fixed.feasible(fixed.byId('db-bench-press')!)).toBe(true);
+		expect(createCatalogPort(CATALOG, { items: [{ kind: 'mat' }] }).feasible(row)).toBe(false);
+	});
+	it('plans a session on the real catalog', () => {
+		const ctx = { ...ctxOf([], T0), catalog: EXERCISES };
+		const plan = createCoachEngine().planSession(ctx, { availableMin: 45, readiness: null });
+		const p = createCatalogPort(EXERCISES, eq);
+		expect(plan.blocks.length).toBeGreaterThan(2);
+		for (const b of plan.blocks) {
+			const ex = p.byId(b.exerciseId)!;
+			expect(p.feasible(ex)).toBe(true);
+			if (b.sets[0].load.kind !== 'none')
+				expect(
+					p.achievableLoads(ex).some((l) => JSON.stringify(l) === JSON.stringify(b.sets[0].load))
+				).toBe(true);
+		}
 	});
 });
 
@@ -420,7 +494,10 @@ describe('in-session adjustment', () => {
 		const adj = engine.adjustAfterSet(ctx, 'S', last);
 		expect(adj.map((a) => a.setIndex)).toEqual([1, 2]);
 		expect(adj[0].suggestion.field).toBe('load');
-		expect((adj[0].suggestion.value as { kg: number }).kg).toBe(18);
+		// At least one step down; the model may go lower when the next set needs it.
+		const kg = (adj[0].suggestion.value as { kg: number }).kg;
+		expect(kg).toBeLessThanOrEqual(18);
+		expect(kg).toBeGreaterThanOrEqual(10);
 	});
 	it('raises the next sets by one step after an overshoot of more than 2 reps', () => {
 		const { ctx, last } = session([15], { load: 12 });
@@ -503,7 +580,7 @@ describe('alternatives', () => {
 		expect(band).toBeDefined();
 	});
 
-	it('starts 10 % below the estimate from the original, without history', () => {
+	it('starts below the median estimate of the original, by the quantile p*, without history', () => {
 		const sets = [0, 1, 2].map((i) =>
 			setEv(T0 + i, 's0', 'one-arm-row', i, { load: dumbbell(20), reps: 10, rir: 2 })
 		);
@@ -512,9 +589,25 @@ describe('alternatives', () => {
 		expect(rowVariant).toBeDefined();
 		const v = rowVariant!.startingSuggestion;
 		expect(v.field).toBe('load');
-		expect((v.value as { kg: number }).kg).toBeLessThanOrEqual(
-			0.9 * loadForReps(20 * (1 + 12 / 30), 9, 4)
+		expect((v.value as { kg: number }).kg).toBeLessThanOrEqual(20);
+	});
+
+	it('transfers the prior between exercises of the same kind of load, with a margin from the uncertainty', () => {
+		const sets = [0, 1, 2].map((i) =>
+			setEv(T0 + i, 's0', 'lateral-raise', i, {
+				load: { kind: 'implement', kg: 8, count: 2 },
+				reps: 12,
+				rir: 2
+			})
 		);
+		const alts = engine.alternatives(ctxOf(sets, T0 + DAY), 'lateral-raise', null);
+		const press = alts.find((a) => a.exerciseId === 'db-shoulder-press');
+		expect(press).toBeDefined();
+		expect(press!.startingSuggestion.reasonKey).toBe('swap.start');
+		// 8 kg x 12 at reserve 2: 1RM of 11.5 kg, median load for 8 reps + reserve 2 about 9 kg.
+		const kg = (press!.startingSuggestion.value as { kg: number }).kg;
+		expect(kg).toBeLessThanOrEqual(8);
+		expect(kg).toBeGreaterThanOrEqual(4);
 	});
 });
 

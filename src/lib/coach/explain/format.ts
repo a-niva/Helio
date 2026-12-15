@@ -61,3 +61,9 @@ export function datumOfSession(se: ExSession, isHold: boolean): ExplanationDatum
 		note: rirs.length ? `rés. ${Math.min(...rirs)}` : null
 	};
 }
+
+/** "+1,2 %" / "-0,4 %" from a fraction. */
+export function fmtPct(x: number): string {
+	const v = Math.round(x * 1000) / 10;
+	return `${v > 0 ? '+' : ''}${String(v).replace('.', ',')} %`;
+}

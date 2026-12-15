@@ -5,6 +5,7 @@ import { wordCount } from '../../../src/lib/coach/util';
 import { TEMPLATES } from '../../../src/lib/coach/explain';
 import { MUSCLES, type Load } from '../../../src/lib/domain';
 import { CATALOG } from './fixtures';
+import { MODEL_VERSION } from '../../../src/lib/coach/estimators/model';
 import { SCENARIOS, runSim, DAY, type SimResult } from './sim';
 import { idxIn, isAchievable, loadStr, perfByExercise, weeklySets } from './analysis';
 
@@ -88,7 +89,7 @@ describe.each(Object.keys(SCENARIOS))('invariants (%s)', (key) => {
 				expect(wordCount(sg.reason)).toBeLessThan(25);
 				expect(sg.data.length).toBeGreaterThan(0);
 				expect(TEMPLATES[sg.reasonKey], sg.reasonKey).toBeDefined();
-				expect(sg.engineVersion).toBe('1.0.0');
+				expect(sg.engineVersion).toBe(MODEL_VERSION);
 			}
 			const ids = new Set(s.suggestions.map((x) => x.id));
 			for (const b of s.plan.blocks)
@@ -332,10 +333,10 @@ describe('ordering and safety signals', () => {
 		);
 	});
 
-	it('suggests an early deload after a drop of more than 7 % over 2 sessions', () => {
+	it('suggests an early deload after two innovations of -2 or less in a row', () => {
 		const r = results.progression;
 		const base = r.ctxAt(11);
-		// Rewrite the last 3 sessions of the most trained exercise to show a falling performance.
+		// Rewrite the last 2 sessions of the most trained exercises to show a sharp fall.
 		const sets = base.events.filter((e) => e.type === 'SetLogged');
 		const byEx = new Map<string, number>();
 		for (const e of sets)
@@ -358,8 +359,8 @@ describe('ordering and safety signals', () => {
 		const factor = new Map<string, number>();
 		for (const id of tracked) {
 			const arr = lastSessions.get(id)!;
-			factor.set(arr[arr.length - 1], 0.4);
-			factor.set(arr[arr.length - 2], 0.7);
+			factor.set(arr[arr.length - 1], 0.15);
+			factor.set(arr[arr.length - 2], 0.4);
 		}
 		const events = base.events.map((e) => {
 			if (e.type !== 'SetLogged') return e;
@@ -370,7 +371,12 @@ describe('ordering and safety signals', () => {
 						...e,
 						payload: {
 							...p,
-							result: { ...p.result, reps: Math.max(1, Math.round((p.result.reps ?? 1) * f)) }
+							result: {
+								...p.result,
+								reps: Math.max(1, Math.round((p.result.reps ?? 1) * f)),
+								// A real drop comes with a short reserve: a declared "4+" is only a lower bound (spec 03 v3).
+								rir: 0
+							}
 						}
 					}
 				: e;

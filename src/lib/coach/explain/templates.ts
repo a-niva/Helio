@@ -3,12 +3,13 @@ export type Params = Record<string, string | number>;
 /** French reason templates, one per `reasonKey`. Each renders to fewer than 25 words. */
 export const TEMPLATES: Record<string, string> = {
 	'load.up':
-		'Toutes les séries au haut de la fourchette à la réserve visée : on passe de {from} à {to}.',
-	'load.hold': 'Même charge, {load} : vise {reps} reps par série avant de monter.',
+		'Force estimée en hausse : {to} tient {reps} reps avec {pct} % de chances. On passe de {from} à {to}.',
+	'load.hold': 'On garde {load} : la charge suivante est encore juste. Vise {reps} reps par série.',
+	'load.lower': 'Pour garder {pct} % de chances de tenir {reps} reps, la charge passe à {load}.',
 	'load.cold':
 		'Première fois ici : charge prudente de {load}, corrigée dès la série suivante selon ta réserve.',
 	'load.cold.seed':
-		'Estimé depuis {from} avec 10 % de prudence : {load}, à confirmer dès la première série.',
+		'Estimé depuis {from} avec une marge de prudence : {load}, à confirmer dès la première série.',
 	'load.after_failure':
 		'Une série sous la fourchette : pas de hausse. On garde {load} et on vise {reps} reps.',
 	'load.down':
@@ -76,7 +77,7 @@ export const TEMPLATES: Record<string, string> = {
 		'Performances en baisse de plus de 7 % sur 2 séances : allègement anticipé proposé.',
 	'deload.signal.overload':
 		'Semaine chargée et séances jugées dures : allègement proposé, volume gelé.',
-	'swap.start': 'Départ estimé depuis {from}, avec 10 % de prudence : {value}.',
+	'swap.start': 'Départ estimé depuis {from}, avec une marge de prudence : {value}.',
 	'swap.start.cold':
 		'Nouvel exercice : valeurs prudentes, {value}, ajustées dès la première série.',
 	'swap.start.history': 'Tu l’as déjà fait : on repart de ta dernière progression, {value}.'

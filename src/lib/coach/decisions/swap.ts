@@ -85,7 +85,7 @@ export function alternatives(
 		scored.push({ ex, score, why: bits.join(', ') + '.' });
 	}
 	scored.sort((a, b) => b.score - a.score || a.ex.id.localeCompare(b.ex.id));
-	const origSeed = seedFrom(env, orig, 0.9);
+	const origSeed = seedFrom(env, orig, 1);
 	return scored.slice(0, 5).map((c, i) => {
 		const own = env.j.exSessions(c.ex.id).length > 0;
 		const t = applyGuards(env, targetFor(env, c.ex, null, own ? null : origSeed));

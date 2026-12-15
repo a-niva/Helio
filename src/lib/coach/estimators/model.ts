@@ -2,6 +2,7 @@
 // Pure and deterministic: no randomness, fixed order of computation, float64 only.
 
 import type { Muscle, SetChannel } from '../../domain';
+import { RIR_FOUR_PLUS } from '../../domain/ext-l5';
 
 export const MODEL_VERSION = 'coach-model/3.0.0';
 
@@ -207,7 +208,7 @@ export class StrengthFilter {
 	updateSession(sets: readonly ModelSet[], ctx: SessionCtx, tWeeks: number): SessionUpdate {
 		this.predict(tWeeks);
 		const shift = ctx.fatigueShift ?? 0;
-		const RIR_MAX = 4;
+		const RIR_MAX = RIR_FOUR_PLUS;
 		const isCensored = (st: ModelSet): boolean =>
 			(st.rir != null && st.rir >= RIR_MAX) ||
 			((st.rir === null || st.rir === undefined) && st.target != null && st.reps >= st.target);
@@ -397,6 +398,9 @@ export class IntraSessionDecay {
 	}
 }
 
+const BIAS_CLIP = 3;
+const BIAS_MAX = 2;
+
 /** Reserve bias (declared - actual), one scalar for the user. */
 export class RirBias {
 	reg: BayesLinear;
@@ -404,12 +408,17 @@ export class RirBias {
 		const p = PRIOR.bias;
 		this.reg = new BayesLinear([p.mean], [p.sd], p.sdObs);
 	}
-	/** Learns only when the model is sure enough (avoids circular learning). */
+	/**
+	 * Learns only when the model is sure enough (avoids circular learning). Each observation is clipped to
+	 * +-3 reps and the value to +-2 reps, so that one off day cannot run the bias away (not in the reference,
+	 * which never reaches these bounds on its bench).
+	 */
 	observe(rirReported: number, rirImplied: number, confidence: number): void {
-		if (confidence >= 3) this.reg.update([1], rirReported - rirImplied);
+		if (confidence >= 3)
+			this.reg.update([1], Math.max(-BIAS_CLIP, Math.min(BIAS_CLIP, rirReported - rirImplied)));
 	}
 	get value(): number {
-		return this.reg.mu[0];
+		return Math.max(-BIAS_MAX, Math.min(BIAS_MAX, this.reg.mu[0]));
 	}
 }
 

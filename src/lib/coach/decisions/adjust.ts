@@ -1,9 +1,9 @@
 import type { ExplanationDatum, Load, SetAdjustment, Tempo } from '../../domain';
 import { FREE_TEMPO } from '../../domain';
 import { confidenceOf, fmtLoad, fmtSets } from '../explain';
-import { estimateStrength, loadForReps, setE1rm } from '../estimators/strength';
+import { weeksOf } from '../estimators/replay';
+import { decideLoaded } from './probability';
 import { type Env, isBodyweightEx } from '../env';
-import { clamp } from '../util';
 import { idxOf, modalLoad, statsOf } from './ladder-utils';
 import { makeSuggestion, type SuggestionInput } from './suggest';
 
@@ -86,6 +86,26 @@ export function adjustAfterSet(env: Env, sessionId: string, setEventId: string):
 	} else {
 		const loads = env.port.achievableLoads(ex);
 		const idx = idxOf(loads, s.result.load, env.kg);
+		/** Heaviest load that holds `reps` at the target reserve with probability p*, for the next set. */
+		const modelPick = (reps: number, lastFailed: boolean, capIdx: number): number | null => {
+			const m = env.models().byEx.get(ex.id);
+			if (!m || m.mode !== 'loaded') return null;
+			const f = m.filter.clone();
+			f.predict(weeksOf(env.now));
+			return decideLoaded(f, {
+				loads: loads.map((l) => env.kg(l)),
+				lastLoad: env.kg(loads[idx]),
+				lastFailed,
+				lo: reps,
+				hi: Math.max(reps, plannedMax),
+				rirTarget,
+				sets: s.setIndex + 2,
+				decay: m.decay,
+				rest: ex.defaultRestS,
+				pStar: env.pStar(),
+				capIdx
+			}).index;
+		};
 		const cur = loads[idx];
 		const prev = sessions.filter((x) => x.sessionId !== sessionId).pop();
 		const plannedIdx = block?.sets.length ? idxOf(loads, block.sets[0].load, env.kg) : idx;
@@ -109,7 +129,9 @@ export function adjustAfterSet(env: Env, sessionId: string, setEventId: string):
 		});
 		if (reps < plannedMin) {
 			if (idx > 0) {
-				const l = loads[idx - 1];
+				// At least one step down; further down when the model says the next set needs it.
+				const pick = modelPick(plannedMin, true, idx - 1);
+				const l = loads[Math.min(idx - 1, pick ?? idx - 1)];
 				out.push(sug('load', l, 'adjust.failure', { load: fmtLoad(l) }));
 			} else
 				out.push({
@@ -138,25 +160,17 @@ export function adjustAfterSet(env: Env, sessionId: string, setEventId: string):
 					rung: 'tempo'
 				});
 		} else if (env.settings.coach.loadStrategy === 'variable' && s.result.rir !== null) {
-			const e1 =
-				setE1rm(s, env.kg(s.result.load), env.bias) ??
-				estimateStrength(sessions, env.kg, env.bias)?.e1rm ??
-				null;
-			if (e1) {
-				const want = loadForReps(e1, s.planned?.plannedReps ?? reps, rirTarget);
-				let j = idx;
-				for (let i = 0; i < loads.length; i++) if (env.kg(loads[i]) <= want + 1e-9) j = i;
-				j = clamp(j, idx - 1, canRaise ? idx + 1 : idx);
-				if (j !== idx) {
-					const l = loads[j];
-					out.push(
-						sug('load', l, 'adjust.variable', {
-							rir: s.result.rir,
-							target: rirTarget,
-							load: fmtLoad(l)
-						})
-					);
-				}
+			const pick = modelPick(s.planned?.plannedReps ?? reps, false, canRaise ? idx + 1 : idx);
+			const j = pick === null ? idx : Math.max(idx - 1, pick);
+			if (j !== idx) {
+				const l = loads[j];
+				out.push(
+					sug('load', l, 'adjust.variable', {
+						rir: s.result.rir,
+						target: rirTarget,
+						load: fmtLoad(l)
+					})
+				);
 			}
 		}
 	}

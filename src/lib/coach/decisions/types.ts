@@ -7,6 +7,7 @@ import type {
 	Tempo,
 	ValueSource
 } from '../../domain';
+import type { StrengthFilter } from '../estimators/model';
 import type { Params } from '../explain';
 
 /** Where a new exercise starts from when it has no history of its own. */
@@ -14,6 +15,8 @@ export interface Seed {
 	e1rm?: number;
 	capacityReps?: number;
 	holdS?: number;
+	/** Model state transferred to the new exercise (difficulty ratio applied, uncertainty widened). */
+	filter?: StrengthFilter;
 	loadKind: Exercise['loadKind'];
 	/** Label of the exercise the estimate comes from (for the explanation). */
 	from: string;
@@ -27,6 +30,8 @@ export interface Target {
 	repsMin: number | null;
 	repsMax: number | null;
 	plannedReps: number | null;
+	/** Reps set by set (intra-session fatigue); falls back to `plannedReps`. */
+	repsBySet?: number[];
 	holdS: number | null;
 	tempo: Tempo;
 	rirTarget: number;

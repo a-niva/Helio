@@ -1,8 +1,8 @@
 import type { CoachContext, Exercise, Load } from '../domain';
 
 /**
- * What the coach needs from the exercise catalog. The real catalog (L2) is plugged in
- * by the integrator; `createSimplePort` is a minimal self-contained implementation.
+ * What the coach needs from the exercise catalog. `createCatalogPort` plugs in the real catalog (L2);
+ * `createSimplePort` is a minimal self-contained implementation kept for tests.
  */
 export interface CatalogPort {
 	all(): readonly Exercise[];

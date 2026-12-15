@@ -9,16 +9,15 @@ import type {
 	Readiness,
 	Settings
 } from '../domain';
-import { muscleFatigue, recoveryLevels } from './estimators/fatigue';
 import { loadRatio } from './estimators/load-ratio';
-import { estimateResponse, sessionMetric } from './estimators/response';
-import { rirBias } from './estimators/rir-bias';
+import { P_STAR } from './estimators/model';
+import { replayModels, type Models } from './estimators/replay';
 import { buildJournal, type Journal } from './journal';
 import type { CatalogPort, PortFactory } from './ports';
-import { createSimplePort } from './simple-catalog';
-import { DAY_MS, clamp, weekStartOf } from './util';
+import { createCatalogPort } from './catalog-port';
+import { DAY_MS, HOUR_MS, clamp, weekStartOf } from './util';
 import { zonesOf } from './zones';
-import type { BodyZone } from '../domain';
+import { MUSCLES, type BodyZone } from '../domain';
 
 export const CAUTION_DAYS = 14;
 export const CYCLE_WEEKS = 5;
@@ -67,13 +66,17 @@ export interface Env {
 	profile: Profile;
 	settings: Settings;
 	now: number;
-	bias: number;
 	experience: Experience;
 	/** Days since the last logged set, null when there is no history. */
 	gapDays: number | null;
 	returning: boolean;
 	sessionsCount: number;
-	calibrating: boolean;
+	/** Every filter is still too uncertain (confidence under 3 of 5): badges say "calibrage". */
+	calibrating(): boolean;
+	/** Model state rebuilt from the journal (strength filters, reserve bias, muscle fatigue). */
+	models(): Models;
+	/** p* of the Progression setting. */
+	pStar(): number;
 	cautionFor(ex: Exercise): CautionInfo | null;
 	consultZone(): BodyZone | null;
 	locked(exerciseId: string): boolean;
@@ -91,11 +94,12 @@ export interface Env {
 
 const journalCache = new WeakMap<object, { len: number; j: Journal }>();
 const portCache = new WeakMap<object, { eq: unknown; port: CatalogPort }>();
+const modelCache = new WeakMap<Journal, { port: CatalogPort; pStar: number; models: Models }>();
 
 export function defaultPortFactory(ctx: CoachContext): CatalogPort {
 	const hit = portCache.get(ctx.catalog);
 	if (hit && hit.eq === ctx.equipment) return hit.port;
-	const port = createSimplePort(ctx.catalog, ctx.equipment);
+	const port = createCatalogPort(ctx.catalog, ctx.equipment);
 	portCache.set(ctx.catalog, { eq: ctx.equipment, port });
 	return port;
 }
@@ -119,7 +123,12 @@ export function createEnv(ctx: CoachContext, portFactory: PortFactory = defaultP
 	};
 	const last = j.lastActivityAt();
 	const gapDays = last === null ? null : Math.max(0, (now - last) / DAY_MS);
-	const bias = rirBias(j.sets);
+	const pStar =
+		P_STAR[
+			{ cautious: 'prudente', standard: 'standard', ambitious: 'ambitieuse' }[
+				ctx.settings.coach.progression
+			] as keyof typeof P_STAR
+		];
 	const sessionsCount = new Set(j.sets.map((s) => s.sessionId)).size;
 
 	const env: Env = {
@@ -129,13 +138,27 @@ export function createEnv(ctx: CoachContext, portFactory: PortFactory = defaultP
 		profile: j.profile,
 		settings: ctx.settings,
 		now,
-		bias,
 		experience: j.profile.experience,
 		gapDays,
 		returning: gapDays !== null && gapDays >= RETURN_GAP_DAYS,
 		sessionsCount,
-		calibrating: sessionsCount < 3,
 		kg: (l) => port.loadKg(l),
+
+		pStar: () => pStar,
+
+		models() {
+			const hit = modelCache.get(j);
+			if (hit && hit.port === port && hit.pStar === pStar) return hit.models;
+			const models = replayModels(j, port, pStar);
+			modelCache.set(j, { port, pStar, models });
+			return models;
+		},
+
+		calibrating() {
+			for (const m of env.models().byEx.values())
+				if (m.sessions >= 2 && m.filter.confidence() >= 3) return false;
+			return true;
+		},
 
 		cautionFor(ex) {
 			const zones = zonesOf(ex);
@@ -159,20 +182,7 @@ export function createEnv(ctx: CoachContext, portFactory: PortFactory = defaultP
 
 		locked: (id) => j.overrides.get(id) === true,
 
-		stepHalved(exerciseId) {
-			const ups = [...j.shown.values()]
-				.filter(({ suggestion: s }) => {
-					if (s.exerciseId !== exerciseId || s.field !== 'load') return false;
-					const a = s.value as Load | null;
-					const b = s.previous as Load | null;
-					return !!a && !!b && port.loadKg(a) > port.loadKg(b);
-				})
-				.sort((a, b) => a.at - b.at)
-				.slice(-3);
-			return (
-				ups.length === 3 && ups.every((u) => j.resolved.get(u.suggestion.id)?.outcome === 'refused')
-			);
-		},
+		stepHalved: (exerciseId) => (env.models().acceptance.get(exerciseId)?.stepFactor ?? 1) < 1,
 
 		rangeFor(ex) {
 			const base = repRange(j.profile.goal, isBodyweightEx(ex));
@@ -198,8 +208,19 @@ export function createEnv(ctx: CoachContext, portFactory: PortFactory = defaultP
 			return clamp(r, 1, 5);
 		},
 
-		fatigue: () => lazy('fatigue', () => muscleFatigue(j.sets, (id) => port.byId(id), now)),
-		recovery: () => lazy('recovery', () => recoveryLevels(env.fatigue())),
+		// Expected performance loss per muscle, in percent (recovery: < 1 ready, 1 to 3 recovering, > 3 tired).
+		fatigue: () =>
+			lazy('fatigue', () => {
+				const out = {} as Record<Muscle, number>;
+				for (const m of MUSCLES) out[m] = 100 * env.models().fatigue.shift(now / HOUR_MS, m);
+				return out;
+			}),
+		recovery: () =>
+			lazy('recovery', () => {
+				const out = {} as Record<Muscle, 0 | 1 | 2>;
+				for (const m of MUSCLES) out[m] = env.models().fatigue.level(now / HOUR_MS, m).level;
+				return out;
+			}),
 		loadRatio: () => lazy('ratio', () => loadRatio(j.sets, now)),
 
 		exercisesTracked: () =>
@@ -214,8 +235,7 @@ export function createEnv(ctx: CoachContext, portFactory: PortFactory = defaultP
 			const t = env.exercisesTracked();
 			if (!t.length) return 0;
 			let n = 0;
-			for (const ex of t)
-				if (estimateResponse(j.exSessions(ex.id), ex.mode, env.kg, bias).trend === 'progress') n++;
+			for (const ex of t) if (env.models().byEx.get(ex.id)?.filter.trend() === 'progress') n++;
 			return n / t.length;
 		},
 
@@ -262,23 +282,15 @@ export function createEnv(ctx: CoachContext, portFactory: PortFactory = defaultP
 	return env;
 }
 
+/** Performance drop (spec 03): two standardised innovations of the filter <= -2 in a row, on enough exercises. */
 function dropSignal(env: Env): boolean {
 	let tracked = 0;
 	let drops = 0;
 	for (const ex of env.exercisesTracked()) {
-		const ses = env.j
-			.exSessions(ex.id)
-			.filter(
-				(s) =>
-					s.readiness !== 'tired' &&
-					!env.j.cautions.some((c) => s.at >= c.at && s.at - c.at < CAUTION_DAYS * DAY_MS)
-			);
-		if (ses.length < 3) continue;
-		const lastS = ses[ses.length - 1];
-		if (env.now - lastS.at > 14 * DAY_MS) continue;
+		const m = env.models().byEx.get(ex.id);
+		if (!m || m.sessions < 3 || env.now - m.lastAt > 14 * DAY_MS) continue;
 		tracked++;
-		const m = ses.slice(-3).map((s) => sessionMetric(s, ex.mode, env.kg, env.bias));
-		if (m[2] > 0 && m[2] < 0.93 * m[0] && m[2] <= m[1]) drops++;
+		if (m.filter.drop()) drops++;
 	}
 	return drops >= 2 || (tracked <= 2 && drops >= 1);
 }

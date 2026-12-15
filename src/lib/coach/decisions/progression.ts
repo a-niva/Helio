@@ -7,13 +7,15 @@ import type {
 	Tempo
 } from '../../domain';
 import { FREE_TEMPO } from '../../domain';
-import { estimateCapacity, estimateHold, VARIANT_FACTOR } from '../estimators/capacity';
-import { estimateStrength, loadForReps } from '../estimators/strength';
+import { estimateHold, VARIANT_FACTOR } from '../estimators/capacity';
+import { P_STAR, transferPrior, type StrengthFilter } from '../estimators/model';
+import { weeksOf } from '../estimators/replay';
 import { type Env, type RepRange, isBodyweightEx } from '../env';
-import { confidenceOf, datumOfSession, fmtLoad } from '../explain';
+import { confidenceOf, datumOfSession, fmtLoad, fmtPct } from '../explain';
 import type { ExSession } from '../journal';
 import { ZONE_LABEL } from '../zones';
-import { clamp } from '../util';
+import { clamp, round } from '../util';
+import { decideBodyweight, decideLoaded, repsForLoad } from './probability';
 import { LADDER, idxOf, modalLoad, rungOf, statsOf, topOfRung } from './ladder-utils';
 import type { Seed, Target } from './types';
 
@@ -34,6 +36,19 @@ interface Base {
 	readiness: Readiness | null;
 }
 
+/** Model state of an exercise, moved to now, or null without usable history. */
+function filterNow(env: Env, ex: Exercise): StrengthFilter | null {
+	const m = env.models().byEx.get(ex.id);
+	if (!m) return null;
+	const f = m.filter.clone();
+	f.predict(weeksOf(env.now));
+	return f;
+}
+
+/**
+ * Starting point for another exercise: the prior is transferred with the difficulty ratio (1 / factor) and a
+ * wider uncertainty, so the prudence comes from the quantile p* rather than from a fixed 10 % cut.
+ */
 export function seedFrom(env: Env, ex: Exercise, factor: number): Seed | null {
 	const sessions = env.j.exSessions(ex.id);
 	if (!sessions.length) return null;
@@ -41,12 +56,25 @@ export function seedFrom(env: Env, ex: Exercise, factor: number): Seed | null {
 		const h = estimateHold(sessions);
 		return h ? { holdS: h.holdS, loadKind: ex.loadKind, from: ex.name, factor } : null;
 	}
+	const f = filterNow(env, ex);
+	if (!f) return null;
 	if (ex.mode === 'bodyweight_reps') {
-		const c = estimateCapacity(sessions, env.bias);
-		return c ? { capacityReps: c.reps, loadKind: ex.loadKind, from: ex.name, factor } : null;
+		const g = transferPrior(f, 1 / (VARIANT_FACTOR * factor));
+		return {
+			capacityReps: Math.exp(f.m[0]),
+			filter: g,
+			loadKind: ex.loadKind,
+			from: ex.name,
+			factor
+		};
 	}
-	const s = estimateStrength(sessions, env.kg, env.bias);
-	return s ? { e1rm: s.e1rm, loadKind: ex.loadKind, from: ex.name, factor } : null;
+	return {
+		e1rm: Math.exp(f.m[0]),
+		filter: transferPrior(f, 1 / factor),
+		loadKind: ex.loadKind,
+		from: ex.name,
+		factor
+	};
 }
 
 function datas(env: Env, ex: Exercise, sessions: ExSession[], extra: ExplanationDatum[] = []) {
@@ -55,10 +83,10 @@ function datas(env: Env, ex: Exercise, sessions: ExSession[], extra: Explanation
 	return [...out, ...extra];
 }
 
-function sigmaRel(env: Env, ex: Exercise, sessions: ExSession[]): number | null {
-	if (ex.mode !== 'load_reps') return null;
-	const s = estimateStrength(sessions, env.kg, env.bias);
-	return s ? s.sigma / s.e1rm : null;
+/** Confidence on 5 levels: the uncertainty of the filter, else the session count. */
+function modelConfidence(env: Env, ex: Exercise, sessions: ExSession[]): 1 | 2 | 3 | 4 | 5 {
+	const m = env.models().byEx.get(ex.id);
+	return m ? m.filter.confidence() : confidenceOf(sessions.length, null);
 }
 
 function blank(
@@ -80,7 +108,7 @@ function blank(
 		previous: null,
 		params: {},
 		data: datas(env, ex, sessions),
-		confidence: confidenceOf(sessions.length, sigmaRel(env, ex, sessions)),
+		confidence: modelConfidence(env, ex, sessions),
 		source: 'coach',
 		quiet: false,
 		lastLoad: last ? modalLoad(last, env.kg) : null,
@@ -97,16 +125,25 @@ function calibData(env: Env, label: string): ExplanationDatum[] {
 	];
 }
 
-/** Starting load of an exercise: seeded from another exercise, or prudent by profile. */
-function startLoad(b: Base, seed: Seed | null): { load: Load; seeded: boolean } {
+/** Starting load of an exercise: from a transferred model state, or prudent by profile. */
+function startLoad(b: Base, seed: Seed | null): { load: Load; seeded: boolean; reps?: number[] } {
 	const { env, ex, range, rir } = b;
 	const loads = env.port.achievableLoads(ex);
 	if (ex.loadKind === 'bodyweight' || ex.loadKind === 'bodyweight_plus')
 		return { load: loads[0], seeded: false };
-	const reps = range.min + 1;
-	if (seed?.e1rm && seed.loadKind === ex.loadKind) {
-		const kg = loadForReps(seed.e1rm, reps, rir) * seed.factor;
-		return { load: loads[idxOfKg(loads, kg, env)], seeded: true };
+	if (seed?.filter && seed.loadKind === ex.loadKind) {
+		const d = decideLoaded(seed.filter, {
+			loads: loads.map((l) => env.kg(l)),
+			lastLoad: null,
+			lastFailed: false,
+			lo: range.min,
+			hi: range.max,
+			rirTarget: rir,
+			sets: 3,
+			rest: ex.defaultRestS,
+			pStar: env.pStar()
+		});
+		return { load: loads[d.index], seeded: true, reps: d.repsBySet };
 	}
 	const iso = ex.pattern === 'isolation';
 	const frac =
@@ -141,12 +178,14 @@ export function coldTarget(b: Base, seed: Seed | null = null): Target {
 	if (isBodyweightEx(ex)) {
 		const bump = env.experience === 'beginner' ? 0 : 2;
 		let reps = Math.min(range.max, range.min + bump);
-		if (seed?.capacityReps)
-			reps = clamp(
-				Math.round(seed.capacityReps * VARIANT_FACTOR * seed.factor) - b.rir,
-				range.min,
-				range.max
-			);
+		if (seed?.filter)
+			reps = decideBodyweight(seed.filter, {
+				lo: range.min,
+				hi: range.max,
+				rirTarget: b.rir,
+				sets: 3,
+				pStar: env.pStar()
+			}).reps;
 		return blank(b, {
 			field: 'reps',
 			value: reps,
@@ -160,8 +199,8 @@ export function coldTarget(b: Base, seed: Seed | null = null): Target {
 			confidence: 1
 		});
 	}
-	const { load, seeded } = startLoad(b, seed);
-	const reps = Math.min(range.max, range.min + 1);
+	const { load, seeded, reps: seedReps } = startLoad(b, seed);
+	const reps = seedReps ? seedReps[0] : Math.min(range.max, range.min + 1);
 	return blank(b, {
 		field: 'load',
 		value: load,
@@ -169,6 +208,7 @@ export function coldTarget(b: Base, seed: Seed | null = null): Target {
 		repsMin: range.min,
 		repsMax: range.max,
 		plannedReps: reps,
+		repsBySet: seedReps,
 		rung: 'load',
 		reasonKey: seeded ? 'load.cold.seed' : 'load.cold',
 		params: { load: fmtLoad(load), from: seed?.from ?? '' },
@@ -414,6 +454,142 @@ function bodyweightTarget(b: Base): Target {
 
 function loadedTarget(b: Base): Target {
 	const { env, ex, sessions, range } = b;
+	const model = env.models().byEx.get(ex.id);
+	if (!model || model.mode !== 'loaded') return rulesLoadedTarget(b);
+	const loads = env.port.achievableLoads(ex);
+	const last = sessions[sessions.length - 1];
+	const lastLoad = modalLoad(last, env.kg);
+	const idx = idxOf(loads, lastLoad, env.kg);
+	const cur = loads[idx];
+	const st = statsOf(last, range);
+	const atMax = env.port.isAtMax(ex, lastLoad);
+	const mk = (t: Partial<Target> & Pick<Target, 'reasonKey' | 'field' | 'value'>) =>
+		blank(b, {
+			load: cur,
+			repsMin: range.min,
+			repsMax: range.max,
+			atMax,
+			previous: lastLoad,
+			...t
+		});
+	if (atMax) return ladderTarget(b, cur, false);
+
+	const f = model.filter.clone();
+	f.predict(weeksOf(env.now));
+	const kgs = loads.map((l) => env.kg(l));
+	const halved = env.stepHalved(ex.id);
+	const pStar = halved ? Math.max(env.pStar(), P_STAR.prudente) : env.pStar();
+	const opts = {
+		loads: kgs,
+		lastLoad: kgs[idx],
+		lastFailed: st.anyFailed,
+		lo: range.min,
+		hi: range.max,
+		rirTarget: b.rir,
+		sets: clamp(last.sets.length, 2, 5),
+		decay: model.decay,
+		rest: ex.defaultRestS,
+		pStar
+	};
+	const dl = env.deload();
+	const freeze =
+		dl.active ||
+		dl.signal === 'overload' ||
+		(env.loadRatio().level === 'high' && env.j.sessions.size > 4);
+	const free = decideLoaded(f, opts);
+	const rising = free.index > idx;
+	const recent = sessions.slice(-2);
+	const okUp =
+		recent.length === 2 &&
+		recent.every(
+			(s) =>
+				idxOf(loads, modalLoad(s, env.kg), env.kg) === idx &&
+				statsOf(s, range).top &&
+				!statsOf(s, range).anyFailed
+		);
+	const pct = Math.round(100 * free.prob);
+	const evidence: ExplanationDatum = {
+		label: 'Force estimée',
+		value: fmtLoad({ kind: 'implement', kg: round(free.terms.e1rm, 1), count: 1 }),
+		note: `${fmtPct(free.terms.weeklyChange)} par sem. · P = ${pct} %`
+	};
+	const withEvidence = (t: Target): Target => ({ ...t, data: [...t.data, evidence] });
+
+	if (rising && (freeze || (halved && !okUp))) {
+		const hold = decideLoaded(f, { ...opts, capIdx: idx });
+		return withEvidence(
+			mk({
+				field: 'reps',
+				value: hold.reps,
+				plannedReps: hold.reps,
+				repsBySet: hold.repsBySet,
+				reasonKey: freeze ? 'load.freeze' : 'load.step_halved',
+				params: { load: fmtLoad(cur), to: fmtLoad(loads[free.index]) }
+			})
+		);
+	}
+	if (rising) {
+		const next = loads[free.index];
+		const ratio = (env.kg(next) - env.kg(cur)) / Math.max(env.kg(cur), 1e-9);
+		if (ratio > 0.25 && st.plannedMax < range.cap) {
+			const hold = decideLoaded(f, { ...opts, capIdx: idx, hi: range.cap });
+			const reps = Math.min(range.cap, Math.max(hold.reps, st.minReps + 1));
+			return withEvidence(
+				mk({
+					field: 'reps',
+					value: reps,
+					plannedReps: reps,
+					repsMax: range.cap,
+					rung: 'reps',
+					reasonKey: 'load.big_step',
+					params: { max: range.cap, load: fmtLoad(cur) }
+				})
+			);
+		}
+		return withEvidence(
+			mk({
+				field: 'load',
+				value: next,
+				load: next,
+				plannedReps: free.reps,
+				repsBySet: free.repsBySet,
+				reasonKey: 'load.up',
+				params: { from: fmtLoad(cur), to: fmtLoad(next), pct, reps: range.min },
+				atMax: env.port.isAtMax(ex, next)
+			})
+		);
+	}
+	if (free.index < idx) {
+		const load = loads[free.index];
+		return withEvidence(
+			mk({
+				field: 'load',
+				value: load,
+				load,
+				plannedReps: free.reps,
+				repsBySet: free.repsBySet,
+				reasonKey: st.anyFailed ? 'load.down' : 'load.lower',
+				params: { load: fmtLoad(load), pct, reps: range.min },
+				atMax: env.port.isAtMax(ex, load)
+			})
+		);
+	}
+	return withEvidence(
+		mk({
+			field: 'reps',
+			value: free.reps,
+			plannedReps: free.reps,
+			repsBySet: free.repsBySet,
+			repsMax: range.max,
+			reasonKey: st.anyFailed ? 'load.after_failure' : 'load.hold',
+			params: { load: fmtLoad(cur), reps: free.reps, pct }
+		})
+	);
+}
+
+/** Rule-based fallback (double progression), used only when the journal gave the model nothing usable. */
+function rulesLoadedTarget(b: Base): Target {
+	const { env, ex, sessions, range } = b;
 	const loads = env.port.achievableLoads(ex);
 	const last = sessions[sessions.length - 1];
 	const lastLoad = modalLoad(last, env.kg);
@@ -537,12 +713,18 @@ export function ladderTarget(b: Base, load: Load, bodyweight: boolean): Target {
 	const curRung: ProgressionRung = rungOf(last, atMax, env.kg) ?? 'reps';
 	const prevRung = prev ? rungOf(prev, atMax, env.kg) : null;
 	const st = statsOf(last, range);
+	// The top of the range counts when the model says it holds at p* (observed top without a model).
+	const mm = env.models().byEx.get(ex.id);
+	const topOf = (se: ExSession) =>
+		mm
+			? (mm.hits.find((h) => h.sessionId === se.sessionId)?.hit ?? false)
+			: topOfRung(se, curRung, range);
 	const advance =
 		!st.anyFailed &&
 		prevRung === curRung &&
 		rungOf(last, atMax, env.kg) === curRung &&
-		topOfRung(last, curRung, range) &&
-		topOfRung(prev, curRung, range);
+		topOf(last) &&
+		topOf(prev);
 
 	let rung: ProgressionRung = curRung;
 	let variant: Exercise | undefined;
@@ -572,7 +754,7 @@ export function ladderTarget(b: Base, load: Load, bodyweight: boolean): Target {
 		const own = env.j.exSessions(variant.id).length > 0;
 		const t = own
 			? targetFor(env, variant, b.readiness)
-			: coldTarget({ ...b, ex: variant, sessions: [] }, seedFrom(env, ex, 0.9));
+			: coldTarget({ ...b, ex: variant, sessions: [] }, seedFrom(env, ex, 1));
 		return {
 			...t,
 			field: 'variant',
@@ -590,8 +772,28 @@ export function ladderTarget(b: Base, load: Load, bodyweight: boolean): Target {
 	const rungMax = rung === 'reps' ? range.cap : range.max;
 	const rungMin = rung === 'reps' ? range.min : Math.min(range.min, st.plannedMin);
 	let reps: number;
+	let repsBySet: number[] | undefined;
 	if (advance && rung !== 'reps') reps = rungMin;
-	else if (st.anyFailed) reps = Math.max(rungMin, Math.min(st.minReps, rungMax));
+	else if (mm && mm.mode === (bodyweight ? 'bodyweight' : 'loaded')) {
+		const f = mm.filter.clone();
+		f.predict(weeksOf(env.now));
+		const o = {
+			lo: rungMin,
+			hi: rungMax,
+			rirTarget: b.rir,
+			sets: clamp(last.sets.length, 2, 5),
+			decay: mm.decay,
+			rest: ex.defaultRestS
+		};
+		repsBySet = bodyweight
+			? decideBodyweight(f, { ...o, pStar: env.pStar() }).repsBySet
+			: repsForLoad(f, env.kg(load), o);
+		reps = repsBySet[0];
+		if (st.anyFailed) {
+			reps = Math.max(rungMin, Math.min(reps, st.minReps, rungMax));
+			repsBySet = repsBySet.map((r) => Math.min(r, reps));
+		}
+	} else if (st.anyFailed) reps = Math.max(rungMin, Math.min(st.minReps, rungMax));
 	else reps = clamp(st.minReps + 1, rungMin, rungMax);
 	const top = curRung === 'unilateral' && rung === 'unilateral';
 	const field = rung === 'reps' ? 'reps' : 'tempo';
@@ -600,6 +802,7 @@ export function ladderTarget(b: Base, load: Load, bodyweight: boolean): Target {
 		field,
 		value: field === 'reps' ? reps : tempo,
 		plannedReps: reps,
+		repsBySet,
 		repsMin: rungMin,
 		repsMax: rungMax,
 		tempo,

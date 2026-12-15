@@ -1,18 +1,17 @@
-import type { Journal } from '../journal';
-import { clamp, median } from '../util';
+import { clamp } from '../util';
+import type { Models } from './replay';
 
 export const REST_MIN_S = 30;
 export const REST_MAX_S = 240;
 
-/** Rest actually taken (median of non-skipped rests, 6 samples minimum), else the default. */
-export function usefulRest(j: Journal, exerciseId: string, defaultS: number): number {
-	const samples: number[] = [];
-	for (const r of j.rests) {
-		if (r.skipped || r.actualS <= 0) continue;
-		const s = j.setById.get(r.afterSetEventId);
-		if (s && s.exerciseId === exerciseId) samples.push(r.actualS);
-	}
-	if (samples.length < 6) return clamp(defaultS, REST_MIN_S, REST_MAX_S);
-	const m = Math.round(median(samples.slice(-12)) / 5) * 5;
-	return clamp(Math.round((0.5 * m + 0.5 * defaultS) / 5) * 5, REST_MIN_S, REST_MAX_S);
+/**
+ * Useful rest: the shortest rest that keeps the loss per set under 5 %, learned from the intra-session
+ * fatigue (ml/MODELE.md 4.4). Until the rest effect is learned beyond its prior, the exercise default stands;
+ * afterwards the learned value counts for half.
+ */
+export function usefulRest(models: Models, exerciseId: string, defaultS: number): number {
+	const m = models.byEx.get(exerciseId);
+	if (!m || !m.decay.restLearned()) return clamp(defaultS, REST_MIN_S, REST_MAX_S);
+	const learned = m.decay.usefulRest();
+	return clamp(Math.round((0.5 * learned + 0.5 * defaultS) / 5) * 5, REST_MIN_S, REST_MAX_S);
 }

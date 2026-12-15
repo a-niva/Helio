@@ -8,7 +8,6 @@ import type {
 } from '../../domain';
 import { MUSCLES } from '../../domain';
 import type { PlanDetail } from '../../domain/ext-l5';
-import { estimateResponse } from '../estimators/response';
 import { affinities, habits } from '../estimators/habits';
 import { usefulRest } from '../estimators/rest';
 import { type Env, isBodyweightEx } from '../env';
@@ -153,9 +152,7 @@ export function planDetailed(
 	// Weekly volume targets (never more than ref + 1 per muscle).
 	const cautionsActive = j.cautions.some((c) => now - c.at < 14 * DAY_MS && c.at <= now);
 	const tracked = env.exercisesTracked();
-	const declining = tracked.some(
-		(e) => estimateResponse(j.exSessions(e.id), e.mode, env.kg, env.bias).trend === 'decline'
-	);
+	const declining = tracked.some((e) => env.models().byEx.get(e.id)?.filter.trend() === 'decline');
 	const canGrow =
 		!dl.active &&
 		!cautionsActive &&
@@ -174,7 +171,7 @@ export function planDetailed(
 		if (dl.active) t = Math.ceil(t * 0.6);
 		target[m] = t;
 		hardCap[m] = ref ? Math.min(ref + 1, WEEKLY_CAP[exp]) : WEEKLY_CAP[exp];
-		if (env.returning && ref) hardCap[m] = Math.min(hardCap[m], t);
+		if ((env.returning || dl.active) && ref) hardCap[m] = Math.min(hardCap[m], t);
 	}
 	const room: MuscleCount = zero();
 	const need: MuscleCount = zero();
@@ -182,6 +179,8 @@ export function planDetailed(
 		room[m] = recovery[m] === 2 ? 0 : Math.max(0, hardCap[m] - week.done[m]);
 		const remaining = Math.max(0, Math.min(target[m], hardCap[m]) - week.done[m]);
 		need[m] = Math.min(room[m], Math.ceil(remaining / sessionsLeft));
+		// A deload week does not fill the time: each session keeps its share of the lowered weekly volume.
+		if (dl.active) room[m] = need[m];
 	}
 
 	// Candidate exercises.
@@ -253,7 +252,7 @@ export function planDetailed(
 		const restS =
 			env.settings.session.rest === 'fixed'
 				? env.settings.session.fixedRestS
-				: usefulRest(j, real.id, real.defaultRestS);
+				: usefulRest(env.models(), real.id, real.defaultRestS);
 		return {
 			item: {
 				ex: real,
@@ -424,7 +423,10 @@ export function planDetailed(
 				load: t.load,
 				repsMin: t.exercise.mode === 'isometric' ? null : t.repsMin,
 				repsMax: t.exercise.mode === 'isometric' ? null : t.repsMax,
-				plannedReps: t.exercise.mode === 'isometric' ? null : t.plannedReps,
+				plannedReps:
+					t.exercise.mode === 'isometric'
+						? null
+						: (t.repsBySet?.[Math.min(k, t.repsBySet.length - 1)] ?? t.plannedReps),
 				holdS: t.exercise.mode === 'isometric' ? t.holdS : null,
 				tempo: t.tempo,
 				rirTarget: t.rirTarget,
@@ -526,7 +528,7 @@ export function planDetailed(
 	);
 	if (env.returning && env.gapDays !== null)
 		checks.push(`✓ Retour après ${Math.round(env.gapDays)} jours : séance à 90 %`);
-	if (env.calibrating) checks.push('✓ Séance de calibration : ta réserve te sera demandée');
+	if (env.calibrating()) checks.push('✓ Séance de calibration : ta réserve te sera demandée');
 	const cautioned = lay.list.filter((c) => env.cautionFor(c.target.exercise));
 	if (cautioned.length) {
 		const zones = new Set(
