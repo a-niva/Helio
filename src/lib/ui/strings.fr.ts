@@ -26,7 +26,7 @@ export const STR = {
 		later: 'Plus tard, au doigt'
 	},
 	'L-04': 'Micro refusé. Tout reste possible au doigt. Réactiver\u00a0: Réglages › Voix.',
-	'L-05': 'Compte à voix haute. Dis «\u00a0stop\u00a0» à la fin.',
+	'L-05': 'Compte à voix haute, puis dis «\u00a0stop\u00a0».',
 	'L-06': "Maintiens l'écran pour valider",
 	'L-07': 'STOP · {reps}',
 	'L-08': {
