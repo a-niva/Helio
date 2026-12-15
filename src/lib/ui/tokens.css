@@ -1,0 +1,74 @@
+/* Design tokens. Dark theme only for now; a future theme will redefine these
+   variables under [data-theme="..."] without touching components. */
+:root {
+	/* Colors */
+	--floor: #11110f;
+	--slab: #1b1a17;
+	--slab-2: #25231f;
+	--line: #34312b;
+	--bone: #f2ede3;
+	--dust: #a39d92;
+	--mute: #6e695f;
+	--plate: #ffc21a;
+	--pr: #ff4b2b;
+	--coach: #7fb2ff;
+	--ok: #5bc27a;
+	--posed: #000000;
+	--hazard: repeating-linear-gradient(-45deg, var(--plate) 0 9px, var(--floor) 9px 18px);
+
+	/* Font families */
+	--f-display: 'Big Shoulders Display Variable', 'Arial Narrow', sans-serif;
+	--f-body: 'Archivo Variable', 'Helvetica Neue', sans-serif;
+	--f-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+	/* Spacing and radius */
+	--pad: 20px;
+	--r: 4px;
+
+	/* Font sizes */
+	--fs-title-s: 40px;
+	--fs-title-m: 56px;
+	--fs-title-l: 96px;
+	--fs-title-xl: 180px;
+	--fs-body-s: 13px;
+	--fs-body-m: 15px;
+	--fs-body-l: 17px;
+	--fs-mono-s: 11px;
+	--fs-mono-m: 12px;
+	--fs-mono-l: 14px;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+html {
+	background: var(--floor);
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	min-height: 100vh;
+	background: var(--floor);
+	color: var(--bone);
+	font-family: var(--f-body);
+	font-size: var(--fs-body-m);
+	line-height: 1.45;
+	-webkit-font-smoothing: antialiased;
+}
+
+button {
+	font: inherit;
+	color: inherit;
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+
+a {
+	color: inherit;
+}
