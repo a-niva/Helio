@@ -1,0 +1,431 @@
+[
+	{
+		"name": "noise: oui c'est ça",
+		"phase": "set",
+		"events": [
+			{
+				"text": "oui c'est ça",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "noise: de la musique",
+		"phase": "set",
+		"events": [
+			{
+				"text": "de la musique",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "noise: song lyrics with vingt and de while counting",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux trois vingt ans de galère",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "noise: cent pour cent",
+		"phase": "set",
+		"events": [
+			{
+				"text": "cent pour cent sûr",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "noise: vingt ans, cent fois",
+		"phase": "set",
+		"events": [
+			{
+				"text": "vingt ans c'est cent fois",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "noise: sans alone is weak",
+		"phase": "set",
+		"events": [
+			{
+				"text": "sans",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "noise inside a count",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux musique cent trois",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "hein repeated inside a count",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux hein trois",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "unexpected oui at 6 expected",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux trois quatre cinq oui",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			}
+		],
+		"count": 5
+	},
+	{
+		"name": "weak word spoils an announced total",
+		"phase": "set",
+		"events": [
+			{
+				"text": "oui douze",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "personal mapping: sète is 7",
+		"phase": "set",
+		"personal": [
+			{
+				"word": "Sète",
+				"n": 7
+			}
+		],
+		"events": [
+			{
+				"text": "un deux trois quatre cinq six sète",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 6,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 7,
+				"filled": []
+			}
+		],
+		"count": 7
+	},
+	{
+		"name": "personal mapping unexpected is ignored",
+		"phase": "set",
+		"personal": [
+			{
+				"word": "sète",
+				"n": 7
+			}
+		],
+		"events": [
+			{
+				"text": "un deux sète",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			}
+		],
+		"count": 2
+	},
+	{
+		"name": "personal mapping overrides a default weak word",
+		"phase": "set",
+		"personal": [
+			{
+				"word": "de",
+				"n": 3
+			}
+		],
+		"events": [
+			{
+				"text": "un de",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			}
+		],
+		"count": 1
+	},
+	{
+		"name": "personal mapping cette is 7 (spec example)",
+		"phase": "set",
+		"personal": [
+			{
+				"word": "cette",
+				"n": 7
+			}
+		],
+		"events": [
+			{
+				"text": "1 2 3 4 5 6 cette",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 6,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 7,
+				"filled": []
+			}
+		],
+		"count": 7
+	},
+	{
+		"name": "noise: top alone at count 0 does not validate",
+		"phase": "set",
+		"events": [
+			{
+				"text": "top",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0,
+		"phaseEnd": "set",
+		"note": "Pilot decision 2026-12: ambient-noise guard (stop needs count >= 1; correction needs non)."
+	},
+	{
+		"name": "noise: huit alone in correction window does not correct",
+		"phase": "correction",
+		"events": [
+			{
+				"text": "huit",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0,
+		"phaseEnd": "correction",
+		"note": "Pilot decision 2026-12: ambient-noise guard (stop needs count >= 1; correction needs non)."
+	},
+	{
+		"name": "noise: ambient English at count 0",
+		"phase": "set",
+		"events": [
+			{
+				"text": "okay let's go to the top and stop for a second",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0,
+		"phaseEnd": "set",
+		"note": "Pilot decision 2026-12: ambient-noise guard (stop needs count >= 1; correction needs non)."
+	},
+	{
+		"name": "noise: ambient English in correction window",
+		"phase": "correction",
+		"events": [
+			{
+				"text": "eight so we set it up for the top",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0,
+		"phaseEnd": "correction",
+		"note": "Pilot decision 2026-12: ambient-noise guard (stop needs count >= 1; correction needs non)."
+	}
+]

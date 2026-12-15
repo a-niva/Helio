@@ -16,7 +16,7 @@ Règle : **célébrer un progrès réel, ne jamais exploiter la peur de perdre.*
 | **Reprise en douceur** | S21 après 10 jours ou plus |
 | **Rappels** | **Désactivés par défaut** ; activables : une notification à l'heure habituelle apprise, au plus une par jour |
 
-**Interdits :** compteur d'absences, messages culpabilisants, récompense pour une simple ouverture.
+**Interdits :** compteur d'absences, messages culpabilisants, récompense pour une simple ouverture. La liste des mots interdits (design system § Textes d'interface) est vérifiée par test.
 
 ## Réglages
 
@@ -29,7 +29,7 @@ Règle : **célébrer un progrès réel, ne jamais exploiter la peur de perdre.*
 | | Allègements | Automatiques · **Proposés** · Jamais | Gestion de la fatigue |
 | | Journal / Réinitialiser | — | Contrôle de l'apprentissage |
 | **Voix** | Voix en séance | **Activée** · Désactivée | Comptage et mots-clés |
-| | Moteur | **Web Speech** · Vosk (si retenu après l'essai) | Voir [voix](04-assistant-vocal.md#moteurs) |
+| | Moteur | **Vosk (hors ligne)** · Web Speech | Voir [voix](04-assistant-vocal.md#moteurs) ; Web Speech sert aussi de repli automatique |
 | | Consigne de comptage | **Compter chaque rep** · Dire seulement le total | Texte affiché et seuil d'annonce |
 | | Annonce de la série suivante | **Voix** · Son seul · Rien | Fin de repos |
 | | Correspondances apprises | Liste (S20) | Homophones personnels |
@@ -41,24 +41,24 @@ Règle : **célébrer un progrès réel, ne jamais exploiter la peur de perdre.*
 | | Affichage des charges | **Par haltère** · Total | Valeur principale |
 | **Matériel** | Mon matériel | Voir S18 | Exercices et charges possibles |
 | **Retours** | Sons | **Oui** · Non | Sons courts |
+| | Volume des sons | Faible · **Moyen** · Fort | Gain relatif 0,4 · 0,7 · 1,0 |
 | | Vibrations | **Oui** · Non | Retour haptique |
 | **Engagement** | Objectif hebdomadaire | 1 à 6 (**3**) | Base du rythme |
 | | Rappels | Oui · **Non** | Notification à l'heure habituelle |
-| **Affichage** | Thème | **Sombre** · Clair | Lisibilité |
-| | Taille du compteur | Grande · **Énorme** | Lecture à distance |
+| **Affichage** | Thème | **Sombre** · Clair · Système | Lisibilité ; Système suit le réglage du téléphone |
+| | Taille du compteur | Grande (180 px) · **Énorme (240 px)** | Lecture à distance |
 | | Main dominante | Gauche · **Droite** | Position des actions |
 | | Unité | **kg** · lb | Toutes les valeurs |
-| **Données** | Exporter / Importer | JSON | Sauvegarde manuelle |
-| | Sauvegarde distante | **Non** · Oui (phrase secrète) | Voir [architecture](06-architecture.md#sauvegarde) |
+| **Données** | Exporter / Importer | JSON | Sauvegarde manuelle, voir [architecture](06-architecture.md#sauvegarde) |
 | | Tout effacer | — | Avec annulation pendant 10 s |
 
 ## Données
 
-Tout est sur l'appareil. Aucun compte, aucun traceur. La sauvegarde distante, si elle est activée, ne reçoit qu'un fichier chiffré sur le téléphone.
+Tout est sur l'appareil. Aucun compte, aucun traceur, aucun serveur applicatif. La sauvegarde est un fichier exporté par l'utilisateur.
 
 ## Accessibilité
 
-Contraste de 7:1 au moins sur les chiffres et textes principaux ; cibles de 56 px en séance ; chaque geste a un bouton équivalent ; libellés pour lecteur d'écran sur les steppers et le compteur ; `prefers-reduced-motion` respecté.
+Contraste de 7:1 au moins sur les chiffres et textes principaux, **dans les deux thèmes** (vérifié par test) ; cibles de 44 px partout et 56 px en séance ; aucun texte informatif sous 13 px ; chaque geste a un bouton équivalent ; l'appui maintenu accepte Entrée, Espace et l'activation du lecteur d'écran ; libellés pour lecteur d'écran sur les steppers, le compteur et le rail ; `prefers-reduced-motion` respecté (fondus seulement).
 
 ## Critères de qualité
 
@@ -75,8 +75,8 @@ L'app est réussie si, après un mois d'usage personnel :
 
 **Hors périmètre :** NFC, position, ceinture cardio, Health Connect, coque Android native, notifications sur l'écran verrouillé, montre, salle de sport et lieux multiples, comptes et multi-utilisateur, social, nutrition, cardio, analyse vidéo.
 
-## Questions ouvertes
+## Décisions de l'utilisateur
 
-1. Thème clair : nécessaire dans la pièce d'entraînement, ou le sombre suffit-il ?
-2. Sauvegarde distante : utile (consultation sur ordinateur), ou l'export manuel suffit-il ?
-3. Questions vocales : voir [voix](04-assistant-vocal.md#questions-ouvertes-pour-lutilisateur).
+- Thème : Sombre · Clair · Système, toutes les couleurs passant par des variables CSS ([design system](08-design-system.md#couleurs-et-thèmes)).
+- Export de fichier seul pour la sauvegarde.
+- Réponses sur la voix : voir [voix](04-assistant-vocal.md#réponses-de-lutilisateur-15-décembre-2026).

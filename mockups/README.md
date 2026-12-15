@@ -1,23 +1,35 @@
-# Maquettes Helio v2.1
+# Maquettes Helio v3
 
-`index.html` : galerie. `prototype.html` : boucle série → repos avec **comptage vocal réel** (Web Speech, Chrome Android) ; à ouvrir sur le téléphone, servi en HTTPS ou en `localhost` (le micro l'exige).
+`index.html` : galerie, bascule sombre / clair. `prototype.html` : boucle série → repos en main et posée, avec **comptage vocal réel** (Web Speech, Chrome Android ; HTTPS ou `localhost`), appui maintenu, transitions à élément partagé, sons synthétisés. Test automatisé : `node ../acceptance/prototype.test.mjs` (17 scénarios).
 
-**Format :** HTML + une feuille partagée (`style.css`, jetons de [`spec/08-design-system.md`](../spec/08-design-system.md)). Cadre de 390 × 844 px ; les zones centrales défilent. Polices via Google Fonts pour l'aperçu ; auto-hébergées dans le produit.
+**Format :** HTML + `style.css` (composants) + `tokens.css` (copie exacte de `src/lib/ui/tokens.css`). Cadre 390 × 844 ; zones centrales défilantes. `?theme=light` force le thème clair ; `?state=…` choisit l'état d'un écran à états (`states.js`). Polices via Google Fonts pour l'aperçu ; auto-hébergées dans le produit. Commentaire en tête de chaque fichier : identifiants de `AUDIT-UX.md` illustrés.
 
-| Fichier | Écran | Décision illustrée |
+| Fichier | Écran | États |
 |---|---|---|
-| `01-onboarding.html` | S01 · Matériel | Le matériel de la maison détermine les exercices et les charges possibles |
-| `02-aujourdhui.html` | S02 | Forme du jour facultative, récupération, séance du jour, Démarrer à droite pour le pouce |
-| `03-preparer.html` | S03 | Temps disponible, ordre glissable, vérifications au lieu d'un score |
-| `04-serie-main.html` | S04 | Un geste par série ; charge au maximum du matériel (`+` désactivé) |
-| `05-serie-posee.html` | S05 + S22 | Compteur de reps géant piloté par la voix, lisible à 2 m |
-| `06-repos.html` | S07 + S08 | Repos appris, correction vocale du total, réglage de l'haltère suivant |
-| `07-isometrique.html` | S06 | Gainage : « go », décompte, « stop » |
-| `08-remplacer.html` | S09 | Motif « Douleur » et alternatives faisables avec le matériel |
-| `09-bilan.html` | S11 | Record, ressenti en 1 tap, ajustements annoncés |
-| `10-progres.html` | S12 | Quatre questions, réponse avant le graphique (tractions en reps) |
-| `11-pourquoi.html` | S14 | Progression quand la charge est plafonnée : reps → tempo → pause → variante |
-| `12-test-voix.html` | S20 | Test de comptage 1–20, mesures, correspondances apprises, test des mots-clés |
-| `13-reprise.html` | S21 | Retour sans culpabilité, charges à 90 % |
-| `prototype.html` | S04 ⇄ S05 → S07 | Micro réel ou simulé, compteur qui ne fait qu'avancer, « stop », « non onze », « annule », journal des événements |
-| `style.css` | — | Jetons et composants partagés |
+| `01-onboarding.html` | S01 | étapes 1 à 4 |
+| `02-aujourdhui.html` | S02 | nominal, lundi, interrompue, repos |
+| `03-preparer.html` | S03 | — |
+| `04-serie-main.html` | S04 | — |
+| `05-serie-posee.html` | S05 + S22 | appui maintenu fonctionnel |
+| `06-repos.html` | S07 + S08 | — |
+| `07-isometrique.html` | S06 | attente, décompte, en cours, cible atteinte (toucher) |
+| `08-remplacer.html` | S09 | alternatives, douleur |
+| `09-bilan.html` | S11 | — |
+| `10-progres.html` | S12 | — |
+| `11-pourquoi.html` | S14 | — |
+| `12-test-voix.html` | S20 | consigne, en cours, résultat |
+| `13-reprise.html` | S21 | — |
+| `14-repos-pose.html` | S07P | — |
+| `15-transition.html` | S23 | — |
+| `16-permission-micro.html` | S24 | — |
+| `17-pause.html` | S26 | — |
+| `18-ton-plan.html` | S25 | — |
+| `19-plan-seance.html` | S10 | — |
+| `20-fiche-exercice.html` | S13 | — |
+| `21-plan.html` | S15 | — |
+| `22-bibliotheque.html` | S16 | — |
+| `23-historique.html` | S17 | liste, vide |
+| `24-materiel.html` | S18 | — |
+| `25-reglages.html` | S19 | — |
+| `26-unilateral.html` | Série unilatérale | gauche, changement, droite |
+| `prototype.html` | S04 ⇄ S05 → S07 ⇄ S07P | `?etat=pose`, `repos`, `repos-pose` |

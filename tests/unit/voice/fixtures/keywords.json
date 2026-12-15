@@ -1,0 +1,260 @@
+[
+	{
+		"name": "keyword variant: top",
+		"phase": "set",
+		"phaseEnd": "correction",
+		"events": [
+			{
+				"text": "un deux trois top",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "keyword variant: stoppe",
+		"phase": "set",
+		"phaseEnd": "correction",
+		"events": [
+			{
+				"text": "un deux trois stoppe",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "keyword variant: stopper",
+		"phase": "set",
+		"phaseEnd": "correction",
+		"events": [
+			{
+				"text": "un deux trois stopper",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "keyword variant: fini",
+		"phase": "set",
+		"phaseEnd": "correction",
+		"events": [
+			{
+				"text": "un deux trois fini",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "keyword variant: upper-case stop",
+		"phase": "set",
+		"phaseEnd": "correction",
+		"events": [
+			{
+				"text": "un deux trois STOP !",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "keyword variant: annuler",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un annuler",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "reset_count"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "keyword variant: efface",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux efface",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "reset_count"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "non alone during a set does nothing",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un non",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			}
+		],
+		"count": 1
+	},
+	{
+		"name": "go during a set does nothing",
+		"phase": "set",
+		"phaseEnd": "set",
+		"events": [
+			{
+				"text": "un go",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "gaux",
+				"final": true,
+				"t": 800
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			}
+		],
+		"count": 1
+	}
+]

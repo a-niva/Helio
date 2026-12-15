@@ -1,0 +1,177 @@
+/* Motion catalog (AUDIT-UX.md 1.7 and 2.2). Durations/easings come from tokens.css.
+   Under prefers-reduced-motion every transform becomes a fade of --d-2, nothing pulses. */
+
+@keyframes m-pulse {
+	from {
+		transform: scale(1.06);
+	}
+	to {
+		transform: scale(1);
+	}
+}
+@keyframes m-fade {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes m-rise {
+	from {
+		opacity: 0;
+		transform: translateY(var(--s-4));
+	}
+}
+@keyframes m-slide {
+	from {
+		opacity: 0;
+		transform: translateX(var(--s-5));
+	}
+}
+@keyframes m-sheet {
+	from {
+		transform: translateY(100%);
+	}
+}
+@keyframes m-scrim {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes m-stamp {
+	0% {
+		opacity: 0;
+		transform: scale(1.6) rotate(-14deg);
+	}
+	45% {
+		opacity: 1;
+		transform: scale(1) rotate(-5deg);
+	}
+	60% {
+		transform: scale(1) rotate(-5deg) translateX(2px);
+	}
+	72% {
+		transform: scale(1) rotate(-5deg) translateX(-2px);
+	}
+	84% {
+		transform: scale(1) rotate(-5deg) translateX(2px);
+	}
+	100% {
+		transform: scale(1) rotate(-5deg);
+	}
+}
+@keyframes m-ending {
+	from {
+		transform: scale(1);
+	}
+	40% {
+		transform: scale(1.04);
+	}
+	to {
+		transform: scale(1);
+	}
+}
+@keyframes m-flash-coach {
+	from {
+		background-color: color-mix(in srgb, var(--coach) 15%, transparent);
+	}
+}
+@keyframes m-fill {
+	from {
+		clip-path: circle(0 at var(--x, 50%) var(--y, 50%));
+	}
+	to {
+		clip-path: circle(150% at var(--x, 50%) var(--y, 50%));
+	}
+}
+@keyframes m-roll {
+	from {
+		opacity: 0;
+		transform: translateY(40%);
+	}
+}
+@keyframes m-now {
+	to {
+		opacity: 0.45;
+	}
+}
+@keyframes m-strike {
+	from {
+		background-size: 0% 2px;
+	}
+}
+
+/* M-04: counter impulse (grey to --bone on the first number is done by the component) */
+.m-pulse {
+	animation: m-pulse var(--d-2) var(--e-out);
+}
+/* M-04c: crossing the top of the range fades to --ok */
+.m-to-ok {
+	transition: color var(--d-3);
+}
+/* M-08: record stamp */
+.m-stamp {
+	animation: m-stamp var(--d-5) var(--e-spring) both;
+}
+/* M-09: sheet */
+.m-sheet {
+	animation: m-sheet var(--d-3) var(--e-spring);
+}
+.m-scrim {
+	animation: m-scrim var(--d-3) linear;
+}
+/* M-10: banner and toast */
+.m-rise {
+	animation: m-rise var(--d-2) var(--e-out);
+}
+/* M-11: a user-modified value flashes --coach 15 % */
+.m-flash-coach {
+	animation: m-flash-coach var(--d-3) linear;
+}
+/* M-12: navigation slides 24 px + fade; tabs only fade */
+.m-slide {
+	animation: m-slide var(--d-3) var(--e-out);
+}
+.m-fade {
+	animation: m-fade var(--d-2) linear;
+}
+/* M-13: chip fill from the touch point (set --x / --y on the element) */
+.m-fill {
+	animation: m-fill var(--d-2) var(--e-out);
+}
+/* M-14: rolling digits */
+.m-roll {
+	animation: m-roll var(--d-3) var(--e-out) both;
+}
+/* M-06: last 10 s of rest, 1 to 1.04 each second */
+.m-ending {
+	animation: m-ending 1s var(--e-inout) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.m-pulse,
+	.m-stamp,
+	.m-sheet,
+	.m-rise,
+	.m-slide,
+	.m-roll,
+	.m-fill {
+		animation: m-fade var(--d-2) linear;
+	}
+	.m-ending {
+		animation: none;
+	}
+}
+
+/* View transitions (withTransition): shared elements morph, the rest cross-fades. */
+::view-transition-group(*) {
+	animation-duration: var(--d-4);
+	animation-timing-function: var(--e-inout);
+}
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*) {
+		animation: none;
+	}
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation-duration: var(--d-2);
+	}
+}

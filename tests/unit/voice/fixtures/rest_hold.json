@@ -1,0 +1,313 @@
+[
+	{
+		"name": "rest: stop skips",
+		"phase": "rest",
+		"phaseEnd": "idle",
+		"events": [
+			{
+				"text": "stop",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "skip_rest"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "rest: go skips",
+		"phase": "rest",
+		"events": [
+			{
+				"text": "go",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "skip_rest"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "rest: top skips",
+		"phase": "rest",
+		"events": [
+			{
+				"text": "top",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "skip_rest"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "rest: numbers ignored",
+		"phase": "rest",
+		"phaseEnd": "rest",
+		"events": [
+			{
+				"text": "douze",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "un deux trois",
+				"final": true,
+				"t": 1000
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "rest: annule ignored",
+		"phase": "rest",
+		"events": [
+			{
+				"text": "annule",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "rest: stop replayed as provisional skips once",
+		"phase": "rest",
+		"events": [
+			{
+				"text": "stop",
+				"final": false,
+				"t": 0
+			},
+			{
+				"text": "stop",
+				"final": false,
+				"t": 200
+			},
+			{
+				"text": "stop",
+				"final": true,
+				"t": 400
+			}
+		],
+		"intents": [
+			{
+				"type": "skip_rest"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "hold_ready: go starts",
+		"phase": "hold_ready",
+		"phaseEnd": "hold",
+		"events": [
+			{
+				"text": "go",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "start_hold"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "hold_ready: gaux starts",
+		"phase": "hold_ready",
+		"events": [
+			{
+				"text": "gaux",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "start_hold"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "hold_ready: goh starts",
+		"phase": "hold_ready",
+		"events": [
+			{
+				"text": "goh",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "start_hold"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "hold_ready: stop and numbers ignored",
+		"phase": "hold_ready",
+		"phaseEnd": "hold_ready",
+		"events": [
+			{
+				"text": "stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "douze",
+				"final": true,
+				"t": 500
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "hold: stop ends",
+		"phase": "hold",
+		"phaseEnd": "idle",
+		"events": [
+			{
+				"text": "stop",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "stop_hold"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "hold: stoppe ends",
+		"phase": "hold",
+		"events": [
+			{
+				"text": "stoppe",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "stop_hold"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "hold: annule cancels",
+		"phase": "hold",
+		"events": [
+			{
+				"text": "annule",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "cancel_hold"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "hold: go and numbers ignored",
+		"phase": "hold",
+		"phaseEnd": "hold",
+		"events": [
+			{
+				"text": "go",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "douze",
+				"final": true,
+				"t": 500
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "hold full cycle go then stop",
+		"phase": "hold_ready",
+		"phaseEnd": "idle",
+		"events": [
+			{
+				"text": "go",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "stop",
+				"final": true,
+				"t": 20000
+			}
+		],
+		"intents": [
+			{
+				"type": "start_hold"
+			},
+			{
+				"type": "stop_hold"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "idle: nothing happens",
+		"phase": "idle",
+		"phaseEnd": "idle",
+		"events": [
+			{
+				"text": "un deux stop",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "hold_ready: go stop in one sentence only starts",
+		"phase": "hold_ready",
+		"phaseEnd": "hold",
+		"events": [
+			{
+				"text": "go stop",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "start_hold"
+			}
+		],
+		"count": 0
+	}
+]

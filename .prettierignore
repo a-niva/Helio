@@ -1,0 +1,13 @@
+spec/
+mockups/
+*.md
+build
+.svelte-kit
+static/models
+node_modules
+package-lock.json
+test-results
+playwright-report
+tests/fixtures/audio/
+helio-ux-v3/
+ml/

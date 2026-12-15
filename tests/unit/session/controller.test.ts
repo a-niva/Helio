@@ -1,0 +1,415 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { EXAMPLE_EQUIPMENT, EXERCISES } from '$lib/catalog';
+import { createJournal, HelioDB, type Journal } from '$lib/db';
+import { buildDemoPlan } from '$lib/session/demo-plan';
+import { createSessionController, type SessionController } from '$lib/session/controller.svelte';
+
+let n = 0;
+let t = 1_000_000;
+let database: HelioDB;
+let journal: Journal;
+const controllers: SessionController[] = [];
+
+const advance = (ms: number) => {
+	t += ms;
+};
+
+async function mk(
+	opts: {
+		device?: Parameters<typeof createSessionController>[0] extends infer O
+			? O extends { device?: infer D }
+				? D
+				: never
+			: never;
+	} = {}
+) {
+	const c = createSessionController({ journal, now: () => t, tickMs: 1_000_000, ...opts });
+	controllers.push(c);
+	await c.attach();
+	return c;
+}
+
+async function started(): Promise<SessionController> {
+	const c = await mk();
+	await c.startSession(buildDemoPlan(EXERCISES, EXAMPLE_EQUIPMENT, t));
+	return c;
+}
+
+const types = async () => (await journal.allEvents()).map((e) => e.type);
+
+beforeEach(async () => {
+	t = 1_000_000;
+	database = new HelioDB(`session-${n++}`);
+	await database.open();
+	journal = createJournal(database, { now: () => t });
+});
+
+afterEach(() => {
+	for (const c of controllers.splice(0)) c.detach();
+	vi.useRealTimers();
+});
+
+describe('demo plan', () => {
+	it('is deterministic and feasible', () => {
+		const a = buildDemoPlan(EXERCISES, EXAMPLE_EQUIPMENT, 5);
+		expect(a).toEqual(buildDemoPlan(EXERCISES, EXAMPLE_EQUIPMENT, 5));
+		expect(a.blocks.map((b) => [b.exerciseId, b.sets.length])).toEqual([
+			['push-up', 4],
+			['goblet-squat', 3],
+			['one-arm-dumbbell-row', 3],
+			['plank', 3]
+		]);
+		expect(a.blocks[1].sets[0].load).toEqual({ kind: 'implement', kg: 20, count: 1 });
+		expect(a.blocks[3].sets[0].holdS).toBe(45);
+		expect(a.blocks.every((b) => b.sets.every((s) => s.source === 'last_time'))).toBe(true);
+	});
+});
+
+describe('session start', () => {
+	it('is idle without session, then sets up the first set', async () => {
+		const c = await mk();
+		expect(c.phase).toBe('idle');
+		await c.startDemo();
+		expect(c.phase).toBe('set');
+		expect(c.current).toMatchObject({ name: 'Pompes', setIndex: 0, setCount: 4 });
+		expect(c.draft.reps).toBe(12);
+		expect(await types()).toEqual(['SessionStarted']);
+	});
+});
+
+describe('validate', () => {
+	it('logs the planned values without arguments, then rests', async () => {
+		const c = await started();
+		expect(await c.validate()).toBe(true);
+		const [, logged] = await journal.allEvents();
+		expect(logged).toMatchObject({
+			type: 'SetLogged',
+			payload: {
+				blockId: 'b1',
+				setIndex: 0,
+				channel: 'tap',
+				result: { reps: 12, mode: 'bodyweight_reps' }
+			}
+		});
+		expect(c.phase).toBe('rest');
+		expect(c.restTotalS).toBe(75);
+		expect(c.restRemainingS).toBe(75);
+		expect(c.current?.setIndex).toBe(1);
+		expect(c.notice?.kind).toBe('set');
+	});
+
+	it('uses stepper values and explicit values with their channel', async () => {
+		const c = await started();
+		c.setDraft({ reps: 14, rir: 2 });
+		await c.validate();
+		await c.skipRest();
+		await c.validate({ reps: 9 }, 'voice_counted', [5, 6]);
+		const sets = (await journal.allEvents()).filter((e) => e.type === 'SetLogged');
+		expect(sets[0]).toMatchObject({ payload: { result: { reps: 14, rir: 2 } } });
+		expect(sets[1]).toMatchObject({
+			payload: { channel: 'voice_counted', voiceFilled: [5, 6], result: { reps: 9 } }
+		});
+	});
+
+	it('refuses while resting', async () => {
+		const c = await started();
+		await c.validate();
+		expect(await c.validate()).toBe(false);
+	});
+});
+
+describe('undo', () => {
+	it('undoes within 5 s and comes back on the set with its values', async () => {
+		const c = await started();
+		c.setDraft({ reps: 13 });
+		await c.validate();
+		advance(5000);
+		expect(await c.undo()).toBe(true);
+		expect(c.phase).toBe('set');
+		expect(c.current?.setIndex).toBe(0);
+		expect(c.draft.reps).toBe(13);
+		expect(c.setsDone).toHaveLength(0);
+		expect(c.notice).toBeNull();
+		expect(await types()).toEqual(['SessionStarted', 'SetLogged', 'SetUndone']);
+	});
+
+	it('refuses after 5 s', async () => {
+		const c = await started();
+		await c.validate();
+		advance(5001);
+		c.tick();
+		expect(c.canUndo).toBe(false);
+		expect(await c.undo()).toBe(false);
+		expect(c.setsDone).toHaveLength(1);
+	});
+
+	it('does not leave a phantom rest when a skipped rest preceded the undone set', async () => {
+		const c = await started();
+		await c.validate();
+		await c.skipRest();
+		await c.validate();
+		await c.undo();
+		expect(c.phase).toBe('set');
+		expect(c.current?.setIndex).toBe(1);
+	});
+});
+
+describe('correct', () => {
+	it('patches within 10 s only', async () => {
+		const c = await started();
+		await c.validate();
+		advance(9000);
+		expect(await c.correct({ reps: 11 }, 'voice_announced')).toBe(true);
+		expect(c.setsDone[0].result.reps).toBe(11);
+		expect(c.setsDone[0].corrected).toBe(true);
+		advance(1001);
+		expect(await c.correct({ reps: 10 })).toBe(false);
+		expect(c.setsDone[0].result.reps).toBe(11);
+	});
+});
+
+describe('rest', () => {
+	it('skip writes RestEnded(skipped) and moves on', async () => {
+		const c = await started();
+		await c.validate();
+		advance(12_000);
+		await c.skipRest();
+		const ev = (await journal.allEvents()).at(-1);
+		expect(ev).toMatchObject({
+			type: 'RestEnded',
+			payload: { plannedS: 75, actualS: 12, skipped: true }
+		});
+		expect(c.phase).toBe('set');
+	});
+
+	it('extends and shortens', async () => {
+		const c = await started();
+		await c.validate();
+		await c.extendRest(30);
+		expect(c.restTotalS).toBe(105);
+		await c.extendRest(-15);
+		expect(c.restTotalS).toBe(90);
+		expect(c.restRemainingS).toBe(90);
+		advance(30_000);
+		c.tick();
+		expect(c.restRemainingS).toBe(60);
+	});
+
+	it('ends naturally with RestEnded and a sound', async () => {
+		const play = vi.fn();
+		const pulse = vi.fn();
+		const c = await mk({
+			device: { sounds: { play, enabled: true }, haptics: { pulse, enabled: true } }
+		});
+		await c.startDemo();
+		await c.validate();
+		advance(74_000);
+		c.tick();
+		await vi.waitFor(() => expect(c.restRemainingS).toBe(1));
+		expect(c.phase).toBe('rest');
+		advance(1000);
+		c.tick();
+		await vi.waitFor(() => expect(c.phase).toBe('set'));
+		const ev = (await journal.allEvents()).at(-1);
+		expect(ev).toMatchObject({
+			type: 'RestEnded',
+			payload: { skipped: false, plannedS: 75, actualS: 75 }
+		});
+		expect(play).toHaveBeenCalledWith('rest_end');
+		expect(pulse).toHaveBeenCalledWith('rest_end');
+	});
+
+	it('goes over without advancing when autoAdvance is off', async () => {
+		await journal.append({
+			type: 'SettingChanged',
+			payload: { key: 'session.autoAdvance', value: false }
+		});
+		const c = await started();
+		await c.validate();
+		advance(80_000);
+		c.tick();
+		expect(c.phase).toBe('rest');
+		expect(c.restRemainingS).toBe(-5);
+	});
+
+	it('follows the fixed rest setting', async () => {
+		await journal.append({
+			type: 'SettingChanged',
+			payload: { key: 'session.rest', value: 'fixed' }
+		});
+		const c = await started();
+		await c.validate();
+		expect(c.restTotalS).toBe(90);
+		expect(c.restNote).toBe('fixe');
+	});
+});
+
+describe('isometric', () => {
+	async function toPlank(c: SessionController) {
+		await c.skipExercise(null);
+		c.dismissNotice();
+		await c.skipExercise(null);
+		await c.skipExercise(null);
+		expect(c.current?.name).toBe('Planche');
+	}
+
+	it('go, countdown, chrono, stop logs the measured hold', async () => {
+		const c = await started();
+		await toPlank(c);
+		expect(c.phase).toBe('hold_ready');
+		c.startHold();
+		expect(c.holdCountingDown).toBe(true);
+		expect(c.holdCountdownS).toBe(3);
+		advance(1000);
+		c.tick();
+		expect(c.holdCountdownS).toBe(2);
+		advance(2000);
+		c.tick();
+		expect(c.phase).toBe('hold');
+		advance(30_260);
+		c.tick();
+		expect(c.holdElapsedS).toBeCloseTo(30.26, 1);
+		await c.stopHold();
+		const logged = (await journal.allEvents()).find((e) => e.type === 'SetLogged');
+		expect(logged).toMatchObject({
+			payload: { result: { mode: 'isometric', holdS: 30.5, reps: null } }
+		});
+		expect(c.phase).toBe('rest');
+	});
+
+	it('cancel returns to ready without logging', async () => {
+		const c = await started();
+		await toPlank(c);
+		c.startHold();
+		c.cancelHold();
+		expect(c.phase).toBe('hold_ready');
+		expect(c.holdCountingDown).toBe(false);
+		expect(c.setsDone).toHaveLength(0);
+	});
+
+	it('starts at once when the countdown is 0', async () => {
+		await journal.append({
+			type: 'SettingChanged',
+			payload: { key: 'session.holdCountdownS', value: 0 }
+		});
+		const c = await started();
+		await toPlank(c);
+		c.startHold();
+		expect(c.phase).toBe('hold');
+	});
+});
+
+describe('skip exercise', () => {
+	it('skips the current block, undoable from the notice', async () => {
+		const c = await started();
+		await c.skipExercise('not_today');
+		expect(c.current?.name).toBe('Squat gobelet');
+		expect(c.notice?.kind).toBe('skip');
+		expect(await c.undoNotice()).toBe(true);
+		expect(c.current?.name).toBe('Pompes');
+		expect(c.current?.setCount).toBe(4);
+		expect(await types()).toEqual(['SessionStarted', 'ExerciseSkipped', 'BlockAdded']);
+	});
+
+	it('keeps the sets already done when resuming', async () => {
+		const c = await started();
+		await c.validate();
+		await c.skipRest();
+		await c.skipExercise(null);
+		await c.undoNotice();
+		expect(c.current).toMatchObject({ name: 'Pompes', setCount: 3 });
+	});
+
+	it('ends in summary when everything is skipped', async () => {
+		const c = await started();
+		for (let i = 0; i < 4; i++) await c.skipExercise(null);
+		expect(c.phase).toBe('summary');
+	});
+});
+
+describe('end of session', () => {
+	async function playAll(c: SessionController) {
+		for (let i = 0; i < 13; i++) {
+			if (c.phase === 'hold_ready') {
+				await c.validate({ holdS: 45 });
+			} else await c.validate();
+			if (c.phase === 'rest') await c.skipRest();
+		}
+	}
+
+	it('goes to summary after the last set, without rest, then finish writes SessionEnded', async () => {
+		const c = await started();
+		await playAll(c);
+		expect(c.phase).toBe('summary');
+		expect(c.setsDone).toHaveLength(13);
+		await c.finish('hard');
+		expect(c.phase).toBe('idle');
+		expect((await journal.allEvents()).at(-1)).toMatchObject({
+			type: 'SessionEnded',
+			payload: { feeling: 'hard' }
+		});
+	});
+
+	it('the last set can still be undone from the summary', async () => {
+		const c = await started();
+		await playAll(c);
+		await c.undo();
+		expect(c.phase).toBe('hold_ready');
+		expect(c.current?.setIndex).toBe(2);
+	});
+
+	it('abandon is written after 5 s unless cancelled', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		const c = await started();
+		await c.abandon();
+		expect(c.abandonPending).toBe(true);
+		c.cancelAbandon();
+		await vi.advanceTimersByTimeAsync(6000);
+		expect(c.phase).toBe('set');
+		await c.abandon();
+		await vi.advanceTimersByTimeAsync(5000);
+		await vi.waitFor(() => expect(c.phase).toBe('idle'));
+		expect((await journal.allEvents()).at(-1)?.type).toBe('SessionAbandoned');
+	});
+});
+
+describe('resume after reload', () => {
+	it('rebuilds a running rest from the journal', async () => {
+		const first = await started();
+		await first.validate();
+		await first.extendRest(0);
+		advance(20_000);
+		first.detach();
+		const second = await mk();
+		expect(second.phase).toBe('rest');
+		expect(second.restTotalS).toBe(75);
+		expect(second.restRemainingS).toBe(55);
+		expect(second.current).toMatchObject({ name: 'Pompes', setIndex: 1 });
+		expect(second.setsDone).toHaveLength(1);
+		expect(second.canUndo).toBe(false);
+	});
+
+	it('settles a rest that ended while the page was closed, silently', async () => {
+		const play = vi.fn();
+		const first = await started();
+		await first.validate();
+		first.detach();
+		advance(600_000);
+		const second = await mk({ device: { sounds: { play, enabled: true } } });
+		expect(second.phase).toBe('set');
+		expect(play).not.toHaveBeenCalled();
+		expect((await types()).filter((x) => x === 'RestEnded')).toHaveLength(1);
+	});
+
+	it('resumes mid-set with the planned values and keeps the undo window', async () => {
+		const first = await started();
+		await first.validate();
+		first.detach();
+		advance(2000);
+		const second = await mk();
+		expect(second.canUndo).toBe(true);
+		expect(await second.undo()).toBe(true);
+		expect(second.phase).toBe('set');
+	});
+});

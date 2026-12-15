@@ -1,0 +1,74 @@
+import { exerciseById } from '$lib/catalog';
+import type { Equipment, Load, PlannedSet, SetResult } from '$lib/domain';
+import { formatDuration, formatNumber } from '$lib/ui/format';
+
+export function bandLabel(equipment: Equipment, levelId: string): string {
+	for (const item of equipment.items)
+		if (item.kind === 'bands') {
+			const level = item.levels.find((l) => l.id === levelId);
+			if (level) return `élastique ${level.label}`;
+		}
+	return 'élastique';
+}
+
+/** Short load text: "20 kg", "2 × 12 kg", "+ 5 kg", "poids du corps". */
+export function formatLoad(load: Load, equipment: Equipment): string {
+	switch (load.kind) {
+		case 'none':
+			return 'poids du corps';
+		case 'implement':
+			return load.count === 2 ? `2 × ${formatNumber(load.kg)} kg` : `${formatNumber(load.kg)} kg`;
+		case 'barbell':
+			return `${formatNumber(load.totalKg)} kg`;
+		case 'added':
+			return `+ ${formatNumber(load.kg)} kg`;
+		case 'band':
+			return bandLabel(equipment, load.levelId);
+	}
+}
+
+/** "20 kg × 12", "12 reps", "45 s". */
+export function formatResult(
+	r: Pick<SetResult, 'mode' | 'load' | 'reps' | 'holdS'>,
+	equipment: Equipment
+): string {
+	if (r.mode === 'isometric') return `${formatNumber(r.holdS ?? 0)} s`;
+	if (r.load.kind === 'none') return `${r.reps ?? 0} reps`;
+	return `${formatLoad(r.load, equipment)} × ${r.reps ?? 0}`;
+}
+
+export function formatPlanned(s: PlannedSet, equipment: Equipment): string {
+	if (s.mode === 'isometric') return `${formatNumber(s.holdS ?? 0)} s`;
+	return formatResult(
+		{ mode: s.mode, load: s.load, reps: s.plannedReps ?? s.repsMax, holdS: null },
+		equipment
+	);
+}
+
+/** Target line: "4 × 10–15 · réserve 2", "3 × 45 s". */
+export function formatTarget(sets: PlannedSet[]): string {
+	const first = sets[0];
+	if (!first) return '';
+	const n = sets.length;
+	const rir = first.rirTarget !== null ? ` · réserve ${first.rirTarget}` : '';
+	if (first.mode === 'isometric') return `${n} × ${formatNumber(first.holdS ?? 0)} s${rir}`;
+	const range =
+		first.repsMin !== null && first.repsMax !== null
+			? first.repsMin === first.repsMax
+				? `${first.repsMin}`
+				: `${first.repsMin}–${first.repsMax}`
+			: `${first.plannedReps ?? '?'}`;
+	return `${n} × ${range}${rir}`;
+}
+
+export function exerciseName(exerciseId: string): string {
+	return exerciseById(exerciseId)?.name ?? exerciseId;
+}
+
+export function formatClock(ms: number): string {
+	const total = Math.max(0, Math.floor(ms / 1000));
+	const h = Math.floor(total / 3600);
+	return h > 0
+		? `${h}:${String(Math.floor((total % 3600) / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+		: formatDuration(total);
+}

@@ -1,0 +1,114 @@
+{
+  "$comment": "Lexique d'interface Helio (AUDIT-UX.md §1.9). Clés = IDs L-xx. {var} = variable. Destination : src/lib/ui/strings.fr.ts (L3b), consommé par L6, L9-L14. 'forbidden' alimente le test de L14.",
+  "rules": {
+    "maxWordsInSession": 8,
+    "maxWordsElsewhere": 20,
+    "typography": "Espace insécable (U+00A0) après « et avant », avant ? : ; ! et entre un nombre et son unité.",
+    "forbidden": [
+      "tu as manqué",
+      "tu n'as pas",
+      "dommage",
+      "oups",
+      "erreur",
+      "raté",
+      "échec",
+      "PDC",
+      "RIR",
+      "!"
+    ]
+  },
+  "strings": {
+    "L-01": "Compte à voix haute ?",
+    "L-02": "Pose le téléphone, compte tes reps, dis « stop ». Helio note tout seul.",
+    "L-03": {
+      "accept": "Activer le micro",
+      "later": "Plus tard, au doigt"
+    },
+    "L-04": "Micro refusé. Tout reste possible au doigt. Réactiver : Réglages › Voix.",
+    "L-05": "Compte à voix haute. Dis « stop » à la fin.",
+    "L-06": "Maintiens l'écran pour valider",
+    "L-07": "STOP · {reps}",
+    "L-08": {
+      "text": "Série {set} · {reps} reps",
+      "action": "Annuler"
+    },
+    "L-09": "Pas {reps} ? Dis « non » et le bon nombre.",
+    "L-10": "Dis « go » ou maintiens pour enchaîner",
+    "L-11": "Il t'en restait combien ?",
+    "L-12": "Voix coupée : pas de réseau. Maintiens l'écran pour valider.",
+    "L-13": "Voix revenue.",
+    "L-14": {
+      "next": "Ensuite : {exercise}",
+      "take": "Prends : {equipment}"
+    },
+    "L-15": {
+      "change": "{from} → {to} kg : ajoute {delta} kg de chaque côté",
+      "remove": "{from} → {to} kg : retire {delta} kg de chaque côté",
+      "none": "Rien à changer"
+    },
+    "L-16": {
+      "title": "En pause",
+      "resume": "Reprendre",
+      "plan": "Voir la séance",
+      "finish": "Finir maintenant",
+      "abandon": "Abandonner"
+    },
+    "L-17": {
+      "text": "Séance abandonnée",
+      "action": "Annuler"
+    },
+    "L-18": {
+      "text": "Tu étais en pleine séance. On reprend ?",
+      "resume": "Reprendre",
+      "finish": "Finir là"
+    },
+    "L-19": {
+      "text": "{load} kg, c'est ton max. Nouveau matériel ?",
+      "link": "Mon matériel"
+    },
+    "L-20": {
+      "left": "CÔTÉ GAUCHE",
+      "right": "CÔTÉ DROIT",
+      "switch": "Change de côté"
+    },
+    "L-21": {
+      "tempo": "Descente en {s} s",
+      "pause": "Pause {s} s en bas"
+    },
+    "L-22": {
+      "question": "Comment c'était ?",
+      "easy": "Facile",
+      "ok": "Correct",
+      "hard": "Dur",
+      "skip": "Finir sans noter"
+    },
+    "L-23": "{muscle} : encore en récupération, prêt {day}.",
+    "L-24": {
+      "text": "Jour de récupération. Prochaine séance {day}.",
+      "action": "M'entraîner quand même"
+    },
+    "L-25": "Reprendre — {exercise}, série {set}/{total}",
+    "L-26": {
+      "title": "Ton plan est prêt",
+      "body": "{n} séances par semaine, {min} min, avec ton matériel.",
+      "action": "C'est parti"
+    },
+    "L-27": {
+      "good": "Fluide.",
+      "learned": "Bien. 1 mot appris : « {word} » = {n}.",
+      "hard": "Difficile ici. Rapproche le téléphone ou baisse la musique."
+    },
+    "L-28": {
+      "text": "Retiré pour tenir en {min} min",
+      "action": "Remettre"
+    },
+    "L-29": {
+      "question": "Où as-tu mal ?",
+      "effect": "{zone} : exercices allégés pendant 2 semaines."
+    },
+    "L-30": {
+      "text": "Espace presque plein. Exporte tes données pour ne rien perdre.",
+      "action": "Exporter"
+    }
+  }
+}

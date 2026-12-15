@@ -1,0 +1,15 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio v3 — Série unilatérale</title><link rel="stylesheet" href="style.css"><script src="theme.js"></script><script src="states.js"></script>
+<!-- AUDIT-UX : P-08, L-20. Deux demi-séries ; « stop » ou appui maintenu sur le 1er côté = changement de côté (pause de 5 s), sans repos ; une série journalisée avec 2 valeurs. -->
+<body data-states="gauche,changement,droite"><div class="phone posed">
+  <div class="hazard"></div>
+  <div class="shead"><button class="iconbtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><span class="t-data">18:58</span><div class="rail"><span class="g"><i class="done"></i><i class="now"></i><i></i></span><span class="g"><i></i><i></i><i></i></span></div><span class="voice"><b></b>ÉCOUTE</span></div>
+  <div class="posedl">
+    <div class="ctx"><span class="t-ctx">Fentes</span><span class="t-ctx">2<span class="dust">/3</span></span></div>
+    <div class="main">
+      <div data-state-of="gauche"><div class="t-ctx">Côté gauche</div><div class="t-giant">8</div><div class="t-data dust" style="margin-top:var(--s-3)">cible 10–12 par côté</div></div>
+      <div data-state-of="changement"><div class="t-ctx coach">Change de côté</div><div class="t-giant">4</div><div class="t-data dust" style="margin-top:var(--s-3)">Gauche : 11</div></div>
+      <div data-state-of="droite"><div class="t-ctx">Côté droit</div><div class="t-giant">6</div><div class="t-data dust" style="margin-top:var(--s-3)">Gauche : 11 · cible 10–12</div></div>
+    </div>
+    <div class="foot"><span class="vring"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v11M8 7v4a4 4 0 0 0 8 0V7a4 4 0 0 0-8 0M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><div class="t-label" style="flex:1">Dis «&nbsp;stop&nbsp;» ou maintiens l'écran</div></div>
+  </div>
+</div></body></html>

@@ -1,0 +1,211 @@
+/* Helio design tokens v3 (AUDIT-UX.md 1.4-1.7).
+   Dark on :root, light under [data-theme="light"]. theme.ts sets data-theme
+   (Dark / Light / System). Colors live ONLY in this file. */
+@import './motion.css';
+
+:root {
+	color-scheme: dark;
+
+	/* Backgrounds, surfaces, text */
+	--floor: #11110f;
+	--slab: #1b1a17;
+	--slab-2: #25231f;
+	--line: #34312b;
+	--bone: #f2ede3;
+	--dust: #a39d92;
+	--dust-on-slab: #b5afa4;
+	--mute: #6e695f; /* rules and inactive icons only, never text */
+	--posed: #000000;
+
+	/* Roles */
+	--action: #ffc21a; /* primary CTA and hazard band, exclusively */
+	--on-action: #11110f;
+	--current: var(--bone); /* current set, day or rung */
+	--on-current: var(--floor);
+	--timer: var(--bone); /* rest ring, isometric bar */
+	--timer-track: var(--slab-2);
+	--coach: #7fb2ff; /* proposed by Helio */
+	--caution: #e8a33d; /* non-serious warning, always with an icon */
+	--pr: #ff4b2b; /* record, caution; elements >= 24 px */
+	--pr-text: #ff7a5e; /* red for text < 24 px */
+	--ok: #5bc27a; /* goal reached */
+	--selected: var(--bone); /* outline of a chosen chip or box */
+
+	/* Muscle recovery: one hue, three levels */
+	--recov-0: var(--bone);
+	--recov-1: color-mix(in srgb, var(--bone) 45%, transparent);
+	--recov-2: repeating-linear-gradient(45deg, var(--dust) 0 2px, transparent 2px 5px);
+
+	/* Muscles: 8 muted hues, fixed order, always shown with the muscle name (P16) */
+	--m-1: #c77b6b; /* chest */
+	--m-2: #c9a46b; /* thighs */
+	--m-3: #7e9bc2; /* back */
+	--m-4: #6fa38e; /* abs */
+	--m-5: #b48cc0; /* shoulders */
+	--m-6: #a9b26a; /* arms */
+	--m-7: #c98fa0; /* glutes */
+	--m-8: #8fb8b8; /* calves */
+
+	--scrim: rgb(7 7 6 / 0.74);
+	--hazard: repeating-linear-gradient(-45deg, var(--action) 0 9px, var(--floor) 9px 18px);
+	--edge: rgb(0 0 0 / 0.22); /* bottom edge of pressable surfaces */
+	--shadow-ink: rgb(0 0 0 / 0.4);
+
+	/* Spacing */
+	--s-1: 4px;
+	--s-2: 8px;
+	--s-3: 12px;
+	--s-4: 16px;
+	--s-5: 24px;
+	--s-6: 32px;
+	--s-7: 48px;
+	--s-8: 64px;
+	--pad: 16px;
+
+	/* Radii */
+	--r-1: 2px;
+	--r-2: 4px;
+	--r-sheet: 12px;
+
+	/* Font families (self-hosted via fonts.css) */
+	--f-num: 'Big Shoulders Display Variable', 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+	--f-txt: 'Archivo Variable', 'Archivo', 'Helvetica Neue', sans-serif;
+	--f-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+
+	/* Type scale: weight size/line-height family */
+	--t-giant: 800 240px/0.85 var(--f-num);
+	--t-huge: 800 120px/0.9 var(--f-num);
+	--t-value: 800 88px/0.9 var(--f-num);
+	--t-h1: 900 48px/0.92 var(--f-num);
+	--t-ctx: 800 40px/1 var(--f-num);
+	--t-h2: 800 28px/1 var(--f-num);
+	--t-body: 500 17px/1.45 var(--f-txt);
+	--t-small: 500 15px/1.4 var(--f-txt);
+	--t-label: 600 13px/1.25 var(--f-mono);
+	--t-data: 500 15px/1.4 var(--f-mono);
+	--t-label-tracking: 0.1em;
+
+	/* Motion */
+	--d-1: 80ms;
+	--d-2: 120ms;
+	--d-3: 200ms;
+	--d-4: 320ms;
+	--d-5: 600ms;
+	--e-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--e-inout: cubic-bezier(0.65, 0, 0.35, 1);
+	--e-spring: linear(0, 0.55 15%, 1.04 38%, 0.99 58%, 1);
+
+	/* Target sizes */
+	--hit-min: 44px;
+	--hit-session: 56px;
+	--stepper: 64px;
+	--btn: 72px;
+	--btn-xl: 88px;
+
+	/* Legacy aliases (L3 names still used by other lots; prefer the v3 names above) */
+	--plate: var(--action);
+	--plate-ink: var(--on-action);
+	--f-display: var(--f-num);
+	--f-body: var(--f-txt);
+	--r: var(--r-2);
+	--edge-soft: var(--edge);
+	--edge-step: var(--shadow-ink);
+	--coach-halo-1: color-mix(in srgb, var(--coach) 20%, transparent);
+	--coach-halo-2: color-mix(in srgb, var(--coach) 16%, transparent);
+	--coach-halo-3: color-mix(in srgb, var(--coach) 7%, transparent);
+	--fs-title-s: 40px;
+	--fs-title-m: 56px;
+	--fs-title-l: 96px;
+	--fs-title-xl: 180px;
+	--fs-body-s: 13px;
+	--fs-body-m: 15px;
+	--fs-body-l: 17px;
+	--fs-mono-s: 13px;
+	--fs-mono-m: 13px;
+	--fs-mono-l: 14px;
+}
+
+[data-theme='light'] {
+	color-scheme: light;
+	--floor: #f4f1ea;
+	--slab: #e8e3d8;
+	--slab-2: #dcd6c9;
+	--line: #b9b2a4;
+	--bone: #11110f;
+	--dust: #4a463f;
+	--dust-on-slab: #4a463f;
+	--mute: #8a847a;
+	--posed: #ffffff;
+
+	--action: #e0a800;
+	--on-action: #11110f;
+	--coach: #17469e;
+	--caution: #6e4700;
+	--pr: #c92a10;
+	--pr-text: #961c06;
+	--ok: #1f7a3e;
+
+	--scrim: rgb(17 17 15 / 0.5);
+	--edge: rgb(0 0 0 / 0.22);
+	--shadow-ink: rgb(0 0 0 / 0.25);
+}
+
+/* 16 px gutter under 400 px of width, 20 px beyond (DS-05b) */
+@media (min-width: 400px) {
+	:root {
+		--pad: 20px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--d-4: 120ms;
+		--d-5: 120ms;
+	}
+	*,
+	*::before,
+	*::after {
+		animation-iteration-count: 1 !important;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+html {
+	background: var(--floor);
+	-webkit-text-size-adjust: 100%;
+	transition: background-color var(--d-3);
+}
+
+body {
+	min-height: 100vh;
+	background: var(--floor);
+	color: var(--bone);
+	font: var(--t-body);
+	-webkit-font-smoothing: antialiased;
+	transition:
+		background-color var(--d-3),
+		color var(--d-3);
+}
+
+button {
+	font: inherit;
+	color: inherit;
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+
+a {
+	color: inherit;
+}
+
+[hidden] {
+	display: none !important;
+}

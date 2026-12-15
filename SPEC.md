@@ -1,7 +1,7 @@
 # HELIO — Spécification produit
 
 > Application personnelle de musculation à la maison : un carnet qui compte tes reps à la voix et un coach qui sait progresser sans poids supplémentaire.
-> Version 2.1 — 15 décembre 2026. Remplace la v2.0 (voir [Changements v2.1](#changements-v21)).
+> Version 3.0 — 15 décembre 2026. Intègre l'audit UI/UX (`AUDIT-UX.md`) ; remplace la v2.1 (voir [Changements v3.0](#changements-v30)).
 > Sources analysées : `jim_features.md` (inventaire de l'app Jim), `gemini_analysis___jim_vs_helio.md` (analyse Gemini), assistant vocal de MealPrep (`MealPrepApp/assets/js/voice.js`).
 > Plan de développement : [`PLAN-DEV.md`](PLAN-DEV.md).
 
@@ -14,8 +14,23 @@ Ce document porte les **décisions** (sections 1, 2 et 4) et la **carte** de la 
 | Un seul utilisateur, aucune ambition commerciale | Pas de comptes, de monétisation, d'analytique, de conformité de store ; la spec vise la qualité d'usage, pas la rétention |
 | Entraînement **exclusivement à la maison** | Un seul inventaire de matériel ; charge plafonnée par le matériel ; pas de notion de lieu |
 | Internet généralement disponible (4G/5G, wifi) | La reconnaissance vocale en ligne du navigateur est acceptable ; tout le reste fonctionne aussi hors ligne |
-| Hébergement statique, **sans Python** | PWA statique ; fonction TypeScript facultative pour la sauvegarde |
+| Hébergement statique, **sans Python** | PWA statique, aucun backend ; sauvegarde par export de fichier |
 | Téléphone Android, posé près de soi pendant la séance | Chrome Android est la plateforme de référence ; aucune coque native |
+
+### Persona de référence
+
+**Sam, 38 ans**, s'entraîne seul à la maison, 3 soirs par semaine vers 18 h 30, 35 minutes, entre le retour du travail et le dîner.
+
+| Fait | Conséquence pour l'interface |
+|---|---|
+| Haltères réglables jusqu'à 24 kg (pas de 2 kg), barre de traction, banc inclinable, 3 élastiques, tapis | La charge plafonne vite : la progression passe par les reps, le tempo, les variantes |
+| Téléphone Android posé au sol près du tapis, à 1,5 m ; repris entre deux exercices | Ce qui se lit pendant l'effort se lit à 1,5 m ; ce qui se touche est en bas de l'écran |
+| Mains moites, souffle court, parfois une serviette sur l'épaule | Pas de geste fin, pas de clavier en séance, pas de texte long |
+| Compte déjà ses reps à voix haute ; musique en fond une fois sur deux | La voix est naturelle mais imparfaite ; le doigt doit toujours suffire |
+| A abandonné deux applis : trop de questions après chaque série, ton culpabilisant après une absence | Zéro question obligatoire, zéro reproche, des raisons plutôt que des scores |
+| Veut savoir en 2 secondes ce qu'on attend de lui, et pourquoi le coach change quelque chose | Une action primaire par écran ; chaque valeur du coach a son « Pourquoi ? » à un tap |
+
+Question de contrôle pour tout écran ou texte : « Sam, essoufflé, à 1,5 m, comprend-il en 2 secondes ? »
 
 ---
 
@@ -68,7 +83,7 @@ Jim est riche, mais d'une richesse d'**inventaire** : beaucoup de capacités, pe
 | Formulation Gemini | Reformulation Helio |
 |---|---|
 | « Vitesse et simplicité contre profondeur fonctionnelle » | Faux dilemme : la profondeur passe derrière des couches et la surface reste simple |
-| « Moteur côté client ou ML côté serveur » | Le moteur est sur l'appareil ; le serveur, facultatif, ne sert qu'à sauvegarder |
+| « Moteur côté client ou ML côté serveur » | Le moteur est sur l'appareil ; il n'y a pas de serveur applicatif |
 | « Cible : pratiquant pressé qui veut une saisie rapide » | Cible : **un** pratiquant, à la maison, qui veut compter à voix haute au lieu de toucher l'écran |
 
 ### 1.3 Opportunités
@@ -102,7 +117,7 @@ Pendant une séance, l'utilisateur n'a jamais à chercher son téléphone. Helio
 |---|---|---|---|
 | P1 | **Deux voies, une seule action.** Toute action de séance s'exécute au tap ou à la voix ; aucune voie n'est obligatoire | Le produit reste complet sans micro | 100 % des actions vocales ont un équivalent tactile |
 | P2 | **Deux postures, deux interfaces.** En main : pouce. Posé : lecture à 2 m, voix | Le même écran ne sert pas à 30 cm et à 2 m | Bascule de posture en moins de 600 ms, sans perte d'état |
-| P3 | **Une série = un geste ou un mot.** Valeurs préremplies ; « stop » ou un tap valide | On est essoufflé | Validation en moins de 2 s au tap, moins de 1 s après « stop » |
+| P3 | **Une série = un geste ou un mot.** Valeurs préremplies ; « stop », un tap (en main) ou un appui maintenu de 300 ms (posé) valide | On est essoufflé | Validation en moins de 2 s au tap, moins de 1 s après « stop » |
 | P4 | **La voix suit, elle ne fait pas attendre.** Compteur sur les résultats provisoires, aucune confirmation, aucun bip par rep | La fluidité est la condition pour que la voix serve | Retard du compteur d'au plus 1 rep ; aucune relance audible |
 | P5 | **Annuler plutôt que confirmer.** Exécution immédiate, annulation 5 s (tap ou « annule »), correction 10 s (« non onze ») | Les confirmations ralentissent tous les cas pour en protéger peu | Aucune boîte de confirmation dans la boucle de séance |
 | P6 | **Le coach montre son raisonnement.** Toute valeur suggérée porte sa source et son « Pourquoi ? » | On suit ce qu'on comprend | Chaque valeur du coach mène à son explication en un tap |
@@ -111,7 +126,13 @@ Pendant une séance, l'utilisateur n'a jamais à chercher son téléphone. Helio
 | P9 | **Permission au moment de la valeur.** Le micro se demande juste avant la première série | Une demande sans contexte est refusée | Aucune demande de permission pendant l'onboarding |
 | P10 | **Sans culpabilité.** Pas de compteur d'absences, une reprise en douceur | La honte fait abandonner | Aucun texte n'évoque un manque de l'utilisateur |
 | P11 | **Profondeur en couches.** La surface montre la décision, le détail est à un tap | Jim montrait tout ; Helio hiérarchise | Aucun écran de séance ne dépasse 3 niveaux d'information |
-| P12 | **Lisible à 2 m.** Compteur d'au moins 180 px en posture posée, contraste d'au moins 7:1 | Le téléphone est au sol ou sur le banc | Jeu de chaînes de test validé sur tous les écrans |
+| P12 | **Lisible à 2 m.** Compteur de 240 px en posture posée (180 px en réglage « Grande »), contraste d'au moins 7:1 dans les deux thèmes | Le téléphone est au sol ou sur le banc | Jeu de chaînes de test validé sur tous les écrans |
+| P13 | **Continuité spatiale.** En séance, un élément qui change d'état se transforme sur place | Sam garde ses repères sans relire l'écran | Chaque changement de phase passe par `withTransition()` |
+| P14 | **Une action primaire par écran**, seule en jaune | Décider en 2 secondes | Au plus 1 élément `--action` visible |
+| P15 | **Posé = 3 zones fixes** : contexte, un seul nombre, état de la voix | Le regard sait où chercher, à 1,5 m | S05, S06 et S07P partagent `PosedLayout` |
+| P16 | **Jamais la couleur seule** | Lisibilité, daltonisme, thème clair | Toute marque de couleur a un libellé ou une forme |
+| P17 | **Tailles minimales** : 13 px pour tout texte informatif, 32 px pour ce qui se lit à distance | Lecture en mouvement | Contrôle automatisé |
+| P18 | **Le bleu mène au « Pourquoi ? »** par le glyphe `◆` | Comprendre sans chercher | Tap sur `◆` → S14 |
 
 ---
 
@@ -129,7 +150,9 @@ Pendant une séance, l'utilisateur n'a jamais à chercher son téléphone. Helio
 | [`spec/06-architecture.md`](spec/06-architecture.md) | Stack, organisation du code, données, sauvegarde, hébergement statique | Les choix techniques |
 | [`spec/07-engagement-reglages.md`](spec/07-engagement-reglages.md) | Engagement, réglages, accessibilité, critères de qualité, périmètre | Ce que l'utilisateur peut configurer |
 | [`spec/08-design-system.md`](spec/08-design-system.md) | Direction artistique, jetons, postures, composants, sons | L'apparence et la sensation |
-| [`mockups/`](mockups/README.md) | 13 écrans statiques et 1 prototype avec comptage vocal réel | La référence visuelle |
+| [`mockups/`](mockups/README.md) | 26 écrans et états (thèmes sombre et clair) et 1 prototype de séance avec comptage vocal réel | La référence visuelle |
+| [`AUDIT-UX.md`](AUDIT-UX.md) | Audit UI/UX v3 : changements par lot, lexique d'interface | Le delta à appliquer aux lots déjà livrés |
+| [`ml/MODELE.md`](ml/MODELE.md) | Modèle du coach : choix, équations, a priori, implémentation de référence, banc d'essai | Les équations et les a priori du coach |
 | [`PLAN-DEV.md`](PLAN-DEV.md) | Lots de développement, dépendances, vagues, briefs pour agents | L'ordre de construction |
 
 ### 3.2 Carte fonctionnelle
@@ -146,7 +169,7 @@ Pendant une séance, l'utilisateur n'a jamais à chercher son téléphone. Helio
 | # | Sujet | Spec v0.1 | Spec v2.1 | Pourquoi | Gain pour l'utilisateur |
 |---|---|---|---|---|---|
 | 1 | Mains libres | Hors périmètre | Comptage vocal + 4 mots-clés, facultatif | On compte déjà ses reps à voix haute | Séries enregistrées sans toucher l'écran |
-| 2 | Voix | — | Vocabulaire fermé, compteur qui ne recule jamais, boucle d'écoute de MealPrep, essai Vosk | La fluidité prime sur la richesse des commandes | Pas d'erreur silencieuse, pas d'attente |
+| 2 | Voix | — | Vocabulaire fermé, compteur qui ne recule jamais, Vosk hors ligne par défaut, Web Speech en repli (boucle de MealPrep) | La fluidité prime sur la richesse des commandes | Pas d'erreur silencieuse, pas d'attente |
 | 3 | Postures | Une interface de séance | **En main** et **posée** (lecture à 2 m) | Le téléphone est posé la moitié du temps | Information lisible là où est le téléphone |
 | 4 | Effort ressenti | Pastilles RIR 0–4+ | Réserve facultative, au tap, déduite sinon | Moins de taps | Coach précis sans saisie forcée |
 | 5 | Forme du jour | Absente | Déclarée en 1 tap, facultative | Adapter la séance avant qu'elle commence | Moins de séances ratées les jours de fatigue |
@@ -159,12 +182,31 @@ Pendant une séance, l'utilisateur n'a jamais à chercher son téléphone. Helio
 | 12 | Prudence | Absente | Signal « douleur », allègement | Rend visible ce que Jim gardait en `[API seule]` | Progression plus sûre, sans discours médical |
 | 13 | Progrès | Courbes | 4 questions, dont « Le coach a-t-il raison ? » | Un graphique répond à une question | Lecture rapide |
 | 14 | Plateforme | PWA | PWA seule | Les capteurs qui justifiaient une coque native sont retirés | Un seul code, rien à installer depuis un store |
-| 15 | Hébergement | Supabase + Cloudflare Pages | Statique (Vercel ou Hetzner), fonction TypeScript facultative, **sans Python** | Contrainte d'hébergement | Coût et maintenance minimaux |
+| 15 | Hébergement | Supabase + Cloudflare Pages | Statique (Vercel ou Hetzner), aucun backend, **sans Python** | Contrainte d'hébergement | Coût et maintenance minimaux |
 | 16 | Polices | Google Fonts | Auto-hébergées | Hors ligne d'abord | Rendu identique partout |
 | 17 | Maquettes | 8 écrans figés | 13 écrans + prototype avec micro réel | Retour Gemini fondé | La voix se teste avant le développement |
 | 18 | Profils multiples | Non traités | **Rejetés** | Usage personnel | Simplicité |
 | 19 | Score de séance | Absent | **Toujours absent** | Un score récompense le générateur | Des raisons au lieu d'un chiffre |
 | 20 | Développement | Non planifié | Lots indépendants pour agents, contrats figés tôt | Développement par agents Sonnet | Livraison incrémentale testable |
+| 21 | Thème | Sombre seul | Sombre · Clair · Système | Coût faible une fois tout en jetons | Lisible dans une pièce très lumineuse |
+| 22 | Validation posée | Tap n'importe où | Appui maintenu 300 ms | Taps accidentels en posant le téléphone | Plus de série validée par erreur |
+| 23 | Repos | En main seulement | En main et posé | Le téléphone reste au sol pendant le repos | Temps lisible à 1,5 m |
+| 24 | Textes | Au cas par cas | Lexique `L-xx` et règles de ton | Cohérence entre lots | Ton constant, sans reproche |
+
+## Changements v3.0
+
+| Ajouté ou modifié | Raison |
+|---|---|
+| Persona de référence (Sam) et principes P13–P18 | Arbitrer chaque écran et chaque texte sur une situation réelle |
+| Couleurs par rôle : le jaune réservé à l'action principale ; `--current`, `--timer`, `--caution`, `--selected` ; récupération en une seule teinte | Le jaune portait 9 rôles ; le rouge signifiait aussi « muscle au repos » |
+| **Thème clair** (Sombre · Clair · Système), contrastes ≥ 7:1 vérifiés par test ; `--coach` clair corrigé (`#17469E`) | Pièce lumineuse ; l'ancien bleu clair ne faisait que 5,2:1 |
+| Jetons d'espacement, échelle typographique, jetons de mouvement | Une vingtaine de tailles et de marges différentes dans les maquettes v2.1 |
+| Séance continue : en-tête unique, rail de séance, transitions à élément partagé | Savoir où on en est sans relire |
+| Repos posé (S07P), transition d'exercice (S23), pré-permission micro (S24), Ton plan (S25), feuille Pause (S26), série unilatérale | Écrans absents de la v2.1 |
+| Validation posée par **appui maintenu 300 ms** ; geste « glisser vers le bas = annuler » supprimé | Validations accidentelles en posant le téléphone ; geste invisible à 1,5 m |
+| Bilan : un ressenti termine la séance | Critère « 1 tap » tenu |
+| Lexique d'interface (30 textes `L-xx`, règles de ton, mots interdits) | Textes cohérents entre lots |
+| **Modèle du coach** spécifié : filtre de Kalman par exercice avec séries censurées, biais de réserve, fatigue intra-séance (cibles par série), fatigue musculaire apprise ; décisions par probabilité (`p*` = réglage Progression) | « Filtre de type Kalman » non spécifié en v2.1 ; sur banc d'essai : 2,3 × plus de séries dans la cible, 4 × moins d'échecs qu'une double progression |
 
 ## Changements v2.1
 

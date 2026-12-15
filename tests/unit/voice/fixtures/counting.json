@@ -1,0 +1,2127 @@
+[
+	{
+		"name": "cumulative words 1 to 12 then final",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un",
+				"final": false,
+				"t": 400
+			},
+			{
+				"text": "un deux",
+				"final": false,
+				"t": 800
+			},
+			{
+				"text": "un deux trois",
+				"final": false,
+				"t": 1200
+			},
+			{
+				"text": "un deux trois quatre",
+				"final": false,
+				"t": 1600
+			},
+			{
+				"text": "un deux trois quatre cinq",
+				"final": false,
+				"t": 2000
+			},
+			{
+				"text": "un deux trois quatre cinq six",
+				"final": false,
+				"t": 2400
+			},
+			{
+				"text": "un deux trois quatre cinq six sept",
+				"final": false,
+				"t": 2800
+			},
+			{
+				"text": "un deux trois quatre cinq six sept huit",
+				"final": false,
+				"t": 3200
+			},
+			{
+				"text": "un deux trois quatre cinq six sept huit neuf",
+				"final": false,
+				"t": 3600
+			},
+			{
+				"text": "un deux trois quatre cinq six sept huit neuf dix",
+				"final": false,
+				"t": 4000
+			},
+			{
+				"text": "un deux trois quatre cinq six sept huit neuf dix onze",
+				"final": false,
+				"t": 4400
+			},
+			{
+				"text": "un deux trois quatre cinq six sept huit neuf dix onze douze",
+				"final": false,
+				"t": 4800
+			},
+			{
+				"text": "un deux trois quatre cinq six sept huit neuf dix onze douze",
+				"final": true,
+				"t": 5400
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 6,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 7,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 8,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 9,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 10,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 11,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 12,
+				"filled": []
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "cumulative digits 1 to 5 then final",
+		"phase": "set",
+		"events": [
+			{
+				"text": "1",
+				"final": false,
+				"t": 400
+			},
+			{
+				"text": "1 2",
+				"final": false,
+				"t": 800
+			},
+			{
+				"text": "1 2 3",
+				"final": false,
+				"t": 1200
+			},
+			{
+				"text": "1 2 3 4",
+				"final": false,
+				"t": 1600
+			},
+			{
+				"text": "1 2 3 4 5",
+				"final": false,
+				"t": 2000
+			},
+			{
+				"text": "1 2 3 4 5",
+				"final": true,
+				"t": 2600
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			}
+		],
+		"count": 5
+	},
+	{
+		"name": "one number per sentence",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "deux",
+				"final": true,
+				"t": 900
+			},
+			{
+				"text": "trois",
+				"final": true,
+				"t": 1800
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "two numbers per sentence",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "trois quatre",
+				"final": true,
+				"t": 1500
+			},
+			{
+				"text": "cinq six",
+				"final": true,
+				"t": 3000
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 6,
+				"filled": []
+			}
+		],
+		"count": 6
+	},
+	{
+		"name": "separate digits in one sentence",
+		"phase": "set",
+		"events": [
+			{
+				"text": "1 2 3 4",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			}
+		],
+		"count": 4
+	},
+	{
+		"name": "glued digits 123 from zero",
+		"phase": "set",
+		"events": [
+			{
+				"text": "123",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "glued digits 1011 from 9",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux trois quatre cinq six sept huit neuf",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "1011",
+				"final": false,
+				"t": 2000
+			},
+			{
+				"text": "1011",
+				"final": true,
+				"t": 2500
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 6,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 7,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 8,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 9,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 10,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 11,
+				"filled": []
+			}
+		],
+		"count": 11
+	},
+	{
+		"name": "glued digits 45 from 3",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux trois",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "45",
+				"final": true,
+				"t": 1500
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			}
+		],
+		"count": 5
+	},
+	{
+		"name": "raw 12 at start is an announced total",
+		"phase": "set",
+		"events": [
+			{
+				"text": "12",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "missed two numbers are filled",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux trois quatre cinq six neuf",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 6,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 9,
+				"filled": [7, 8]
+			}
+		],
+		"count": 9
+	},
+	{
+		"name": "missed one number is filled",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux quatre",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": [3]
+			}
+		],
+		"count": 4
+	},
+	{
+		"name": "missed three numbers fill the limit",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux cinq",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": [3, 4]
+			}
+		],
+		"count": 5
+	},
+	{
+		"name": "jump of four is refused, counting continues",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux six trois",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "far numbers are ignored",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux sept huit",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			}
+		],
+		"count": 2
+	},
+	{
+		"name": "backwards number ignored",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux trois deux quatre",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			}
+		],
+		"count": 4
+	},
+	{
+		"name": "repeated word counts once",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un un un",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			}
+		],
+		"count": 1
+	},
+	{
+		"name": "announced total, provisional then final",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze",
+				"final": false,
+				"t": 0
+			},
+			{
+				"text": "douze",
+				"final": true,
+				"t": 800
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "announced total quinze",
+		"phase": "set",
+		"events": [
+			{
+				"text": "quinze",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 15
+			}
+		],
+		"count": 15
+	},
+	{
+		"name": "two big numbers at start are not a total",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze treize",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "expected weak word cette is accepted",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux trois quatre cinq six cette",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 6,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 7,
+				"filled": []
+			}
+		],
+		"count": 7
+	},
+	{
+		"name": "unexpected weak word cette is ignored",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux trois cette",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "de is the expected 2",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un de trois",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "hein is the expected 1",
+		"phase": "set",
+		"events": [
+			{
+				"text": "hein",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			}
+		],
+		"count": 1
+	},
+	{
+		"name": "oui is the expected 8",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux trois quatre cinq six sept oui",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 6,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 7,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 8,
+				"filled": []
+			}
+		],
+		"count": 8
+	},
+	{
+		"name": "dis is the expected 10",
+		"phase": "set",
+		"events": [
+			{
+				"text": "1 2 3 4 5 6 7 8 9 dis",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 6,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 7,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 8,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 9,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 10,
+				"filled": []
+			}
+		],
+		"count": 10
+	},
+	{
+		"name": "count to 100 with digits, sans closes it",
+		"phase": "set",
+		"events": [
+			{
+				"text": "1",
+				"final": true,
+				"t": 1000
+			},
+			{
+				"text": "2",
+				"final": true,
+				"t": 2000
+			},
+			{
+				"text": "3",
+				"final": true,
+				"t": 3000
+			},
+			{
+				"text": "4",
+				"final": true,
+				"t": 4000
+			},
+			{
+				"text": "5",
+				"final": true,
+				"t": 5000
+			},
+			{
+				"text": "6",
+				"final": true,
+				"t": 6000
+			},
+			{
+				"text": "7",
+				"final": true,
+				"t": 7000
+			},
+			{
+				"text": "8",
+				"final": true,
+				"t": 8000
+			},
+			{
+				"text": "9",
+				"final": true,
+				"t": 9000
+			},
+			{
+				"text": "10",
+				"final": true,
+				"t": 10000
+			},
+			{
+				"text": "11",
+				"final": true,
+				"t": 11000
+			},
+			{
+				"text": "12",
+				"final": true,
+				"t": 12000
+			},
+			{
+				"text": "13",
+				"final": true,
+				"t": 13000
+			},
+			{
+				"text": "14",
+				"final": true,
+				"t": 14000
+			},
+			{
+				"text": "15",
+				"final": true,
+				"t": 15000
+			},
+			{
+				"text": "16",
+				"final": true,
+				"t": 16000
+			},
+			{
+				"text": "17",
+				"final": true,
+				"t": 17000
+			},
+			{
+				"text": "18",
+				"final": true,
+				"t": 18000
+			},
+			{
+				"text": "19",
+				"final": true,
+				"t": 19000
+			},
+			{
+				"text": "20",
+				"final": true,
+				"t": 20000
+			},
+			{
+				"text": "21",
+				"final": true,
+				"t": 21000
+			},
+			{
+				"text": "22",
+				"final": true,
+				"t": 22000
+			},
+			{
+				"text": "23",
+				"final": true,
+				"t": 23000
+			},
+			{
+				"text": "24",
+				"final": true,
+				"t": 24000
+			},
+			{
+				"text": "25",
+				"final": true,
+				"t": 25000
+			},
+			{
+				"text": "26",
+				"final": true,
+				"t": 26000
+			},
+			{
+				"text": "27",
+				"final": true,
+				"t": 27000
+			},
+			{
+				"text": "28",
+				"final": true,
+				"t": 28000
+			},
+			{
+				"text": "29",
+				"final": true,
+				"t": 29000
+			},
+			{
+				"text": "30",
+				"final": true,
+				"t": 30000
+			},
+			{
+				"text": "31",
+				"final": true,
+				"t": 31000
+			},
+			{
+				"text": "32",
+				"final": true,
+				"t": 32000
+			},
+			{
+				"text": "33",
+				"final": true,
+				"t": 33000
+			},
+			{
+				"text": "34",
+				"final": true,
+				"t": 34000
+			},
+			{
+				"text": "35",
+				"final": true,
+				"t": 35000
+			},
+			{
+				"text": "36",
+				"final": true,
+				"t": 36000
+			},
+			{
+				"text": "37",
+				"final": true,
+				"t": 37000
+			},
+			{
+				"text": "38",
+				"final": true,
+				"t": 38000
+			},
+			{
+				"text": "39",
+				"final": true,
+				"t": 39000
+			},
+			{
+				"text": "40",
+				"final": true,
+				"t": 40000
+			},
+			{
+				"text": "41",
+				"final": true,
+				"t": 41000
+			},
+			{
+				"text": "42",
+				"final": true,
+				"t": 42000
+			},
+			{
+				"text": "43",
+				"final": true,
+				"t": 43000
+			},
+			{
+				"text": "44",
+				"final": true,
+				"t": 44000
+			},
+			{
+				"text": "45",
+				"final": true,
+				"t": 45000
+			},
+			{
+				"text": "46",
+				"final": true,
+				"t": 46000
+			},
+			{
+				"text": "47",
+				"final": true,
+				"t": 47000
+			},
+			{
+				"text": "48",
+				"final": true,
+				"t": 48000
+			},
+			{
+				"text": "49",
+				"final": true,
+				"t": 49000
+			},
+			{
+				"text": "50",
+				"final": true,
+				"t": 50000
+			},
+			{
+				"text": "51",
+				"final": true,
+				"t": 51000
+			},
+			{
+				"text": "52",
+				"final": true,
+				"t": 52000
+			},
+			{
+				"text": "53",
+				"final": true,
+				"t": 53000
+			},
+			{
+				"text": "54",
+				"final": true,
+				"t": 54000
+			},
+			{
+				"text": "55",
+				"final": true,
+				"t": 55000
+			},
+			{
+				"text": "56",
+				"final": true,
+				"t": 56000
+			},
+			{
+				"text": "57",
+				"final": true,
+				"t": 57000
+			},
+			{
+				"text": "58",
+				"final": true,
+				"t": 58000
+			},
+			{
+				"text": "59",
+				"final": true,
+				"t": 59000
+			},
+			{
+				"text": "60",
+				"final": true,
+				"t": 60000
+			},
+			{
+				"text": "61",
+				"final": true,
+				"t": 61000
+			},
+			{
+				"text": "62",
+				"final": true,
+				"t": 62000
+			},
+			{
+				"text": "63",
+				"final": true,
+				"t": 63000
+			},
+			{
+				"text": "64",
+				"final": true,
+				"t": 64000
+			},
+			{
+				"text": "65",
+				"final": true,
+				"t": 65000
+			},
+			{
+				"text": "66",
+				"final": true,
+				"t": 66000
+			},
+			{
+				"text": "67",
+				"final": true,
+				"t": 67000
+			},
+			{
+				"text": "68",
+				"final": true,
+				"t": 68000
+			},
+			{
+				"text": "69",
+				"final": true,
+				"t": 69000
+			},
+			{
+				"text": "70",
+				"final": true,
+				"t": 70000
+			},
+			{
+				"text": "71",
+				"final": true,
+				"t": 71000
+			},
+			{
+				"text": "72",
+				"final": true,
+				"t": 72000
+			},
+			{
+				"text": "73",
+				"final": true,
+				"t": 73000
+			},
+			{
+				"text": "74",
+				"final": true,
+				"t": 74000
+			},
+			{
+				"text": "75",
+				"final": true,
+				"t": 75000
+			},
+			{
+				"text": "76",
+				"final": true,
+				"t": 76000
+			},
+			{
+				"text": "77",
+				"final": true,
+				"t": 77000
+			},
+			{
+				"text": "78",
+				"final": true,
+				"t": 78000
+			},
+			{
+				"text": "79",
+				"final": true,
+				"t": 79000
+			},
+			{
+				"text": "80",
+				"final": true,
+				"t": 80000
+			},
+			{
+				"text": "81",
+				"final": true,
+				"t": 81000
+			},
+			{
+				"text": "82",
+				"final": true,
+				"t": 82000
+			},
+			{
+				"text": "83",
+				"final": true,
+				"t": 83000
+			},
+			{
+				"text": "84",
+				"final": true,
+				"t": 84000
+			},
+			{
+				"text": "85",
+				"final": true,
+				"t": 85000
+			},
+			{
+				"text": "86",
+				"final": true,
+				"t": 86000
+			},
+			{
+				"text": "87",
+				"final": true,
+				"t": 87000
+			},
+			{
+				"text": "88",
+				"final": true,
+				"t": 88000
+			},
+			{
+				"text": "89",
+				"final": true,
+				"t": 89000
+			},
+			{
+				"text": "90",
+				"final": true,
+				"t": 90000
+			},
+			{
+				"text": "91",
+				"final": true,
+				"t": 91000
+			},
+			{
+				"text": "92",
+				"final": true,
+				"t": 92000
+			},
+			{
+				"text": "93",
+				"final": true,
+				"t": 93000
+			},
+			{
+				"text": "94",
+				"final": true,
+				"t": 94000
+			},
+			{
+				"text": "95",
+				"final": true,
+				"t": 95000
+			},
+			{
+				"text": "96",
+				"final": true,
+				"t": 96000
+			},
+			{
+				"text": "97",
+				"final": true,
+				"t": 97000
+			},
+			{
+				"text": "98",
+				"final": true,
+				"t": 98000
+			},
+			{
+				"text": "99",
+				"final": true,
+				"t": 99000
+			},
+			{
+				"text": "sans",
+				"final": true,
+				"t": 100000
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 6,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 7,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 8,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 9,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 10,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 11,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 12,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 13,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 14,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 15,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 16,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 17,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 18,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 19,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 20,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 21,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 22,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 23,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 24,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 25,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 26,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 27,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 28,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 29,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 30,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 31,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 32,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 33,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 34,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 35,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 36,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 37,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 38,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 39,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 40,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 41,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 42,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 43,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 44,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 45,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 46,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 47,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 48,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 49,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 50,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 51,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 52,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 53,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 54,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 55,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 56,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 57,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 58,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 59,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 60,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 61,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 62,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 63,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 64,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 65,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 66,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 67,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 68,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 69,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 70,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 71,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 72,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 73,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 74,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 75,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 76,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 77,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 78,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 79,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 80,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 81,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 82,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 83,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 84,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 85,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 86,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 87,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 88,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 89,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 90,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 91,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 92,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 93,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 94,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 95,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 96,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 97,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 98,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 99,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 100,
+				"filled": []
+			}
+		],
+		"count": 100
+	},
+	{
+		"name": "zero at start is ignored",
+		"phase": "set",
+		"events": [
+			{
+				"text": "zéro",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "filler words are dropped",
+		"phase": "set",
+		"events": [
+			{
+				"text": "euh un euh deux",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			}
+		],
+		"count": 2
+	},
+	{
+		"name": "capitals, accents and punctuation",
+		"phase": "set",
+		"events": [
+			{
+				"text": "Un, Deux, Trois.",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			}
+		],
+		"count": 3
+	},
+	{
+		"name": "revised provisional results",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un",
+				"final": false,
+				"t": 0
+			},
+			{
+				"text": "un deux",
+				"final": false,
+				"t": 300
+			},
+			{
+				"text": "un deux",
+				"final": false,
+				"t": 600
+			},
+			{
+				"text": "un deux trois",
+				"final": true,
+				"t": 900
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			}
+		],
+		"count": 3
+	}
+]

@@ -1,0 +1,145 @@
+/* Maquettes v3 — composants sur les jetons v3. Aperçu seulement : polices Google Fonts (auto-hébergées dans le produit). */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap');
+@import url('tokens.css');
+
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html, body { background: #070706 }
+[data-theme="light"] body { background: #CFC9BC }
+body { min-height: 100vh; display: grid; place-items: center; font: var(--t-body); color: var(--bone); -webkit-font-smoothing: antialiased }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer }
+
+/* Cadre 390 × 844, sans fausse barre d'état ; safe area simulée 24 px */
+.phone { position: relative; width: 390px; height: 844px; background: var(--floor); overflow: hidden; display: flex; flex-direction: column; padding-top: 24px; transition: background var(--d-3) }
+.phone.posed { background: var(--posed) }
+.hazard { height: 6px; flex: none; background: var(--hazard) }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 var(--pad) var(--s-3) }
+.dock { flex: none; padding: var(--s-3) var(--pad) var(--s-5); display: flex; flex-direction: column; gap: var(--s-2) }
+.stack > * + * { margin-top: var(--gap, var(--s-4)) }
+
+/* Typo */
+.t-giant { font: var(--t-giant); font-variant-numeric: tabular-nums }
+.t-huge { font: var(--t-huge); font-variant-numeric: tabular-nums }
+.t-value { font: var(--t-value); font-variant-numeric: tabular-nums }
+.t-h1 { font: var(--t-h1); text-transform: uppercase }
+.t-ctx { font: var(--t-ctx); text-transform: uppercase }
+.t-h2 { font: var(--t-h2); text-transform: uppercase }
+.t-small { font: var(--t-small) }
+.t-label { font: var(--t-label); letter-spacing: var(--t-label-tracking); text-transform: uppercase; color: var(--dust) }
+.t-data { font: var(--t-data); font-variant-numeric: tabular-nums }
+.dust { color: var(--dust) } .coach { color: var(--coach) } .ok { color: var(--ok) } .pr { color: var(--pr-text) }
+
+/* Boutons */
+.btn { display: flex; align-items: center; justify-content: center; gap: var(--s-2); width: 100%; height: var(--btn); border-radius: var(--r-2); font: 800 26px var(--f-num); letter-spacing: .06em; text-transform: uppercase }
+.btn.xl { height: var(--btn-xl); font-size: 30px }
+.btn.primary { background: var(--action); color: var(--on-action); box-shadow: inset 0 -4px 0 rgb(0 0 0 / .22) }
+.btn.solid { background: var(--bone); color: var(--floor) }
+.btn.ghost { height: var(--hit-session); font-size: 20px; border: 2px solid var(--line) }
+.btn.text { height: var(--hit-min); font: 600 15px var(--f-txt); letter-spacing: 0; text-transform: none; color: var(--dust) }
+.btn.danger { color: var(--pr-text) }
+
+/* En-tête de séance (DS-07) et rail (DS-07b) */
+.shead { height: 56px; flex: none; display: flex; align-items: center; gap: var(--s-3); padding: 0 var(--pad) }
+.posed .shead { opacity: .6 }
+.iconbtn { width: 48px; height: 48px; display: grid; place-items: center; background: var(--slab-2); border-radius: var(--r-2); flex: none }
+.iconbtn svg, .ico { width: 24px; height: 24px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: square }
+.rail { flex: 1; display: flex; gap: 6px; align-items: center }
+.rail .g { display: flex; gap: 2px; flex: 1 }
+.rail i { flex: 1; height: 8px; background: var(--line) }
+.rail i.done { background: var(--bone) }
+.rail i.now { background: none; outline: 2px solid var(--current); outline-offset: -2px; animation: now 1.6s var(--e-inout) infinite alternate }
+@keyframes now { to { opacity: .45 } }
+.voice { display: flex; align-items: center; gap: var(--s-1); font: var(--t-label); letter-spacing: var(--t-label-tracking); color: var(--coach) }
+.voice b { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor }
+.voice.off { color: var(--dust) }
+
+/* Posture posée (P15) */
+.posedl { flex: 1; display: grid; grid-template-rows: auto 1fr auto; padding: var(--s-2) var(--pad) 0 }
+.posedl .ctx { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3) }
+.posedl .main { display: grid; place-content: center; text-align: center; position: relative }
+.posedl .foot { display: flex; align-items: center; gap: var(--s-4); border-top: 1px solid var(--line); padding: var(--s-4) 0 var(--s-5) }
+.vring { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid var(--coach); display: grid; place-items: center; color: var(--coach) }
+
+/* Jauge de fourchette (DS-07c) */
+.gauge { position: relative; height: 12px; width: 300px; margin: var(--s-4) auto 0; background: var(--timer-track) }
+.gauge .fill { position: absolute; inset: 0 auto 0 0; background: var(--bone) }
+.gauge .fill.over { background: var(--ok) }
+.gauge .notch { position: absolute; top: -6px; bottom: -6px; width: 3px; background: var(--bone) }
+.gauge-l { display: flex; justify-content: space-between; width: 300px; margin: var(--s-2) auto 0; font: var(--t-data); color: var(--dust) }
+
+/* Appui maintenu (DS-07d) */
+.hold-ring { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; pointer-events: none; opacity: 0 }
+.hold-ring circle { fill: none; stroke: var(--bone); stroke-width: 6; stroke-dasharray: 333; stroke-dashoffset: 333 }
+.hold-ring.on { opacity: 1 }
+.hold-ring.on circle { stroke-dashoffset: 0; transition: stroke-dashoffset 300ms linear }
+
+/* Pastilles (L3b-06), lignes, feuilles, bandeaux */
+.chips { display: flex; gap: var(--s-2) }
+.chip { flex: 1; height: var(--hit-session); display: grid; place-items: center; border: 2px solid var(--line); border-radius: var(--r-2); font: 800 22px var(--f-num) }
+.chip.txt { font: 600 15px var(--f-txt) }
+.chip.sugg { border-color: var(--coach); color: var(--coach) }
+.chip.sel { border-color: var(--selected) }
+.row { display: flex; align-items: center; gap: var(--s-3); min-height: 56px; border-bottom: 1px solid var(--line) }
+.row .grow { flex: 1; min-width: 0 }
+.row .val { font: var(--t-h2); font-variant-numeric: tabular-nums; white-space: nowrap }
+.sub { font: var(--t-small); color: var(--dust) }
+.scrim { position: absolute; inset: 0; background: var(--scrim) }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--slab); border-radius: var(--r-sheet) var(--r-sheet) 0 0; padding: var(--s-2) var(--pad) var(--s-5) }
+.sheet .grip { width: 44px; height: 4px; background: var(--line); margin: 0 auto var(--s-3) }
+.sheet .shd { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--s-4) }
+.sheet .sub { color: var(--dust-on-slab) }
+.banner { display: flex; align-items: center; gap: var(--s-3); min-height: 48px; padding: 0 var(--s-4); background: var(--slab-2); border-left: 4px solid var(--caution); font: var(--t-small) }
+.toast-posed { position: absolute; left: 0; right: 0; bottom: 0; height: var(--btn-xl); background: var(--bone); color: var(--floor); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--pad); font: var(--t-h2); text-transform: uppercase }
+.toast-posed b { color: var(--floor); text-decoration: underline; text-underline-offset: 6px }
+.toast-posed::after { content: ''; position: absolute; left: 0; top: 0; height: 4px; width: 60%; background: var(--action) }
+.coachv { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--coach) }
+.coachv .why { width: 44px; height: 44px; display: grid; place-items: center; margin: -10px -12px -10px -6px }
+.coachv .why svg { width: 14px; height: 14px; fill: currentColor }
+.caution { color: var(--caution) }
+
+/* Démonstration de thème : ?theme=light */
+.theme-toggle { position: fixed; top: var(--s-3); right: var(--s-3); font: var(--t-label); color: var(--dust); border: 1px solid var(--line); padding: var(--s-2) var(--s-3); border-radius: var(--r-2); background: var(--floor) }
+
+@media (prefers-reduced-motion: reduce) {
+  .rail i.now { animation: none }
+  .hold-ring.on circle { transition: none }
+}
+
+[hidden] { display: none !important }
+.badge { white-space: nowrap }
+
+/* ---- Composants hors séance (maquettes P1) ---- */
+.top { height: 56px; flex: none; display: flex; align-items: center; gap: var(--s-3); padding: 0 var(--pad) }
+.top .t-h2 { flex: 1 }
+.back { width: 48px; height: 48px; display: grid; place-items: center; background: var(--slab-2); border-radius: var(--r-2); flex: none }
+.tabs { flex: none; display: flex; border-top: 1px solid var(--line); background: var(--floor); padding-bottom: var(--s-4) }
+.tabs a { flex: 1; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-1); font: var(--t-label); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dust); text-decoration: none }
+.tabs a.on { color: var(--bone); box-shadow: inset 0 3px 0 var(--action) }
+.week { display: flex; gap: var(--s-1) }
+.week b { width: 32px; height: 40px; display: grid; place-items: end center; padding-bottom: var(--s-1); border: 2px solid var(--line); border-radius: var(--r-1); font: var(--t-label); font-size: 12px; color: var(--dust) }
+.week b.done { background: var(--bone); border-color: var(--bone); color: var(--floor) }
+.week b.today { border-color: var(--current); color: var(--bone) }
+.week b.plan { border-style: dashed }
+.check { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-2) 0; font: var(--t-small) }
+.check svg { width: 20px; height: 20px; flex: none; stroke-width: 2.5; fill: none; stroke: currentColor; stroke-linecap: square; margin-top: 1px }
+.sw { width: 56px; height: 32px; border-radius: var(--r-1); background: var(--slab-2); border: 2px solid var(--line); position: relative; flex: none }
+.sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; background: var(--dust); border-radius: 1px; transition: left var(--d-2) var(--e-out) }
+.sw.on { background: var(--bone); border-color: var(--bone) }
+.sw.on::after { left: 27px; background: var(--floor) }
+.seg { display: flex; border: 2px solid var(--line); border-radius: var(--r-2); padding: 3px; gap: 3px }
+.seg span { flex: 1; height: 42px; display: grid; place-items: center; font: 600 15px var(--f-txt); color: var(--dust); border-radius: var(--r-1) }
+.seg span.on { background: var(--bone); color: var(--floor) }
+.card { border: 2px solid var(--line); border-radius: var(--r-2); padding: var(--s-3) }
+.card.sel { border-color: var(--selected) }
+.mdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: var(--s-1); vertical-align: 1px }
+.stamp { display: inline-block; border: 3px solid var(--pr); color: var(--pr); padding: 4px 10px 2px; font: 900 30px/1 var(--f-num); letter-spacing: .12em; text-transform: uppercase; transform: rotate(-5deg); box-shadow: inset 0 0 0 2px var(--floor), inset 0 0 0 4px var(--pr) }
+.kpi { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line) }
+.kpi > div { padding: var(--s-3) 0 } .kpi > div + div { border-left: 1px solid var(--line); padding-left: var(--s-3) }
+.pills { display: flex; gap: var(--s-2); overflow-x: auto; scrollbar-width: none }
+.pills span { height: 44px; padding: 0 var(--s-4); display: grid; place-items: center; border: 2px solid var(--line); border-radius: var(--r-2); font: 800 16px var(--f-num); letter-spacing: .06em; text-transform: uppercase; color: var(--dust); white-space: nowrap }
+.pills span.on { border-color: var(--bone); color: var(--bone) }
+.field { height: 56px; display: flex; align-items: center; gap: var(--s-3); padding: 0 var(--s-4); background: var(--slab-2); border-radius: var(--r-2); color: var(--dust) }
+.group { font: var(--t-label); letter-spacing: var(--t-label-tracking); text-transform: uppercase; color: var(--dust); margin-top: var(--s-6); padding-bottom: var(--s-2) }
+.chev { width: 20px; height: 20px; stroke: var(--dust); stroke-width: 2; fill: none; flex: none }
+.states { position: fixed; left: var(--s-3); top: var(--s-3); display: flex; gap: var(--s-1); flex-wrap: wrap; max-width: 60vw }
+.states button { font: var(--t-label); font-size: 11px; color: var(--dust); border: 1px solid var(--line); padding: var(--s-1) var(--s-2); border-radius: var(--r-1); background: var(--floor) }
+.states button.on { color: var(--bone); border-color: var(--bone) }

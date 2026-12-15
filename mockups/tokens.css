@@ -1,0 +1,118 @@
+/* Helio — jetons v3 (AUDIT-UX.md §1.4–1.7).
+   Destination : src/lib/ui/tokens.css (lot L3b). Remplace la version de L3.
+   Thème : sombre sur :root ; clair sous [data-theme="light"].
+   Mode « Système » : theme.ts pose data-theme selon prefers-color-scheme. */
+
+:root {
+  color-scheme: dark;
+
+  /* Fonds, surfaces, texte */
+  --floor: #11110F;
+  --slab: #1B1A17;
+  --slab-2: #25231F;
+  --line: #34312B;
+  --bone: #F2EDE3;
+  --dust: #A39D92;
+  --dust-on-slab: #B5AFA4;
+  --mute: #6E695F;            /* filets et icônes inactives uniquement, jamais du texte */
+  --posed: #000000;
+
+  /* Rôles */
+  --action: #FFC21A;          /* CTA principal et bande hachurée, exclusivement */
+  --on-action: #11110F;
+  --current: var(--bone);     /* série, jour, barreau en cours */
+  --on-current: var(--floor);
+  --timer: var(--bone);       /* anneau de repos, barre isométrique */
+  --timer-track: var(--slab-2);
+  --coach: #7FB2FF;           /* proposé par Helio */
+  --caution: #E8A33D;         /* avertissement non grave, toujours avec icône */
+  --pr: #FF4B2B;              /* record, prudence ; éléments ≥ 24 px */
+  --pr-text: #FF7A5E;         /* rouge pour texte < 24 px */
+  --ok: #5BC27A;              /* objectif atteint */
+  --selected: var(--bone);    /* contour de case ou pastille choisie */
+
+  /* Récupération musculaire : une seule teinte, 3 niveaux */
+  --recov-0: var(--bone);
+  --recov-1: color-mix(in srgb, var(--bone) 45%, transparent);
+  --recov-2: repeating-linear-gradient(45deg, var(--dust) 0 2px, transparent 2px 5px);
+
+  /* Muscles : 8 teintes désaturées, ordre fixe, toujours accompagnées du nom du muscle (P16) */
+  --m-1: #C77B6B; /* pectoraux */
+  --m-2: #C9A46B; /* cuisses */
+  --m-3: #7E9BC2; /* dos */
+  --m-4: #6FA38E; /* abdominaux */
+  --m-5: #B48CC0; /* épaules */
+  --m-6: #A9B26A; /* bras */
+  --m-7: #C98FA0; /* fessiers */
+  --m-8: #8FB8B8; /* mollets */
+
+  --scrim: rgb(7 7 6 / .74);
+  --hazard: repeating-linear-gradient(-45deg, var(--action) 0 9px, var(--floor) 9px 18px);
+
+  /* Espacements */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px;
+  --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+  --pad: 16px;
+
+  /* Rayons */
+  --r-1: 2px; --r-2: 4px; --r-sheet: 12px;
+
+  /* Polices */
+  --f-num: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --f-txt: 'Archivo', 'Helvetica Neue', sans-serif;
+  --f-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Échelle typographique : taille / interligne */
+  --t-giant: 800 240px/.85 var(--f-num);
+  --t-huge: 800 120px/.9 var(--f-num);
+  --t-value: 800 88px/.9 var(--f-num);
+  --t-h1: 900 48px/.92 var(--f-num);
+  --t-ctx: 800 40px/1 var(--f-num);
+  --t-h2: 800 28px/1 var(--f-num);
+  --t-body: 500 17px/1.45 var(--f-txt);
+  --t-small: 500 15px/1.4 var(--f-txt);
+  --t-label: 600 13px/1.25 var(--f-mono);
+  --t-data: 500 15px/1.4 var(--f-mono);
+  --t-label-tracking: .1em;
+
+  /* Mouvement */
+  --d-1: 80ms; --d-2: 120ms; --d-3: 200ms; --d-4: 320ms; --d-5: 600ms;
+  --e-out: cubic-bezier(.2, .8, .2, 1);
+  --e-inout: cubic-bezier(.65, 0, .35, 1);
+  --e-spring: linear(0, .55 15%, 1.04 38%, .99 58%, 1);
+
+  /* Tailles de cibles */
+  --hit-min: 44px;
+  --hit-session: 56px;
+  --stepper: 64px;
+  --btn: 72px;
+  --btn-xl: 88px;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --floor: #F4F1EA;
+  --slab: #E8E3D8;
+  --slab-2: #DCD6C9;
+  --line: #B9B2A4;
+  --bone: #11110F;
+  --dust: #4A463F;
+  --dust-on-slab: #4A463F;
+  --mute: #8A847A;
+  --posed: #FFFFFF;
+
+  --action: #E0A800;
+  --on-action: #11110F;
+  --coach: #17469E;
+  --caution: #6E4700;
+  --pr: #C92A10;
+  --pr-text: #961C06;
+  --ok: #1F7A3E;
+
+  --scrim: rgb(17 17 15 / .5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --d-4: 120ms; --d-5: 120ms; }
+  *, *::before, *::after { animation-iteration-count: 1 !important; }
+}

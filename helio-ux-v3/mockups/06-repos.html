@@ -1,0 +1,32 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio v3 — S07 Repos en main</title><link rel="stylesheet" href="style.css"><script src="theme.js"></script>
+<!-- AUDIT-UX : E06-01 ordre minuteur → suivante → réserve → chargement, E06-02 réserve proposée en contour --coach, E06-03 correction ± 10 s, E06-04 Passer plein, E06-05 «&nbsp;Ensuite&nbsp;» replié, L3b-03 RestRing --timer, L-11. -->
+<style>
+  .ring{position:relative;width:240px;height:240px;margin:var(--s-4) auto 0}
+  .ring svg{transform:rotate(-90deg)} .ring circle{fill:none;stroke-width:18}
+  .ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+  .fix{display:flex;align-items:center;gap:var(--s-3);margin-top:var(--s-3)}
+  .sq{width:48px;height:48px;display:grid;place-items:center;background:var(--slab-2);border-radius:var(--r-2);font:700 26px/1 var(--f-txt)}
+</style>
+<body><div class="phone">
+  <div class="hazard"></div>
+  <div class="shead">
+    <button class="iconbtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    <span class="t-data">18:33</span>
+    <div class="rail"><span class="g"><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i></span><span class="g"><i></i><i></i><i></i><i></i></span><span class="g"><i></i><i></i><i></i></span><span class="g"><i></i><i></i><i></i></span><span class="g"><i></i><i></i><i></i></span></div>
+    <span class="voice"><b></b>ÉCOUTE</span>
+  </div>
+  <div class="scroll">
+    <div class="fix"><span class="t-data" style="flex:1">Série 3 · <b>12 reps</b></span><button class="sq" aria-label="Moins une">−</button><button class="sq" aria-label="Plus une">+</button></div>
+    <div class="ring">
+      <svg width="240" height="240" viewBox="0 0 240 240"><circle cx="120" cy="120" r="108" stroke="var(--timer-track)"/><circle cx="120" cy="120" r="108" stroke="var(--timer)" stroke-dasharray="679" stroke-dashoffset="300"/></svg>
+      <div class="c"><span class="t-label">Repos</span><span class="t-huge" style="font-size:88px">0:52</span><span class="t-data dust">sur 1:30 · appris</span></div>
+    </div>
+    <div class="t-data" style="text-align:center;margin-top:var(--s-3)">Ensuite · série 4 : <b class="coach">× 14</b></div>
+    <div class="t-label" style="margin-top:var(--s-5)">Il t'en restait combien&nbsp;? <span style="text-transform:none">· facultatif</span></div>
+    <div class="chips" style="margin-top:var(--s-2)"><span class="chip">0</span><span class="chip">1</span><span class="chip sugg">2</span><span class="chip">3</span><span class="chip">4+</span></div>
+    <div class="row" style="margin-top:var(--s-4);border-top:1px solid var(--line)"><div class="grow t-small">Chargement · série 4</div><span class="t-label">Rien à changer</span></div>
+  </div>
+  <div class="dock" style="flex-direction:row">
+    <button class="btn ghost" style="flex:1">−15 s</button><button class="btn ghost" style="flex:1">+30 s</button><button class="btn solid" style="flex:1.4;height:var(--hit-session)">Passer</button>
+  </div>
+</div></body></html>

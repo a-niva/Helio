@@ -1,36 +1,28 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio v2 — Maquettes</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio — Maquettes v3</title><link rel="stylesheet" href="style.css">
 <style>
-  body{display:block;padding:48px}
-  .lede{max-width:700px;margin:12px 0 26px;color:var(--dust)}
-  .sw-row{display:flex;gap:10px;margin-bottom:36px;flex-wrap:wrap}.sw-row div{width:108px}.sw-row i{display:block;height:40px;border:1px solid var(--line)}
-  .grid{display:flex;flex-wrap:wrap;gap:36px}
-  figure iframe{width:390px;height:844px;border:0;display:block;outline:1px solid var(--line)}
-  figcaption{margin-top:10px}
-  .proto{display:inline-flex;margin-bottom:36px;width:auto;padding:0 24px;text-decoration:none}
+  body{display:block;padding:var(--s-7) var(--s-5)}
+  h2{margin-top:var(--s-7)}
+  .grid{display:flex;flex-wrap:wrap;gap:var(--s-6);margin-top:var(--s-4)}
+  iframe{width:390px;height:844px;border:0;display:block;outline:1px solid var(--line);background:var(--floor)}
+  figcaption{margin-top:var(--s-2);max-width:390px}
+  .lede{max-width:760px;margin-top:var(--s-3);color:var(--dust)}
+  .bar{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4)} .bar .btn{width:auto;padding:0 var(--s-5)}
 </style>
 <body>
-  <div class="hazard" style="width:180px;margin-bottom:20px"></div>
-  <h1 class="title" style="font-size:72px">Helio · maquettes v2.1</h1>
-  <p class="lede">« Fonte &amp; Craie » : couleurs des disques olympiques, chiffres en signalétique condensée. Bleu = proposé par Helio (valeur, voix, explication). Rouge = record ou prudence. Deux postures en séance : en main et posé. Usage personnel, à la maison.</p>
-  <a class="btn primary proto" href="prototype.html">Prototype : comptage vocal réel →</a>
-  <div class="sw-row">
-    <div><i style="background:#11110F"></i><span class="label">floor</span></div><div><i style="background:#000"></i><span class="label">posed</span></div>
-    <div><i style="background:#F2EDE3"></i><span class="label">bone</span></div><div><i style="background:#FFC21A"></i><span class="label">plate · action</span></div>
-    <div><i style="background:#7FB2FF"></i><span class="label">coach · voix</span></div><div><i style="background:#FF4B2B"></i><span class="label">record</span></div><div><i style="background:#5BC27A"></i><span class="label">ok · prêt</span></div>
-  </div>
-  <div class="grid">
-    <figure><iframe src="01-onboarding.html"></iframe><figcaption class="label">S01 · Onboarding — matériel</figcaption></figure>
-    <figure><iframe src="02-aujourdhui.html"></iframe><figcaption class="label">S02 · Aujourd'hui</figcaption></figure>
-    <figure><iframe src="03-preparer.html"></iframe><figcaption class="label">S03 · Préparer</figcaption></figure>
-    <figure><iframe src="04-serie-main.html"></iframe><figcaption class="label">S04 · Série en main (charge max)</figcaption></figure>
-    <figure><iframe src="05-serie-posee.html"></iframe><figcaption class="label">S05 + S22 · Série posée, comptage vocal</figcaption></figure>
-    <figure><iframe src="06-repos.html"></iframe><figcaption class="label">S07 + S08 · Repos, chargement haltère</figcaption></figure>
-    <figure><iframe src="07-isometrique.html"></iframe><figcaption class="label">S06 · Isométrique go / stop</figcaption></figure>
-    <figure><iframe src="08-remplacer.html"></iframe><figcaption class="label">S09 · Remplacer</figcaption></figure>
-    <figure><iframe src="09-bilan.html"></iframe><figcaption class="label">S11 · Bilan</figcaption></figure>
-    <figure><iframe src="10-progres.html"></iframe><figcaption class="label">S12 · Progrès</figcaption></figure>
-    <figure><iframe src="11-pourquoi.html"></iframe><figcaption class="label">S14 · Pourquoi ? (charge plafonnée)</figcaption></figure>
-    <figure><iframe src="12-test-voix.html"></iframe><figcaption class="label">S20 · Test de la voix</figcaption></figure>
-    <figure><iframe src="13-reprise.html"></iframe><figcaption class="label">S21 · Reprise</figcaption></figure>
-  </div>
+  <div class="hazard" style="width:180px"></div>
+  <h1 class="t-h1" style="margin-top:var(--s-4);font-size:64px">Helio · maquettes v3</h1>
+  <p class="lede">« Fonte &amp; Craie », jetons v3 (<code>tokens.css</code>), thèmes sombre et clair. Bleu = proposé par Helio. Jaune = action principale, et rien d'autre. Rouge = record ou prudence. Certains écrans ont plusieurs états : ouvrez-les seuls pour les faire défiler (boutons en haut à gauche).</p>
+  <div class="bar"><a class="btn primary" href="prototype.html" style="text-decoration:none">Prototype de séance →</a><button class="btn ghost" id="t">Thème clair</button></div>
+  <div id="g"></div>
+<script>
+const G=[
+ ['Séance',[['prototype','Prototype · série → repos, voix réelle',''],['04-serie-main','S04 · Série en main',''],['05-serie-posee','S05 · Série posée (appui maintenu fonctionnel)',''],['26-unilateral','Série unilatérale','state=changement'],['07-isometrique','S06 · Isométrique (toucher : 4 états)',''],['06-repos','S07 · Repos en main',''],['14-repos-pose','S07P · Repos posé',''],['15-transition','S23 · Transition d\'exercice',''],['16-permission-micro','S24 · Pré-permission micro',''],['17-pause','S26 · Pause',''],['19-plan-seance','S10 · Plan de séance',''],['08-remplacer','S09 · Remplacer (état douleur)','state=douleur'],['09-bilan','S11 · Bilan','']]],
+ ['Avant la séance',[['01-onboarding','S01 · Onboarding (étape matériel)','state=étape 3'],['18-ton-plan','S25 · Ton plan',''],['02-aujourdhui','S02 · Aujourd\'hui',''],['02-aujourdhui','S02 · Aujourd\'hui, le lundi','state=lundi'],['13-reprise','S21 · Reprise',''],['03-preparer','S03 · Préparer','']]],
+ ['Comprendre et régler',[['10-progres','S12 · Progrès',''],['11-pourquoi','S14 · Pourquoi ?',''],['20-fiche-exercice','S13 · Fiche exercice',''],['21-plan','S15 · Plan',''],['22-bibliotheque','S16 · Bibliothèque',''],['23-historique','S17 · Historique',''],['24-materiel','S18 · Mon matériel',''],['25-reglages','S19 · Réglages',''],['12-test-voix','S20 · Test de la voix (résultat)','state=résultat']]]];
+let light=new URLSearchParams(location.search).get('theme')==='light';
+function draw(){ document.documentElement.dataset.theme=light?'light':'dark'; if(!light)delete document.documentElement.dataset.theme;
+  document.getElementById('t').textContent=light?'Thème sombre':'Thème clair';
+  document.getElementById('g').innerHTML=G.map(([h,l])=>`<h2 class="t-h2">${h}</h2><div class="grid">`+l.map(([f,c,q])=>{const p=[q,light?'theme=light':'',f==='prototype'?'etat=pose':''].filter(Boolean).join('&');return `<figure><iframe loading="lazy" src="${f}.html${p?'?'+encodeURI(p):''}" title="${c}"></iframe><figcaption class="t-label">${c}</figcaption></figure>`}).join('')+'</div>').join(''); }
+document.getElementById('t').onclick=()=>{light=!light;draw()}; draw();
+</script>
 </body></html>
