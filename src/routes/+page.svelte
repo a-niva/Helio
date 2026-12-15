@@ -1,46 +1,36 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { allEvents } from '$lib/db';
+	import { needsOnboarding } from '$lib/settings/change';
+	import { asRoute } from '$lib/settings/nav';
+
+	// Entry point: the onboarding until a profile exists, then Aujourd'hui.
+	onMount(async () => {
+		const events = await allEvents().catch(() => []);
+		await goto(resolve(asRoute(needsOnboarding(events) ? '/onboarding' : '/aujourdhui')), {
+			replaceState: true
+		});
+	});
 </script>
 
-<main>
+<main class="boot" aria-busy="true">
 	<h1>HELIO</h1>
-	<nav aria-label="Accès rapide">
-		<a href={resolve('/onboarding')}>Commencer</a>
-		<a href={resolve('/reglages')}>Réglages</a>
-		<a href={resolve('/materiel')}>Mon matériel</a>
-		<a href={resolve('/test-voix')}>Test de la voix</a>
-	</nav>
 </main>
 
 <style>
-	main {
-		min-height: 100vh;
+	.boot {
+		min-height: 100dvh;
 		background: var(--floor);
 		display: grid;
 		place-items: center;
-		align-content: center;
 	}
-
 	h1 {
 		font-family: var(--f-display);
 		font-weight: 900;
 		font-size: var(--fs-title-xl);
 		letter-spacing: 0.06em;
 		color: var(--bone);
-	}
-
-	nav {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: var(--s-2);
-	}
-
-	nav a {
-		min-height: var(--hit-min);
-		display: inline-flex;
-		align-items: center;
-		padding: 0 var(--s-3);
-		color: var(--dust);
 	}
 </style>
