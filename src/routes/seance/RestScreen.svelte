@@ -6,8 +6,11 @@
 	import LoadingPanel from './LoadingPanel.svelte';
 	import SessionHeader from './SessionHeader.svelte';
 	import TransitionScreen from './TransitionScreen.svelte';
+	import RestPosed from './posee/RestPosed.svelte';
+	import { getHandsFree } from './posee/live.svelte';
 
 	const ctrl = getSessionController();
+	const hf = getHandsFree();
 
 	const cur = $derived(ctrl.current);
 	const last = $derived(ctrl.lastSet);
@@ -38,7 +41,9 @@
 	}
 </script>
 
-{#if cur}
+{#if cur && hf.posed}
+	<RestPosed />
+{:else if cur}
 	<SessionHeader />
 	{#if ctrl.inTransition}
 		<TransitionScreen />
