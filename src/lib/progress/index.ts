@@ -6,3 +6,13 @@ export { regularity, GRID_WEEKS, type RegularityView, type WeekCell } from './re
 export { bestSet, exerciseSeries, span, type ExerciseSeries, type SeriesPoint } from './series';
 export { sparkPoints } from './spark';
 export { coachTrust, MIN_RESOLVED, type CoachTrust } from './trust';
+export {
+	EQUIPMENT_LABEL,
+	MODE_LABEL,
+	RUNG_LABEL,
+	equipmentText,
+	filterLibrary,
+	modeText,
+	type LibraryFilter
+} from './library';
+export { exerciseOptions, type ExerciseOption } from './options';

@@ -237,3 +237,34 @@ describe('sparkPoints', () => {
 		expect(sparkPoints([])).toBe('');
 	});
 });
+
+describe('library', () => {
+	const none = new Set<never>();
+	it('keeps only what is feasible with the equipment, by default', async () => {
+		const { EXERCISES, feasibleExercises } = await import('$lib/catalog');
+		const { filterLibrary } = await import('$lib/progress');
+		const f = filterLibrary(EXERCISES, EQUIPMENT, { query: '', feasibleOnly: true, muscles: none });
+		expect(f.map((x) => x.id).sort()).toEqual(
+			feasibleExercises(EQUIPMENT)
+				.map((x) => x.id)
+				.sort()
+		);
+		expect(f.length).toBeLessThan(EXERCISES.length);
+	});
+
+	it('searches without accents or case and filters by muscle', async () => {
+		const { EXERCISES } = await import('$lib/catalog');
+		const { filterLibrary } = await import('$lib/progress');
+		const all = { feasibleOnly: false, muscles: none };
+		expect(
+			filterLibrary(EXERCISES, EQUIPMENT, { ...all, query: 'ELASTIQUE' }).length
+		).toBeGreaterThan(0);
+		const quads = filterLibrary(EXERCISES, EQUIPMENT, {
+			query: '',
+			feasibleOnly: false,
+			muscles: new Set(['quads'])
+		});
+		expect(quads.length).toBeGreaterThan(0);
+		expect(quads.every((x) => x.primary.includes('quads'))).toBe(true);
+	});
+});
