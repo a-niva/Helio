@@ -22,7 +22,7 @@
 			listening: "À l'écoute",
 			heard: "À l'écoute",
 			keyword: "À l'écoute",
-			unavailable: 'Voix indisponible'
+			unavailable: 'Voix coupée'
 		}[state]
 	);
 	const short = $derived(
@@ -31,7 +31,7 @@
 			listening: 'ÉCOUTE',
 			heard: 'ÉCOUTE',
 			keyword: 'ÉCOUTE',
-			unavailable: 'INDISPO'
+			unavailable: 'VOIX COUPÉE'
 		}[state]
 	);
 	const active = $derived(state === 'listening' || state === 'heard' || state === 'keyword');
@@ -54,7 +54,7 @@
 		</svg>
 	</span>
 	<span class="txt">
-		<span class="title" class:coach={active}>{size === 'sm' ? short : title}</span>
+		<span class="state-label" class:coach={active}>{size === 'sm' ? short : title}</span>
 		{#if size === 'lg'}
 			{#if state === 'keyword' && text}
 				<span class="kw">{text}</span>
@@ -113,13 +113,13 @@
 		flex-direction: column;
 		gap: var(--s-1);
 	}
-	.title {
+	.state-label {
 		font: var(--t-label);
 		letter-spacing: var(--t-label-tracking);
 		text-transform: uppercase;
 		color: var(--dust);
 	}
-	.title.coach {
+	.state-label.coach {
 		color: var(--coach);
 	}
 	.heard {

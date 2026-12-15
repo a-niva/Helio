@@ -1,0 +1,155 @@
+import {
+	appendMany,
+	append,
+	currentEquipment,
+	currentProfile,
+	currentSettings,
+	liveEvents
+} from '$lib/db';
+import type { Equipment, HelioEvent, NewEvent, Profile, Readiness, Settings } from '$lib/domain';
+import { needsOnboarding } from '$lib/settings/change';
+import { buildToday, deloadEvent, startEvents, type PlanEdits, type TodayView } from './today';
+
+const NO_EQUIPMENT: Equipment = { items: [] };
+const CLOCK_MS = 60_000;
+
+/**
+ * State shared by Aujourd'hui (S02) and Préparer (S03): the live journal, the choices made before
+ * starting (form of the day, time available, order and removed blocks) and the coach's view.
+ */
+export class TodayStore {
+	events = $state.raw<HelioEvent[]>([]);
+	ready = $state(false);
+	now = $state(Date.now());
+	readiness = $state<Readiness | null>(null);
+	/** Minutes chosen on Préparer; null = the profile's duration. */
+	availableMin = $state<number | null>(null);
+	edits = $state<PlanEdits>({});
+	trainAnyway = $state(false);
+	starting = $state(false);
+
+	settings = $derived<Settings>(currentSettings(this.events));
+	profile = $derived<Profile | null>(currentProfile(this.events));
+	equipment = $derived<Equipment>(currentEquipment(this.events) ?? NO_EQUIPMENT);
+	onboarding = $derived(this.ready && needsOnboarding(this.events));
+
+	view = $derived.by<TodayView | null>(() => {
+		if (!this.ready || !this.profile) return null;
+		return buildToday({
+			now: this.now,
+			events: this.events,
+			equipment: this.equipment,
+			settings: this.settings,
+			profile: this.profile,
+			readiness: this.readiness,
+			availableMin: this.availableMin ?? undefined,
+			edits: $state.snapshot(this.edits),
+			trainAnyway: this.trainAnyway
+		});
+	});
+
+	#subs = 0;
+	#cleanup: (() => void) | null = null;
+	#autoDeloadFor: number | null = null;
+
+	/** Subscribes to the journal (ref-counted); returns the cleanup for `onMount`. */
+	attach(): () => void {
+		if (this.#subs++ === 0) {
+			const sub = liveEvents().subscribe({
+				next: (events) => {
+					this.events = events;
+					this.ready = true;
+					void this.#recordAutoDeload();
+				},
+				error: () => (this.ready = true)
+			});
+			const timer = setInterval(() => (this.now = Date.now()), CLOCK_MS);
+			this.#cleanup = () => {
+				sub.unsubscribe();
+				clearInterval(timer);
+			};
+		}
+		return () => {
+			if (--this.#subs === 0) {
+				this.#cleanup?.();
+				this.#cleanup = null;
+			}
+		};
+	}
+
+	setReadiness(r: Readiness | null): void {
+		this.readiness = this.readiness === r ? null : r;
+	}
+
+	remove(blockId: string): void {
+		const removed = this.edits.removed ?? [];
+		if (!removed.includes(blockId)) this.edits = { ...this.edits, removed: [...removed, blockId] };
+	}
+
+	restore(blockId: string): void {
+		this.edits = {
+			...this.edits,
+			removed: (this.edits.removed ?? []).filter((id) => id !== blockId)
+		};
+	}
+
+	reorder(order: string[]): void {
+		this.edits = { ...this.edits, order };
+	}
+
+	/** « Régénérer » : back to the coach's proposal for the current time and form. */
+	resetEdits(): void {
+		this.edits = {};
+	}
+
+	async decideDeload(decision: 'accepted' | 'refused'): Promise<void> {
+		const p = this.view?.deloadProposal;
+		if (p) await append(deloadEvent(p.weekStart, decision));
+	}
+
+	/** Setting « Allègements : Automatiques » — the app records the decision itself, once. */
+	async #recordAutoDeload(): Promise<void> {
+		const a = this.view?.deloadAuto;
+		if (!a || this.#autoDeloadFor === a.weekStart) return;
+		this.#autoDeloadFor = a.weekStart;
+		await append(deloadEvent(a.weekStart, 'accepted'));
+	}
+
+	/**
+	 * Records what the user saw and starts the session. The /seance layout reads the journal when it
+	 * attaches, so the session controller picks the running session up from there.
+	 */
+	async start(): Promise<boolean> {
+		const v = this.view;
+		if (!v || this.starting || v.plan.blocks.length === 0) return false;
+		this.starting = true;
+		try {
+			const events: NewEvent[] = [
+				...startEvents(v),
+				{
+					type: 'SessionStarted',
+					payload: {
+						sessionId: v.plan.sessionId,
+						plan: $state.snapshot(v.plan),
+						readiness: this.readiness
+					}
+				}
+			];
+			await appendMany(events);
+			this.edits = {};
+			this.availableMin = null;
+			this.trainAnyway = false;
+			return true;
+		} finally {
+			this.starting = false;
+		}
+	}
+}
+
+let instance: TodayStore | undefined;
+
+/** The one store of the Aujourd'hui / Préparer / Plan screens (browser only). */
+export function getTodayStore(): TodayStore {
+	instance ??= new TodayStore();
+	return instance;
+}

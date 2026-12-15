@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { doSet, done, skip, watch } from './seance-helpers';
+import { doSet, done, holdPress, laterMic, skip, watch } from './seance-helpers';
 
 const ring = (page: Page) => page.getByTestId('rest-timer');
 
@@ -11,6 +11,7 @@ test('séance de démonstration complète au tap', async ({ page }) => {
 	const { errors, dialogs } = watch(page);
 	await page.clock.install({ time: new Date('2026-12-15T18:00:00') });
 	await page.clock.pauseAt(new Date('2026-12-15T18:00:05'));
+	await laterMic(page);
 	await page.goto('/seance');
 	await page.getByTestId('start-demo').click();
 	await expect(page.getByRole('heading', { name: 'Pompes' })).toBeVisible();
@@ -58,11 +59,11 @@ test('séance de démonstration complète au tap', async ({ page }) => {
 
 	// Gainage : tap, décompte 3-2-1, chrono, tap.
 	for (let i = 1; i <= 3; i++) {
-		await page.getByRole('button', { name: 'Lancer le chrono' }).click();
+		await holdPress(page, page.getByRole('button', { name: 'Lancer le chrono' }), { clock: true });
 		await expect(page.getByTestId('hold-countdown')).toHaveText('3');
 		await page.clock.runFor(3100);
 		await page.clock.runFor(12_000);
-		await page.getByRole('button', { name: 'Arrêter le chrono' }).click();
+		await holdPress(page, page.getByRole('button', { name: 'Arrêter le chrono' }), { clock: true });
 		if (i < 3) await skip(page).click();
 	}
 
@@ -71,7 +72,8 @@ test('séance de démonstration complète au tap', async ({ page }) => {
 	await shot(page, 's11-bilan');
 	await page.getByTestId('feel-ok').click();
 	await page.clock.runFor(5200);
-	await expect(page).toHaveURL(/\/$/);
+	// The end of a session goes back to / : onboarding without a profile, Aujourd'hui otherwise.
+	await expect(page).toHaveURL(/\/(onboarding|aujourdhui)$/);
 
 	expect(dialogs).toEqual([]);
 	expect(errors).toEqual([]);
@@ -79,6 +81,7 @@ test('séance de démonstration complète au tap', async ({ page }) => {
 
 test('rechargement au milieu du repos : reprise au bon endroit', async ({ page }) => {
 	const { errors, dialogs } = watch(page);
+	await laterMic(page);
 	await page.goto('/seance');
 	await page.getByTestId('start-demo').click();
 	await doSet(page);
@@ -96,6 +99,7 @@ test('rechargement au milieu du repos : reprise au bon endroit', async ({ page }
 
 test('plan de séance : passer, reprendre, série bonus, y aller', async ({ page }) => {
 	const { errors } = watch(page);
+	await laterMic(page);
 	await page.goto('/seance');
 	await page.getByTestId('start-demo').click();
 	await page.getByTestId('pause').click();

@@ -1,0 +1,90 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readEvents, watch } from './helpers-l11';
+import { laterMic } from './seance-helpers';
+
+test.use({ hasTouch: true });
+
+/** Onboarding with dumbbells and a pull-up bar, every day ticked (never a rest day), 45 min. */
+async function onboard(page: Page) {
+	await laterMic(page); // answer the microphone pre-prompt (S24, L9) ahead
+	await page.goto('/onboarding');
+	await page.getByTestId('goal-hypertrophy').tap();
+	await page.getByTestId('exp-intermediate').tap();
+	await page.getByTestId('eq-dumbbells-toggle').tap();
+	await page.getByTestId('eq-pullup-toggle').tap();
+	await page.getByTestId('continue').tap();
+	for (const d of [1, 3, 5, 6]) await page.getByTestId(`day-${d}`).tap();
+	await page.getByTestId('min-45').tap();
+	await page.getByTestId('continue').tap();
+	await page.getByTestId('start').tap();
+	await expect(page).toHaveURL(/\/aujourdhui$/);
+	await expect(page.getByTestId('today')).toBeVisible();
+}
+
+test('/ ouvre l’onboarding sans profil, puis Aujourd’hui', async ({ page }) => {
+	const errors = watch(page);
+	await page.goto('/');
+	await expect(page).toHaveURL(/\/onboarding$/);
+	await onboard(page);
+	await page.goto('/');
+	await expect(page).toHaveURL(/\/aujourdhui$/);
+	await expect(page.getByTestId('tabs')).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
+test('10-1 chaque valeur a son unité ; valeurs du coach en bleu avec ◆ ; semaine L–D', async ({
+	page
+}) => {
+	await onboard(page);
+	const rows = page.getByTestId('exercise-row');
+	expect(await rows.count()).toBeGreaterThan(0);
+	for (const v of await page.locator('[data-testid="exercise-row"] .val').allTextContents())
+		expect(v.trim()).toMatch(/(kg|s|×\s?\d+|élastique .+)$/);
+	await expect(page.getByTestId('coach-value').first()).toBeVisible();
+	await expect(page.getByTestId('coach-why').first()).toBeVisible();
+	await expect(page.getByTestId('week-day')).toHaveCount(7);
+	await expect(page.getByTestId('recovery-sentence')).not.toBeEmpty();
+});
+
+test('10-2 « Fatigué » recompose la séance sans rechargement', async ({ page }) => {
+	await onboard(page);
+	await page.evaluate(() => ((window as unknown as { __mark: number }).__mark = 42));
+	const schemes = () => page.locator('[data-testid="exercise-row"] .scheme').allTextContents();
+	const before = await schemes();
+	await page.getByTestId('form-tired').tap();
+	await expect.poll(schemes).not.toEqual(before);
+	expect(await page.evaluate(() => (window as unknown as { __mark?: number }).__mark)).toBe(42);
+	await expect(page.getByTestId('form-tired')).toHaveAttribute('aria-checked', 'true');
+});
+
+test('démarrage en 1 tap, suggestions journalisées, puis reprise depuis Aujourd’hui', async ({
+	page
+}) => {
+	const errors = watch(page);
+	await onboard(page);
+	const name = (
+		await page.locator('[data-testid="exercise-row"] .name').first().textContent()
+	)?.trim();
+	await page.getByTestId('start').tap();
+	await expect(page).toHaveURL(/\/seance$/);
+	await expect(page.getByTestId('set-hand').or(page.getByTestId('hold-screen'))).toBeVisible();
+
+	const events = await readEvents(page);
+	const started = events.filter((e) => e.type === 'SessionStarted');
+	expect(started).toHaveLength(1);
+	expect(events.filter((e) => e.type === 'SuggestionShown').length).toBeGreaterThan(0);
+
+	await page.goto('/aujourdhui');
+	const resume = page.getByTestId('resume');
+	await expect(resume).toContainText(`Reprendre — ${name}, série 1/`);
+	await resume.tap();
+	await expect(page).toHaveURL(/\/seance$/);
+	expect(errors).toEqual([]);
+});
+
+test('le menu mène aux réglages', async ({ page }) => {
+	await onboard(page);
+	await page.getByTestId('avatar').tap();
+	await page.getByTestId('menu').getByText('Réglages').tap();
+	await expect(page).toHaveURL(/\/reglages$/);
+});

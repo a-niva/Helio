@@ -201,7 +201,8 @@ test('6-12 bilan en 1 tap, annulable 5 s', async ({ page }) => {
 	await expect(page.getByTestId('feel-ok')).toBeVisible();
 	await page.getByTestId('feel-ok').click();
 	await page.clock.runFor(5200);
-	await expect(page).toHaveURL(/\/$/);
+	// The end of a session goes back to / : onboarding without a profile, Aujourd'hui otherwise.
+	await expect(page).toHaveURL(/\/(onboarding|aujourdhui)$/);
 	const ended = await journal(page, 'SessionEnded');
 	expect(ended).toHaveLength(1);
 	expect(ended[0].payload.feeling).toBe('ok');

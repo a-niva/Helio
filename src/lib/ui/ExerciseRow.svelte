@@ -1,4 +1,6 @@
 <script lang="ts">
+	import CoachValue from './CoachValue.svelte';
+
 	let {
 		name,
 		scheme,
@@ -6,6 +8,8 @@
 		muscle,
 		muscleIndex,
 		onclick,
+		coach = false,
+		onwhy,
 		testid = 'exercise-row'
 	}: {
 		name: string;
@@ -18,6 +22,9 @@
 		/** 1..8, index into --m-1…8. */
 		muscleIndex: number;
 		onclick?: () => void;
+		/** Value proposed by Helio: --coach with the ◆ that opens « Pourquoi ? » (P18). */
+		coach?: boolean;
+		onwhy?: () => void;
 		testid?: string;
 	} = $props();
 </script>
@@ -30,7 +37,9 @@
 			<i class="dot" style:background={`var(--m-${muscleIndex})`} aria-hidden="true"></i>{muscle}
 		</span>
 	</span>
-	<span class="val">{value}</span>
+	<span class="val" class:coach>
+		{#if coach}<CoachValue {onwhy}>{value}</CoachValue>{:else}{value}{/if}
+	</span>
 {/snippet}
 
 {#if onclick}

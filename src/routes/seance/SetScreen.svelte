@@ -1,16 +1,22 @@
 <script lang="ts">
 	import type { Posture } from '$lib/domain';
 	import SetInHand from './SetInHand.svelte';
+	import SetPosed from './posee/SetPosed.svelte';
+	import { getHandsFree } from './posee/live.svelte';
 
-	/**
-	 * Extension point for L9: the hands-free screen (`SetPosed.svelte`) is rendered here when
-	 * `posture === 'posed'`; both read and drive the same session controller.
-	 */
-	let { posture = 'hand' }: { posture?: Posture } = $props();
+	/** Overrides the detected posture (tests, previews); by default the sensor decides (L9). */
+	let { posture: forced }: { posture?: Posture } = $props();
+
+	const hf = getHandsFree();
+	const posture = $derived(forced ?? hf.posture);
 </script>
 
 <div class="set-screen" data-posture={posture}>
-	<SetInHand />
+	{#if posture === 'posed'}
+		<SetPosed />
+	{:else}
+		<SetInHand />
+	{/if}
 </div>
 
 <style>
@@ -19,5 +25,22 @@
 		flex-direction: column;
 		flex: 1;
 		min-height: 0;
+	}
+	/* M-05: what is only for the hand leaves 16 px downwards while the counter grows */
+	.set-screen :global(.scroll) {
+		view-transition-name: hand-body;
+	}
+	.set-screen :global(.dock) {
+		view-transition-name: hand-dock;
+	}
+	:global(::view-transition-old(hand-body)),
+	:global(::view-transition-old(hand-dock)) {
+		animation: -global-hand-out var(--d-3) var(--e-out) both;
+	}
+	@keyframes -global-hand-out {
+		to {
+			opacity: 0;
+			transform: translateY(16px);
+		}
 	}
 </style>
