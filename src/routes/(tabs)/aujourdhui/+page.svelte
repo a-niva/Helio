@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { append } from '$lib/db';
 	import type { Muscle, Readiness } from '$lib/domain';
+	import type { TodayRow } from '$lib/today';
 	import { asRoute } from '$lib/settings/nav';
 	import { getTodayStore } from '$lib/today';
 	import {
@@ -15,6 +16,7 @@
 		Icon,
 		Sheet,
 		STR,
+		WhySheet,
 		prefersReducedMotion
 	} from '$lib/ui';
 	import RecoveryFigure from './RecoveryFigure.svelte';
@@ -44,8 +46,15 @@
 		await append({ type: 'SessionEnded', payload: { sessionId, feeling: null } });
 	}
 
-	// S14 (« Pourquoi ? ») comes with L13; until then the ◆ has nothing to open.
-	function why() {}
+	let whyRow = $state<TodayRow | null>(null);
+	let whyOpen = $state(false);
+	const whySuggestion = $derived(
+		view?.suggestions.find((s) => s.id === whyRow?.suggestionId) ?? null
+	);
+	function why(r: TodayRow) {
+		whyRow = r;
+		whyOpen = true;
+	}
 
 	const MENU = [
 		{ href: '/reglages', label: 'Réglages' },
@@ -152,7 +161,7 @@
 								muscle={r.muscle}
 								muscleIndex={r.muscleIndex}
 								coach={r.coach}
-								onwhy={why}
+								onwhy={() => why(r)}
 							/>
 						</div>
 					{/each}
@@ -198,6 +207,17 @@
 			</div>
 		{/if}
 	</div>
+
+	<WhySheet
+		bind:open={whyOpen}
+		suggestion={whySuggestion}
+		exerciseId={whyRow?.exerciseId ?? null}
+		name={whyRow?.name ?? ''}
+		equipment={store.equipment}
+		events={store.events}
+		canResolve={false}
+		fallback="Valeur reprise de ta dernière séance."
+	/>
 
 	<Sheet bind:open={menuOpen} label="Menu">
 		<nav class="menu" data-testid="menu">

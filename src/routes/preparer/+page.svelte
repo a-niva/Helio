@@ -2,8 +2,8 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Button, Chip, ExerciseRow, Icon, STR, fmt } from '$lib/ui';
-	import { getTodayStore } from '$lib/today';
+	import { Button, Chip, ExerciseRow, Icon, STR, WhySheet, fmt } from '$lib/ui';
+	import { getTodayStore, type TodayRow } from '$lib/today';
 	import { asRoute } from '$lib/settings/nav';
 	import TopBar from '$lib/settings/TopBar.svelte';
 	import '$lib/settings/l11.css';
@@ -19,6 +19,12 @@
 	const view = $derived(store.view);
 	const minutes = $derived(store.availableMin ?? store.profile?.sessionMinutes ?? 30);
 	const rows = $derived(view?.rows ?? []);
+
+	let whyRow = $state<TodayRow | null>(null);
+	let whyOpen = $state(false);
+	const whySuggestion = $derived(
+		view?.suggestions.find((s) => s.id === whyRow?.suggestionId) ?? null
+	);
 
 	$effect(() => {
 		if (store.ready && !store.profile)
@@ -188,7 +194,10 @@
 										muscle={r.muscle}
 										muscleIndex={r.muscleIndex}
 										coach={r.coach}
-										onwhy={() => console.info('why', r.suggestionId)}
+										onwhy={() => {
+											whyRow = r;
+											whyOpen = true;
+										}}
 									/>
 								</div>
 							{/if}
@@ -258,6 +267,16 @@
 	<div class="dock">
 		<Button variant="primary" size="xl" testid="start" onclick={start}>Démarrer</Button>
 	</div>
+	<WhySheet
+		bind:open={whyOpen}
+		suggestion={whySuggestion}
+		exerciseId={whyRow?.exerciseId ?? null}
+		name={whyRow?.name ?? ''}
+		equipment={store.equipment}
+		events={store.events}
+		canResolve={false}
+		fallback="Valeur reprise de ta dernière séance."
+	/>
 </div>
 
 <style>

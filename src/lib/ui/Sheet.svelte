@@ -124,7 +124,7 @@
 				<span></span>
 			</div>
 			<div class="head">
-				{#if title}<h2 class="title">{title}</h2>{:else}<span></span>{/if}
+				{#if title}<h2 class="sheet-title">{title}</h2>{:else}<span></span>{/if}
 				<button
 					type="button"
 					class="close"
@@ -203,7 +203,7 @@
 		min-height: var(--hit-min);
 		margin-bottom: var(--s-3);
 	}
-	.title {
+	.sheet-title {
 		font: var(--t-h2);
 		text-transform: uppercase;
 	}
