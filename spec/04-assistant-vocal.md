@@ -72,7 +72,7 @@ Ce qui ne s'applique pas : la dictée libre d'articles (MealPrep envoie le texte
 | 24 | L'app s'entend-elle parler ? | Micro ignoré pendant la synthèse vocale et 300 ms après. |
 | 25 | Écran éteint ou autre app au premier plan ? | Le navigateur coupe la reconnaissance : écran maintenu allumé pendant la séance ; reprise automatique au retour au premier plan. |
 | 26 | Internet coupé ? | Vosk (défaut) : aucun changement. En repli Web Speech : bandeau « Voix indisponible », le tactile prend le relais. |
-| 26 bis | Musique dans la pièce (parfois) ? | Grammaire fermée de Vosk + compteur qui n'avance que de +1 à +3 : les paroles de chanson ne produisent au pire qu'un nombre attendu, rare. « stop » exige un mot isolé ou en fin de comptage. Si le journal vocal montre des faux « stop », un réglage « stop exige un comptage en cours » sera ajouté. |
+| 26 bis | Musique dans la pièce (parfois) ? | Grammaire fermée de Vosk + compteur qui n'avance que de +1 à +3 : les paroles de chanson ne produisent au pire qu'un nombre attendu, rare. **Constat du test réel (L7)** : une grammaire fermée plaque des mots sur n'importe quel son ; de l'anglais ambiant a produit un faux « stop » à compteur 0 et deux fausses corrections. **Décision** : « stop » ne valide que si au moins une rep a été comptée (à 0 : tap ou appui maintenu) ; une correction exige « non » devant le nombre. |
 
 ### Retours
 
@@ -87,8 +87,8 @@ Ce qui ne s'applique pas : la dictée libre d'articles (MealPrep envoie le texte
 
 | Mot | Variantes acceptées | Série (comptage) | Juste après la série (10 s) | Repos | Isométrique |
 |---|---|---|---|---|---|
-| Nombre 0–100 | mots, chiffres, chiffres collés ; faibles si attendus | Compteur (règles ci-dessous) | Corrige le total (si non faible ou précédé de « non ») | Ignoré | Ignoré |
-| `stop` | stoppe, stopper, top, fini | Valide la série (compteur, ou valeur prévue si rien compté) | — | Termine le repos | Arrête le chrono |
+| Nombre 0–100 | mots, chiffres, chiffres collés ; faibles si attendus | Compteur (règles ci-dessous) | Corrige le total **seulement si précédé de « non »** (« non onze ») | Ignoré | Ignoré |
+| `stop` | stoppe, stopper, top, fini | Valide la série **si au moins une rep est comptée** ; à 0, ignoré (valider au tap ou à l'appui maintenu) | — | Termine le repos | Arrête le chrono |
 | `go` | gaux, goh | — | — | Termine le repos | Démarre (décompte 3-2-1) |
 | `non` | — | — | Introduit une correction | — | — |
 | `annule` | annuler, efface | Remet le compteur à zéro | Annule la validation, retour à la série | — | Annule le maintien en cours |
