@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { EXAMPLE_EQUIPMENT, exerciseById } from '$lib/catalog';
+import type { Equipment } from '$lib/domain';
+import type { EffectiveSet } from '$lib/db';
+import { formatLoad, formatTarget } from '$lib/session/format';
+import { loadingAdvice, plateBreakdown } from '$lib/session/loading';
+import { summarize } from '$lib/session/summary';
+import { buildDemoPlan } from '$lib/session/demo-plan';
+import { EXERCISES } from '$lib/catalog';
+
+const goblet = exerciseById('goblet-squat');
+const one = (kg: number) => ({ kind: 'implement' as const, kg, count: 1 as const });
+
+describe('loadingAdvice', () => {
+	it('adjustable dumbbells: plates per side', () => {
+		const a = loadingAdvice(EXAMPLE_EQUIPMENT, goblet, one(20), one(24));
+		expect(a.headline).toBe('20 → 24 kg');
+		expect(a.detail).toBe('+ 1 × 2 kg de chaque côté');
+		expect(a.same).toBe(false);
+		expect(loadingAdvice(EXAMPLE_EQUIPMENT, goblet, one(24), one(20)).detail).toBe(
+			'− 1 × 2 kg de chaque côté'
+		);
+	});
+	it('says nothing to change when equal', () => {
+		expect(loadingAdvice(EXAMPLE_EQUIPMENT, goblet, one(20), one(20)).same).toBe(true);
+	});
+	it('fixed dumbbells: plain text', () => {
+		const fixed: Equipment = {
+			items: [{ kind: 'dumbbell_fixed', weightsKg: [10, 20], pairs: true }]
+		};
+		const a = loadingAdvice(fixed, goblet, one(10), one(20));
+		expect(a.dumbbell).toBeNull();
+		expect(a.detail).toBe("Prends l'haltère de 20 kg.");
+	});
+	it('from nothing in hand', () => {
+		expect(loadingAdvice(EXAMPLE_EQUIPMENT, goblet, null, one(20)).headline).toBe('Prends 20 kg');
+	});
+	it('breaks plates down', () => {
+		expect(plateBreakdown(3)).toEqual([
+			{ n: 1, kg: 2 },
+			{ n: 1, kg: 1 }
+		]);
+	});
+});
+
+describe('format', () => {
+	it('formats loads and targets', () => {
+		expect(formatLoad(one(20), EXAMPLE_EQUIPMENT)).toBe('20 kg');
+		expect(formatLoad({ kind: 'implement', kg: 12, count: 2 }, EXAMPLE_EQUIPMENT)).toBe(
+			'2 × 12 kg'
+		);
+		const plan = buildDemoPlan(EXERCISES, EXAMPLE_EQUIPMENT, 0);
+		expect(formatTarget(plan.blocks[0].sets)).toBe('4 × 10–15 · réserve 2');
+		expect(formatTarget(plan.blocks[3].sets)).toBe('3 × 45 s');
+	});
+});
+
+describe('summarize', () => {
+	const set = (result: Partial<EffectiveSet['result']>): EffectiveSet => ({
+		eventId: 'x',
+		at: 0,
+		sessionId: 's',
+		blockId: 'b',
+		exerciseId: 'e',
+		setIndex: 0,
+		channel: 'tap',
+		corrected: false,
+		result: {
+			mode: 'load_reps',
+			load: { kind: 'none' },
+			reps: 0,
+			holdS: null,
+			rir: null,
+			tempo: { eccentricS: 0, pauseS: 0 },
+			side: 'both',
+			...result
+		}
+	});
+	it('sums volume, bodyweight reps and holds', () => {
+		const s = summarize(
+			[
+				set({ load: one(20), reps: 10 }),
+				set({ load: { kind: 'implement', kg: 10, count: 2 }, reps: 10 }),
+				set({ mode: 'bodyweight_reps', reps: 12 }),
+				set({ mode: 'isometric', holdS: 44.5, reps: null })
+			],
+			0,
+			33 * 60000
+		);
+		expect(s).toEqual({ durationMin: 33, sets: 4, volumeKg: 400, bodyweightReps: 12, holdS: 44.5 });
+	});
+});
