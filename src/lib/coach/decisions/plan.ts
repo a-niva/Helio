@@ -527,7 +527,8 @@ export function planDetailed(
 		lay.min < avail - 3 ? `✓ ~${est} min : volume de la semaine atteint` : `✓ ~${est} min`
 	);
 	if (env.returning && env.gapDays !== null)
-		checks.push(`✓ Retour après ${Math.round(env.gapDays)} jours : séance à 90 %`);
+		// P10: no absence counter in any text.
+		checks.push('✓ Séance de reprise : environ 90 % de tes charges');
 	if (env.calibrating()) checks.push('✓ Séance de calibration : ta réserve te sera demandée');
 	const cautioned = lay.list.filter((c) => env.cautionFor(c.target.exercise));
 	if (cautioned.length) {

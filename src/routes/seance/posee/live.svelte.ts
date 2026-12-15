@@ -21,6 +21,7 @@ import {
 	createModelManager,
 	createVoiceController,
 	createVoiceLog,
+	VOICE_LOG_KEY,
 	selectEngine,
 	type VoiceController
 } from '$lib/voice';
@@ -361,7 +362,7 @@ export class HandsFree {
 				engine,
 				speaker: this.#speaker,
 				personal: settings.voice.personalMappings,
-				log: createVoiceLog({ enabled: settings.voice.log }),
+				log: createVoiceLog({ enabled: settings.voice.log, persistKey: VOICE_LOG_KEY }),
 				onIntent: (intent) => this.#bridge.handleIntent(intent)
 			});
 			this.voice = controller;

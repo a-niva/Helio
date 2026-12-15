@@ -369,7 +369,8 @@ export function buildToday(i: TodayInput): TodayView {
 		dateLabel: dateLabel(i.now),
 		week,
 		weekDone: week.filter((c) => c.done).length,
-		weekTarget: i.profile.sessionsPerWeek,
+		// Same goal as the rhythm (L14): the Engagement setting, the profile as a fallback.
+		weekTarget: i.settings.engagement?.weeklyGoal ?? i.profile.sessionsPerWeek,
 		plan,
 		suggestions,
 		rows: ordered.map((b) => rowOf(b, i.equipment, removed.has(b.blockId))),

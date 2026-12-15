@@ -165,7 +165,7 @@ Mécanisme : `withTransition(fn)` (fourni par L3b) enveloppe `document.startView
 | L-02 | S24, corps | Pose le téléphone, compte tes reps, dis « stop ». Helio note tout seul. |
 | L-03 | S24, boutons | Activer le micro · Plus tard, au doigt |
 | L-04 | Micro refusé | Micro refusé. Tout reste possible au doigt. Réactiver : Réglages › Voix. |
-| L-05 | S05, consigne au 1er usage | Compte à voix haute. Dis « stop » à la fin. |
+| L-05 | S05, consigne au 1er usage | Compte à voix haute, puis dis « stop ». |
 | L-06 | S05, pied (posé) | Maintiens l'écran pour valider |
 | L-07 | Mot-clé compris (1 s) | STOP · {12} |
 | L-08 | Bandeau Annuler | Série {3} · {12} reps — Annuler |

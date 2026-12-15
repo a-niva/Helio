@@ -23,6 +23,7 @@ export default ts.config(
 	},
 	{
 		ignores: [
+			'.claude/',
 			'build/',
 			'.svelte-kit/',
 			'node_modules/',

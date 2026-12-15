@@ -50,7 +50,7 @@
 		});
 	});
 	const bal = $derived(balance(sets, store.now, store.profile?.experience ?? 'beginner'));
-	const reg = $derived(regularity(sets, store.now, store.settings.engagement.weeklyGoal));
+	const reg = $derived(regularity(sets, store.now, store.settings.engagement.weeklyGoal, events));
 	const trust = $derived(coachTrust(events));
 
 	let open = $state({ progress: true, balance: false, regular: false, coach: false });
@@ -389,7 +389,8 @@
 		background: linear-gradient(to top, var(--bone) 50%, transparent 50%);
 	}
 	.wk.none {
-		border: 2px dashed var(--mute);
+		background: transparent;
+		border: 2px solid var(--line);
 	}
 	.wk.now {
 		outline: 2px solid var(--coach);

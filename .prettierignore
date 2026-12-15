@@ -11,3 +11,4 @@ playwright-report
 tests/fixtures/audio/
 acceptance/
 ml/
+.claude
