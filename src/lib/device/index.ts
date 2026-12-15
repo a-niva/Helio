@@ -2,7 +2,7 @@ import type { Settings } from '../domain/settings';
 import type { PostureSource, WakeLockControl } from '../domain/device';
 import { browserPostureSource, createPostureDetector, type BrowserPostureSource } from './posture';
 import { browserWakeLock } from './wakelock';
-import { createSoundPlayer, type ToggleableSoundPlayer } from './sounds';
+import { createSoundPlayer, type SoundVolume, type ToggleableSoundPlayer } from './sounds';
 import { createHaptics, type ToggleableHaptics } from './haptics';
 import { createSpeaker, type ObservableSpeaker } from './speaker';
 import { requestPersistentStorage } from './storage';
@@ -26,11 +26,17 @@ export interface Device {
 
 export type { PostureSource };
 
+/** `feedback.volume` is not in the frozen Settings type yet; read it when present. */
+type SettingsWithVolume = Settings & { feedback: Settings['feedback'] & { volume?: SoundVolume } };
+
 export function createDevice(settings: Settings): Device {
 	return {
 		posture: settings.session.autoPosture ? browserPostureSource(createPostureDetector()) : null,
 		wakeLock: browserWakeLock(),
-		sounds: createSoundPlayer({ enabled: settings.feedback.sounds }),
+		sounds: createSoundPlayer({
+			enabled: settings.feedback.sounds,
+			volume: (settings as SettingsWithVolume).feedback.volume
+		}),
 		haptics: createHaptics({ enabled: settings.feedback.haptics }),
 		speaker: createSpeaker(),
 		requestPersistentStorage

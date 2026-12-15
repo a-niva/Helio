@@ -179,3 +179,59 @@ describe('fakePostureSource', () => {
 		expect(got).toEqual(['posed', 'hand']);
 	});
 });
+
+describe('lastPostureChangeAt (L8-01, scenario 8-1)', () => {
+	it('is null before any change and set at the moment of the switch on a replayed trace', () => {
+		const det = createPostureDetector();
+		expect(det.lastPostureChangeAt).toBeNull();
+		const r = rng(1);
+		const seen: (number | null)[] = [];
+		let t = 0;
+		det.subscribe(() => seen.push(det.lastPostureChangeAt));
+		for (const s of segment('still', 0, 5000, r)) {
+			t = s.t;
+			det.push(s);
+		}
+		expect(seen).toHaveLength(1);
+		expect(seen[0]).toBe(det.lastPostureChangeAt);
+		expect(det.lastPostureChangeAt).toBeGreaterThan(0);
+		expect(det.lastPostureChangeAt).toBeLessThanOrEqual(2000);
+		expect(t).toBe(4900);
+	});
+
+	it('updates on the switch back to hand and clears on reset', () => {
+		const det = createPostureDetector();
+		const r = rng(2);
+		run(
+			[
+				...segment('still', 0, 3000, r),
+				...pickup(3000, r),
+				...segment('hold_tilted', 4000, 2000, r)
+			],
+			det
+		);
+		expect(det.posture).toBe('hand');
+		expect(det.lastPostureChangeAt).toBeGreaterThanOrEqual(3000);
+		expect(det.lastPostureChangeAt).toBeLessThanOrEqual(3600);
+		det.reset();
+		expect(det.lastPostureChangeAt).toBeNull();
+	});
+
+	it('is exposed by the browser source and the fake, not updated while locked', () => {
+		const det = createPostureDetector();
+		const src = browserPostureSource(det, { target: new EventTarget() });
+		expect(src.lastPostureChangeAt).toBeNull();
+		let now = 100;
+		const f = fakePostureSource(() => now);
+		expect(f.lastPostureChangeAt).toBeNull();
+		f.set('posed');
+		expect(f.lastPostureChangeAt).toBe(100);
+		f.lock(1000);
+		now = 500;
+		f.set('hand');
+		expect(f.lastPostureChangeAt).toBe(100);
+		now = 1200;
+		f.set('hand');
+		expect(f.lastPostureChangeAt).toBe(1200);
+	});
+});

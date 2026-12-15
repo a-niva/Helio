@@ -1,7 +1,13 @@
 import type { SoundId, SoundPlayer } from '../domain/device';
 
+export type SoundVolume = 'low' | 'medium' | 'high';
+
+/** Relative gain per volume setting (Faible 0.4, Moyen 0.7, Fort 1.0). */
+export const VOLUME_GAIN: Record<SoundVolume, number> = { low: 0.4, medium: 0.7, high: 1 };
+
 export interface ToggleableSoundPlayer extends SoundPlayer {
 	enabled: boolean;
+	volume: SoundVolume;
 }
 
 type Note = {
@@ -30,7 +36,7 @@ const NOTES: Record<SoundId, Note[]> = {
 };
 
 export function createSoundPlayer(
-	opts: { enabled?: boolean; createContext?: () => AudioContext | null } = {}
+	opts: { enabled?: boolean; volume?: SoundVolume; createContext?: () => AudioContext | null } = {}
 ): ToggleableSoundPlayer {
 	let ctx: AudioContext | null = null;
 	const create =
@@ -60,20 +66,23 @@ export function createSoundPlayer(
 
 	const player: ToggleableSoundPlayer = {
 		enabled: opts.enabled ?? true,
+		volume: opts.volume ?? 'medium',
 		play(id) {
 			if (!player.enabled) return;
 			const c = getCtx();
 			if (!c) return;
 			const t0 = c.currentTime;
+			const vol = VOLUME_GAIN[player.volume] ?? VOLUME_GAIN.medium;
 			for (const n of NOTES[id]) {
 				const osc = c.createOscillator();
 				const g = c.createGain();
 				osc.type = n.type ?? 'sine';
 				const start = t0 + n.at;
+				const peak = n.gain * vol;
 				osc.frequency.setValueAtTime(n.f, start);
 				if (n.f2) osc.frequency.exponentialRampToValueAtTime(n.f2, start + n.dur);
 				g.gain.setValueAtTime(0.0001, start);
-				g.gain.exponentialRampToValueAtTime(n.gain, start + 0.005);
+				g.gain.exponentialRampToValueAtTime(peak, start + 0.005);
 				g.gain.exponentialRampToValueAtTime(0.0001, start + n.dur);
 				osc.connect(g);
 				g.connect(c.destination);

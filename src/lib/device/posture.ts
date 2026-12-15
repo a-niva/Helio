@@ -36,7 +36,12 @@ export const DEFAULT_POSTURE_OPTIONS: PostureOptions = {
 	now: () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
 };
 
-export interface PostureDetector extends PostureSource {
+export interface PostureTimed {
+	/** Timestamp (same clock as samples) of the last accepted posture change; null if none. */
+	readonly lastPostureChangeAt: number | null;
+}
+
+export interface PostureDetector extends PostureSource, PostureTimed {
 	push(sample: MotionSample): void;
 	readonly posture: Posture;
 	reset(): void;
@@ -73,11 +78,13 @@ export function createPostureDetector(opts: Partial<PostureOptions> = {}): Postu
 	let posture: Posture = 'hand';
 	let lockUntil = -Infinity;
 	let lastT: number | null = null;
+	let changedAt: number | null = null;
 	const subs = new Set<(p: Posture) => void>();
 
 	function set(p: Posture, t: number) {
 		if (p === posture || t < lockUntil) return;
 		posture = p;
+		changedAt = t;
 		for (const cb of [...subs]) cb(p);
 	}
 
@@ -113,7 +120,11 @@ export function createPostureDetector(opts: Partial<PostureOptions> = {}): Postu
 		get posture() {
 			return posture;
 		},
+		get lastPostureChangeAt() {
+			return changedAt;
+		},
 		reset() {
+			changedAt = null;
 			win = [];
 			posture = 'hand';
 			lockUntil = -Infinity;
@@ -122,7 +133,7 @@ export function createPostureDetector(opts: Partial<PostureOptions> = {}): Postu
 	};
 }
 
-export interface BrowserPostureSource extends PostureSource {
+export interface BrowserPostureSource extends PostureSource, PostureTimed {
 	start(): void;
 	stop(): void;
 	readonly running: boolean;
@@ -151,6 +162,9 @@ export function browserPostureSource(
 	return {
 		subscribe: (cb) => detector.subscribe(cb),
 		lock: (ms) => detector.lock(ms),
+		get lastPostureChangeAt() {
+			return detector.lastPostureChangeAt;
+		},
 		start() {
 			if (running || !target) return;
 			running = true;
@@ -169,7 +183,7 @@ export function browserPostureSource(
 	};
 }
 
-export interface FakePostureSource extends PostureSource {
+export interface FakePostureSource extends PostureSource, PostureTimed {
 	set(p: Posture): void;
 	readonly posture: Posture;
 	readonly locks: number[];
@@ -180,6 +194,7 @@ export interface FakePostureSource extends PostureSource {
 export function fakePostureSource(now: () => number = Date.now): FakePostureSource {
 	let posture: Posture = 'hand';
 	let lockUntil = -Infinity;
+	let changedAt: number | null = null;
 	const locks: number[] = [];
 	const subs = new Set<(p: Posture) => void>();
 	return {
@@ -194,10 +209,14 @@ export function fakePostureSource(now: () => number = Date.now): FakePostureSour
 		set(p) {
 			if (p === posture || now() < lockUntil) return;
 			posture = p;
+			changedAt = now();
 			for (const cb of [...subs]) cb(p);
 		},
 		get posture() {
 			return posture;
+		},
+		get lastPostureChangeAt() {
+			return changedAt;
 		},
 		locks,
 		get locked() {
