@@ -367,5 +367,65 @@
 			}
 		],
 		"count": 7
+	},
+	{
+		"name": "noise: top alone at count 0 does not validate",
+		"phase": "set",
+		"events": [
+			{
+				"text": "top",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0,
+		"phaseEnd": "set",
+		"note": "Pilot decision 2026-12: ambient-noise guard (stop needs count >= 1; correction needs non)."
+	},
+	{
+		"name": "noise: huit alone in correction window does not correct",
+		"phase": "correction",
+		"events": [
+			{
+				"text": "huit",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0,
+		"phaseEnd": "correction",
+		"note": "Pilot decision 2026-12: ambient-noise guard (stop needs count >= 1; correction needs non)."
+	},
+	{
+		"name": "noise: ambient English at count 0",
+		"phase": "set",
+		"events": [
+			{
+				"text": "okay let's go to the top and stop for a second",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0,
+		"phaseEnd": "set",
+		"note": "Pilot decision 2026-12: ambient-noise guard (stop needs count >= 1; correction needs non)."
+	},
+	{
+		"name": "noise: ambient English in correction window",
+		"phase": "correction",
+		"events": [
+			{
+				"text": "eight so we set it up for the top",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0,
+		"phaseEnd": "correction",
+		"note": "Pilot decision 2026-12: ambient-noise guard (stop needs count >= 1; correction needs non)."
 	}
 ]

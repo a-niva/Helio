@@ -113,7 +113,9 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 		const keyword = (kw: Keyword) => {
 			switch (phase) {
 				case 'set':
-					if (kw === 'stop') {
+					if (kw === 'stop' && counter.cur < 1) {
+						log.push('ignored: stop at 0');
+					} else if (kw === 'stop') {
 						intents.push({ type: 'validate' });
 						log.push(`stop → validate (${counter.cur})`);
 						phase = 'correction';
@@ -186,8 +188,7 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 				const prev = items[i - 1];
 				const afterNo = prev?.kind === 'keyword' && prev.kw === 'no';
 				if (item.n < 1 || item.n > 100) return;
-				if (item.weak && !afterNo)
-					logOnce(`${i}:weak`, `ignored: weak ${item.n} without "non" (correction)`);
+				if (!afterNo) logOnce(`${i}:nonon`, `ignored: ${item.n} without "non" (correction)`);
 				else if (item.n !== counter.cur) {
 					intents.push({ type: 'correct', n: item.n });
 					log.push(`correct ${item.n}`);

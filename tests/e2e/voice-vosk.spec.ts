@@ -112,7 +112,7 @@ for (const [name, wav] of [
 	});
 }
 
-test('Vosk on out-of-grammar English speech: few spurious intents (measured, not zero)', async () => {
+test('Vosk on out-of-grammar English speech: no validate at count 0, no correct', async () => {
 	test.setTimeout(240_000);
 	const { browser, page } = await open('noise-en.wav');
 	try {
@@ -122,8 +122,13 @@ test('Vosk on out-of-grammar English speech: few spurious intents (measured, not
 		const log = await page.getByTestId('voice-log').locator('li').allTextContents();
 		console.log(`[noise] intents: ${JSON.stringify(list)}`);
 		console.log(`[noise] log (newest first): ${log.join(' || ')}`);
-		// A closed grammar forces some word onto any sound: a stray "stop" can happen with speech that is
-		// not counting (see spec 26 bis). Guard against a flood only.
+		// Pilot decision: "stop" needs a counted rep and a correction needs "non". Measured: the
+		// closed grammar can still hear "trois deux" in English speech, so one validate after such a
+		// stray count remains possible; it must never come first, and nothing may correct.
+		const firstValidate = list.findIndex((l) => l.startsWith('validate'));
+		if (firstValidate >= 0)
+			expect(list.slice(0, firstValidate).some((l) => l.startsWith('count'))).toBe(true);
+		expect(list.filter((l) => l.startsWith('correct'))).toHaveLength(0);
 		expect(list.length).toBeLessThanOrEqual(6);
 	} finally {
 		await browser.close();

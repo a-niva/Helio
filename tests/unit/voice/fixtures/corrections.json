@@ -1,8 +1,8 @@
 [
 	{
-		"name": "stop alone validates with count 0",
+		"name": "stop alone at count 0 is ignored",
 		"phase": "set",
-		"phaseEnd": "correction",
+		"phaseEnd": "set",
 		"events": [
 			{
 				"text": "stop",
@@ -10,12 +10,9 @@
 				"t": 0
 			}
 		],
-		"intents": [
-			{
-				"type": "validate"
-			}
-		],
-		"count": 0
+		"intents": [],
+		"count": 0,
+		"note": "Pilot decision 2026-12 (false positives from ambient English): in set, stop validates only if count >= 1 (tap or long press validates at 0)."
 	},
 	{
 		"name": "douze stop read as provisional then final",
@@ -191,7 +188,7 @@
 		"count": 11
 	},
 	{
-		"name": "onze without non corrects (not weak)",
+		"name": "onze without non is ignored in correction",
 		"phase": "set",
 		"events": [
 			{
@@ -212,13 +209,10 @@
 			},
 			{
 				"type": "validate"
-			},
-			{
-				"type": "correct",
-				"n": 11
 			}
 		],
-		"count": 11
+		"count": 12,
+		"note": "Pilot decision 2026-12 (false positives from ambient English): in correction, a number corrects only right after non."
 	},
 	{
 		"name": "weak cette without non is ignored in correction",
@@ -858,13 +852,10 @@
 			},
 			{
 				"type": "validate"
-			},
-			{
-				"type": "correct",
-				"n": 11
 			}
 		],
-		"count": 11
+		"count": 12,
+		"note": "Pilot decision 2026-12 (false positives from ambient English): non must immediately precede the number within one utterance; separate sentences do not correct."
 	},
 	{
 		"name": "non zero is not a correction",
