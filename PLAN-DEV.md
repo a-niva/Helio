@@ -287,10 +287,18 @@ Revue avant fusion : le pilote (Opus) vérifie le rapport, relance les tests, co
 
 | Lot | Machine | État | Date | Remarque |
 |---|---|---|---|---|
-| L0 – L8, L16 | principale | Livré, intégré sur `dev` (`141bd2e`) | 15/12/2026 | Deltas de `AUDIT-UX.md` à appliquer : L3 → L3b ; L5 → modèle `ml/MODELE.md` ; L6, L7, L8 → §2.3 à §2.5 |
-| D1 | secondaire → principale | Intégré sur `dev` | 15/12/2026 | Fusion manuelle de `PLAN-DEV.md`, `spec/07`, `spec/08` (décisions Vosk par défaut et export seul conservées) |
-| L3b | — | À faire | | Après D1 |
-| L9 – L17 | — | À faire | | Fiches `AUDIT-UX.md` §2.6 à §2.12 |
+| L0 – L4, L6, L8, L16 | principale | Livré, intégré sur `dev` | 15/12/2026 | Deltas v3 faits pour L3 (L3b) et L8 ; delta L6 à faire |
+| L3b | principale | Livré | 15/12/2026 | Non fait : M-11 (FLIP de liste), M-04b ; comparaison pixel ±4 px non automatisée |
+| L5 | principale | Livré + delta v3 (modèle bayésien `ml/MODELE.md`) | 15/12/2026 | Banc §9 conforme (39,8 % dans la cible, 1,3 % d'échecs). `DurationModel` porté mais non branché sur S03 |
+| L7 | principale | Livré + delta v3 + parade bruit | 15/12/2026 | Vosk réel testé (10/10). Parade : « stop » exige ≥ 1 rep, correction exige « non ». Reste : de l'anglais ambiant peut encore valider une série après un faux comptage, à mesurer en L17 |
+| D1 | secondaire → principale | Intégré | 15/12/2026 | Fusion manuelle de PLAN-DEV, spec/07, spec/08 (Vosk par défaut, export seul conservés) |
+| L6 (delta v3) | — | À faire (étape 3 de `AUDIT-UX.md` §3) | | Prochain lot |
+| L9 – L15 | — | À faire | | Fiches `AUDIT-UX.md` §2.6 à §2.12 ; scénarios `helio-ux-v3/acceptance/scenarios.md` |
+| L17 | — | À faire (avec l'utilisateur) | | Recette téléphone : voix réelle, bip, posture, appui maintenu, thème clair |
+
+**Points ouverts transmis par les agents :** nouveaux sons v3 (série validée, non compris, tic 10 s, annulation) à ajouter à `SoundId` ; L-05 dépasse 8 mots ; `HoldToConfirm` non verrouillé au clavier ; textes mono 11–12 px dans `src/routes/seance/` (règle 13 px) ; pastilles de réserve en S04 ou S07 ; alternatives 3 ou 5 ; écriture des `SuggestionShown` par l'app après `planSessionDetailed` ; décision automatique d'allègement à écrire par l'app (`DeloadDecision`) ; import d'un fichier vide à bloquer dans S19.
+
+**Méthode d'intégration :** un agent par lot dans son propre worktree (branche `worktree-agent-*`) ; le pilote vérifie le périmètre (`git diff --name-only`), reprend les commits par `cherry-pick` sur `dev`, relance check, lint, test et test:e2e. `main` n'est mis à jour que par l'utilisateur (`git merge dev`).
 
 ## Risques
 
