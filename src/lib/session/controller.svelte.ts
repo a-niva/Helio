@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { EXAMPLE_EQUIPMENT, EXERCISES, exerciseById } from '$lib/catalog';
 import {
 	createJournal,
@@ -25,16 +26,26 @@ import type {
 	SetResult,
 	Settings,
 	SoundId,
-	HapticPattern,
 	SwapReason,
 	WakeLockControl
 } from '$lib/domain';
-import { buildDemoPlan } from './demo-plan';
+import type { ExtendedHapticPattern } from '$lib/device/haptics';
+import type { SetResultExt, SideValues } from '$lib/domain/ext-l6';
+import { withTransition } from '$lib/ui/motion';
+import { fmt, STR } from '$lib/ui/strings.fr';
+import { buildDemoPlan, type DemoOptions } from './demo-plan';
 import { exerciseName } from './format';
 
 export const UNDO_WINDOW_MS = 5000;
 export const CORRECT_WINDOW_MS = 10000;
 const NOTICE_MS = 5000;
+/** Pause between the two sides of an unilateral set (P-08). */
+export const SIDE_SWITCH_MS = 5000;
+/** Back in the foreground after this long: ask before resuming (L-18). */
+export const AWAY_PROMPT_MS = 30 * 60 * 1000;
+/** Extra rest after the last set of an exercise (N-02). */
+export const TRANSITION_REST_BONUS_S = 30;
+const TRANSITION_GUARD_MS = 800;
 const DEFAULT_TICK_MS = 250;
 
 /** `idle` = no running session. */
@@ -67,7 +78,7 @@ export interface CurrentSet {
 
 export interface Notice {
 	id: number;
-	kind: 'set' | 'skip' | 'abandon';
+	kind: 'set' | 'skip' | 'abandon' | 'finish';
 	message: string;
 	expiresAt: number;
 	blockId?: string;
@@ -75,7 +86,7 @@ export interface Notice {
 
 export interface SessionDevice {
 	sounds?: { play(id: SoundId): void; enabled: boolean };
-	haptics?: { pulse(p: HapticPattern): void; enabled: boolean };
+	haptics?: { pulse(p: ExtendedHapticPattern): void; enabled: boolean };
 	wakeLock?: WakeLockControl;
 }
 
@@ -84,7 +95,18 @@ export interface ControllerOptions {
 	now?: () => number;
 	device?: SessionDevice;
 	tickMs?: number;
+	/** Wraps each phase change (default: view transition). Tests inject a spy. */
+	transition?: (update: () => void | Promise<void>) => Promise<void>;
 }
+
+/** Event types that change the screen: their state update runs inside a transition. */
+const PHASE_EVENTS = new Set<HelioEvent['type']>([
+	'SetLogged',
+	'SetUndone',
+	'RestEnded',
+	'ExerciseSkipped',
+	'BlockAdded'
+]);
 
 type HoldMode = 'ready' | 'countdown' | 'running';
 
@@ -114,6 +136,20 @@ export class SessionController {
 	abandonPending = $state(false);
 	/** UI flag: the correction sheet (opened from the toast or the last set) is showing. */
 	correctionOpen = $state(false);
+	/** UI flags of the pause sheet (S26) and the session plan sheet (S10). */
+	pauseOpen = $state(false);
+	planOpen = $state(false);
+	paused = $state(false);
+	/** L-18: back after a long absence, waiting for "Reprendre" or "Finir là". */
+	resumePrompt = $state(false);
+	/** Bilan: the session is ended after the undo window. */
+	finishPending = $state(false);
+	justFinished = $state(false);
+	/** Bumped at each natural end of rest (M-06b veil). */
+	restEndSignal = $state(0);
+	/** Unilateral: side being done, and end of the 5 s change-of-side pause (0 = none). */
+	side = $state<'left' | 'right'>('left');
+	sideSwitchEnd = $state(0);
 
 	#journal: Journal;
 	#now: () => number;
@@ -121,7 +157,16 @@ export class SessionController {
 	#tickMs: number;
 	#timer: ReturnType<typeof setInterval> | undefined;
 	#abandonTimer: ReturnType<typeof setTimeout> | undefined;
+	#transition: NonNullable<ControllerOptions['transition']>;
 	#queue: Promise<unknown> = Promise.resolve();
+	#finishTimer: ReturnType<typeof setTimeout> | undefined;
+	#pausedAt = $state(0);
+	#pausedTotalMs = $state(0);
+	#restShift = $state<{ setId: string; ms: number }>({ setId: '', ms: 0 });
+	#left = $state.raw<SideValues | null>(null);
+	#tickedRest = '';
+	#hiddenAt = 0;
+	#pendingFeeling: SessionFeeling | null = null;
 	#noticeId = 0;
 	#draftKey = '';
 	#settling = false;
@@ -177,11 +222,15 @@ export class SessionController {
 		const fixed = this.settings.session.rest === 'fixed';
 		const baseS = fixed ? this.settings.session.fixedRestS : (block?.restS ?? 90);
 		const extra = this.#restExtra.setId === last.eventId ? this.#restExtra.s : 0;
+		const shift = this.#restShift.setId === last.eventId ? this.#restShift.ms : 0;
+		const transition = last.blockId !== s.position.blockId;
+		const bonus = transition ? TRANSITION_REST_BONUS_S : 0;
 		return {
 			afterSetEventId: last.eventId,
-			startedAt: last.at,
-			plannedS: Math.max(0, baseS + extra),
-			note: fixed ? 'fixe' : 'appris'
+			startedAt: last.at + shift,
+			plannedS: Math.max(0, baseS + extra + bonus),
+			note: fixed ? 'fixe' : 'appris',
+			transition
 		};
 	});
 
@@ -197,10 +246,18 @@ export class SessionController {
 
 	restTotalS = $derived(this.#rest?.plannedS ?? 0);
 	restNote = $derived(this.#rest?.note ?? '');
+	/** The rest after the last set of an exercise: shows the next exercise (S23). */
+	inTransition = $derived(this.#rest?.transition ?? false);
+	/** Clock frozen while paused. */
+	clockMs = $derived(this.paused ? this.#pausedAt : this.nowMs);
+	/** Session time without pauses (ms). */
+	elapsedMs = $derived(
+		this.session ? Math.max(0, this.clockMs - this.session.startedAt - this.#pausedTotalMs) : 0
+	);
 	/** Seconds left (negative once over). */
 	restRemainingS = $derived(
 		this.#rest
-			? Math.ceil((this.#rest.startedAt + this.#rest.plannedS * 1000 - this.nowMs) / 1000)
+			? Math.ceil((this.#rest.startedAt + this.#rest.plannedS * 1000 - this.clockMs) / 1000)
 			: 0
 	);
 
@@ -213,6 +270,17 @@ export class SessionController {
 	canUndo = $derived(this.undoRemainingMs > 0);
 	canCorrect = $derived(this.correctRemainingMs > 0);
 
+	/** The exercise being done sets each side separately. */
+	unilateral = $derived(!!this.current?.exercise?.unilateral);
+	sideSwitching = $derived(this.sideSwitchEnd > 0);
+	sideSwitchRemainingS = $derived(
+		this.sideSwitchEnd > 0 ? Math.max(1, Math.ceil((this.sideSwitchEnd - this.nowMs) / 1000)) : 0
+	);
+	/** Left side value, once done (shown while doing the right side). */
+	leftDone = $derived<SideValues | null>(
+		this.side === 'right' || this.sideSwitchEnd > 0 ? this.#left : null
+	);
+
 	/** Isometric: seconds left of the 3-2-1 before the chrono starts (0 = not counting down). */
 	holdCountdownS = $derived(
 		this.#holdMode === 'countdown'
@@ -221,7 +289,7 @@ export class SessionController {
 	);
 	holdCountingDown = $derived(this.#holdMode === 'countdown');
 	holdElapsedS = $derived(
-		this.#holdMode === 'running' ? Math.max(0, (this.nowMs - this.#holdStartedAt) / 1000) : 0
+		this.#holdMode === 'running' ? Math.max(0, (this.clockMs - this.#holdStartedAt) / 1000) : 0
 	);
 
 	/** Same exercise, previous session. */
@@ -234,6 +302,7 @@ export class SessionController {
 		this.#now = opts.now ?? Date.now;
 		this.#device = opts.device ?? {};
 		this.#tickMs = opts.tickMs ?? DEFAULT_TICK_MS;
+		this.#transition = opts.transition ?? withTransition;
 		this.nowMs = this.#now();
 	}
 
@@ -244,6 +313,11 @@ export class SessionController {
 		this.events = await this.#journal.allEvents();
 		this.nowMs = this.#now();
 		this.#afterChange();
+		const lastAt = this.events.at(-1)?.at;
+		if (this.session && lastAt !== undefined && this.nowMs - lastAt > AWAY_PROMPT_MS) {
+			this.#hiddenAt = lastAt;
+			this.resumePrompt = true;
+		}
 		await this.#settleRest(true);
 		this.ready = true;
 		clearInterval(this.#timer);
@@ -254,6 +328,7 @@ export class SessionController {
 		clearInterval(this.#timer);
 		this.#timer = undefined;
 		clearTimeout(this.#abandonTimer);
+		clearTimeout(this.#finishTimer);
 		this.#lockWanted = false;
 		void this.#device.wakeLock?.release();
 	}
@@ -261,10 +336,94 @@ export class SessionController {
 	/** Refresh the clock; ends a rest that ran out, advances isometric countdown and notices. */
 	tick(): void {
 		this.nowMs = this.#now();
-		if (this.notice && this.notice.kind !== 'abandon' && this.nowMs >= this.notice.expiresAt)
+		if (this.#hiddenAt && !this.resumePrompt && this.session && !this.paused)
+			if (this.nowMs - this.#hiddenAt > AWAY_PROMPT_MS) this.resumePrompt = true;
+		if (
+			this.notice &&
+			this.notice.kind !== 'abandon' &&
+			this.notice.kind !== 'finish' &&
+			this.nowMs >= this.notice.expiresAt
+		)
 			this.notice = null;
-		this.#tickHold();
+		if (this.sideSwitchEnd > 0 && this.nowMs >= this.sideSwitchEnd) this.#endSideSwitch();
+		if (!this.paused && !this.resumePrompt) {
+			this.#tickHold();
+			this.#tickRest();
+		}
 		void this.#settleRest(false);
+	}
+
+	// ----- pause and absence (N-05) -----
+
+	/** Freeze the session clock and the rest, and open the pause sheet. */
+	pause(): void {
+		if (!this.session || this.paused) return;
+		this.#pausedAt = this.#now();
+		this.nowMs = this.#pausedAt;
+		this.paused = true;
+		this.pauseOpen = true;
+		if (this.holdCountingDown) this.cancelHold();
+	}
+
+	resume(): void {
+		if (!this.paused) return;
+		const t = this.#now();
+		this.#skipClock(t - this.#pausedAt);
+		this.paused = false;
+		this.pauseOpen = false;
+		this.nowMs = t;
+	}
+
+	/** The page went to the background. */
+	noteHidden(): void {
+		if (!this.#hiddenAt) this.#hiddenAt = this.#now();
+	}
+
+	/** Back in the foreground: after more than 30 min, ask before resuming (L-18). */
+	noteVisible(): void {
+		const t = this.#now();
+		this.nowMs = t;
+		if (this.#hiddenAt && this.session && !this.paused && t - this.#hiddenAt > AWAY_PROMPT_MS)
+			this.resumePrompt = true;
+		else if (!this.resumePrompt) this.#hiddenAt = 0;
+	}
+
+	/** "Reprendre": the time spent away does not count; the screen is as it was. */
+	resumeFromAway(): void {
+		if (!this.resumePrompt) return;
+		const t = this.#now();
+		this.#skipClock(t - this.#hiddenAt);
+		this.#hiddenAt = 0;
+		this.resumePrompt = false;
+		this.nowMs = t;
+	}
+
+	/** "Finir là". */
+	finishFromAway(): void {
+		this.#hiddenAt = 0;
+		this.resumePrompt = false;
+		this.requestSummary();
+	}
+
+	/** Make `ms` of wall time not count for the session clock, the rest and the chrono. */
+	#skipClock(ms: number): void {
+		if (ms <= 0) return;
+		this.#pausedTotalMs += ms;
+		const rest = this.#rest;
+		if (rest) {
+			const base = this.#restShift.setId === rest.afterSetEventId ? this.#restShift.ms : 0;
+			this.#restShift = { setId: rest.afterSetEventId, ms: base + ms };
+		}
+		if (this.#holdMode === 'running') this.#holdStartedAt += ms;
+	}
+
+	#tickRest(): void {
+		const rest = this.#rest;
+		if (!rest || rest.afterSetEventId === this.#tickedRest) return;
+		if (this.restRemainingS > 10 || this.restRemainingS < 1) return;
+		this.#tickedRest = rest.afterSetEventId;
+		// The soft tick belongs to the full verbosity: the spoken announcements.
+		if (this.settings.voice.nextSetAnnouncement === 'voice') this.#device.sounds?.play('rest_tick');
 	}
 
 	// ----- session -----
@@ -276,12 +435,17 @@ export class SessionController {
 				type: 'SessionStarted',
 				payload: { sessionId: plan.sessionId, plan, readiness }
 			});
+			this.justFinished = false;
 			return true;
 		});
 	}
 
-	startDemo(): Promise<boolean> {
-		return this.startSession(buildDemoPlan(EXERCISES, this.equipment, this.#now()));
+	startDemo(opts: DemoOptions = {}): Promise<boolean> {
+		return this.startSession(buildDemoPlan(EXERCISES, this.equipment, this.#now(), opts));
+	}
+
+	pulse(p: ExtendedHapticPattern): void {
+		this.#device.haptics?.pulse(p);
 	}
 
 	// ----- set loop (verbs mirror VoiceIntent) -----
@@ -334,6 +498,20 @@ export class SessionController {
 				holdS: last.result.holdS,
 				rir: last.result.rir
 			};
+			this.#cancelFeedback();
+			return true;
+		});
+	}
+
+	/** Reserve of the set just done, declared during its rest (E06-02). Null clears it. */
+	async setLastRir(rir: number | null): Promise<boolean> {
+		return this.#run(async () => {
+			const last = this.lastSet;
+			if (!last || this.phase !== 'rest') return false;
+			await this.#append({
+				type: 'SetCorrected',
+				payload: { setEventId: last.eventId, patch: { rir }, channel: 'tap' }
+			});
 			return true;
 		});
 	}
@@ -356,11 +534,25 @@ export class SessionController {
 		});
 	}
 
+	// ----- unilateral (P-08) -----
+
+	/** Skip the 5 s pause between the two sides. */
+	skipSideSwitch(): void {
+		if (this.sideSwitching) this.#endSideSwitch();
+	}
+
+	#endSideSwitch(): void {
+		this.sideSwitchEnd = 0;
+		this.side = 'right';
+		const planned = this.current?.planned;
+		if (planned) this.draft = { ...draftOf(planned), load: this.draft.load };
+	}
+
 	// ----- isometric -----
 
 	/** Tap/"go": 3-2-1 (per settings) then the chrono. */
 	startHold(): void {
-		if (this.phase !== 'hold_ready' || this.#holdMode !== 'ready') return;
+		if (this.phase !== 'hold_ready' || this.#holdMode !== 'ready' || this.sideSwitching) return;
 		const t = this.#now();
 		this.nowMs = t;
 		const countdownS = this.settings.session.holdCountdownS;
@@ -456,7 +648,9 @@ export class SessionController {
 		return this.#run(async () => {
 			if (!this.session || this.abandonPending) return false;
 			this.abandonPending = true;
-			this.#setNotice('abandon', 'Séance abandonnée');
+			if (this.paused) this.resume();
+			this.pauseOpen = false;
+			this.#setNotice('abandon', STR['L-17'].text);
 			this.#abandonTimer = setTimeout(() => void this.#commitAbandon(), NOTICE_MS);
 			return true;
 		});
@@ -466,6 +660,94 @@ export class SessionController {
 		clearTimeout(this.#abandonTimer);
 		this.abandonPending = false;
 		if (this.notice?.kind === 'abandon') this.notice = null;
+		this.#cancelFeedback();
+	}
+
+	/** Bilan, one tap: the session ends after the undo window (E09-01). */
+	async finishWithFeeling(feeling: SessionFeeling | null): Promise<boolean> {
+		return this.#run(async () => {
+			if (!this.session || this.finishPending) return false;
+			this.finishPending = true;
+			this.#pendingFeeling = feeling;
+			this.#setNotice('finish', 'Séance terminée');
+			this.#finishTimer = setTimeout(() => void this.#commitFinish(), NOTICE_MS);
+			return true;
+		});
+	}
+
+	cancelFinish(): void {
+		clearTimeout(this.#finishTimer);
+		this.finishPending = false;
+		if (this.notice?.kind === 'finish') this.notice = null;
+		this.#cancelFeedback();
+	}
+
+	// ----- plan edits (N-06) -----
+
+	/** One more set after the current exercise (or the one just done). */
+	async addBonusSet(blockId?: string): Promise<boolean> {
+		return this.#run(async () => {
+			const s = this.session;
+			const id = blockId ?? this.lastSet?.blockId ?? s?.position?.blockId;
+			const bs = s?.blocks.find((b) => b.block.blockId === id);
+			const tpl = bs?.block.sets.at(-1);
+			if (!s || !bs || !tpl) return false;
+			const base = id!.split('+')[0];
+			const added = s.blocks.filter((b) => b.block.blockId.startsWith(`${base}+`)).length;
+			await this.#append({
+				type: 'BlockAdded',
+				payload: {
+					sessionId: s.sessionId,
+					block: {
+						...bs.block,
+						blockId: `${base}+${added + 1}`,
+						sets: [{ ...tpl, index: 0, source: 'user', suggestionId: null }]
+					},
+					afterBlockId: bs.block.blockId
+				}
+			});
+			return true;
+		});
+	}
+
+	/**
+	 * "Y aller": do this exercise next. The exercises that were ahead of it are moved after it
+	 * (skipped and re-added), because the journal has no reorder event.
+	 */
+	async goToBlock(blockId: string): Promise<boolean> {
+		return this.#run(async () => {
+			const s = this.session;
+			const pos = s?.position;
+			if (!s || !pos || pos.blockId === blockId) return false;
+			const target = s.blocks.findIndex((b) => b.block.blockId === blockId);
+			if (target < 0 || target < pos.blockIndex) return false;
+			let after = blockId;
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local
+			const used = new Set<string>();
+			for (const bs of s.blocks.slice(pos.blockIndex, target)) {
+				if (bs.skipped || bs.sets.length >= bs.block.sets.length) continue;
+				const sets = bs.block.sets.slice(bs.sets.length).map((x, index) => ({ ...x, index }));
+				const base = bs.block.blockId.split('+')[0];
+				let n = s.blocks.filter((b) => b.block.blockId.startsWith(`${base}+`)).length + 1;
+				while (used.has(`${base}+${n}`)) n++;
+				const copyId = `${base}+${n}`;
+				used.add(copyId);
+				await this.#append({
+					type: 'ExerciseSkipped',
+					payload: { sessionId: s.sessionId, blockId: bs.block.blockId, reason: null }
+				});
+				await this.#append({
+					type: 'BlockAdded',
+					payload: {
+						sessionId: s.sessionId,
+						block: { ...bs.block, blockId: copyId, sets },
+						afterBlockId: after
+					}
+				});
+				after = copyId;
+			}
+			return true;
+		});
 	}
 
 	// ----- toast -----
@@ -479,12 +761,16 @@ export class SessionController {
 			this.notice = null;
 			return this.resumeExercise(n.blockId);
 		}
+		if (n.kind === 'finish') {
+			this.cancelFinish();
+			return true;
+		}
 		this.cancelAbandon();
 		return true;
 	}
 
 	dismissNotice(id?: number): void {
-		if (!this.notice || this.notice.kind === 'abandon') return;
+		if (!this.notice || this.notice.kind === 'abandon' || this.notice.kind === 'finish') return;
 		if (id === undefined || id === this.notice.id) this.notice = null;
 	}
 
@@ -499,9 +785,46 @@ export class SessionController {
 	async #append(e: Parameters<Journal['append']>[0]): Promise<void> {
 		// Payloads may hold $state proxies (the draft), which IndexedDB cannot clone.
 		const ev = await this.#journal.append($state.snapshot(e) as typeof e);
-		this.events = [...this.events, ev];
-		this.nowMs = this.#now();
-		this.#afterChange();
+		const apply = () => {
+			this.events = [...this.events, ev];
+			this.nowMs = this.#now();
+			this.#afterChange();
+		};
+		if (!PHASE_EVENTS.has(e.type)) return apply();
+		// P13: the phase change runs inside a view transition; never block the loop on it.
+		let applied = false;
+		const run = async () => {
+			if (applied) return;
+			applied = true;
+			apply();
+			await tick();
+		};
+		let guard: ReturnType<typeof setTimeout> | undefined;
+		await Promise.race([
+			this.#transition(run),
+			new Promise<void>((r) => (guard = setTimeout(r, TRANSITION_GUARD_MS)))
+		]);
+		clearTimeout(guard);
+		await run();
+	}
+
+	#cancelFeedback(): void {
+		this.#device.sounds?.play('cancel');
+		this.#device.haptics?.pulse('cancel');
+	}
+
+	async #commitFinish(): Promise<void> {
+		await this.#run(async () => {
+			const s = this.session;
+			if (!this.finishPending || !s) return;
+			await this.#append({
+				type: 'SessionEnded',
+				payload: { sessionId: s.sessionId, feeling: this.#pendingFeeling }
+			});
+			this.finishPending = false;
+			this.justFinished = true;
+			this.notice = null;
+		});
 	}
 
 	#setNotice(kind: Notice['kind'], message: string, blockId?: string): void {
@@ -524,6 +847,9 @@ export class SessionController {
 			if (this.current) this.draft = draftOf(this.current.planned);
 			this.#holdMode = 'ready';
 			this.#holdPinged = false;
+			this.side = 'left';
+			this.#left = null;
+			this.sideSwitchEnd = 0;
 			if (!s) this.#forceSummary = false;
 		}
 		if (this.#device.sounds) this.#device.sounds.enabled = this.settings.feedback.sounds;
@@ -544,17 +870,32 @@ export class SessionController {
 			(this.phase !== 'set' && this.phase !== 'hold_ready' && this.phase !== 'hold')
 		)
 			return false;
+		if (this.sideSwitching) return false;
 		const clean = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined));
 		const m = { ...this.draft, ...clean } as SetDraft;
 		const iso = cur.planned.mode === 'isometric';
-		const result: SetResult = {
+		const mine: SideValues = { reps: iso ? null : m.reps, holdS: iso ? m.holdS : null };
+		if (this.unilateral && this.side === 'left') {
+			this.#left = mine;
+			this.#holdMode = 'ready';
+			this.nowMs = this.#now();
+			this.sideSwitchEnd = this.nowMs + SIDE_SWITCH_MS;
+			this.#device.sounds?.play('set_done');
+			this.#device.haptics?.pulse('validate');
+			return true;
+		}
+		const left = this.unilateral ? (this.#left ?? mine) : null;
+		const weaker = (a: number | null, b: number | null) =>
+			a === null || b === null ? (a ?? b) : Math.min(a, b);
+		const result: SetResultExt = {
 			mode: cur.planned.mode,
 			load: m.load,
-			reps: iso ? null : m.reps,
-			holdS: iso ? m.holdS : null,
+			reps: left ? weaker(left.reps, mine.reps) : mine.reps,
+			holdS: left ? weaker(left.holdS, mine.holdS) : mine.holdS,
 			rir: m.rir,
 			tempo: cur.planned.tempo,
-			side: 'both'
+			side: 'both',
+			...(left ? { sides: { left, right: mine } } : {})
 		};
 		await this.#append({
 			type: 'SetLogged',
@@ -568,8 +909,16 @@ export class SessionController {
 				voiceFilled
 			}
 		});
+		this.#device.sounds?.play('set_done');
 		this.#device.haptics?.pulse('validate');
-		this.#setNotice('set', `Série ${cur.setIndex + 1} enregistrée`);
+		const amount = (v: SideValues) => (iso ? v.holdS : v.reps) ?? 0;
+		const shown = left ? `${amount(left)}/${amount(mine)}` : String(amount(mine));
+		this.#setNotice(
+			'set',
+			iso
+				? `Série ${cur.setIndex + 1} · ${shown}\u00a0s`
+				: fmt(STR['L-08'].text, { set: cur.setIndex + 1, reps: shown })
+		);
 		return true;
 	}
 
@@ -589,6 +938,7 @@ export class SessionController {
 			}
 		});
 		if (!skipped && !silent) {
+			this.restEndSignal += 1;
 			this.#device.sounds?.play('rest_end');
 			this.#device.haptics?.pulse('rest_end');
 		}
@@ -598,6 +948,7 @@ export class SessionController {
 	/** Natural end of a rest (also after a reload, silently). Over-rest stays when autoAdvance is off. */
 	async #settleRest(silent: boolean): Promise<void> {
 		if (this.#settling || this.phase !== 'rest' || !this.settings.session.autoAdvance) return;
+		if (this.paused || this.resumePrompt) return;
 		if (this.restRemainingS > 0) return;
 		this.#settling = true;
 		try {

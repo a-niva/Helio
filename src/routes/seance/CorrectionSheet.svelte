@@ -22,13 +22,14 @@
 			Corriger · {exerciseName(last.exerciseId)} · série {last.setIndex + 1}
 		</div>
 		{#if !ctrl.canCorrect}
-			<p class="mono dust closed">Trop tard pour corriger cette série.</p>
+			<p class="data dust closed">Trop tard pour corriger cette série.</p>
 		{/if}
 		<div class="stack" class:off={!ctrl.canCorrect}>
 			{#if iso}
-				<div class="label">Durée (s)</div>
+				<div class="label">Durée</div>
 				<Stepper
 					label="Durée"
+					unit="s"
 					bind:value={() => last.result.holdS ?? 0, (v) => void ctrl.correct({ holdS: v })}
 					step={1}
 					min={0}
@@ -58,20 +59,19 @@
 
 <style>
 	.head {
-		margin-bottom: 12px;
+		margin-bottom: var(--s-3);
 	}
 	.stack {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
-		padding-bottom: 8px;
+		gap: var(--s-3);
+		padding-bottom: var(--s-2);
 	}
 	.off {
 		pointer-events: none;
 		opacity: 0.4;
 	}
 	.closed {
-		font-size: 13px;
-		margin-bottom: 10px;
+		margin-bottom: var(--s-3);
 	}
 </style>

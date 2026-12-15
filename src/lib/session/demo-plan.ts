@@ -6,7 +6,8 @@ import type {
 	Load,
 	PlannedSet,
 	ProgressionRung,
-	SessionPlan
+	SessionPlan,
+	Tempo
 } from '$lib/domain';
 
 interface DemoBlock {
@@ -18,6 +19,12 @@ interface DemoBlock {
 	holdS: number | null;
 	loadKg: number | null;
 	rung: ProgressionRung;
+	tempo?: Tempo;
+}
+
+export interface DemoOptions {
+	/** 3 exercises x 3 sets (no isometric): the e2e fixture. */
+	compact?: boolean;
 }
 
 const DEMO: DemoBlock[] = [
@@ -49,7 +56,8 @@ const DEMO: DemoBlock[] = [
 		plannedReps: 12,
 		holdS: null,
 		loadKg: 20,
-		rung: 'load'
+		rung: 'tempo',
+		tempo: { eccentricS: 3, pauseS: 1 }
 	},
 	{
 		exerciseId: 'plank',
@@ -75,9 +83,13 @@ function loadFor(equipment: Equipment, exercise: Exercise, kg: number | null): L
 export function buildDemoPlan(
 	catalog: readonly Exercise[],
 	equipment: Equipment,
-	now: number
+	now: number,
+	opts: DemoOptions = {}
 ): SessionPlan {
-	const blocks: ExerciseBlock[] = DEMO.map((d, i) => {
+	const rows = opts.compact
+		? DEMO.filter((d) => d.exerciseId !== 'plank').map((d) => ({ ...d, sets: 3 }))
+		: DEMO;
+	const blocks: ExerciseBlock[] = rows.map((d, i) => {
 		const exercise = catalog.find((x) => x.id === d.exerciseId);
 		if (!exercise) throw new Error(`Unknown demo exercise: ${d.exerciseId}`);
 		const load = loadFor(equipment, exercise, d.loadKg);
@@ -89,7 +101,7 @@ export function buildDemoPlan(
 			repsMax: d.repsMax,
 			plannedReps: d.plannedReps,
 			holdS: d.holdS,
-			tempo: { eccentricS: 0, pauseS: 0 },
+			tempo: d.tempo ?? { eccentricS: 0, pauseS: 0 },
 			rirTarget: exercise.mode === 'isometric' ? null : 2,
 			source: 'last_time',
 			suggestionId: null
@@ -106,7 +118,7 @@ export function buildDemoPlan(
 	const totalS = blocks.reduce((acc, b) => acc + b.sets.length * (40 + b.restS), 0);
 	return {
 		sessionId: `demo-${now}`,
-		name: 'Séance de démonstration',
+		name: opts.compact ? 'Full body A' : 'Séance de démonstration',
 		blocks,
 		estimatedMin: Math.round(totalS / 60),
 		checks: []

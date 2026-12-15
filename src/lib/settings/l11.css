@@ -1,0 +1,110 @@
+/* Shared layout of the L11 screens (onboarding, matériel, réglages, test de la voix). Tokens only. */
+.l11 {
+	max-width: 480px;
+	margin: 0 auto;
+	min-height: 100dvh;
+	display: flex;
+	flex-direction: column;
+	background: var(--floor);
+	padding-top: env(safe-area-inset-top);
+}
+.l11 .top {
+	min-height: 56px;
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: var(--s-3);
+	padding: 0 var(--pad);
+}
+.l11 .top .title {
+	flex: 1;
+	min-width: 0;
+}
+.l11 .back {
+	width: 48px;
+	height: 48px;
+	display: grid;
+	place-items: center;
+	background: var(--slab-2);
+	border-radius: var(--r-2);
+	flex: none;
+}
+.l11 .scroll {
+	flex: 1;
+	min-height: 0;
+	padding: 0 var(--pad) var(--s-5);
+}
+.l11 .dock {
+	flex: none;
+	position: sticky;
+	bottom: 0;
+	padding: var(--s-3) var(--pad) calc(var(--s-5) + env(safe-area-inset-bottom));
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-2);
+	background: var(--floor);
+}
+.l11 .t-h1 {
+	font: var(--t-h1);
+	text-transform: uppercase;
+}
+.l11 .t-h2 {
+	font: var(--t-h2);
+	text-transform: uppercase;
+}
+.l11 .t-small {
+	font: var(--t-small);
+}
+.l11 .t-label {
+	font: var(--t-label);
+	letter-spacing: var(--t-label-tracking);
+	text-transform: uppercase;
+	color: var(--dust);
+}
+.l11 .t-data {
+	font: var(--t-data);
+	font-variant-numeric: tabular-nums;
+}
+.l11 .dust {
+	color: var(--dust);
+}
+.l11 .sub {
+	font: var(--t-small);
+	color: var(--dust);
+}
+.l11 .stack > * + * {
+	margin-top: var(--gap, var(--s-4));
+}
+.l11 .row {
+	display: flex;
+	align-items: center;
+	gap: var(--s-3);
+	min-height: 56px;
+	border-bottom: 1px solid var(--line);
+}
+.l11 .row .grow {
+	flex: 1;
+	min-width: 0;
+}
+.l11 .group-label {
+	font: var(--t-label);
+	letter-spacing: var(--t-label-tracking);
+	text-transform: uppercase;
+	color: var(--dust);
+}
+.l11 a:focus-visible,
+.l11 button:focus-visible,
+.l11 summary:focus-visible {
+	outline: 3px solid var(--coach);
+	outline-offset: 2px;
+}
+.l11 .check {
+	display: flex;
+	gap: var(--s-3);
+	align-items: flex-start;
+	padding: var(--s-2) 0;
+	font: var(--t-small);
+}
+.l11 .ok {
+	color: var(--ok);
+}

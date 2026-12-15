@@ -1,17 +1,24 @@
 <script lang="ts">
-	import { Button, RirPills, SetList, Sheet, Stepper, type SetRow } from '$lib/ui';
-	import { formatPlanned, formatResult, formatTarget, getSessionController } from '$lib/session';
-	import { achievableLoads, isAtMax } from '$lib/catalog';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { Button, CoachValue, Icon, Sheet, Stepper } from '$lib/ui';
+	import { formatNumber } from '$lib/ui/format';
+	import { STR } from '$lib/ui/strings.fr';
+	import { achievableLoads, loadValueKg } from '$lib/catalog';
+	import { getSessionController, lastTimeLine, loadingAdvice, tempoCue } from '$lib/session';
 	import LoadingPanel from './LoadingPanel.svelte';
 	import LoadStepper from './LoadStepper.svelte';
 	import SessionHeader from './SessionHeader.svelte';
+	import SideSwitch from './SideSwitch.svelte';
+	import WhySheet from './WhySheet.svelte';
 
 	const ctrl = getSessionController();
 
 	let loadingOpen = $state(false);
+	let moreOpen = $state(false);
+	let whyOpen = $state(false);
 
 	const cur = $derived(ctrl.current);
-	const block = $derived(ctrl.session?.blocks[cur?.blockIndex ?? 0]);
 	const planned = $derived(cur?.planned);
 	const equipment = $derived(ctrl.equipment);
 	const draft = $derived(ctrl.draft);
@@ -20,129 +27,158 @@
 			draft.load.kind !== 'band' &&
 			achievableLoads(equipment, cur.exercise).length > 1
 	);
-	const atMax = $derived(
-		!!cur?.exercise && draft.load.kind !== 'none' && isAtMax(equipment, cur.exercise, draft.load)
-	);
 	const loadTag = $derived(
 		draft.load.kind === 'implement'
 			? draft.load.count === 2
-				? 'PAR HALTÈRE'
-				: '1 HALTÈRE'
+				? 'par haltère'
+				: '1 haltère'
 			: draft.load.kind === 'barbell'
-				? 'TOTAL'
+				? 'total'
 				: ''
 	);
-	const showRir = $derived.by(() => {
-		const ask = ctrl.settings.coach.askRir;
-		if (ask === 'never') return false;
-		if (ask === 'always') return true;
-		return !!planned && planned.mode === 'load_reps' && planned.load.kind !== 'none';
-	});
 	const repsSource = $derived(
 		planned?.source === 'coach' && draft.reps === planned.plannedReps ? 'coach' : 'user'
 	);
-
-	const rows = $derived.by<SetRow[]>(() => {
-		if (!cur || !block || !planned) return [];
-		return cur.block.sets.map((s, i) => {
-			const done = block.sets.find((x) => x.setIndex === i);
-			if (done)
-				return {
-					text: formatResult(done.result, equipment),
-					note: done.result.rir !== null ? `rés. ${done.result.rir}` : undefined,
-					status: 'done' as const
-				};
-			if (i === cur.setIndex) return { text: '', status: 'active' as const };
-			return { text: formatPlanned(s, equipment), status: 'todo' as const };
-		});
+	const loadFromCoach = $derived(planned?.source === 'coach' && draft.load === planned.load);
+	const range = $derived.by(() => {
+		if (!planned) return '';
+		if (planned.repsMin !== null && planned.repsMax !== null)
+			return planned.repsMin === planned.repsMax
+				? `${planned.repsMin}`
+				: `${planned.repsMin}–${planned.repsMax}`;
+		return `${planned.plannedReps ?? '?'}`;
 	});
+	const cue = $derived(planned ? tempoCue(planned.tempo) : null);
+	const last = $derived(lastTimeLine(ctrl.previous, cur?.setIndex ?? 0, equipment));
 
-	const recall = $derived.by(() => {
-		const prev = ctrl.previous;
-		if (!prev || !cur) return '';
-		const s = prev.sets[Math.min(cur.setIndex, prev.sets.length - 1)];
-		const day = new Date(prev.endedAt).toLocaleDateString('fr-FR', { weekday: 'long' });
-		return `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${formatResult(s.result, equipment)}`;
+	const advice = $derived(
+		cur
+			? loadingAdvice(equipment, cur.exercise, ctrl.lastSet?.result.load ?? null, draft.load)
+			: null
+	);
+	const showLoading = $derived(!!advice && !advice.same);
+	const badge = $derived.by(() => {
+		const prev = ctrl.lastSet?.result.load;
+		if (!prev || !showLoading || prev.kind !== draft.load.kind) return '';
+		const d = loadValueKg(equipment, draft.load) - loadValueKg(equipment, prev);
+		if (!d) return '';
+		return `${d > 0 ? '+' : '−'}${formatNumber(Math.abs(d))}\u00a0kg`;
 	});
+	const sideLabel = $derived(ctrl.side === 'left' ? STR['L-20'].left : STR['L-20'].right);
+
+	function replace() {
+		moreOpen = false;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- route owned by L10
+		void goto(`${resolve('/seance')}/remplacer`);
+	}
+
+	function skip() {
+		moreOpen = false;
+		void ctrl.skipExercise();
+	}
 </script>
 
 {#if cur && planned}
 	<SessionHeader />
-	<div class="scroll">
+	<div class="scroll" data-testid="set-hand">
 		<h1 class="title name">{cur.name}</h1>
-		<div class="mono dust meta">
-			{formatTarget(cur.block.sets)}
+		<div class="data dust meta">
+			Série {cur.setIndex + 1}/{cur.setCount} · {range}&nbsp;reps
+			{#if planned.rirTarget !== null}
+				· réserve
+				<CoachValue onwhy={() => (whyOpen = true)}>{planned.rirTarget}</CoachValue>
+			{/if}
 		</div>
-
-		<div class="sl"><SetList sets={rows} label={`Séries de ${cur.name}`} /></div>
-
-		{#if hasLoad}
-			<div class="lbl-row">
-				<span class="label">Charge{loadTag ? ' · ' : ''}<span class="swap">{loadTag}</span></span>
-				{#if atMax}<span class="mono dust small">max de ton matériel</span>{/if}
-			</div>
-			<LoadStepper
-				exercise={cur.exercise}
-				{equipment}
-				load={draft.load}
-				onchange={(load) => ctrl.setDraft({ load })}
-			></LoadStepper>
-		{/if}
-
-		{#if planned.mode !== 'isometric'}
-			<div class="label rl">Répétitions</div>
-			<div class="val">
-				<Stepper
-					label="Répétitions"
-					bind:value={() => draft.reps ?? 0, (v) => ctrl.setDraft({ reps: v })}
-					source={repsSource}
-					min={0}
-					max={99}
-					decLabel="Moins une répétition"
-					incLabel="Plus une répétition"
-				/>
+		{#if cue}
+			<div class="cue" data-testid="cue">
+				<span class="label coach">{cue}</span>
+				{#if planned.tempo.eccentricS > 0}
+					<span class="bar" aria-hidden="true">
+						<i style:animation-duration="{planned.tempo.eccentricS}s"></i>
+					</span>
+				{/if}
 			</div>
 		{/if}
 
-		{#if showRir}
-			<div class="label rl">Réserve · facultatif</div>
-			<div class="val">
-				<RirPills
-					value={draft.rir}
-					suggested={planned.rirTarget}
-					onchange={(rir) => ctrl.setDraft({ rir })}
-				/>
-			</div>
+		{#if ctrl.unilateral}
+			<div class="ctx" data-testid="side-label">{sideLabel}</div>
+			{#if ctrl.leftDone && !ctrl.sideSwitching}
+				<div class="data dust">
+					Gauche : {ctrl.leftDone.reps ?? formatNumber(ctrl.leftDone.holdS ?? 0)}
+				</div>
+			{/if}
 		{/if}
 
-		{#if recall}
-			<div class="mono dust recall">{recall}</div>
+		{#if ctrl.sideSwitching}
+			<SideSwitch />
+		{:else}
+			{#if hasLoad}
+				<div class="label lbl">Charge{loadTag ? ` · ${loadTag}` : ''}</div>
+				<div class="val">
+					<LoadStepper
+						exercise={cur.exercise}
+						{equipment}
+						load={draft.load}
+						coach={loadFromCoach}
+						onchange={(load) => ctrl.setDraft({ load })}
+						haptic={() => ctrl.pulse('stepper')}
+						onwhy={() => (whyOpen = true)}
+					/>
+				</div>
+			{/if}
+
+			{#if planned.mode !== 'isometric'}
+				<div class="label lbl">Répétitions</div>
+				<div class="val counter" data-testid="counter">
+					<Stepper
+						label="Répétitions"
+						bind:value={() => draft.reps ?? 0, (v) => ctrl.setDraft({ reps: v })}
+						source={repsSource}
+						min={0}
+						max={99}
+						decLabel="Moins une répétition"
+						incLabel="Plus une répétition"
+						haptic={() => ctrl.pulse('stepper')}
+						onwhy={() => (whyOpen = true)}
+					/>
+				</div>
+			{/if}
+
+			{#if last}
+				<div class="last dust" data-testid="last-time">{last}</div>
+			{/if}
 		{/if}
 	</div>
 
 	<div class="dock">
 		<div class="dock-row">
-			<Button variant="ghost" onclick={() => (loadingOpen = true)}>Chargement</Button>
-		</div>
-		<Button size="xl" onclick={() => void ctrl.validate()}>
-			Série faite
-			<svg
-				width="30"
-				height="30"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="3.5"
-				stroke-linecap="square"
-				aria-hidden="true"
+			{#if showLoading}
+				<Button variant="ghost" testid="loading-open" onclick={() => (loadingOpen = true)}>
+					Chargement{#if badge}<span class="badge">{badge}</span>{/if}
+				</Button>
+			{/if}
+			<Button
+				variant="ghost"
+				testid="more"
+				label="Plus d'actions"
+				onclick={() => (moreOpen = true)}
 			>
-				<path d="M4 12.5l5 5L20 6.5" />
-			</svg>
-		</Button>
+				<Icon name="more" />
+			</Button>
+		</div>
+		{#if ctrl.sideSwitching}
+			<Button size="xl" testid="side-go" onclick={() => ctrl.skipSideSwitch()}>
+				{STR['L-20'].right}
+			</Button>
+		{:else}
+			<Button size="xl" testid="set-done" onclick={() => void ctrl.validate()}>
+				Série faite
+				<Icon name="check" size={30} />
+			</Button>
+		{/if}
 	</div>
 
-	<Sheet bind:open={loadingOpen} label="Chargement">
-		<div class="label sh">Chargement · {cur.name}</div>
+	<Sheet bind:open={loadingOpen} label="Chargement" title="Chargement">
 		<LoadingPanel
 			{equipment}
 			exercise={cur.exercise}
@@ -150,59 +186,100 @@
 			to={draft.load}
 		/>
 	</Sheet>
+
+	<Sheet bind:open={moreOpen} label="Plus d'actions">
+		<div class="menu">
+			<Button variant="ghost" testid="replace" onclick={replace}>Remplacer</Button>
+			<Button variant="ghost" testid="skip-exercise" onclick={skip}>Passer l'exercice</Button>
+		</div>
+	</Sheet>
+
+	<WhySheet bind:open={whyOpen} />
 {/if}
 
 <style>
 	.name {
-		font-size: 54px;
-		margin-top: 8px;
+		margin-top: var(--s-3);
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
+		view-transition-name: exercise-title;
 	}
 	.meta {
-		font-size: 13px;
-		margin-top: 6px;
+		margin-top: var(--s-2);
 	}
-	.sl {
-		margin-top: 12px;
-	}
-	.lbl-row {
-		margin-top: 18px;
-		margin-bottom: 8px;
+	.cue {
 		display: flex;
-		justify-content: space-between;
 		align-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
 	}
-	.swap {
-		font: 500 11px var(--f-mono);
-		letter-spacing: 0.08em;
-		border: 1px solid var(--line);
-		padding: 3px 6px;
-		border-radius: 2px;
-		color: var(--dust);
+	.bar {
+		flex: 1;
+		height: var(--s-2);
+		background: var(--timer-track);
+		overflow: hidden;
 	}
-	.small {
-		font-size: 12px;
+	.bar i {
+		display: block;
+		height: 100%;
+		background: var(--coach);
+		transform-origin: left;
+		animation: drain linear infinite;
 	}
-	.rl {
-		margin-top: 14px;
+	@keyframes drain {
+		from {
+			transform: scaleX(1);
+		}
+		to {
+			transform: scaleX(0);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bar i {
+			animation: none;
+		}
+	}
+	.ctx {
+		font: var(--t-ctx);
+		text-transform: uppercase;
+		margin-top: var(--s-4);
+	}
+	.lbl {
+		margin-top: var(--s-5);
 	}
 	.val {
-		margin-top: 6px;
+		margin-top: var(--s-2);
 	}
-	.recall {
-		font-size: 12px;
+	.counter {
+		view-transition-name: counter;
+	}
+	.last {
+		font: var(--t-small);
 		text-align: center;
-		margin-top: 12px;
+		margin-top: var(--s-3);
 	}
 	.dock-row {
 		display: flex;
-		gap: 8px;
+		gap: var(--s-2);
 	}
-	.sh {
-		margin-bottom: 12px;
+	.dock-row > :global(*) {
+		flex: 1;
+	}
+	.dock-row > :global(.btn:last-child) {
+		flex: none;
+		width: var(--stepper);
+	}
+	.badge {
+		font: var(--t-label);
+		color: var(--coach);
+		margin-left: var(--s-2);
+	}
+	.menu {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
 	}
 </style>

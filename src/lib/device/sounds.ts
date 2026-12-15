@@ -21,6 +21,16 @@ type Note = {
 
 const NOTES: Record<SoundId, Note[]> = {
 	keyword: [{ f: 140, f2: 90, at: 0, dur: 0.06, gain: 0.5, type: 'triangle' }],
+	set_done: [
+		{ f: 2200, f2: 700, at: 0, dur: 0.03, gain: 0.45, type: 'square' },
+		{ f: 180, f2: 110, at: 0.01, dur: 0.07, gain: 0.5, type: 'triangle' }
+	],
+	not_understood: [
+		{ f: 660, at: 0, dur: 0.09, gain: 0.25, type: 'sine' },
+		{ f: 494, at: 0.11, dur: 0.12, gain: 0.25, type: 'sine' }
+	],
+	rest_tick: [{ f: 1320, at: 0, dur: 0.03, gain: 0.15, type: 'square' }],
+	cancel: [{ f: 400, f2: 900, at: 0, dur: 0.14, gain: 0.25, type: 'sawtooth' }],
 	rest_end: [
 		{ f: 880, at: 0, dur: 0.12, gain: 0.35, type: 'square' },
 		{ f: 1175, at: 0.16, dur: 0.16, gain: 0.35, type: 'square' }
