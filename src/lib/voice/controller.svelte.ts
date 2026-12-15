@@ -21,7 +21,7 @@ export interface SpeakerLike extends Speaker {
 
 export interface IntentInfo {
 	text: string;
-	/** First provisional of the utterance (since the previous intent) to this intent. */
+	/** From the first provisional carrying new text (since the previous intent) to this intent. */
 	latencyMs: number | null;
 }
 
@@ -104,6 +104,7 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 	let contaminatedUntil = 0;
 	let lastActivity = now();
 	let utteranceStart: number | null = null;
+	let lastFedText = '';
 	let timer: ReturnType<typeof setInterval> | null = null;
 	let unsubSpeaker: (() => void) | null = null;
 	let visibilityHandler: (() => void) | null = null;
@@ -157,7 +158,8 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 		if (text) {
 			lastActivity = t;
 			lastHeard = text;
-			if (utteranceStart === null) utteranceStart = t;
+			if (utteranceStart === null && text !== lastFedText) utteranceStart = t;
+			lastFedText = text;
 		}
 		const r = session.feed(text, final, t);
 		syncSession();
@@ -170,7 +172,10 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 			opts.onIntent(intent, { text, latencyMs: latency });
 		}
 		if (r.intents.length) utteranceStart = null;
-		if (final) utteranceStart = null;
+		if (final) {
+			utteranceStart = null;
+			lastFedText = '';
+		}
 		if (text) {
 			status = keyword ? 'keyword' : 'heard';
 			flashUntil = t + FLASH_MS;

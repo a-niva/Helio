@@ -25,7 +25,8 @@
 	let model = $state<ModelState>({ status: 'absent' });
 	let ctl = $state.raw<VoiceController | null>(null);
 	let message = $state('');
-	let intents = $state<string[]>([]);
+	let intents = $state<{ line: string; at: number }[]>([]);
+	let listenAt = $state(0);
 	let validates = $state(0);
 	let starting = $state(false);
 
@@ -100,11 +101,15 @@
 				speaker,
 				onIntent: (i, info) => {
 					if (i.type === 'validate') validates++;
-					intents = [...intents.slice(-29), `${describe(i)} · ${info.latencyMs ?? '?'} ms`];
+					intents = [
+						...intents.slice(-29),
+						{ line: `${describe(i)} · ${info.latencyMs ?? '?'} ms`, at: Date.now() }
+					];
 				}
 			});
 			ctl = c;
 			await c.start();
+			listenAt = Date.now();
 		} finally {
 			starting = false;
 		}
@@ -191,8 +196,8 @@
 
 	<section>
 		<h2>Intentions</h2>
-		<ol class="mono" data-testid="intents">
-			{#each intents as line, i (i)}<li>{line}</li>{/each}
+		<ol class="mono" data-testid="intents" data-listen-at={listenAt}>
+			{#each intents as it, i (i)}<li data-at={it.at}>{it.line}</li>{/each}
 		</ol>
 		<h2>Journal vocal</h2>
 		<ol class="mono log" data-testid="voice-log">
