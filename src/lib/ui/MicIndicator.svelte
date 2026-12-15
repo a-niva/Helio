@@ -3,7 +3,8 @@
 		state,
 		text,
 		level = 0,
-		size = 'lg'
+		size = 'lg',
+		hint
 	}: {
 		state: 'off' | 'listening' | 'heard' | 'keyword' | 'unavailable';
 		/** heard: last recognised words; keyword: 1 s label; unavailable: the reason. */
@@ -11,6 +12,8 @@
 		/** Microphone level 0..1 driving the pulse. */
 		level?: number;
 		size?: 'sm' | 'lg';
+		/** One line under the state, e.g. "Maintiens l'écran pour valider" (lg only). */
+		hint?: string;
 	} = $props();
 
 	const title = $derived(
@@ -20,6 +23,15 @@
 			heard: "À l'écoute",
 			keyword: "À l'écoute",
 			unavailable: 'Voix indisponible'
+		}[state]
+	);
+	const short = $derived(
+		{
+			off: 'COUPÉ',
+			listening: 'ÉCOUTE',
+			heard: 'ÉCOUTE',
+			keyword: 'ÉCOUTE',
+			unavailable: 'INDISPO'
 		}[state]
 	);
 	const active = $derived(state === 'listening' || state === 'heard' || state === 'keyword');
@@ -42,7 +54,7 @@
 		</svg>
 	</span>
 	<span class="txt">
-		<span class="title" class:coach={active}>{size === 'sm' ? 'MICRO' : title}</span>
+		<span class="title" class:coach={active}>{size === 'sm' ? short : title}</span>
 		{#if size === 'lg'}
 			{#if state === 'keyword' && text}
 				<span class="kw">{text}</span>
@@ -51,6 +63,7 @@
 			{:else if state === 'unavailable' && text}
 				<span class="heard unavail">{text}</span>
 			{/if}
+			{#if hint}<span class="hint">{hint}</span>{/if}
 		{/if}
 	</span>
 </div>
@@ -59,7 +72,7 @@
 	.mic {
 		display: flex;
 		align-items: center;
-		gap: 16px;
+		gap: var(--s-4);
 	}
 	.ring {
 		flex: none;
@@ -69,7 +82,7 @@
 		border: 3px solid var(--mute);
 		display: grid;
 		place-items: center;
-		color: var(--mute);
+		color: var(--dust);
 	}
 	.ring.off {
 		border-width: 1px;
@@ -80,7 +93,7 @@
 		box-shadow:
 			0 0 0 calc(6px + 6px * var(--lvl, 0)) var(--coach-halo-2),
 			0 0 0 calc(12px + 12px * var(--lvl, 0)) var(--coach-halo-3);
-		transition: box-shadow 80ms linear;
+		transition: box-shadow var(--d-1) linear;
 	}
 	svg {
 		width: 26px;
@@ -91,18 +104,18 @@
 		stroke-linecap: square;
 	}
 	.bar {
-		stroke: var(--pr);
+		stroke: var(--pr-text);
 	}
 	.txt {
 		flex: 1;
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: var(--s-1);
 	}
 	.title {
-		font: 500 11px/1.25 var(--f-mono);
-		letter-spacing: 0.14em;
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
 		text-transform: uppercase;
 		color: var(--dust);
 	}
@@ -110,8 +123,8 @@
 		color: var(--coach);
 	}
 	.heard {
-		font: 500 15px var(--f-mono);
-		color: var(--mute);
+		font: var(--t-data);
+		color: var(--dust);
 	}
 	.heard b {
 		font-weight: 500;
@@ -120,28 +133,34 @@
 	.heard.unavail {
 		color: var(--dust);
 	}
+	.hint {
+		color: var(--dust);
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
+		text-transform: uppercase;
+	}
 	.kw {
-		font: 800 24px var(--f-display);
+		font: var(--t-h2);
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
 	}
 	.sm {
 		display: inline-flex;
-		gap: 6px;
+		gap: var(--s-1);
 	}
 	.sm .ring {
-		width: 12px;
-		height: 12px;
+		width: 20px;
+		height: 20px;
 		border-width: 2px;
 		box-shadow: none;
+	}
+	.sm .ring.off {
+		border-width: 2px;
 	}
 	.sm .ring.active {
 		box-shadow: 0 0 0 3px var(--coach-halo-1);
 	}
 	.sm svg {
 		display: none;
-	}
-	.sm .title {
-		letter-spacing: 0.1em;
 	}
 </style>

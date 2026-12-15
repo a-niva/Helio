@@ -1,22 +1,49 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import {
 		Banner,
 		Button,
+		Chip,
+		CoachValue,
+		ExerciseRow,
 		HazardBar,
 		HoldTimer,
+		HoldToConfirm,
+		Icon,
 		LineChart,
 		MicIndicator,
+		PosedLayout,
 		Posture,
+		RangeGauge,
+		RecordStamp,
 		RestRing,
 		RirPills,
+		SessionHeader,
+		SessionRail,
 		SetList,
 		Sheet,
+		Skeleton,
 		Stepper,
-		UndoToast,
+		Toast,
 		VoiceCounter,
+		fmt,
+		getTheme,
+		setTheme,
+		STR,
+		subscribeTheme,
+		withTransition,
 		type ChartPoint,
-		type SetRow
+		type IconName,
+		type RailStatus,
+		type SetRow,
+		type ThemeMode
 	} from '$lib/ui';
+
+	let theme = $state<ThemeMode>('dark');
+	onMount(() => {
+		theme = getTheme();
+		return subscribeTheme((m) => (theme = m));
+	});
 
 	let load = $state(24);
 	let reps = $state(12);
@@ -25,11 +52,50 @@
 	let rir = $state<number | null>(2);
 	let rirEmpty = $state<number | null>(null);
 	let sheetOpen = $state(false);
+	let sheetHalf = $state(false);
 	let toastKey = $state(0);
 	let toastOn = $state(true);
 	let counter = $state(8);
-	let hold = $state(38);
 	let rest = $state(52);
+	let whyCount = $state(0);
+	let holdCount = $state(0);
+	let lockedCount = $state(0);
+	let lockUntil = $state(0);
+	let moved = $state(false);
+	let paused = $state(false);
+
+	const groups: RailStatus[][] = [
+		['done', 'done', 'done', 'done'],
+		['done', 'done', 'done', 'done'],
+		['done', 'current', 'todo'],
+		['todo', 'todo', 'todo'],
+		['todo', 'todo', 'todo']
+	];
+	const groupsPosed: RailStatus[][] = [
+		['done', 'current', 'todo', 'todo'],
+		['todo', 'todo', 'todo', 'todo'],
+		['todo', 'todo', 'todo'],
+		['skipped', 'skipped', 'todo']
+	];
+	const icons: IconName[] = [
+		'pause',
+		'play',
+		'check',
+		'more',
+		'close',
+		'plus',
+		'minus',
+		'back',
+		'forward',
+		'down',
+		'info',
+		'alert',
+		'mic',
+		'mic-off',
+		'diamond',
+		'square',
+		'record'
+	];
 
 	const sets: SetRow[] = [
 		{ text: '24 kg × 12', note: 'rés. 3', status: 'done' },
@@ -53,6 +119,9 @@
 		{ x: 11, y: 10.5, label: 'déc.', record: true }
 	];
 
+	const longName = 'Développé couché incliné aux haltères prise neutre';
+	const maxHint = fmt(STR['L-19'].text, { load: 24 });
+
 	function showToast() {
 		toastOn = false;
 		queueMicrotask(() => {
@@ -60,43 +129,87 @@
 			toastOn = true;
 		});
 	}
+
+	function armLock() {
+		lockUntil = Date.now() + 1500;
+	}
 </script>
 
 <svelte:head><title>Helio — catalogue UI</title></svelte:head>
 
 <main class="page">
-	<h1 class="h1">Catalogue UI</h1>
+	<h1 class="t-h1">Catalogue UI</h1>
 
-	<section>
+	<section data-testid="ui-theme">
+		<h2>Thème</h2>
+		<div class="row">
+			{#each [['dark', 'Sombre'], ['light', 'Clair'], ['system', 'Système']] as [m, name] (m)}
+				<Chip
+					text
+					selected={theme === m}
+					role="radio"
+					testid={`theme-${m}`}
+					onclick={() => setTheme(m as ThemeMode)}
+				>
+					{name}
+				</Chip>
+			{/each}
+		</div>
+	</section>
+
+	<section data-testid="ui-button">
 		<h2>Button</h2>
 		<div class="col">
 			<Button size="xl">Série faite</Button>
-			<Button>Valider</Button>
+			<Button variant="solid">Passer</Button>
 			<Button variant="ghost">Remplacer</Button>
+			<Button variant="text">Plus tard, au doigt</Button>
+			<Button variant="danger">Abandonner</Button>
 			<Button disabled>Désactivé</Button>
 			<Button variant="ghost" disabled>Ghost désactivé</Button>
 		</div>
 	</section>
 
-	<section>
+	<section data-testid="ui-stepper">
 		<h2>Stepper</h2>
 		<div class="col">
 			<Stepper label="Charge" bind:value={load} step={2} min={0} max={40} unit="kg" />
-			<Stepper label="Répétitions" bind:value={reps} source="coach" min={1} max={30} />
-			<Stepper label="Au maximum" bind:value={capped} max={10} />
+			<Stepper
+				label="Répétitions proposées"
+				bind:value={reps}
+				source="coach"
+				min={1}
+				max={30}
+				onwhy={() => (whyCount += 1)}
+			/>
+			<Stepper
+				label="Au maximum"
+				bind:value={capped}
+				max={10}
+				{maxHint}
+				hintLink={{ label: STR['L-19'].link, onclick: () => (whyCount += 100) }}
+			/>
 			<Stepper label="Pas décimal" bind:value={plain} step={2.5} min={0} />
 		</div>
+		<p class="t-data dust">
+			Pourquoi ? ouvert <span data-testid="why-count">{whyCount}</span> fois
+		</p>
 	</section>
 
-	<section>
-		<h2>RirPills</h2>
+	<section data-testid="ui-chip">
+		<h2>Chip · RirPills</h2>
 		<div class="col">
+			<div class="row">
+				<Chip role="button">Neutre</Chip>
+				<Chip role="button" proposed testid="chip-proposed">Proposé</Chip>
+				<Chip role="button" selected testid="chip-selected">Choisi</Chip>
+			</div>
 			<RirPills bind:value={rir} />
 			<RirPills bind:value={rirEmpty} suggested={2} />
 		</div>
 	</section>
 
-	<section>
+	<section data-testid="ui-counter">
 		<h2>VoiceCounter</h2>
 		<div class="row">
 			<div class="cell">
@@ -114,80 +227,206 @@
 		</div>
 	</section>
 
-	<section>
+	<section data-testid="ui-gauge">
+		<h2>RangeGauge</h2>
+		<RangeGauge value={4} low={10} high={15} />
+		<RangeGauge value={12} low={10} high={15} />
+		<RangeGauge value={17} low={10} high={15} />
+		<RangeGauge value={12} low={10} high={15} posed />
+	</section>
+
+	<section data-testid="ui-rest">
 		<h2>RestRing</h2>
 		<div class="row">
-			<RestRing remaining={52} total={90} note="appris" />
-			<RestRing remaining={2} total={90} />
-			<RestRing remaining={-72} total={90} />
+			<RestRing remaining={52} total={90} note="appris" posed={false} />
+			<RestRing remaining={8} total={90} posed={false} />
+			<RestRing remaining={-72} total={90} posed={false} />
 		</div>
 	</section>
 
-	<section>
+	<section data-testid="ui-hold-timer">
 		<h2>HoldTimer</h2>
 		<div class="col">
-			<HoldTimer elapsed={hold} target={45} previous="0:41 · 0:44 · 0:39" />
-			<Button variant="ghost" onclick={() => (hold = hold >= 45 ? 12 : 46)}>Basculer cible</Button>
+			<HoldTimer elapsed={38} target={45} previous="0:41 · 0:44 · 0:39" />
+			<HoldTimer elapsed={47} target={45} />
 		</div>
 	</section>
 
-	<section>
+	<section data-testid="ui-hold">
+		<h2>HoldToConfirm</h2>
+		<div class="col">
+			<HoldToConfirm onconfirm={() => (holdCount += 1)}>
+				<div class="zone">{STR['L-06']}</div>
+			</HoldToConfirm>
+			<p class="t-data dust">Validations <span data-testid="hold-count">{holdCount}</span></p>
+			<HoldToConfirm
+				testid="hold-zone-locked"
+				disabledUntil={lockUntil}
+				exclude="[data-no-hold]"
+				onconfirm={() => (lockedCount += 1)}
+			>
+				<div class="zone">
+					Zone verrouillée 1,5 s
+					<button type="button" class="nohold" data-no-hold data-testid="hold-excluded">±</button>
+				</div>
+			</HoldToConfirm>
+			<Button variant="ghost" testid="hold-arm" onclick={armLock}>Verrouiller 1,5 s</Button>
+			<p class="t-data dust">
+				Validations <span data-testid="hold-locked-count">{lockedCount}</span>
+			</p>
+		</div>
+	</section>
+
+	<section data-testid="ui-sheet">
 		<h2>Sheet</h2>
-		<Button variant="ghost" onclick={() => (sheetOpen = true)}>Ouvrir la feuille</Button>
-		<Sheet bind:open={sheetOpen} label="Chargement">
+		<div class="col">
+			<Button variant="ghost" testid="sheet-open" onclick={() => (sheetOpen = true)}>
+				Ouvrir la feuille
+			</Button>
+			<Button variant="ghost" testid="sheet-open-half" onclick={() => (sheetHalf = true)}>
+				Ouvrir à 50 %
+			</Button>
+		</div>
+		<Sheet bind:open={sheetOpen} label="Chargement" title="Chargement">
 			<p class="sheet-p">Haltère : passer de 20 à 24 kg, un disque de 2 kg de chaque côté.</p>
 			<Button onclick={() => (sheetOpen = false)}>OK</Button>
 		</Sheet>
+		<Sheet bind:open={sheetHalf} detent="half" label="Pause" title={STR['L-16'].title}>
+			<div class="col">
+				<Button variant="solid">{STR['L-16'].resume}</Button>
+				<Button variant="ghost">{STR['L-16'].plan}</Button>
+				<Button variant="danger">{STR['L-16'].abandon}</Button>
+			</div>
+		</Sheet>
 	</section>
 
-	<section>
-		<h2>UndoToast</h2>
+	<section data-testid="ui-toast">
+		<h2>Toast</h2>
 		<Button variant="ghost" onclick={showToast}>Afficher (5 s)</Button>
 		<div class="toast-box">
 			{#key toastKey}
 				{#if toastOn}
-					<UndoToast
+					<Toast
 						contained
-						message="Série 3 enregistrée"
+						message={fmt(STR['L-08'].text, { set: 3, reps: 12 })}
+						actionLabel={STR['L-08'].action}
 						onundo={() => (toastOn = false)}
 						onexpire={() => (toastOn = false)}
 					/>
 				{/if}
 			{/key}
 		</div>
+		<div class="toast-box tall" data-testid="ui-toast-posed">
+			<Toast
+				contained
+				variant="posed"
+				duration={600000}
+				message={fmt(STR['L-08'].text, { set: 2, reps: 12 })}
+				actionLabel={STR['L-08'].action}
+			/>
+		</div>
 	</section>
 
-	<section>
+	<section data-testid="ui-banner">
+		<h2>Banner</h2>
+		<div class="col">
+			<Banner>Le coach propose 24 kg pour cette série.</Banner>
+			<Banner variant="warning" testid="voice-banner">{STR['L-12']}</Banner>
+			<Banner variant="warning" actionLabel={STR['L-17'].action}>{STR['L-17'].text}</Banner>
+		</div>
+	</section>
+
+	<section data-testid="ui-mic">
 		<h2>MicIndicator</h2>
 		<div class="col">
 			<MicIndicator state="off" />
 			<MicIndicator state="listening" level={0.4} />
 			<MicIndicator state="heard" text="… dix · onze · douze" />
-			<MicIndicator state="keyword" text="STOP · 12 reps" />
+			<MicIndicator state="keyword" text={fmt(STR['L-07'], { reps: 12 })} />
 			<MicIndicator state="unavailable" text="micro refusé" />
-			<MicIndicator state="listening" size="sm" />
+			<div class="row">
+				<MicIndicator state="listening" size="sm" />
+				<MicIndicator state="off" size="sm" />
+				<MicIndicator state="unavailable" size="sm" />
+			</div>
 		</div>
 	</section>
 
-	<section>
+	<section data-testid="ui-header">
+		<h2>SessionHeader · SessionRail</h2>
+		<div class="col">
+			<SessionHeader
+				elapsed={1126}
+				{groups}
+				voice="listening"
+				onpause={() => (paused = !paused)}
+				{paused}
+			/>
+			<SessionHeader elapsed={1891} groups={groupsPosed} voice="off" posed />
+			<SessionRail groups={[['done', 'current', 'todo', 'skipped']]} />
+		</div>
+	</section>
+
+	<section data-testid="ui-coach-value">
+		<h2>CoachValue</h2>
+		<div class="row">
+			<span class="t-h2"><CoachValue onwhy={() => (whyCount += 1)}>× 14</CoachValue></span>
+			<span class="t-h2"><CoachValue modified>× 12</CoachValue></span>
+		</div>
+	</section>
+
+	<section data-testid="ui-exercise-row">
+		<h2>ExerciseRow</h2>
+		<ExerciseRow
+			name="Rowing un bras"
+			scheme="3 × 10–12"
+			value="24 kg"
+			muscle="Dos"
+			muscleIndex={3}
+		/>
+		<ExerciseRow
+			name={longName}
+			scheme="4 × 8–12"
+			value="22 kg"
+			muscle="Pectoraux"
+			muscleIndex={1}
+		/>
+		<ExerciseRow
+			name="Squat gobelet"
+			scheme="4 × 8–12"
+			value="24 kg"
+			muscle="Cuisses"
+			muscleIndex={2}
+		/>
+	</section>
+
+	<section data-testid="ui-skeleton">
+		<h2>Skeleton · RecordStamp</h2>
+		<div class="col">
+			<Skeleton variant="chart" />
+			<Skeleton variant="list" rows={2} />
+			<div class="row"><RecordStamp animate={false} /></div>
+		</div>
+	</section>
+
+	<section data-testid="ui-icons">
+		<h2>Icônes</h2>
+		<div class="icons">
+			{#each icons as n (n)}<span class="ic" title={n}><Icon name={n} /></span>{/each}
+		</div>
+	</section>
+
+	<section data-testid="ui-setlist">
 		<h2>SetList</h2>
 		<SetList {sets} />
 	</section>
 
-	<section>
-		<h2>Banner</h2>
-		<div class="col">
-			<Banner>Le coach propose 24 kg pour cette série.</Banner>
-			<Banner variant="warning">Voix indisponible — touche l'écran pour valider</Banner>
-		</div>
-	</section>
-
-	<section>
+	<section data-testid="ui-chart">
 		<h2>LineChart</h2>
 		<LineChart {points} label="Meilleure série de tractions, de 6 à 10,5 reps en 12 semaines" />
 	</section>
 
-	<section>
+	<section data-testid="ui-posture">
 		<h2>Posture</h2>
 		<div class="posture-demo">
 			<Posture posed>
@@ -196,187 +435,222 @@
 		</div>
 	</section>
 
-	<h2 class="h1">Compositions</h2>
+	<section data-testid="ui-motion">
+		<h2>Mouvement · withTransition</h2>
+		<Button
+			variant="ghost"
+			testid="motion-toggle"
+			onclick={() =>
+				void withTransition(() => {
+					moved = !moved;
+				})}
+		>
+			Déplacer
+		</Button>
+		<div class="motion-lane">
+			<div class="motion-box" class:moved data-testid="motion-box"></div>
+		</div>
+	</section>
 
-	<!-- 04 — série en main -->
+	<h2 class="t-h1">Compositions</h2>
+
+	<!-- S04 : série en main -->
 	<div class="phone" data-testid="compo-04">
 		<HazardBar />
-		<div class="status"><span>18:24</span></div>
+		<SessionHeader elapsed={1126} {groups} voice="listening" />
 		<div class="scroll">
-			<header class="hdr">
-				<button class="pause" aria-label="Pause">❚❚</button>
-				<span class="mono timer">12:40</span>
-				<MicIndicator state="listening" size="sm" />
-				<span class="mono dust small">1/5</span>
-			</header>
-			<h3 class="title">Goblet squat</h3>
-			<div class="mono dust meta">4 × 8–12 · réserve cible <span class="plate">2</span></div>
-			<div class="sl">
-				<SetList {sets} />
+			<h3 class="t-h1 title">Rowing un bras</h3>
+			<div class="t-data dust meta">
+				Série 2/3 · 10–12 reps · réserve
+				<CoachValue onwhy={() => (whyCount += 1)}>2</CoachValue>
 			</div>
-			<div class="lbl-row">
-				<span class="label">Charge · <span class="swap">1 HALTÈRE</span></span><span
-					class="mono dust small12"
-				>
-					max de ton matériel
-				</span>
+			<div class="cue">
+				<span class="t-label coach">{fmt(STR['L-21'].tempo, { s: 3 })}</span>
 			</div>
+			<div class="t-label sec">Charge · par haltère</div>
 			<div class="val">
-				<Stepper label="Charge" value={24} step={2} min={0} max={24} />
+				<Stepper
+					label="Charge"
+					value={24}
+					step={2}
+					min={0}
+					max={24}
+					unit="kg"
+					maxHint={fmt(STR['L-19'].text, { load: 24 })}
+					hintLink={{ label: STR['L-19'].link, onclick: () => (whyCount += 100) }}
+				/>
 			</div>
-			<div class="label rl">Répétitions</div>
+			<div class="t-label sec">Répétitions</div>
 			<div class="val">
-				<Stepper label="Répétitions" value={12} source="coach" min={1} max={30} />
+				<Stepper label="Répétitions" value={12} source="coach" min={1} max={30} onwhy={() => {}} />
 			</div>
-			<div class="mono dust recall">
-				Jeudi · 24 × 11 &nbsp;·&nbsp; pose le téléphone pour compter à voix haute
-			</div>
+			<div class="t-small dust recall">Dernière fois · jeudi 24 kg × 11</div>
 		</div>
 		<div class="dock">
 			<div class="dock-row">
 				<Button variant="ghost">Chargement</Button>
 				<Button variant="ghost">Remplacer</Button>
-				<div class="more"><Button variant="ghost" label="Plus d'actions">···</Button></div>
+				<div class="more">
+					<Button variant="ghost" label="Plus d'actions"><Icon name="more" /></Button>
+				</div>
 			</div>
 			<Button size="xl">
 				Série faite
-				<svg
-					width="30"
-					height="30"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="3.5"
-					stroke-linecap="square"
-				>
-					<path d="M4 12.5l5 5L20 6.5" />
-				</svg>
+				<Icon name="check" size={30} />
 			</Button>
 		</div>
 	</div>
 
-	<!-- 05 — série posée -->
+	<!-- S05 : série posée -->
 	<div class="phone posed-bg" data-testid="compo-05">
-		<HazardBar />
-		<div class="status dim"><span>18:31</span></div>
-		<Posture posed>
-			<div class="posed-body">
-				<div class="posed-head">
-					<span class="title big">Pompes</span>
-					<span class="mono serie">SÉRIE <b class="plate">2</b>/4</span>
-				</div>
-				<div class="mono dust meta">poids du corps · réserve cible 2</div>
-				<div class="posed-mid">
-					<div class="label wide">Reps</div>
-					<div class="cnt"><VoiceCounter value={12} state="counting" /></div>
-					<div class="mono tgt">
-						<span class="dust">cible</span> 10–15 <span class="dust">· dernière fois</span> 14
+		<PosedLayout>
+			{#snippet header()}
+				<SessionHeader elapsed={1891} groups={groupsPosed} voice="listening" posed />
+			{/snippet}
+			{#snippet context()}
+				<span>Pompes</span><span>2<span class="dust">/4</span></span>
+			{/snippet}
+			{#snippet main()}
+				<HoldToConfirm testid="hold-zone-posed" exclude="[data-no-hold]" label={STR['L-06']}>
+					<div class="main-hold">
+						<VoiceCounter value={12} state="counting" />
+						<RangeGauge value={12} low={10} high={15} posed />
+						<div class="adj">
+							<button type="button" class="adjb" data-no-hold aria-label="Moins une rep">
+								<Icon name="minus" />
+							</button>
+							<span class="t-data dust">cible 10–15</span>
+							<button type="button" class="adjb" data-no-hold aria-label="Plus une rep">
+								<Icon name="plus" />
+							</button>
+						</div>
 					</div>
-				</div>
-				<div class="posed-mic">
-					<MicIndicator state="heard" text="… dix · onze · douze" />
-				</div>
-				<div class="mono mute hint">
-					« stop » pour finir · toucher l'écran = série faite · glisser ↓ = annuler
-				</div>
-			</div>
-		</Posture>
+				</HoldToConfirm>
+			{/snippet}
+			{#snippet footer()}
+				<MicIndicator state="heard" text="dix · onze · douze" hint={STR['L-06']} />
+			{/snippet}
+		</PosedLayout>
 	</div>
 
-	<!-- 06 — repos -->
+	<!-- S06 : repos en main -->
 	<div class="phone" data-testid="compo-06">
 		<HazardBar />
-		<div class="status"><span>18:33</span></div>
-		<div class="scroll nopad">
-			<div class="rir-head">
-				<span class="label">Pompes série 4 · 12 reps · réserve&nbsp;?</span><span
-					class="mono dust small11"
-				>
-					facultatif
-				</span>
+		<SessionHeader elapsed={1233} groups={groupsPosed} voice="listening" />
+		<div class="scroll">
+			<div class="fix">
+				<span class="t-data grow">Série 3 · <b>12 reps</b></span>
+				<button type="button" class="sq" aria-label="Moins une"><Icon name="minus" /></button>
+				<button type="button" class="sq" aria-label="Plus une"><Icon name="plus" /></button>
 			</div>
-			<div class="rir"><RirPills bind:value={rir} label="Réserve" /></div>
-			<div class="mono coach hint2">◆ dis un nombre dans les 10 s pour corriger le total</div>
-			<div class="ring-wrap"><RestRing remaining={rest} total={90} note="appris" /></div>
-			<div class="btns">
-				<Button variant="ghost" onclick={() => (rest = Math.max(0, rest - 15))}>−15 s</Button>
-				<Button variant="ghost" onclick={() => (rest += 30)}>+30 s</Button>
-				<div class="skip"><Button variant="ghost">Passer</Button></div>
+			<div class="ring-wrap">
+				<RestRing remaining={rest} total={90} note="appris" posed={false} />
 			</div>
-			<div class="mono mute hint3">« stop » = passer le repos</div>
+			<div class="t-data next-line">Ensuite · série 4 : <b class="coach">× 14</b></div>
+			<div class="t-label sec">{STR['L-11']} <span class="opt">· facultatif</span></div>
+			<div class="rir"><RirPills bind:value={rir} label="Réserve" suggested={2} /></div>
+			<div class="lrow">
+				<span class="t-small grow">Chargement · série 4</span>
+				<span class="t-label">{STR['L-15'].none}</span>
+			</div>
 		</div>
-		<div class="next">
-			<div class="next-h">
-				<span class="label">Ensuite · Rowing un bras</span><span class="mono dust small12">
-					par côté
-				</span>
-			</div>
-			<div class="next-v">
-				<span class="nn">24 <small>kg</small> × 12</span>
-				<span class="mono coach small13">tempo 3 s ↓</span>
-			</div>
-			<div class="mono small12 next-f">
-				<span class="plate">20 → 24 kg</span>
-				<span class="dust">· + 1 × 2 kg de chaque côté</span>
-			</div>
+		<div class="dock dock-r">
+			<Button variant="ghost" onclick={() => (rest = Math.max(0, rest - 15))}>−15 s</Button>
+			<Button variant="ghost" onclick={() => (rest += 30)}>+30 s</Button>
+			<div class="skip"><Button variant="solid">Passer</Button></div>
 		</div>
 	</div>
 
-	<!-- 07 — isométrique -->
+	<!-- S07 : isométrique posé -->
 	<div class="phone posed-bg" data-testid="compo-07">
-		<HazardBar />
-		<div class="status dim"><span>18:52</span></div>
-		<Posture posed>
-			<div class="posed-body">
-				<div class="posed-head">
-					<span class="title big">Gainage</span>
-					<span class="mono serie">SÉRIE <b class="plate">1</b>/3</span>
-				</div>
-				<div class="mono dust meta">planche sur les avant-bras · cible 45 s</div>
-				<div class="posed-mid">
-					<HoldTimer elapsed={38} target={45} previous="0:41 · 0:44 · 0:39" />
-				</div>
-				<div class="posed-mic">
-					<MicIndicator state="keyword" text="« STOP » pour arrêter" />
-				</div>
-				<div class="mono mute hint">
-					lancé par « go » · décompte 3-2-1 · toucher l'écran = arrêter
-				</div>
-			</div>
-		</Posture>
+		<PosedLayout>
+			{#snippet header()}
+				<SessionHeader elapsed={2272} groups={groupsPosed} voice="keyword" posed />
+			{/snippet}
+			{#snippet context()}
+				<span>Gainage</span><span>1<span class="dust">/3</span></span>
+			{/snippet}
+			{#snippet main()}
+				<HoldTimer elapsed={38} target={45} previous="0:41 · 0:44 · 0:39" />
+			{/snippet}
+			{#snippet footer()}
+				<MicIndicator state="listening" hint="Dis « stop » ou maintiens pour arrêter" />
+			{/snippet}
+		</PosedLayout>
+	</div>
+
+	<!-- S07-posé : repos posé -->
+	<div class="phone posed-bg" data-testid="compo-14">
+		<PosedLayout>
+			{#snippet header()}
+				<SessionHeader elapsed={1233} groups={groupsPosed} voice="listening" posed />
+			{/snippet}
+			{#snippet context()}
+				<span>Pompes</span><span>3<span class="dust">/4</span></span>
+			{/snippet}
+			{#snippet main()}
+				<RestRing remaining={rest} total={90} note="appris" posed />
+				<div class="t-small coach next-posed">{fmt(STR['L-09'], { reps: 12 })}</div>
+			{/snippet}
+			{#snippet footer()}
+				<MicIndicator state="listening" hint={STR['L-10']} />
+			{/snippet}
+		</PosedLayout>
 	</div>
 </main>
 
 <style>
 	.page {
-		padding: 20px;
+		padding: var(--pad);
 		max-width: 430px;
 		margin: 0 auto;
 		overflow-x: clip;
 	}
-	.h1 {
-		font: 900 40px var(--f-display);
-		text-transform: uppercase;
-		margin: 8px 0 16px;
-	}
 	h2 {
-		font: 500 11px var(--f-mono);
-		letter-spacing: 0.14em;
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
 		text-transform: uppercase;
 		color: var(--dust);
-		margin-bottom: 10px;
+		margin-bottom: var(--s-3);
 	}
 	section {
-		margin-bottom: 28px;
+		margin-bottom: var(--s-6);
+	}
+	.t-h1 {
+		font: var(--t-h1);
+		text-transform: uppercase;
+	}
+	.t-h2 {
+		font: var(--t-h2);
+		text-transform: uppercase;
+	}
+	.t-label {
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
+		text-transform: uppercase;
+		color: var(--dust);
+	}
+	.t-data {
+		font: var(--t-data);
+		font-variant-numeric: tabular-nums;
+	}
+	.t-small {
+		font: var(--t-small);
+	}
+	.dust {
+		color: var(--dust);
+	}
+	.coach {
+		color: var(--coach);
 	}
 	.col {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--s-3);
 	}
 	.row {
 		display: flex;
-		gap: 12px;
+		gap: var(--s-3);
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: center;
@@ -387,19 +661,25 @@
 		align-items: center;
 	}
 	.cell small {
-		font: 500 11px var(--f-mono);
+		font: var(--t-label);
 		color: var(--dust);
 	}
 	.toast-box {
 		position: relative;
 		height: 80px;
-		margin-top: 12px;
+		margin-top: var(--s-3);
+	}
+	.toast-box.tall {
+		height: var(--btn-xl);
 	}
 	.toast-box :global(.toast) {
-		bottom: 12px;
+		bottom: var(--s-3);
+	}
+	.toast-box.tall :global(.toast) {
+		bottom: 0;
 	}
 	.sheet-p {
-		margin-bottom: 16px;
+		margin-bottom: var(--s-4);
 	}
 	.posture-demo {
 		background: var(--posed);
@@ -409,282 +689,186 @@
 	.pad {
 		margin: auto;
 	}
+	.zone {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 120px;
+		padding: var(--s-4);
+		border: 2px dashed var(--line);
+		border-radius: var(--r-2);
+		font: var(--t-small);
+	}
+	.nohold {
+		width: var(--hit-min);
+		height: var(--hit-min);
+		background: var(--slab-2);
+		border-radius: var(--r-2);
+	}
+	.icons {
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+		gap: var(--s-3);
+	}
+	.ic {
+		display: grid;
+		place-items: center;
+		height: var(--hit-session);
+		border: 1px solid var(--line);
+		border-radius: var(--r-1);
+	}
+	.motion-lane {
+		margin-top: var(--s-3);
+		height: var(--s-8);
+		background: var(--slab);
+		position: relative;
+	}
+	.motion-box {
+		position: absolute;
+		top: var(--s-2);
+		left: var(--s-2);
+		width: var(--s-7);
+		height: var(--s-7);
+		background: var(--bone);
+		view-transition-name: counter;
+	}
+	.motion-box.moved {
+		left: auto;
+		right: var(--s-2);
+	}
 
-	/* Frames (mockups/style.css .phone) */
+	/* Frames (mockups v3 .phone: 390 x 844, 24 px simulated safe area) */
 	.phone {
 		position: relative;
 		width: 390px;
-		max-width: 100%;
 		height: 844px;
+		margin: 0 calc(-1 * var(--pad)) var(--s-6);
 		background: var(--floor);
 		overflow: hidden;
 		display: flex;
 		flex-direction: column;
-		margin: 0 auto 32px;
+		padding-top: var(--s-5);
 	}
 	.posed-bg {
 		background: var(--posed);
-	}
-	.status {
-		height: 44px;
-		flex: none;
-		display: flex;
-		align-items: center;
-		padding: 0 26px;
-		font: 600 15px var(--f-body);
-	}
-	.status.dim {
-		opacity: 0.6;
 	}
 	.scroll {
 		flex: 1;
 		min-height: 0;
 		overflow: hidden;
-		padding: 0 var(--pad) 12px;
-	}
-	.scroll.nopad {
-		padding-bottom: 0;
+		padding: 0 var(--pad) var(--s-3);
 	}
 	.dock {
 		flex: none;
-		padding: 12px var(--pad) 28px;
+		padding: var(--s-3) var(--pad) var(--s-5);
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: var(--s-2);
 	}
 	.dock-row {
 		display: flex;
-		gap: 8px;
+		gap: var(--s-2);
 	}
 	.dock-row > :global(*) {
 		flex: 1;
 	}
 	.dock-row > .more {
 		flex: none;
-		width: 64px;
+		width: var(--stepper);
 	}
-	.mono {
-		font-family: var(--f-mono);
-		font-weight: 500;
-		font-variant-numeric: tabular-nums;
+	.dock-r {
+		flex-direction: row;
 	}
-	.dust {
-		color: var(--dust);
+	.dock-r > :global(*) {
+		flex: 1;
 	}
-	.mute {
-		color: var(--mute);
+	.dock-r > .skip {
+		flex: 1.4;
 	}
-	.coach {
-		color: var(--coach);
+	.sec {
+		margin-top: var(--s-5);
 	}
-	.plate {
-		color: var(--plate);
-	}
-	.label {
-		font: 500 11px/1.25 var(--f-mono);
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		color: var(--dust);
+	.opt {
+		text-transform: none;
 	}
 	.title {
-		font-family: var(--f-display);
-		font-weight: 900;
-		text-transform: uppercase;
-		line-height: 0.9;
+		margin-top: var(--s-3);
 	}
 	.meta {
-		font-size: 13px;
-	}
-	.small {
-		font-size: 13px;
-	}
-	.small11 {
-		font-size: 11px;
-	}
-	.small12 {
-		font-size: 12px;
-	}
-	.small13 {
-		font-size: 13px;
-	}
-
-	/* 04 */
-	.hdr {
+		margin-top: var(--s-2);
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		height: 48px;
+		gap: var(--s-1);
 	}
-	.pause {
+	.cue {
+		margin-top: var(--s-3);
+	}
+	.val {
+		margin-top: var(--s-2);
+	}
+	.recall {
+		text-align: center;
+		margin-top: var(--s-3);
+	}
+	.grow {
+		flex: 1;
+		min-width: 0;
+	}
+	.fix {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+	}
+	.sq {
 		width: 48px;
 		height: 48px;
 		display: grid;
 		place-items: center;
 		background: var(--slab-2);
-		border-radius: var(--r);
-		border-bottom: 3px solid var(--edge-step);
-		font: 700 16px/1 var(--f-body);
-	}
-	.timer {
-		font-size: 17px;
-	}
-	.scroll .title {
-		font-size: 54px;
-		margin-top: 12px;
-	}
-	.scroll .meta {
-		margin-top: 6px;
-	}
-	.sl {
-		margin-top: 12px;
-	}
-	.lbl-row {
-		margin-top: 18px;
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-	}
-	.swap {
-		font: 500 11px var(--f-mono);
-		letter-spacing: 0.08em;
-		border: 1px solid var(--line);
-		padding: 3px 6px;
-		border-radius: 2px;
-		color: var(--dust);
-	}
-	.val {
-		margin-top: 8px;
-	}
-	.rl {
-		margin-top: 12px;
-	}
-	.rl + .val {
-		margin-top: 6px;
-	}
-	.recall {
-		font-size: 12px;
-		text-align: center;
-		margin-top: 10px;
-	}
-	.more :global(.btn) {
-		padding: 0;
-	}
-
-	/* 05 / 07 */
-	.posed-body {
-		flex: 1;
-		min-height: 0;
-		display: flex;
-		flex-direction: column;
-		padding: 6px var(--pad) 0;
-	}
-	.posed-head {
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-	}
-	.title.big {
-		font-size: 44px;
-	}
-	.serie {
-		font-size: 16px;
-	}
-	.posed-mid {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		align-items: center;
-	}
-	.wide {
-		letter-spacing: 0.3em;
-	}
-	.cnt {
-		margin-top: 8px;
-	}
-	.tgt {
-		font-size: 15px;
-		margin-top: 14px;
-	}
-	.posed-mic {
-		border-top: 1px solid var(--line);
-		padding-top: 18px;
-	}
-	.hint {
-		font-size: 11px;
-		text-align: center;
-		padding: 16px 0 26px;
-		letter-spacing: 0.06em;
-	}
-
-	/* 06 */
-	.rir-head {
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		padding-top: 6px;
-	}
-	.rir {
-		margin-top: 8px;
-	}
-	.hint2 {
-		font-size: 11px;
-		margin-top: 6px;
+		border-radius: var(--r-2);
 	}
 	.ring-wrap {
 		width: 240px;
-		margin: 20px auto 0;
+		margin: var(--s-4) auto 0;
 	}
-	.btns {
-		display: flex;
-		gap: 8px;
-		margin-top: 20px;
-	}
-	.btns > :global(.btn) {
-		flex: 1;
-	}
-	.skip {
-		flex: 1.3;
-	}
-	.skip :global(.btn) {
-		border-color: var(--bone);
-	}
-	.hint3 {
-		font-size: 11px;
+	.next-line {
 		text-align: center;
-		margin-top: 10px;
+		margin-top: var(--s-3);
 	}
-	.next {
-		background: var(--slab);
-		border-top: 2px solid var(--line);
-		padding: 10px var(--pad) 28px;
+	.rir {
+		margin-top: var(--s-2);
 	}
-	.next::before {
-		content: '';
-		display: block;
-		width: 44px;
-		height: 4px;
-		background: var(--line);
-		margin: 0 auto 16px;
-	}
-	.next-h {
+	.lrow {
 		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
+		align-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-4);
+		min-height: var(--hit-session);
+		border-top: 1px solid var(--line);
 	}
-	.next-v {
+	.main-hold {
 		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		margin-top: 6px;
+		flex-direction: column;
+		align-items: center;
+		width: 100%;
 	}
-	.nn {
-		font: 800 42px/0.9 var(--f-display);
+	.adj {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		margin-top: var(--s-4);
 	}
-	.nn small {
-		font-size: 20px;
+	.adjb {
+		width: 48px;
+		height: 48px;
+		display: grid;
+		place-items: center;
+		background: var(--slab-2);
+		border-radius: var(--r-2);
 	}
-	.next-f {
-		margin-top: 6px;
+	.next-posed {
+		margin-top: var(--s-5);
 	}
 </style>

@@ -51,6 +51,44 @@ describe('Stepper', () => {
 		await fireEvent.pointerDown(screen.getByRole('button', { name: /Plus/ }));
 		await fireEvent.pointerUp(screen.getByRole('button', { name: /Plus/ }));
 		expect(onchange).toHaveBeenCalledWith(22.6);
+		// A coach value turns into a user value once the user steps (DS-07e)
+		expect(document.querySelector('[data-source="user"]')).not.toBeNull();
+	});
+
+	it('marks a coach value until the user changes it', async () => {
+		render(Stepper, { label: 'Reps', value: 12, source: 'coach' });
 		expect(document.querySelector('[data-source="coach"]')).not.toBeNull();
+		await fireEvent.pointerDown(screen.getByRole('button', { name: /Plus/ }));
+		await fireEvent.pointerUp(screen.getByRole('button', { name: /Plus/ }));
+		expect(document.querySelector('[data-source="coach"]')).toBeNull();
+	});
+
+	it('shows the why glyph on a coach value and reports taps', async () => {
+		const onwhy = vi.fn();
+		render(Stepper, { label: 'Reps', value: 12, source: 'coach', onwhy });
+		await fireEvent.click(screen.getByTestId('coach-why'));
+		expect(onwhy).toHaveBeenCalledTimes(1);
+	});
+
+	it('pulses a haptic on every step', async () => {
+		const haptic = vi.fn();
+		render(Stepper, { label: 'Reps', value: 5, haptic });
+		await fireEvent.pointerDown(screen.getByRole('button', { name: /Plus/ }));
+		await fireEvent.pointerUp(screen.getByRole('button', { name: /Plus/ }));
+		expect(haptic).toHaveBeenCalledTimes(1);
+	});
+
+	it('explains a disabled + for 2 s instead of staying silent', async () => {
+		vi.useFakeTimers();
+		render(Stepper, { label: 'Charge', value: 24, max: 24, maxHint: '24 kg, c’est ton max.' });
+		const plus = screen.getByRole('button', { name: /Plus/ });
+		expect(plus.getAttribute('aria-disabled')).toBe('true');
+		expect((plus as HTMLButtonElement).disabled).toBe(false);
+		await fireEvent.pointerDown(plus);
+		await fireEvent.pointerUp(plus);
+		expect(screen.getByTestId('stepper-hint').textContent).toContain('ton max');
+		vi.advanceTimersByTime(2001);
+		await Promise.resolve();
+		expect(screen.queryByTestId('stepper-hint')).toBeNull();
 	});
 });

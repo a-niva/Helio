@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import UndoToast from '$lib/ui/UndoToast.svelte';
+import UndoToast from '$lib/ui/Toast.svelte';
 
 afterEach(() => {
 	cleanup();

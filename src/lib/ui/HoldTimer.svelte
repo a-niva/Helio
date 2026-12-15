@@ -1,15 +1,17 @@
 <script lang="ts">
 	import { formatDuration } from './format';
+	import { usePosed } from './posture';
 
 	let { elapsed, target, previous }: { elapsed: number; target: number; previous?: string } =
 		$props();
 
+	const posed = usePosed();
 	const pct = $derived(target > 0 ? Math.min(100, (elapsed / target) * 100) : 0);
 	const reached = $derived(elapsed >= target);
 </script>
 
-<div class="hold">
-	<div class="time" class:reached>{formatDuration(elapsed)}</div>
+<div class="hold" data-testid="hold-timer">
+	<div class="time m-to-ok" class:reached class:posed={posed()}>{formatDuration(elapsed)}</div>
 	<div
 		class="bar"
 		role="progressbar"
@@ -22,6 +24,7 @@
 		<div class="goal"></div>
 	</div>
 	<div class="scale"><span>0 s</span><span>cible {target} s</span></div>
+	{#if reached}<div class="done">Cible atteinte</div>{/if}
 	{#if previous}
 		<div class="prev"><span>dernière fois</span> {previous}</div>
 	{/if}
@@ -35,8 +38,12 @@
 		align-items: center;
 	}
 	.time {
-		font: 800 200px/0.9 var(--f-display);
+		font: var(--t-huge);
 		font-variant-numeric: tabular-nums;
+	}
+	.time.posed {
+		font-size: 200px;
+		line-height: 0.85;
 	}
 	.time.reached {
 		color: var(--ok);
@@ -44,8 +51,8 @@
 	.bar {
 		width: 100%;
 		height: 14px;
-		background: var(--slab-2);
-		margin-top: 22px;
+		background: var(--timer-track);
+		margin-top: var(--s-5);
 		position: relative;
 	}
 	.fill {
@@ -53,7 +60,7 @@
 		left: 0;
 		top: 0;
 		bottom: 0;
-		background: var(--plate);
+		background: var(--timer);
 	}
 	.fill.reached {
 		background: var(--ok);
@@ -61,23 +68,29 @@
 	.goal {
 		position: absolute;
 		left: 100%;
-		top: -8px;
-		bottom: -8px;
-		width: 3px;
-		margin-left: -3px;
-		background: var(--ok);
+		top: calc(-1 * var(--s-2));
+		bottom: calc(-1 * var(--s-2));
+		width: 4px;
+		margin-left: -4px;
+		background: var(--bone);
 	}
 	.scale {
 		display: flex;
 		justify-content: space-between;
 		width: 100%;
-		margin-top: 8px;
-		font: 500 12px var(--f-mono);
+		margin-top: var(--s-2);
+		font: var(--t-data);
 		color: var(--dust);
 	}
+	.done {
+		margin-top: var(--s-4);
+		font: var(--t-ctx);
+		text-transform: uppercase;
+		color: var(--ok);
+	}
 	.prev {
-		margin-top: 22px;
-		font: 500 13px var(--f-mono);
+		margin-top: var(--s-4);
+		font: var(--t-data);
 	}
 	.prev span {
 		color: var(--dust);

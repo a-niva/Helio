@@ -4,7 +4,7 @@
 		y: number;
 		/** Caption under the axis. */
 		label?: string;
-		/** Highlighted in --pr. */
+		/** Drawn as a diamond in --pr (shape, not colour alone). */
 		record?: boolean;
 	}
 </script>
@@ -19,8 +19,8 @@
 
 	const L = 10;
 	const R = 32;
-	const top = 22;
-	const bottom = 18;
+	const top = 26;
+	const bottom = 20;
 	const axisBottom = $derived(height - bottom);
 
 	const ys = $derived(points.map((p) => p.y));
@@ -57,13 +57,14 @@
 	{/if}
 	{#each coords as c, i (i)}
 		{#if c.label}<text class="xl" x={c.cx} y={height - 2} text-anchor="middle">{c.label}</text>{/if}
-		<circle
-			class="dot"
-			class:record={c.record}
-			cx={c.cx}
-			cy={c.cy}
-			r={c === last ? 6 : c.record ? 5 : 3}
-		/>
+		{#if c.record}
+			<path
+				class="dot record"
+				d="M{c.cx} {c.cy - 7}L{c.cx + 7} {c.cy}L{c.cx} {c.cy + 7}L{c.cx - 7} {c.cy}Z"
+			/>
+		{:else}
+			<circle class="dot" cx={c.cx} cy={c.cy} r={c === last ? 6 : 3} />
+		{/if}
 	{/each}
 	{#if last}
 		<text class="val" x={last.cx} y={last.cy - 13} text-anchor="middle">{fmt(last.y)}</text>
@@ -84,8 +85,8 @@
 	}
 	.tick,
 	.xl {
-		font-size: 10px;
-		fill: var(--mute);
+		font-size: 13px;
+		fill: var(--dust);
 		text-transform: uppercase;
 	}
 	.line {
@@ -103,7 +104,7 @@
 		fill: var(--pr);
 	}
 	.val {
-		font-size: 11px;
+		font-size: 13px;
 		font-weight: 700;
 		fill: var(--bone);
 	}

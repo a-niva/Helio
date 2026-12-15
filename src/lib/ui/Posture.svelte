@@ -18,7 +18,7 @@
 		flex: 1;
 		min-height: 0;
 		background: var(--floor);
-		transition: background 300ms ease-in-out;
+		transition: background-color var(--d-4) var(--e-inout);
 	}
 	.posture.posed {
 		background: var(--posed);

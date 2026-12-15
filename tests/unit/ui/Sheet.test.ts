@@ -33,7 +33,7 @@ describe('Sheet', () => {
 	it('closes on scrim click', async () => {
 		const onclose = vi.fn();
 		render(Sheet, { open: true, label: 'Chargement', onclose, children });
-		await fireEvent.click(screen.getByRole('button', { name: 'Fermer', hidden: true }));
+		await fireEvent.click(document.querySelector('.scrim') as HTMLElement);
 		expect(onclose).toHaveBeenCalledTimes(1);
 	});
 
@@ -42,6 +42,20 @@ describe('Sheet', () => {
 		const last = screen.getByRole('button', { name: 'Deux' });
 		last.focus();
 		await fireEvent.keyDown(window, { key: 'Tab' });
-		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Un' }));
+		// The close button (44 px) is the first focusable element of the sheet
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fermer' }));
+	});
+
+	it('shows an optional title and a 44 px close button that closes', async () => {
+		const onclose = vi.fn();
+		render(Sheet, { open: true, label: 'Pause', title: 'En pause', onclose, children });
+		expect(screen.getByRole('heading', { name: 'En pause' })).toBeTruthy();
+		await fireEvent.click(screen.getByTestId('sheet-close'));
+		expect(onclose).toHaveBeenCalledTimes(1);
+	});
+
+	it('applies the requested detent', () => {
+		render(Sheet, { open: true, label: 'Pause', detent: 'half', children });
+		expect(screen.getByRole('dialog').classList.contains('half')).toBe(true);
 	});
 });

@@ -7,6 +7,8 @@
 </script>
 
 <script lang="ts">
+	import Icon from './Icon.svelte';
+
 	let { sets, label = 'Séries' }: { sets: SetRow[]; label?: string } = $props();
 </script>
 
@@ -17,7 +19,7 @@
 			<span class="t">{s.status === 'active' ? 'en cours' : s.text}</span>
 			<span class="r">
 				{#if s.status !== 'active'}{s.note ?? ''}{#if s.status === 'done'}<b aria-label="faite">
-							✓
+							<Icon name="check" size={16} />
 						</b>{/if}{/if}
 			</span>
 		</li>
@@ -27,33 +29,35 @@
 <style>
 	.sets {
 		list-style: none;
-		font: 500 15px var(--f-mono);
+		font: var(--t-data);
 	}
 	li {
 		display: grid;
-		grid-template-columns: 34px 1fr auto;
+		grid-template-columns: 40px 1fr auto;
 		align-items: center;
-		height: 38px;
+		min-height: var(--hit-session);
 		border-bottom: 1px solid var(--line);
 	}
 	.r {
-		text-align: right;
+		display: inline-flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--s-2);
 	}
 	.done {
-		color: var(--mute);
+		color: var(--dust);
 	}
 	.todo {
 		color: var(--dust);
 	}
 	.active {
-		background: var(--plate);
-		color: var(--floor);
+		background: var(--current);
+		color: var(--on-current);
 		font-weight: 700;
-		padding: 0 8px;
-		grid-template-columns: 26px 1fr auto;
+		padding: 0 var(--s-2);
+		grid-template-columns: 32px 1fr auto;
 	}
 	b {
-		font-weight: 700;
-		margin-left: 6px;
+		display: inline-flex;
 	}
 </style>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Chip from './Chip.svelte';
+
 	let {
 		value = $bindable(null),
 		suggested = null,
@@ -25,48 +27,22 @@
 	}
 </script>
 
-<div class="chips" role="radiogroup" aria-label={label}>
+<div class="chips" role="radiogroup" aria-label={label} data-testid="rir-chips">
 	{#each options as o (o.v)}
-		<button
-			type="button"
-			class="chip"
-			class:on={value === o.v}
-			class:sugg={value !== o.v && suggested === o.v}
-			role="radio"
-			aria-checked={value === o.v}
-			aria-label={`${label} ${o.text}`}
+		<Chip
+			selected={value === o.v}
+			proposed={value !== o.v && suggested === o.v}
+			label={`${label} ${o.text}`}
 			onclick={() => pick(o.v)}
 		>
 			{o.text}
-		</button>
+		</Chip>
 	{/each}
 </div>
 
 <style>
 	.chips {
 		display: flex;
-		gap: 8px;
-	}
-	.chip {
-		flex: 1;
-		height: 56px;
-		display: grid;
-		place-items: center;
-		border: 2px solid var(--line);
-		border-radius: var(--r);
-		font: 800 22px var(--f-display);
-	}
-	.chip.on {
-		background: var(--plate);
-		border-color: var(--plate);
-		color: var(--floor);
-	}
-	.chip.sugg {
-		border-color: var(--coach);
-		color: var(--coach);
-	}
-	.chip:focus-visible {
-		outline: 3px solid var(--coach);
-		outline-offset: 2px;
+		gap: var(--s-2);
 	}
 </style>
