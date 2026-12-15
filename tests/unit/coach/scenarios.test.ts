@@ -231,7 +231,7 @@ describe('absence', () => {
 			checked++;
 		}
 		expect(checked).toBeGreaterThan(0);
-		expect(r.sessions[i].plan.checks.some((c) => c.includes('Retour après'))).toBe(true);
+		expect(r.sessions[i].plan.checks.some((c) => c.includes('Séance de reprise'))).toBe(true);
 	});
 });
 
