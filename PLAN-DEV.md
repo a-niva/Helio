@@ -26,7 +26,8 @@ Vague 2   ├── L2 Catalogue & matériel
             │
 Vague 3   ├── L6 Boucle de séance (tap)          ← L2, L3
           ├── L7 Voix — moteurs & contrôleur      ← L4
-          └── L8 Appareil (posture, écran, sons)  ← L1
+          ├── L8 Appareil (posture, écran, sons)  ← L1
+          └── L16 Sauvegarde (export/import)      ← L1
             │
 Vague 4   ├── L9  Séance mains libres            ← L6, L7, L8
           ├── L10 Aujourd'hui, Préparer, Plan     ← L5, L6
@@ -36,13 +37,12 @@ Vague 5   ├── L12 Progrès, Historique, Fiche, Bibliothèque ← L5, L6
           ├── L13 Pourquoi, Journal du coach, Remplacer    ← L5, L6
           └── L14 Engagement & reprise                    ← L10
             │
-Vague 6   ├── L15 PWA, hors ligne, déploiement statique
-          └── L16 Sauvegarde (export/import, fonction TS facultative)
+Vague 6   L15 PWA, hors ligne, déploiement statique
             │
 Vague 7   L17 Recette sur le téléphone + réglage de la voix
 ```
 
-En parallèle dès la vague 2 : **S1, essai Vosk** (exploration, voir plus bas), dont la conclusion est attendue avant L7.
+Le moteur vocal est décidé (Vosk par défaut, Web Speech en repli, voir [04 § Moteurs](spec/04-assistant-vocal.md#moteurs)) : l'ancien essai S1 est supprimé, la mesure sur téléphone se fait en recette (L17).
 
 ## Lots
 
@@ -53,7 +53,7 @@ Format de chaque lot : objectif, spec à lire, dossiers possédés, livrables, t
 - **Objectif :** projet prêt à accueillir tous les autres lots.
 - **Spec :** [06-architecture](spec/06-architecture.md) (stack, organisation, budgets).
 - **Possède :** racine (`package.json`, configs), `src/app.html`, `src/routes/+layout.*`, `static/fonts/`, `.github/`.
-- **Livrables :** SvelteKit + Svelte 5 + TypeScript strict, `adapter-static` en SPA (`fallback: index.html`), Vitest, Playwright, ESLint, Prettier, `svelte-check` ; polices Big Shoulders Display, Archivo, JetBrains Mono en WOFF2 auto-hébergées ; `src/lib/ui/tokens.css` avec les jetons de [08-design-system](spec/08-design-system.md#couleurs) ; page d'accueil vide sur fond `--floor` ; scripts `dev`, `build`, `preview`, `check`, `lint`, `test`, `test:e2e` ; CI si un dépôt distant existe.
+- **Livrables :** SvelteKit + Svelte 5 + TypeScript strict, `adapter-static` en SPA (`fallback: index.html`), Vitest, Playwright (configuré sur le navigateur Edge installé, `channel: 'msedge'`, sans téléchargement de navigateurs), ESLint, Prettier, `svelte-check` ; polices Big Shoulders Display, Archivo, JetBrains Mono en WOFF2 auto-hébergées ; `src/lib/ui/tokens.css` avec les jetons de [08-design-system](spec/08-design-system.md#couleurs) ; page d'accueil vide sur fond `--floor` ; scripts `dev`, `build`, `preview`, `check`, `lint`, `test`, `test:e2e` ; CI si un dépôt distant existe.
 - **Acceptation :** `npm run build` produit un dossier statique ; un test Vitest et un test Playwright factices passent ; aucune requête vers Google Fonts.
 - **Dépend de :** rien.
 
@@ -95,7 +95,7 @@ Format de chaque lot : objectif, spec à lire, dossiers possédés, livrables, t
 - **Possède :** `src/lib/voice/lexicon.ts`, `parser.ts`, `counter.ts`, `phases.ts`, `tests/unit/voice/`.
 - **Livrables :** table des nombres 0–100 (formes françaises, belges et suisses tolérées : septante, nonante, huitante), mots-clés et variantes, mots faibles, table personnelle injectable ; `parse(text, expected)` ; machine à états des phases (série, correction, repos, isométrique) qui consomme les éléments analysés et émet des intentions (`count(n)`, `validate`, `correct(n)`, `undo`, `skipRest`, `start`, `stopHold`).
 - **Fixtures :** au moins 60 transcriptions de référence (`tests/unit/voice/fixtures/*.json`) : comptages normaux, résultats provisoires cumulés, chiffres collés, nombres manqués, homophones, bruit (« oui », « de la », phrases de télévision), « douze stop » relu, corrections, annulations.
-- **Acceptation :** 100 % des fixtures ; idempotence vérifiée en rejouant chaque séquence provisoire deux fois ; analyse d'une phrase en moins de 1 ms.
+- **Acceptation :** 100 % des fixtures ; idempotence vérifiée en rejouant chaque séquence provisoire deux fois ; analyse d'une phrase en moins de 1 ms. Le lexique exporte aussi la **liste des mots** (formes écrites telles que Vosk les produit) qui servira de grammaire fermée à Vosk.
 - **Dépend de :** L1.
 
 ### L5 — Coach : moteur
@@ -106,15 +106,6 @@ Format de chaque lot : objectif, spec à lire, dossiers possédés, livrables, t
 - **Livrables :** estimateurs (force, capacité poids du corps, réponse, fatigue par muscle, charge globale, biais de réserve, repos utile, habitudes, préférences) ; décisions (charge fixe/variable, ajustement en séance, échelle à charge plafonnée, isométrique, volume, forme du jour, génération et ordre de séance, remplacements, signaux de prudence, allègement) ; gabarits d'explication ; worker et client typé ; version du moteur.
 - **Acceptation :** scénarios rejoués sur 6 mois synthétiques (progression, charge plafonnée, plateau, douleur, vacances) avec des sorties attendues figées ; 0 charge irréalisable ; à charge maximale, aucune hausse de charge proposée ; recalcul léger en moins de 20 ms.
 - **Dépend de :** L1, L2 (pour les charges réalisables et les variantes ; peut commencer avec un catalogue simulé).
-
-### S1 — Essai comparatif Web Speech / Vosk (exploration)
-
-- **Objectif :** décider du moteur vocal sur mesures, pas sur intuition.
-- **Spec :** [04-assistant-vocal § Moteur et allègement](spec/04-assistant-vocal.md#moteur-et-allègement).
-- **Possède :** `spikes/voice-engines/` (jetable, hors `src/`).
-- **Livrables :** une page de test servie en HTTPS qui fait compter 1–30 avec chaque moteur et enregistre : latence du provisoire, nombres manqués, faux nombres, bips ou coupures audibles à la relance, CPU, taille téléchargée ; Vosk configuré avec la grammaire fermée (~110 mots) et le petit modèle français ; un rapport `spikes/voice-engines/RESULTATS.md`.
-- **Acceptation :** rapport rempli après 5 séries de 30 par moteur sur le téléphone de l'utilisateur ; recommandation argumentée.
-- **Dépend de :** rien (peut tourner dès la vague 2). **Nécessite l'utilisateur** pour les mesures sur téléphone.
 
 ### L6 — Boucle de séance au tap
 
@@ -130,9 +121,9 @@ Format de chaque lot : objectif, spec à lire, dossiers possédés, livrables, t
 - **Objectif :** brancher le cœur vocal sur un vrai micro.
 - **Spec :** [04-assistant-vocal § Boucle d'écoute](spec/04-assistant-vocal.md#boucle-découte), [§ Écoute](spec/04-assistant-vocal.md#écoute). Référence : `MealPrepApp/assets/js/voice.js` et `mockups/prototype.html`.
 - **Possède :** `src/lib/voice/engines/`, `src/lib/voice/controller.ts`, `src/lib/voice/tts.ts`, `src/lib/voice/log.ts`.
-- **Livrables :** `WebSpeechEngine` (une phrase par écoute, provisoires, relance à 150 ms, gestion `not-allowed`/`network`/`no-speech`) ; `FakeEngine` (rejoue des fixtures avec délais) ; `VoskEngine` si S1 le recommande ; contrôleur (démarrage/arrêt, mute pendant la synthèse + 300 ms, pause après 3 min sans parole hors série, relance au retour au premier plan, état exposé pour S22) ; synthèse vocale courte ; journal vocal (200 événements).
+- **Livrables :** `VoskEngine` (défaut : `vosk-browser` dans un Worker, grammaire fermée issue du lexique de L4, `partialResult` = provisoire, `result` = final, flux micro continu via `getUserMedia` + AudioWorklet, modèle `vosk-model-small-fr` servi depuis `static/models/` et mis en cache, téléchargement avec progression et reprise) ; script `scripts/fetch-vosk-model.mjs` qui télécharge et reconditionne le modèle au format attendu par `vosk-browser` (le modèle n'est pas commité, `.gitignore`) ; `WebSpeechEngine` (repli : une phrase par écoute, provisoires, relance à 150 ms, gestion `not-allowed`/`network`/`no-speech`) ; sélection automatique (Vosk si modèle prêt, sinon Web Speech) ; `FakeEngine` (rejoue des fixtures avec délais) ; contrôleur (démarrage/arrêt, mute pendant la synthèse + 300 ms, pause après 3 min sans parole hors série, relance au retour au premier plan, état exposé pour S22) ; synthèse vocale courte ; journal vocal (200 événements).
 - **Acceptation :** avec `FakeEngine`, les 60 fixtures de L4 produisent les mêmes intentions via le contrôleur ; aucun résultat traité pendant une annonce ; relances comptées et journalisées.
-- **Dépend de :** L4 (et conclusion de S1 pour Vosk).
+- **Dépend de :** L4.
 
 ### L8 — Appareil
 
@@ -200,9 +191,10 @@ Format de chaque lot : objectif, spec à lire, dossiers possédés, livrables, t
 ### L16 — Sauvegarde
 
 - **Spec :** [06-architecture § Sauvegarde](spec/06-architecture.md#sauvegarde).
-- **Possède :** `src/lib/backup/`, `functions/backup/` (TypeScript, Hono).
-- **Acceptation :** export puis import sur une base vide reproduit à l'identique toutes les vues ; la fonction facultative ne reçoit que du contenu chiffré (test : aucun champ en clair dans la requête).
-- **Dépend de :** L1 (peut avancer en parallèle de la vague 4).
+- **Possède :** `src/lib/backup/`.
+- **Livrables :** export du journal complet en JSON versionné (partage Android via Web Share API avec fichier, sinon téléchargement) ; import avec validation de schéma et aperçu (nombre de séances, période) avant remplacement ; rappel d'export mensuel (donnée exposée, affichée par L11/L14). Aucun serveur.
+- **Acceptation :** export puis import sur une base vide reproduit à l'identique toutes les vues ; un fichier corrompu ou d'une version future est refusé sans rien modifier.
+- **Dépend de :** L1.
 
 ### L17 — Recette sur le téléphone
 
@@ -232,7 +224,14 @@ Termine par : un commit par étape logique, et un rapport : ce qui est fait,
 tests ajoutés, écarts à la spec et pourquoi, questions ouvertes.
 ```
 
-Revue avant fusion : un agent relecteur vérifie le rapport, relance les tests, compare aux maquettes pour les lots d'interface, et contrôle qu'aucun fichier hors périmètre n'a été modifié (`git diff --stat main`).
+Revue avant fusion : le pilote (Opus) vérifie le rapport, relance les tests, compare aux maquettes pour les lots d'interface, et contrôle qu'aucun fichier hors périmètre n'a été modifié (`git diff --stat dev`). Une revue de code par un agent Sonnet relecteur est ajoutée pour les lots à logique dense (L1, L4, L5, L7).
+
+### Conventions git
+
+- Branche d'intégration : `dev`. `main` n'est mis à jour que par l'utilisateur.
+- Le pilote crée pour chaque lot un worktree `.claude/worktrees/lot-<lx>` sur la branche `lot/<lx>` à partir de `dev` à jour, y installe les dépendances, puis confie le chemin à l'agent.
+- L'agent travaille et commite uniquement dans ce worktree, sans changer de branche, sans fusionner, sans pousser.
+- Le pilote fusionne `lot/<lx>` dans `dev` après revue, puis supprime le worktree.
 
 ## Ordre conseillé et parallélisme
 
@@ -240,7 +239,7 @@ Revue avant fusion : un agent relecteur vérifie le rapport, relance les tests, 
 |---|---|---|
 | 0 | L0 | 1 |
 | 1 | L1 | 1 |
-| 2 | L2, L3, L4, L5 (+ S1 avec l'utilisateur) | 4 |
+| 2 | L2, L3, L4, L5 | 4 |
 | 3 | L6, L7, L8, L16 | 4 |
 | 4 | L9, L10, L11 | 3 |
 | 5 | L12, L13, L14 | 3 |
@@ -253,8 +252,9 @@ Revue avant fusion : un agent relecteur vérifie le rapport, relance les tests, 
 
 | Risque | Effet | Parade |
 |---|---|---|
-| Bip de Chrome Android à chaque relance | Voix pénible, objectif de fluidité manqué | S1 tôt ; Vosk en repli ; sinon « Dire seulement le total » comme consigne par défaut |
+| Vosk trop lent ou imprécis sur le téléphone | Comptage en retard | Mesure en L17 ; repli Web Speech déjà implémenté ; réglage du moteur dans S19 |
+| Bip de Chrome Android à chaque relance (repli Web Speech) | Voix pénible tant que le modèle n'est pas téléchargé | Téléchargement du modèle proposé dès l'onboarding |
 | Homophones propres à la voix de l'utilisateur | Comptage faux | Mots faibles + table personnelle S20 + fixtures réelles en L17 |
-| Contrats L1 incomplets | Conflits entre agents | Revue de L1 par l'utilisateur avant la vague 2 ; extensions en fichiers séparés |
+| Contrats L1 incomplets | Conflits entre agents | Revue de L1 par le pilote avant la vague 2 ; extensions en fichiers séparés |
 | Coach trop ambitieux pour un lot | L5 déborde | Découper L5 en L5a (estimateurs) et L5b (décisions) si le premier rapport dépasse 1 500 lignes |
 | Écarts visuels cumulés | Interface éloignée des maquettes | Captures de référence dans L3, comparées à chaque lot d'interface |

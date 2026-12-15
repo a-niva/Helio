@@ -29,7 +29,7 @@ Règle : **célébrer un progrès réel, ne jamais exploiter la peur de perdre.*
 | | Allègements | Automatiques · **Proposés** · Jamais | Gestion de la fatigue |
 | | Journal / Réinitialiser | — | Contrôle de l'apprentissage |
 | **Voix** | Voix en séance | **Activée** · Désactivée | Comptage et mots-clés |
-| | Moteur | **Web Speech** · Vosk (si retenu après l'essai) | Voir [voix](04-assistant-vocal.md#moteurs) |
+| | Moteur | **Vosk (hors ligne)** · Web Speech | Voir [voix](04-assistant-vocal.md#moteurs) ; Web Speech sert aussi de repli automatique |
 | | Consigne de comptage | **Compter chaque rep** · Dire seulement le total | Texte affiché et seuil d'annonce |
 | | Annonce de la série suivante | **Voix** · Son seul · Rien | Fin de repos |
 | | Correspondances apprises | Liste (S20) | Homophones personnels |
@@ -44,17 +44,15 @@ Règle : **célébrer un progrès réel, ne jamais exploiter la peur de perdre.*
 | | Vibrations | **Oui** · Non | Retour haptique |
 | **Engagement** | Objectif hebdomadaire | 1 à 6 (**3**) | Base du rythme |
 | | Rappels | Oui · **Non** | Notification à l'heure habituelle |
-| **Affichage** | Thème | **Sombre** · Clair | Lisibilité |
-| | Taille du compteur | Grande · **Énorme** | Lecture à distance |
+| **Affichage** | Taille du compteur | Grande · **Énorme** | Lecture à distance |
 | | Main dominante | Gauche · **Droite** | Position des actions |
 | | Unité | **kg** · lb | Toutes les valeurs |
-| **Données** | Exporter / Importer | JSON | Sauvegarde manuelle |
-| | Sauvegarde distante | **Non** · Oui (phrase secrète) | Voir [architecture](06-architecture.md#sauvegarde) |
+| **Données** | Exporter / Importer | JSON | Sauvegarde manuelle, voir [architecture](06-architecture.md#sauvegarde) |
 | | Tout effacer | — | Avec annulation pendant 10 s |
 
 ## Données
 
-Tout est sur l'appareil. Aucun compte, aucun traceur. La sauvegarde distante, si elle est activée, ne reçoit qu'un fichier chiffré sur le téléphone.
+Tout est sur l'appareil. Aucun compte, aucun traceur, aucun serveur applicatif. La sauvegarde est un fichier exporté par l'utilisateur.
 
 ## Accessibilité
 
@@ -75,8 +73,8 @@ L'app est réussie si, après un mois d'usage personnel :
 
 **Hors périmètre :** NFC, position, ceinture cardio, Health Connect, coque Android native, notifications sur l'écran verrouillé, montre, salle de sport et lieux multiples, comptes et multi-utilisateur, social, nutrition, cardio, analyse vidéo.
 
-## Questions ouvertes
+## Décisions de l'utilisateur
 
-1. Thème clair : nécessaire dans la pièce d'entraînement, ou le sombre suffit-il ?
-2. Sauvegarde distante : utile (consultation sur ordinateur), ou l'export manuel suffit-il ?
-3. Questions vocales : voir [voix](04-assistant-vocal.md#questions-ouvertes-pour-lutilisateur).
+- Pas de thème clair pour l'instant ; les couleurs passent toutes par des variables CSS pour qu'un thème s'ajoute plus tard sans toucher aux composants ([design system](08-design-system.md#couleurs)).
+- Export de fichier seul pour la sauvegarde.
+- Réponses sur la voix : voir [voix](04-assistant-vocal.md#réponses-de-lutilisateur-15-décembre-2026).

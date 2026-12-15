@@ -14,7 +14,7 @@ Ce document porte les **décisions** (sections 1, 2 et 4) et la **carte** de la 
 | Un seul utilisateur, aucune ambition commerciale | Pas de comptes, de monétisation, d'analytique, de conformité de store ; la spec vise la qualité d'usage, pas la rétention |
 | Entraînement **exclusivement à la maison** | Un seul inventaire de matériel ; charge plafonnée par le matériel ; pas de notion de lieu |
 | Internet généralement disponible (4G/5G, wifi) | La reconnaissance vocale en ligne du navigateur est acceptable ; tout le reste fonctionne aussi hors ligne |
-| Hébergement statique, **sans Python** | PWA statique ; fonction TypeScript facultative pour la sauvegarde |
+| Hébergement statique, **sans Python** | PWA statique, aucun backend ; sauvegarde par export de fichier |
 | Téléphone Android, posé près de soi pendant la séance | Chrome Android est la plateforme de référence ; aucune coque native |
 
 ---
@@ -68,7 +68,7 @@ Jim est riche, mais d'une richesse d'**inventaire** : beaucoup de capacités, pe
 | Formulation Gemini | Reformulation Helio |
 |---|---|
 | « Vitesse et simplicité contre profondeur fonctionnelle » | Faux dilemme : la profondeur passe derrière des couches et la surface reste simple |
-| « Moteur côté client ou ML côté serveur » | Le moteur est sur l'appareil ; le serveur, facultatif, ne sert qu'à sauvegarder |
+| « Moteur côté client ou ML côté serveur » | Le moteur est sur l'appareil ; il n'y a pas de serveur applicatif |
 | « Cible : pratiquant pressé qui veut une saisie rapide » | Cible : **un** pratiquant, à la maison, qui veut compter à voix haute au lieu de toucher l'écran |
 
 ### 1.3 Opportunités
@@ -146,7 +146,7 @@ Pendant une séance, l'utilisateur n'a jamais à chercher son téléphone. Helio
 | # | Sujet | Spec v0.1 | Spec v2.1 | Pourquoi | Gain pour l'utilisateur |
 |---|---|---|---|---|---|
 | 1 | Mains libres | Hors périmètre | Comptage vocal + 4 mots-clés, facultatif | On compte déjà ses reps à voix haute | Séries enregistrées sans toucher l'écran |
-| 2 | Voix | — | Vocabulaire fermé, compteur qui ne recule jamais, boucle d'écoute de MealPrep, essai Vosk | La fluidité prime sur la richesse des commandes | Pas d'erreur silencieuse, pas d'attente |
+| 2 | Voix | — | Vocabulaire fermé, compteur qui ne recule jamais, Vosk hors ligne par défaut, Web Speech en repli (boucle de MealPrep) | La fluidité prime sur la richesse des commandes | Pas d'erreur silencieuse, pas d'attente |
 | 3 | Postures | Une interface de séance | **En main** et **posée** (lecture à 2 m) | Le téléphone est posé la moitié du temps | Information lisible là où est le téléphone |
 | 4 | Effort ressenti | Pastilles RIR 0–4+ | Réserve facultative, au tap, déduite sinon | Moins de taps | Coach précis sans saisie forcée |
 | 5 | Forme du jour | Absente | Déclarée en 1 tap, facultative | Adapter la séance avant qu'elle commence | Moins de séances ratées les jours de fatigue |
@@ -159,7 +159,7 @@ Pendant une séance, l'utilisateur n'a jamais à chercher son téléphone. Helio
 | 12 | Prudence | Absente | Signal « douleur », allègement | Rend visible ce que Jim gardait en `[API seule]` | Progression plus sûre, sans discours médical |
 | 13 | Progrès | Courbes | 4 questions, dont « Le coach a-t-il raison ? » | Un graphique répond à une question | Lecture rapide |
 | 14 | Plateforme | PWA | PWA seule | Les capteurs qui justifiaient une coque native sont retirés | Un seul code, rien à installer depuis un store |
-| 15 | Hébergement | Supabase + Cloudflare Pages | Statique (Vercel ou Hetzner), fonction TypeScript facultative, **sans Python** | Contrainte d'hébergement | Coût et maintenance minimaux |
+| 15 | Hébergement | Supabase + Cloudflare Pages | Statique (Vercel ou Hetzner), aucun backend, **sans Python** | Contrainte d'hébergement | Coût et maintenance minimaux |
 | 16 | Polices | Google Fonts | Auto-hébergées | Hors ligne d'abord | Rendu identique partout |
 | 17 | Maquettes | 8 écrans figés | 13 écrans + prototype avec micro réel | Retour Gemini fondé | La voix se teste avant le développement |
 | 18 | Profils multiples | Non traités | **Rejetés** | Usage personnel | Simplicité |

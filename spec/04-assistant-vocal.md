@@ -57,7 +57,7 @@ Ce qui ne s'applique pas : la dictée libre d'articles (MealPrep envoie le texte
 | # | Question | Réponse |
 |---|---|---|
 | 16 | Peut-on restreindre le vocabulaire de Web Speech ? | **Non** : `SpeechGrammarList` est ignoré par Chrome. On allège **en aval** : tout ce qui n'est ni un nombre ni un mot-clé est jeté. |
-| 17 | Existe-t-il un moteur réellement allégé ? | **Vosk** (WebAssembly) accepte une **grammaire fermée** : il ne peut reconnaître que les ~110 mots du vocabulaire. Avantages : hors ligne, pas de relance, pas de serveur, latence faible. Coûts : modèle français réduit (~40 Mo, téléchargé une fois), charge CPU. → **Phase d'essai comparative** (voir [plan](../PLAN-DEV.md)) ; décision sur mesures. |
+| 17 | Existe-t-il un moteur réellement allégé ? | **Vosk** (WebAssembly) accepte une **grammaire fermée** : il ne peut reconnaître que les ~110 mots du vocabulaire. Avantages : hors ligne, pas de relance, pas de serveur, latence faible. Coûts : modèle français réduit (~40 Mo, téléchargé une fois), charge CPU. → **Moteur par défaut** (voir question 22). |
 | 18 | Whisper dans le navigateur ? | **Non** : pas de reconnaissance en flux, trop lent sur téléphone pour un compteur. |
 | 19 | Un détecteur de mots entraîné sur sa propre voix ? | Séduisant pour une app personnelle, mais 105 classes à enregistrer. Gardé en réserve si les deux premiers moteurs déçoivent. |
 | 20 | Comment changer de moteur sans tout réécrire ? | Interface `VoiceEngine` (démarrer, arrêter, texte provisoire, texte final) ; l'analyse et le compteur ne dépendent pas du moteur. |
@@ -67,11 +67,12 @@ Ce qui ne s'applique pas : la dictée libre d'articles (MealPrep envoie le texte
 | # | Question | Réponse |
 |---|---|---|
 | 21 | Écoute continue ou phrase par phrase ? | **Phrase par phrase**, relance à 150 ms (leçon de MealPrep). |
-| 22 | Chrome Android émet-il un bip à chaque relance ? | **À vérifier sur l'appareil.** Si oui, c'est rédhibitoire pour la fluidité : Vosk devient prioritaire. |
+| 22 | Chrome Android émet-il un bip à chaque relance ? | **Sur beaucoup d'appareils, oui** (son système du service de reconnaissance), et MealPrep ne le neutralise pas. L'utilisateur compte **chaque rep** avec des pauses : Web Speech clôturerait une phrase presque à chaque rep, donc un bip par rep. **Décision : Vosk par défaut** (flux continu, aucune relance) ; Web Speech en repli pendant le premier téléchargement du modèle ou si WebAssembly échoue. Vérification en recette (L17). |
 | 23 | Quand écouter ? | **Pendant toute la séance** si la voix est activée : à la maison, pas d'enjeu de confidentialité, et une écoute permanente évite tout mot de réveil. Pause automatique après 3 min sans parole hors série, reprise au prochain tap ou à la série suivante. |
 | 24 | L'app s'entend-elle parler ? | Micro ignoré pendant la synthèse vocale et 300 ms après. |
 | 25 | Écran éteint ou autre app au premier plan ? | Le navigateur coupe la reconnaissance : écran maintenu allumé pendant la séance ; reprise automatique au retour au premier plan. |
-| 26 | Internet coupé ? | Web Speech s'arrête (il passe par les serveurs du navigateur) : bandeau « Voix indisponible », le tactile prend le relais. Avec Vosk, aucun changement. |
+| 26 | Internet coupé ? | Vosk (défaut) : aucun changement. En repli Web Speech : bandeau « Voix indisponible », le tactile prend le relais. |
+| 26 bis | Musique dans la pièce (parfois) ? | Grammaire fermée de Vosk + compteur qui n'avance que de +1 à +3 : les paroles de chanson ne produisent au pire qu'un nombre attendu, rare. « stop » exige un mot isolé ou en fin de comptage. Si le journal vocal montre des faux « stop », un réglage « stop exige un comptage en cours » sera ajouté. |
 
 ### Retours
 
@@ -79,7 +80,7 @@ Ce qui ne s'applique pas : la dictée libre d'articles (MealPrep envoie le texte
 |---|---|---|
 | 27 | Un son à chaque rep comptée ? | **Non** : pénible au bout de 10 reps ; le compteur suffit. |
 | 28 | Un son pour les mots-clés ? | **Oui**, un « tac » court : l'utilisateur sait que « stop » a été pris sans regarder. |
-| 29 | Annoncer la série suivante ? | **Oui**, en fin de repos, moins de 3 s (« Série 3 : quatorze »). Désactivable. |
+| 29 | Annoncer la série suivante ? | **Paramétrable** (Voix · Son seul · Rien), voix par défaut, moins de 3 s (« Série 3 : quatorze »). |
 | 30 | Qu'est-ce que « fluide », mesurablement ? | Compteur avec au plus 1 rep de retard ; moins de 1 s entre « stop » et le repos ; aucune fenêtre de confirmation ; aucun bip parasite ; relance du micro invisible. |
 
 ## Vocabulaire et effets par phase
@@ -113,7 +114,7 @@ Les mots-clés ne sont exécutés qu'une fois par phrase (indice suivi). Ces rè
 
 ## Moteurs
 
-| | Web Speech (défaut) | Vosk, grammaire fermée (candidat) |
+| | Web Speech (repli) | Vosk, grammaire fermée (défaut) |
 |---|---|---|
 | Vocabulaire | Libre, filtré après coup | Limité aux ~110 mots |
 | Réseau | Requis (Chrome) | Aucun après téléchargement du modèle |
@@ -122,7 +123,7 @@ Les mots-clés ne sont exécutés qu'une fois par phrase (indice suivi). Ces rè
 | Coût | Nul | ~40 Mo une fois, CPU pendant la séance |
 | Robustesse aux homophones | Moyenne (table de mots faibles) | Forte (impossible de reconnaître « cette ») |
 
-**Décision** : Web Speech d'abord (éprouvé dans MealPrep). Essai Vosk en parallèle sur le téléphone réel ; bascule si Vosk gagne sur au moins deux critères parmi latence, bip, exactitude.
+**Décision** : **Vosk par défaut**, modèle `vosk-model-small-fr` auto-hébergé, téléchargé une fois (pendant l'onboarding, sur wifi de préférence) et mis en cache. **Web Speech en repli**, avec la boucle de MealPrep, tant que le modèle n'est pas prêt. Les deux moteurs implémentent `VoiceEngine` ; l'analyseur et le compteur sont communs. Avec Vosk, les « résultats provisoires » sont les `partialResult`, les « finaux » les `result`.
 
 ## Boucle d'écoute
 
@@ -142,12 +143,14 @@ Construite par le test de la voix (S20) : chaque nombre manqué et le mot réell
 
 Pour régler la fluidité, un journal local facultatif (activable dans les réglages) garde les 200 derniers événements : texte entendu, provisoire ou final, effet appliqué, délai. Il reste sur l'appareil. Le prototype l'affiche déjà.
 
-## Questions ouvertes pour l'utilisateur
+## Réponses de l'utilisateur (15 décembre 2026)
 
-1. Comptes-tu à voix haute à chaque rep, ou préfères-tu dire seulement le total à la fin ? (Les deux sont gérés ; ta réponse fixe la consigne affichée par défaut.)
-2. Dans MealPrep, ton téléphone émet-il un bip à chaque relance du micro en mode cuisine ?
-3. As-tu de la musique ou la télévision pendant tes séances ?
-4. Veux-tu que Helio annonce la série suivante à voix haute, ou seulement par un son ?
+| Question | Réponse | Effet |
+|---|---|---|
+| Compter chaque rep ou dire le total ? | Chaque rep | Consigne par défaut « Compter chaque rep » ; l'annonce du total reste acceptée |
+| Bip à la relance dans MealPrep ? | Inconnu, décision déléguée | Vosk par défaut (question 22) |
+| Musique ou télévision ? | Parfois | Question 26 bis |
+| Annonce de la série suivante ? | Paramétrable | Réglage Voix · Son seul · Rien |
 
 ## Critères d'acceptation
 

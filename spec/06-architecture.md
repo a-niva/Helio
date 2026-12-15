@@ -8,7 +8,7 @@
 | Contrainte | Conséquence |
 |---|---|
 | Un seul utilisateur, aucune contrainte commerciale | Pas de comptes, pas de multi-tenant, pas d'analytique, pas de conformité de store |
-| Hébergement **statique, sans serveur Python** (Vercel, Hetzner…) | PWA entièrement statique ; backend facultatif en TypeScript |
+| Hébergement **statique, sans serveur Python** (Vercel, Hetzner…) | PWA entièrement statique ; **aucun backend** |
 | Internet généralement disponible | Web Speech (en ligne) acceptable ; le hors ligne reste assuré pour tout le reste, sans effort particulier, grâce au stockage local |
 | Micro et service worker | HTTPS obligatoire (fourni par les deux hébergeurs) |
 | Développement par agents | Modules aux frontières nettes, contrats TypeScript figés tôt, tests automatisables sans appareil |
@@ -28,9 +28,6 @@
 │    └─▶ Module Appareil     : posture, maintien de l'écran, sons, vibration│
 │  Service worker : précache de l'app, cache du modèle vocal             │
 └────────────────────────────────────────────────────────────────────────┘
-        │ (facultatif) sauvegarde chiffrée
-        ▼
-  Fonction TypeScript « backup » (Vercel Function ou service Node sur Hetzner)
 ```
 
 ## Stack
@@ -43,8 +40,8 @@
 | Données | **Journal d'événements append-only** + vues dérivées | Coach rejouable, corrections tracées, aucune perte en cours de séance |
 | Coach | TypeScript pur dans un **Web Worker** | Déterministe, testable sans interface, ne bloque jamais l'UI |
 | Voix | Module en couches (moteur → lexique → compteur → phases) | Le moteur se remplace sans toucher au reste |
-| Moteur vocal 1 | **Web Speech** (`fr-FR`, une phrase par écoute) | Éprouvé dans MealPrep, rien à télécharger |
-| Moteur vocal 2 (candidat) | **Vosk** en WebAssembly, grammaire fermée, modèle français réduit chargé à la demande et mis en cache | Vocabulaire réellement restreint, hors ligne, sans relance |
+| Moteur vocal (défaut) | **Vosk** en WebAssembly (`vosk-browser`), grammaire fermée, modèle `vosk-model-small-fr` auto-hébergé, téléchargé une fois et mis en cache | Vocabulaire réellement restreint, hors ligne, aucune relance donc aucun bip |
+| Moteur vocal (repli) | **Web Speech** (`fr-FR`, une phrase par écoute) | Éprouvé dans MealPrep, disponible avant le téléchargement du modèle |
 | PWA | `@vite-pwa/sveltekit` (Workbox), manifest, raccourci « Démarrer la séance » | Installation, précache, mises à jour maîtrisées |
 | Polices | Auto-hébergées (WOFF2 latin), précachées | Rendu identique partout |
 | Graphiques | SVG écrits à la main | Trois types de courbes, aucune dépendance |
@@ -89,16 +86,14 @@ tests/
 
 | Niveau | Mécanisme |
 |---|---|
-| Par défaut | Export et import d'un fichier JSON (journal complet) depuis les réglages ; rappel d'export mensuel |
-| Facultatif | Fonction TypeScript `backup` : reçoit le journal **chiffré côté client** (clé dérivée d'une phrase secrète connue de l'utilisateur seul), le stocke en un fichier ; restauration sur un autre appareil (ex. navigateur d'ordinateur) |
+| Unique | Export et import d'un fichier JSON (journal complet) depuis les réglages, via le partage Android ou un téléchargement ; rappel d'export mensuel. Aucun serveur. |
 
 ## Hébergement
 
 | Élément | Vercel | Hetzner |
 |---|---|---|
 | PWA | Déploiement statique | Caddy (HTTPS automatique) servant le dossier `build/` |
-| Modèle Vosk (si retenu) | Fichier statique ; vérifier la limite de taille par fichier, sinon le découper | Fichier statique |
-| Fonction `backup` (facultative) | Vercel Function (Node) + stockage de fichiers de la plateforme | Petit service Node (Hono) + fichier sur disque |
+| Modèle Vosk | Fichier statique ; vérifier la limite de taille par fichier, sinon le découper | Fichier statique |
 
 **En-têtes** : `no-cache` sur `service-worker.js` et `index.html` ; cache immuable sur les fichiers versionnés ; `Permissions-Policy: microphone=(self)` ; CSP stricte.
 

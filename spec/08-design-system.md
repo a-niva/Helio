@@ -13,7 +13,7 @@ L'univers emprunte au matériel de musculation : disques olympiques calibrés, s
 
 Les couleurs fonctionnelles reprennent le code international des disques de compétition.
 
-| Jeton | Sombre (défaut) | Clair (pièce très lumineuse) | Rôle |
+| Jeton | Sombre (seul thème livré) | Clair (réservé, non livré) | Rôle |
 |---|---|---|---|
 | `--floor` | `#11110F` | `#F4F1EA` | Fond |
 | `--slab` / `--slab-2` | `#1B1A17` / `#25231F` | `#E8E3D8` / `#DCD6C9` | Surfaces, champs |
@@ -25,6 +25,8 @@ Les couleurs fonctionnelles reprennent le code international des disques de comp
 | `--pr` | `#FF4B2B` | `#C92A10` | Records, prudence (disque 25 kg) |
 | `--ok` | `#5BC27A` | `#1F7A3E` | Réussite, objectif atteint (disque 10 kg) |
 | `--posed` | `#000000` | — | Fond de la posture posée (OLED) |
+
+**Thèmes :** seul le thème sombre est livré. Toute couleur d'un composant passe par une variable `--*` (jamais de valeur en dur, jamais de `rgba()` calculé hors jetons) ; les jetons sont déclarés sur `:root` et pourront être redéfinis sous `[data-theme="clair"]` sans toucher aux composants. Les valeurs claires ci-dessus servent de point de départ.
 
 **Règles :** le bleu signifie toujours « proposé par Helio » (valeur, voix, explication) ; le rouge est réservé aux records et à la prudence ; une couleur n'est jamais le seul porteur d'information (toujours accompagnée d'un libellé ou d'une forme).
 
