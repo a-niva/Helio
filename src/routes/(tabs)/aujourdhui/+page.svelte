@@ -3,7 +3,15 @@
 	import { flip } from 'svelte/animate';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { append } from '$lib/db';
+	import { append, effectiveSets } from '$lib/db';
+	import {
+		readSeen,
+		repriseDue,
+		rhythm,
+		rhythmLabel,
+		weeklyRecap,
+		RECAP_TITLE
+	} from '$lib/engagement';
 	import type { Muscle, Readiness } from '$lib/domain';
 	import type { TodayRow } from '$lib/today';
 	import { asRoute } from '$lib/settings/nav';
@@ -30,6 +38,19 @@
 	$effect(() => {
 		if (store.onboarding) void goto(resolve('/onboarding'), { replaceState: true });
 	});
+
+	// After a long absence S21 comes first, once per return (not while a session is running).
+	$effect(() => {
+		if (!store.ready || store.onboarding || !view || view.state.kind === 'interrupted') return;
+		if (repriseDue(store.events, store.now, readSeen()).due)
+			void goto(resolve('/reprise'), { replaceState: true });
+	});
+
+	const sets = $derived(effectiveSets(store.events));
+	const rhythmText = $derived(
+		rhythmLabel(rhythm(sets, store.events, store.now, store.settings.engagement.weeklyGoal).streak)
+	);
+	const recap = $derived(weeklyRecap(sets, store.events, store.equipment, store.now));
 
 	const FORMS: { id: Readiness; label: string }[] = [
 		{ id: 'fresh', label: 'En forme' },
@@ -74,6 +95,9 @@
 				<div class="t-data rhythm" data-testid="week-count">
 					{view.weekDone}&nbsp;/&nbsp;{view.weekTarget} séances
 				</div>
+				{#if rhythmText}
+					<div class="t-data rhythm" data-testid="rhythm-weeks">{rhythmText}</div>
+				{/if}
 			</div>
 			<div class="head-right">
 				<div class="week" data-testid="week" aria-label="Semaine en cours">
@@ -100,6 +124,13 @@
 				</button>
 			</div>
 		</header>
+
+		{#if recap}
+			<section class="recap" data-testid="recap">
+				<div class="t-label coach">{RECAP_TITLE}</div>
+				<p class="t-small" data-testid="recap-text">{recap.summary}</p>
+			</section>
+		{/if}
 
 		{#if view.deloadProposal}
 			<div class="block">
@@ -294,6 +325,14 @@
 		background: var(--slab-2);
 		border-radius: var(--r-2);
 		color: var(--bone);
+	}
+	.recap {
+		display: grid;
+		gap: var(--s-1);
+		margin-bottom: var(--s-5);
+	}
+	.recap .coach {
+		color: var(--coach);
 	}
 	.block {
 		display: grid;
