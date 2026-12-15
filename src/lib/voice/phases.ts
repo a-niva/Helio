@@ -1,7 +1,7 @@
 import type { Keyword, LexItem, PersonalMapping, VoiceIntent, VoicePhase } from '$lib/domain/voice';
 import { createCounter } from './counter';
 import { buildLexicon, type Lexicon } from './lexicon';
-import { parse } from './parser';
+import { parse, weakWordOf } from './parser';
 
 export const CORRECTION_WINDOW_MS = 10_000;
 
@@ -17,6 +17,16 @@ export interface FeedResult {
 	intents: VoiceIntent[];
 	/** Human-readable effects, one per notable event (for the voice journal). */
 	log: string[];
+	/** Count steps reached by this result, for the recognition stats (S20). */
+	counted: CountedStep[];
+}
+
+export interface CountedStep {
+	n: number;
+	/** Numbers filled in silently before `n`. */
+	filled: number;
+	/** The word heard when `n` came from a homophone or personal word. */
+	weakWord?: string;
 }
 
 export interface SetPhaseOptions {
@@ -81,6 +91,7 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 	function feed(text: string, isFinal: boolean, now: number): FeedResult {
 		const intents: VoiceIntent[] = [];
 		const log: string[] = [];
+		const steps: CountedStep[] = [];
 		tick(now);
 
 		if (!sentenceActive) {
@@ -161,6 +172,11 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 				const r = counter.step(item.n, item.weak, sole);
 				if (r.type === 'count') {
 					intents.push({ type: 'count', n: r.n, filled: r.filled });
+					steps.push({
+						n: r.n,
+						filled: r.filled.length,
+						weakWord: item.weak ? weakWordOf(item) : undefined
+					});
 					log.push(`count ${r.n}${r.filled.length ? ` (filled ${r.filled.join(', ')})` : ''}`);
 				} else if (r.type === 'announce') {
 					intents.push({ type: 'announce_total', n: r.n });
@@ -193,7 +209,7 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 		}
 		seen = items.length;
 		if (isFinal) closeSentence();
-		return { intents, log };
+		return { intents, log, counted: steps };
 	}
 
 	return {

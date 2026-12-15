@@ -3,6 +3,12 @@ import { getDefaultLexicon, lookup, normalize, type Lexicon } from './lexicon';
 
 const MAX_NUMBER = 100;
 
+const rawWords = new WeakMap<LexItem, string>();
+/** Normalized word(s) a weak number item was matched from (undefined otherwise). */
+export function weakWordOf(item: LexItem): string | undefined {
+	return rawWords.get(item);
+}
+
 /** Split a run of digits as the consecutive numbers following `from` ("123" from 0 → 1,2,3). */
 function splitConsecutive(s: string, from: number): number[] | null {
 	const parts: number[] = [];
@@ -77,6 +83,8 @@ export function parse(
 			}
 		}
 
+		if (pick.item.kind === 'number' && pick.item.weak)
+			rawWords.set(pick.item, tokens.slice(i, i + pick.len).join(' '));
 		out.push(pick.item);
 		if (pick.item.kind === 'number') {
 			if (!pick.item.weak || pick.item.n === running + 1) running = pick.item.n;

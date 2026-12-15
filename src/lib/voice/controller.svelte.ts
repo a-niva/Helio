@@ -13,6 +13,20 @@ import { createVoiceLog, type VoiceLog } from './log';
 import { createVoiceSession, type SetPhaseOptions } from './phases';
 import { vocabulary } from './lexicon';
 
+export type UnavailableReason = 'offline' | 'denied' | 'unsupported';
+
+/** Recognition measures for the voice test (S20, L7-02). */
+export interface VoiceStats {
+	/** Count steps reached by a standard number word. */
+	recognized: number;
+	/** Count steps reached in total (standard, filled in, or through a learned word). */
+	total: number;
+	medianLatencyMs: number | null;
+	restarts: number;
+	/** Homophones heard in place of the expected number, e.g. cette = 7. */
+	learned: PersonalMapping[];
+}
+
 export type VoiceStatus = 'off' | 'listening' | 'heard' | 'keyword' | 'unavailable';
 
 export interface SpeakerLike extends Speaker {
@@ -37,6 +51,8 @@ export interface VoiceControllerOptions {
 	/** Mute tail after the speaker stops. Default 300 ms. */
 	muteTailMs?: number;
 	tickMs?: number;
+	/** Source of the `online` event. Default: the global scope. */
+	onlineTarget?: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
 }
 
 export const IDLE_PAUSE_MS = 3 * 60_000;
@@ -62,6 +78,10 @@ export interface VoiceController {
 	readonly count: number;
 	readonly paused: boolean;
 	readonly error: VoiceEngineErrorCode | null;
+	/** False while the engine cannot listen; `reason` says why (null when available). */
+	readonly available: boolean;
+	readonly reason: UnavailableReason | null;
+	readonly stats: VoiceStats;
 	readonly restarts: number;
 	readonly latencies: readonly number[];
 	readonly log: VoiceLog;
@@ -72,6 +92,8 @@ export interface VoiceController {
 	setPhase(phase: VoicePhase, opts?: SetPhaseOptions): void;
 	/** Advances time-based logic; called by an internal interval, exposed for tests. */
 	tick(): void;
+	/** Restart the recognition measures (start of a voice test). */
+	resetStats(): void;
 	destroy(): void;
 }
 
@@ -81,6 +103,8 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 	const log = opts.log ?? createVoiceLog({ enabled: true });
 	const idlePauseMs = opts.idlePauseMs ?? IDLE_PAUSE_MS;
 	const muteTailMs = opts.muteTailMs ?? MUTE_TAIL_MS;
+	const onlineTarget = () =>
+		opts.onlineTarget ?? (typeof window === 'undefined' ? undefined : window);
 	const session = createVoiceSession({ personal: opts.personal });
 
 	let status = $state<VoiceStatus>('off');
@@ -91,6 +115,10 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 	let paused = $state(false);
 	let error = $state<VoiceEngineErrorCode | null>(null);
 	let restarts = $state(0);
+	let reason = $state<UnavailableReason | null>(null);
+	let stepsRecognized = $state(0);
+	let stepsTotal = $state(0);
+	let learned = $state.raw<PersonalMapping[]>([]);
 	let latencies = $state.raw<number[]>([]);
 	let logEntries = $state.raw(log.entries());
 
@@ -108,6 +136,7 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 	let timer: ReturnType<typeof setInterval> | null = null;
 	let unsubSpeaker: (() => void) | null = null;
 	let visibilityHandler: (() => void) | null = null;
+	let onlineHandler: (() => void) | null = null;
 
 	const unsubLog = log.subscribe((e) => (logEntries = e));
 
@@ -165,6 +194,12 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 		syncSession();
 		let latency: number | null = null;
 		let keyword = false;
+		for (const c of r.counted) {
+			stepsTotal += 1 + c.filled;
+			if (c.weakWord === undefined) stepsRecognized++;
+			else if (!learned.some((l) => l.word === c.weakWord))
+				learned = [...learned, { word: c.weakWord, n: c.n }];
+		}
 		for (const intent of r.intents) {
 			latency = utteranceStart === null ? 0 : t - utteranceStart;
 			latencies = [...latencies, latency];
@@ -198,12 +233,16 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 				if (on) {
 					everListened = true;
 					error = null;
+					reason = null;
 					if (status === 'off' || status === 'unavailable') status = 'listening';
 				}
 			},
 			onError: (code, detail) => {
 				if (!running) return;
 				error = code;
+				if (code === 'network') reason = 'offline';
+				else if (code === 'not_allowed') reason = 'denied';
+				else if (code !== 'aborted') reason = 'unsupported';
 				record(detail ?? '', true, `error: ${code}`, null);
 				// Web Speech retries by itself after network/capture errors; the rest is fatal.
 				if (code !== 'network' && code !== 'aborted') {
@@ -213,6 +252,17 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 				} else status = 'unavailable';
 			}
 		});
+	}
+
+	/** Back online: listen again without any sound or prompt. */
+	function onOnline() {
+		if (!running || paused || reason !== 'offline') return;
+		record('', false, 'online: listening again', null);
+		error = null;
+		reason = null;
+		everListened = false;
+		engine.stop();
+		void startEngine();
 	}
 
 	function onVisibility() {
@@ -263,6 +313,29 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 		get error() {
 			return error;
 		},
+		get available() {
+			return reason === null;
+		},
+		get reason() {
+			return reason;
+		},
+		get stats() {
+			const sorted = [...latencies].sort((a, b) => a - b);
+			const mid = sorted.length >> 1;
+			const median =
+				sorted.length === 0
+					? null
+					: sorted.length % 2
+						? sorted[mid]
+						: Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+			return {
+				recognized: stepsRecognized,
+				total: stepsTotal,
+				medianLatencyMs: median,
+				restarts,
+				learned
+			};
+		},
 		get restarts() {
 			return restarts;
 		},
@@ -278,6 +351,7 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 			running = true;
 			paused = false;
 			error = null;
+			reason = null;
 			everListened = false;
 			lastActivity = now();
 			speaking = opts.speaker.speaking;
@@ -293,6 +367,10 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 			if (typeof document !== 'undefined' && !visibilityHandler) {
 				visibilityHandler = onVisibility;
 				document.addEventListener('visibilitychange', visibilityHandler);
+			}
+			if (!onlineHandler) {
+				onlineHandler = onOnline;
+				onlineTarget()?.addEventListener('online', onlineHandler);
 			}
 			timer ??= setInterval(tick, opts.tickMs ?? 200);
 			await startEngine();
@@ -311,6 +389,8 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 			if (visibilityHandler && typeof document !== 'undefined')
 				document.removeEventListener('visibilitychange', visibilityHandler);
 			visibilityHandler = null;
+			if (onlineHandler) onlineTarget()?.removeEventListener('online', onlineHandler);
+			onlineHandler = null;
 		},
 		async resume() {
 			if (!running || !paused) return;
@@ -328,6 +408,13 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 				void this.resume();
 		},
 		tick,
+		resetStats() {
+			stepsRecognized = 0;
+			stepsTotal = 0;
+			learned = [];
+			latencies = [];
+			restarts = 0;
+		},
 		destroy() {
 			this.stop();
 			unsubLog();

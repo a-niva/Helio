@@ -19,6 +19,7 @@ export {
 export {
 	CORRECTION_WINDOW_MS,
 	createVoiceSession,
+	type CountedStep,
 	type FeedResult,
 	type SetPhaseOptions,
 	type VoiceSession,
@@ -29,6 +30,8 @@ export {
 	IDLE_PAUSE_MS,
 	MUTE_TAIL_MS,
 	type IntentInfo,
+	type UnavailableReason,
+	type VoiceStats,
 	type VoiceController,
 	type VoiceControllerOptions,
 	type VoiceStatus
