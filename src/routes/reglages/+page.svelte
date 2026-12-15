@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { append } from '$lib/db';
-	import { exportReminderDue } from '$lib/backup';
+	import { exportReminderDue, shareOrDownload } from '$lib/backup';
+	import { readPersistedVoiceLog } from '$lib/voice';
 	import { Banner, Button, Icon, Sheet, Toast, getTheme, setTheme, subscribeTheme } from '$lib/ui';
 	import type { ThemeMode } from '$lib/ui';
 	import {
@@ -81,6 +82,18 @@
 				: outcome === 'shared'
 					? 'Sauvegarde partagée.'
 					: 'Sauvegarde téléchargée.';
+	}
+
+	/** Voice log for the phone acceptance (L17): the persisted entries, as a JSON file. */
+	async function exportVoiceLog() {
+		const entries = readPersistedVoiceLog();
+		const day = new Date().toISOString().slice(0, 10);
+		const blob = new Blob([JSON.stringify({ exportedAt: Date.now(), entries }, null, 1)], {
+			type: 'application/json'
+		});
+		const outcome = await shareOrDownload({ blob, filename: `helio-journal-vocal-${day}.json` });
+		message =
+			outcome === 'cancelled' ? '' : `Journal vocal exporté (${entries.length} événements).`;
 	}
 
 	async function onFile(e: Event) {
@@ -224,6 +237,20 @@
 								</span>
 								<span class="turn"><Icon name="forward" size={20} /></span>
 							</button>
+							{#if settings.voice.log}
+								<button
+									type="button"
+									class="row act"
+									data-testid="export-voice-log"
+									onclick={exportVoiceLog}
+								>
+									<span class="grow">
+										Exporter le journal vocal
+										<span class="sub">Pour régler la voix (recette sur téléphone)</span>
+									</span>
+									<span class="turn"><Icon name="forward" size={20} /></span>
+								</button>
+							{/if}
 							<button
 								type="button"
 								class="row act"

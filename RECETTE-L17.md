@@ -14,7 +14,7 @@
 | Installer | Chrome › menu › « Installer l'application » ; lancer depuis l'icône |
 | Activer les traces | Réglages › Voix › **Journal vocal** : activé |
 
-**Prérequis restant (pilote) :** le journal vocal n'est aujourd'hui gardé qu'en mémoire (200 événements, perdu au rechargement, non exportable). Avant la recette, le rendre persistant et exportable (Réglages › Données), sinon les mesures « retard » et « stop → repos » se font à l'œil.
+**Journal vocal :** gardé dans le téléphone entre les rechargements (200 derniers événements) ; Réglages › Données › **Exporter le journal vocal** (visible quand le journal vocal est activé).
 
 ## 2. Déroulé : 5 séances réelles
 
@@ -28,7 +28,7 @@ Séances habituelles, téléphone posé à l'endroit habituel (1,5 m environ), m
 | 4 | Avec musique forte ; une coupure réseau volontaire au milieu (mode avion 1 min, puis retour) |
 | 5 | Thème clair dans une pièce lumineuse ; une pause de plus de 30 min au milieu (reprise) |
 
-Après chaque séance : Réglages › Données › **Exporter**, puis transmettre le fichier (et l'export du journal vocal quand il existe).
+Après chaque séance : Réglages › Données › **Exporter mes données** et **Exporter le journal vocal**, puis transmettre les deux fichiers.
 
 ## 3. Mesures et cibles
 

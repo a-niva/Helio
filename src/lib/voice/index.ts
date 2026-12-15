@@ -36,6 +36,12 @@ export {
 	type VoiceControllerOptions,
 	type VoiceStatus
 } from './controller.svelte';
-export { createVoiceLog, VOICE_LOG_CAPACITY, type VoiceLog } from './log';
+export {
+	createVoiceLog,
+	readPersistedVoiceLog,
+	VOICE_LOG_CAPACITY,
+	VOICE_LOG_KEY,
+	type VoiceLog
+} from './log';
 export { createModelManager, DEFAULT_MODEL_URL, type ModelManager, type ModelState } from './model';
 export * from './engines';
