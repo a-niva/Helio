@@ -123,6 +123,7 @@ const snap = (p: Partial<PhaseSnapshot>): PhaseSnapshot => ({
 	setKey: 'b:0',
 	restKey: '',
 	lastKey: '',
+	lastReps: null,
 	...p
 });
 

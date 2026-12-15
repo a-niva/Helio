@@ -77,6 +77,7 @@ export interface PhaseSnapshot {
 	setKey: string;
 	restKey: string;
 	lastKey: string;
+	lastReps: number | null;
 }
 
 /** Voice phase that matches a session state (spec 04, "Vocabulaire et effets par phase"). */
@@ -130,6 +131,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 	const subs = new Set<(s: BridgeState) => void>();
 	let lastKey = '';
 	let restPos = '';
+	let restReps: number | null = null;
 	let filledAll: number[] = [];
 	let announced = false;
 	let cancelFlash: (() => void) | null = null;
@@ -169,12 +171,15 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 			canCorrect: session.canCorrect,
 			setKey: cur ? `${cur.block.blockId}:${cur.setIndex}` : '',
 			restKey: last?.eventId ?? '',
-			lastKey: last ? `${last.blockId}:${last.setIndex}` : ''
+			lastKey: last ? `${last.blockId}:${last.setIndex}` : '',
+			lastReps: last?.result.reps ?? null
 		};
 	}
 
 	function apply(s: PhaseSnapshot, force = false) {
 		const desired = voicePhaseFor(s);
+		// what the last set holds now (corrections included), for an undo that comes later
+		if (s.phase === 'rest') restReps = s.lastReps;
 		const key = `${desired}|${s.phase === 'rest' ? s.restKey : s.setKey}|${s.sideSwitching}`;
 		if (!force && key === lastKey) return;
 		lastKey = key;
@@ -184,7 +189,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 			const undone = restPos !== '' && restPos === s.setKey;
 			restPos = '';
 			if (undone) {
-				const reps = plannedReps();
+				const reps = restReps ?? plannedReps();
 				set({ count: reps, numbers: [], filled: [] });
 				filledAll = [];
 				voice.setPhase('set', { keepCount: true });
