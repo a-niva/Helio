@@ -1,42 +1,44 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio — S01 Onboarding 3/4</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio — S01 Onboarding 3/4 · matériel</title><link rel="stylesheet" href="style.css">
 <style>
-  .place{display:flex;align-items:center;gap:16px;min-height:96px;padding:0 16px;border:2px solid var(--line);border-radius:var(--r)}
-  .place.on{border-color:var(--plate);background:rgba(255,194,26,.08)}
-  .place svg{width:52px;height:52px;flex:none;stroke:var(--bone);stroke-width:2;fill:none;stroke-linecap:square}
-  .place.on svg{stroke:var(--plate)}
-  .tick{margin-left:auto;width:28px;height:28px;border:2px solid var(--line);border-radius:2px;display:grid;place-items:center}
-  .place.on .tick{background:var(--plate);border-color:var(--plate)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .eq{min-height:84px;border:2px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;justify-content:space-between}
+  .eq b{font-weight:700;font-size:16px}.eq small{font:500 11px var(--f-mono);color:var(--dust)}
+  .eq.on{border-color:var(--plate);background:rgba(255,194,26,.07)}.eq.on small{color:var(--plate)}
+  .eq.wide{grid-column:1/-1}
+  .set{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .set .sq{width:44px;height:44px;font-size:24px}
 </style>
 <body><div class="phone">
   <div class="status"><span>7:42</span><i></i></div>
   <div style="display:flex;gap:6px;padding:8px var(--pad) 0">
     <span style="flex:1;height:4px;background:var(--plate)"></span><span style="flex:1;height:4px;background:var(--plate)"></span><span style="flex:1;height:4px;background:var(--plate)"></span><span style="flex:1;height:4px;background:var(--line)"></span>
   </div>
-  <div class="scroll stack" style="padding-top:26px;--gap:12px">
-    <div class="label">Étape 3 sur 4 · Lieux</div>
-    <h1 class="title" style="font-size:56px">Où t'entraînes-tu&nbsp;?</h1>
-    <p class="dust" style="font-size:15px">Helio ne proposera que des exercices faisables là où tu es. Le détail du matériel se règle plus tard.</p>
+  <div class="scroll stack" style="padding-top:24px;--gap:12px">
+    <div class="label">Étape 3 sur 4 · Matériel</div>
+    <h1 class="title" style="font-size:54px">Qu'as-tu<br>chez toi&nbsp;?</h1>
+    <p class="dust" style="font-size:15px">Helio ne proposera que ce que tu peux faire. Modifiable à tout moment.</p>
 
-    <div class="place" style="margin-top:20px">
-      <svg viewBox="0 0 48 48"><path d="M4 40h40M8 40V14l16-8 16 8v26M16 40V24h16v16M12 30h4M32 30h4"/></svg>
-      <div><div style="font-weight:700;font-size:17px">Salle complète</div><div class="sub">Barres, machines, haltères</div></div>
-      <span class="tick"></span>
+    <div class="grid" style="margin-top:8px">
+      <div class="eq on wide">
+        <div style="display:flex;justify-content:space-between"><b>Haltères réglables</b><small>✓ COCHÉ</small></div>
+        <div class="set">
+          <span class="mono dust" style="font-size:12px;flex:1">jusqu'à</span>
+          <button class="sq">−</button><span class="num" style="font-size:36px;width:64px;text-align:center">24</span><button class="sq">+</button>
+          <span class="mono dust" style="font-size:12px;width:70px;text-align:right">kg · pas 2</span>
+        </div>
+      </div>
+      <div class="eq on"><b>Banc</b><small>inclinable</small></div>
+      <div class="eq on"><b>Barre de traction</b><small>✓</small></div>
+      <div class="eq on"><b>Élastiques</b><small>3 résistances</small></div>
+      <div class="eq"><b>Kettlebell</b><small>—</small></div>
+      <div class="eq"><b>Barre + disques</b><small>—</small></div>
+      <div class="eq"><b>Tapis</b><small>—</small></div>
     </div>
-    <div class="place">
-      <svg viewBox="0 0 48 48"><path d="M6 40h36M10 40V20l14-12 14 12v20M18 32h12M14 32v-6M34 32v-6M16 29h-4M36 29h-4"/></svg>
-      <div><div style="font-weight:700;font-size:17px">À la maison</div><div class="sub">Haltères, barre, poids du corps</div></div>
-      <span class="tick"></span>
-    </div>
-    <div class="place on">
-      <svg viewBox="0 0 48 48"><path d="M4 40h18M8 40V22l7-6 7 6v18M26 40h18M30 40V18l7-6 7 6v22M22 28h4"/></svg>
-      <div><div style="font-weight:700;font-size:17px">Les deux</div><div class="sub">Helio reconnaîtra où tu es</div></div>
-      <span class="tick"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#11110F" stroke-width="4" stroke-linecap="square" style="width:16px;height:16px"><path d="M4 12.5l5 5L20 6.5"/></svg></span>
-    </div>
-    <p class="mono dust" style="font-size:11px;margin-top:14px">Aucune autorisation demandée ici. La position ne sera proposée qu'en créant un lieu.</p>
+    <p class="mono dust" style="font-size:11px">64 exercices faisables avec ce matériel.</p>
   </div>
   <div class="dock stack" style="--gap:4px">
     <button class="btn primary">Continuer
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
-    <button class="btn quiet">Passer</button>
+    <button class="btn quiet">Rien de tout ça : poids du corps</button>
   </div>
 </div></body></html>

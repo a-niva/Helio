@@ -1,290 +1,224 @@
 # 01 — Écrans
 
 > Fait autorité sur : ce que voit et touche l'utilisateur.
-> Renvoie à : [coach](03-coach.md) pour toute valeur suggérée, [voix](04-assistant-vocal.md) pour la grammaire, [capteurs](05-capteurs.md) pour les sources de données, [design system](08-design-system.md) pour les composants.
+> Renvoie à : [coach](03-coach.md) pour toute valeur suggérée, [voix](04-assistant-vocal.md) pour le vocabulaire et le comptage, [design system](08-design-system.md) pour les composants.
 
 ## Conventions
 
-- **Voies** : **Tap** (tap ou geste) · **Voix** · **Auto** (capteur ou coach). Toute action listée en Voix ou Auto possède un équivalent Tap (principe P1).
-- **États standard** : chaque écran définit *nominal*, *vide*, *chargement*, *erreur* et *hors ligne*. Une donnée locale s'affiche en moins de 100 ms ; aucun écran n'affiche de spinner pour des données locales.
-- **Valeur du coach** : affichée en bleu `--coach`. Une valeur choisie ou figée par l'utilisateur est en blanc os.
+- **Voies** : **Tap** (tap ou geste) · **Voix** · **Auto** (capteur de mouvement ou coach). Toute action en Voix ou Auto a un équivalent Tap.
+- **États standard** : chaque écran définit *nominal*, *vide*, *erreur* ; les données sont locales et s'affichent en moins de 100 ms, sans indicateur de chargement.
+- **Couleurs de sens** : bleu `--coach` = proposé par Helio ; blanc os = choisi ou réalisé par l'utilisateur ; jaune = action principale ; rouge = record ou prudence.
 
 ## Navigation
 
 ```
-Onboarding ─▶ ┌──────────── Onglets ─────────────┐      Profil (avatar)
-              │ Aujourd'hui │ Progrès │ Plan    │ ───▶ Réglages · Lieux & matériel
-              └──────┬──────┴────┬────┴────┬─────┘      Capteurs & confidentialité · Historique
+Onboarding ─▶ ┌──────────── Onglets ─────────────┐     Avatar ─▶ Réglages · Mon matériel
+              │ Aujourd'hui │ Progrès │ Plan    │               Test de la voix · Historique
+              └──────┬──────┴────┬────┴────┬─────┘
                      │           │         └─▶ Bibliothèque
                      ▼           └─▶ Fiche exercice ─▶ Pourquoi ? / Journal
                Préparer ─▶ MODE SÉANCE (plein écran)
-                            ├─ Série · posture en main  ⇄  Série · posture posée
-                            ├─ Repos (+ écran verrouillé / montre)
-                            ├─ Feuilles : Disques · Remplacer/Passer · Plan de séance · Note
+                            ├─ Série · en main  ⇄  Série · posée (comptage vocal)
+                            ├─ Isométrique (go / stop)
+                            ├─ Repos
+                            ├─ Feuilles : Chargement · Remplacer/Passer · Plan de séance
                             └─ Bilan ─▶ Aujourd'hui
 ```
 
-- Trois onglets, car chaque onglet de plus réduit la taille des cibles et la clarté.
-- Le mode séance masque les onglets et affiche la bande hachurée ; on n'en sort qu'en terminant ou en mettant en pause, car c'est un état qu'on ne doit pas quitter par erreur.
-- Toutes les actions secondaires de séance sont des **feuilles basses**, car elles restent dans la zone du pouce et se ferment d'un glissement vers le bas.
+Trois onglets, car chaque onglet supplémentaire rétrécit les cibles. Le mode séance masque les onglets et affiche la bande hachurée ; on n'en sort qu'en terminant ou en mettant en pause. Les actions secondaires de séance sont des **feuilles basses**, qui restent dans la zone du pouce.
 
 ## Inventaire
 
 | ID | Écran | Maquette | Fréquence |
 |---|---|---|---|
 | S01 | Onboarding | `01-onboarding.html` | Une fois |
-| S02 | Aujourd'hui | `02-aujourdhui.html` | Chaque visite |
-| S03 | Préparer la séance | `03-preparer.html` | Chaque séance |
-| S04 | Série — posture en main | `04-serie-main.html`, `prototype.html` | ~20 par séance |
-| S05 | Série — posture posée | `05-serie-posee.html`, `prototype.html` | ~20 par séance |
-| S06 | Repos | `06-repos.html`, `prototype.html` | ~20 par séance |
-| S07 | Notification de séance (Android) | `07-ecran-verrouille.html` | En arrière-plan |
-| S08 | Modes de saisie spéciaux | — | Selon l'exercice |
-| S09 | Feuille Disques | dans `06-repos.html` | Fréquent |
-| S10 | Feuille Remplacer / Passer | `08-remplacer.html` | Occasionnel |
-| S11 | Feuille Plan de séance | — | Occasionnel |
-| S12 | Bilan | `09-bilan.html` | Fin de séance |
-| S13 | Progrès | `10-progres.html` | Hebdomadaire |
-| S14 | Fiche exercice | — | Occasionnel |
-| S15 | Pourquoi ? et Journal du coach | `11-pourquoi.html` | À la demande |
-| S16 | Plan | — | Mensuel |
-| S17 | Bibliothèque | — | Occasionnel |
-| S18 | Historique | — | Occasionnel |
-| S19 | Lieux et matériel | — | Rare |
-| S20 | Réglages | — | Rare |
-| S21 | Capteurs et confidentialité | `12-capteurs.html` | Rare |
-| S22 | Reprise après absence | `13-reprise.html` | Après 10 jours ou plus |
-| S23 | Surcouche vocale | dans `05-serie-posee.html` | En continu si activée |
+| S02 | Aujourd'hui | `02-aujourdhui.html` | Chaque séance |
+| S03 | Préparer | `03-preparer.html` | Chaque séance (facultatif) |
+| S04 | Série — en main | `04-serie-main.html`, `prototype.html` | ~20 par séance |
+| S05 | Série — posée, comptage vocal | `05-serie-posee.html`, `prototype.html` | ~20 par séance |
+| S06 | Isométrique | `07-isometrique.html` | Selon le plan |
+| S07 | Repos | `06-repos.html`, `prototype.html` | ~20 par séance |
+| S08 | Feuille Chargement | dans `06-repos.html` | Fréquent |
+| S09 | Feuille Remplacer / Passer | `08-remplacer.html` | Occasionnel |
+| S10 | Feuille Plan de séance | — | Occasionnel |
+| S11 | Bilan | `09-bilan.html` | Fin de séance |
+| S12 | Progrès | `10-progres.html` | Hebdomadaire |
+| S13 | Fiche exercice | — | Occasionnel |
+| S14 | Pourquoi ? et Journal | `11-pourquoi.html` | À la demande |
+| S15 | Plan | — | Mensuel |
+| S16 | Bibliothèque | — | Occasionnel |
+| S17 | Historique | — | Occasionnel |
+| S18 | Mon matériel | — | Rare |
+| S19 | Réglages | — | Rare |
+| S20 | Test de la voix | `12-test-voix.html` | Première utilisation, puis au besoin |
+| S21 | Reprise après absence | `13-reprise.html` | Après 10 jours ou plus |
+| S22 | Surcouche vocale (états) | dans `05-serie-posee.html` | Pendant la séance si la voix est active |
 
 ---
 
 ## S01 — Onboarding
 
-**Objectif :** arriver à la première série en moins de 90 s, sans demander une seule permission (P9).
+**Objectif :** un plan crédible en moins de 2 minutes, sans permission demandée.
 
-| Étape | Question | Forme | Pourquoi |
-|---|---|---|---|
-| 1 | Objectif : Force · Muscle · Forme | 3 grands choix plein écran | Détermine les fourchettes de reps et le RIR cible |
-| 2 | Expérience : moins d'1 an · 1–3 ans · 3 ans et plus | 3 choix | Fixe le volume de départ et la prudence |
-| 3 | Où t'entraînes-tu ? Salle complète · Maison · Les deux | 3 choix illustrés au trait | Crée le ou les premiers **lieux** avec un inventaire type, modifiable plus tard |
-| 4 | Rythme : jours (L–D) et durée type (30/45/60/90 min) | Pastilles | Base du plan et du rythme hebdomadaire |
+| Étape | Question | Forme |
+|---|---|---|
+| 1 | Objectif : Force · Muscle · Forme | 3 grands choix |
+| 2 | Expérience : moins d'1 an · 1–3 ans · 3 ans et plus | 3 choix |
+| 3 | **Ton matériel** : haltères (fixes ou réglables, charge max), barre et disques, banc, barre de traction, élastiques, kettlebell, rien (poids du corps) | Cases à cocher en grille ; une case cochée déplie 1 réglage (ex. « jusqu'à 24 kg, par pas de 2 kg ») |
+| 4 | Rythme : jours (L–D) et durée type (20/30/45/60 min) | Pastilles |
 
-- **Tap** Un tap par réponse fait avancer ; « Passer » est visible à chaque étape.
-- **Rien n'est demandé sur l'identité** (nom, date de naissance, taille) : le poids de corps n'est demandé que si le plan contient des exercices au poids du corps, et au moment où ils apparaissent. Jim demandait ces informations d'emblée ; elles n'améliorent pas la première séance.
-- **Sortie :** plan généré, puis invitation non bloquante à installer l'app. Les permissions (micro, capteurs) seront proposées plus tard, au moment où elles servent (voir [capteurs](05-capteurs.md#moments-de-demande)).
-- **États :** tout passé → plan « Full body 3 jours » dans un lieu « Salle complète ».
-- **Critères :** médiane du temps jusqu'à la première série inférieure à 90 s ; 0 demande de permission.
+- **Tap** : un tap par réponse avance (sauf l'étape 3, validée par « Continuer ») ; « Passer » partout.
+- **États** : tout passé → plan « Full body poids du corps, 3 jours ».
+- **Critères** : moins de 2 min jusqu'au plan ; le plan ne contient aucun exercice infaisable avec le matériel coché.
 
 ## S02 — Aujourd'hui
 
-**Objectif :** répondre à « qu'est-ce que je fais aujourd'hui, et dans quel état suis-je ? » et lancer la séance en un tap.
-
-**Contenu, de haut en bas :**
-1. Date, rythme hebdomadaire (pastilles de la semaine), avatar.
-2. **Bandeau « Forme du jour »** : une ligne de sources (`Sommeil 6 h 10 · FC repos +4`) et une proposition (`Séance un peu allégée`). **Tap** Trois pastilles **En forme · Normal · Fatigué** : celle déduite des capteurs est présélectionnée ; un tap corrige. Sans capteur : pastilles sans présélection, facultatives.
-3. **Carte de récupération** : silhouette avant/arrière simplifiée, muscles colorés selon 3 niveaux (prêt, en cours, à reposer) ; tap sur un muscle → infobulle avec la dernière séance qui l'a sollicité.
-4. **Séance proposée** : nom, durée estimée, lieu détecté (`Salle · Salle du centre` ou `Maison`), 4 à 6 exercices avec leur charge.
-5. Note du coach (une ligne) + « Pourquoi ? ».
-6. Boutons : **Démarrer** (principal, 88 px) et **Préparer** (secondaire), dans la zone du pouce.
-
-**Interactions :** **Tap** Démarrer → S04 (ou S05 si le téléphone est déjà posé). **Voix** « Démarre la séance ». **Auto** Coque Android : notification géorepérée à l'arrivée au lieu (« Tu es à la salle. Bas du corps A ? »), facultative.
-
-**États :**
-- *Jour de repos* : « Récupération » + prochaine séance + « M'entraîner quand même ».
-- *Séance interrompue* : le bouton principal devient « Reprendre — Squat, série 3/4 ».
-- *Lieu inconnu* : chip « Où es-tu ? » qui ouvre le choix du lieu.
-- *Hors ligne* : aucun changement visible (tout est local) ; un point gris discret sur l'avatar signale une synchronisation en attente.
-- *Après 10 jours sans séance* : remplacé par S22.
-
-**Critères :** démarrer une séance prend 1 tap ; la forme du jour se corrige en 1 tap ; aucune donnée de santé brute (heures exactes de sommeil, FC) n'apparaît sans que l'utilisateur ait activé la source.
-
-## S03 — Préparer la séance
-
-**Objectif :** ajuster la séance proposée au temps et au matériel réels, en comprenant les conséquences. Remplace la « séance IA » et le score de qualité de Jim.
+**Objectif :** savoir quoi faire et démarrer en un tap.
 
 **Contenu :**
-- **Budget de temps** : curseur 20–90 min ; la liste se recompose en direct (exercices retirés en dernier : isolation, puis séries de fin). Une phrase du coach indique ce qui change (« -2 exercices d'isolation, volume des ischios sous la cible cette semaine »).
-- **Liste ordonnée** des exercices : poignée de glissement (cible de 48 px), charge proposée, séries × reps, pastille de muscle.
-- **Vérifications du coach** (à la place d'un score) : 2 à 4 lignes avec icône d'état : `✓ Quadriceps récupérés` · `! Ischios sollicités hier : volume réduit` · `✓ Tout est faisable avec le matériel de la salle`.
-- Actions : **Régénérer** (nouvelle proposition, même budget), **Séance libre** (liste vide), **Démarrer**.
+1. Date, rythme hebdomadaire (pastilles), avatar.
+2. **Forme du jour** : 3 pastilles **En forme · Normal · Fatigué**, facultatives, aucune présélection. Toucher « Fatigué » allège la séance affichée en direct (voir [coach](03-coach.md#forme-du-jour)).
+3. **Séance proposée** : nom, durée estimée, carte de récupération (silhouettes avant/arrière en blocs, 3 niveaux), liste des exercices avec charge ou reps cibles.
+4. Note du coach (une ligne) + « Pourquoi ? ».
+5. **Démarrer** (88 px, principal, à droite pour le pouce) et **Préparer** (secondaire).
 
-**Interactions :** **Tap** glisser pour réordonner (le coach signale un conflit, par ex. deux exercices lourds sur le même muscle d'affilée, sans l'empêcher) ; tap sur un exercice → S10 (remplacer). **Voix** « J'ai trente minutes », « enlève le leg curl ».
+**États :** *jour de repos* (« Récupération » + prochaine séance + « M'entraîner quand même ») ; *séance interrompue* (le bouton devient « Reprendre — Pompes, série 3/4 ») ; *après 10 jours d'absence* → S21.
+**Critères :** 1 tap pour démarrer ; la forme du jour n'est jamais obligatoire.
 
-**États :** *régénération* : animation de fondu ligne par ligne (150 ms) ; *aucun exercice faisable* (matériel insuffisant) : proposition d'exercices au poids du corps + lien vers S19.
+## S03 — Préparer
 
-**Critères :** changer le budget recompose la liste en moins de 200 ms ; aucune vérification n'est formulée en note chiffrée.
+**Objectif :** ajuster la séance au temps disponible et la comprendre.
 
-## S04 — Série, posture en main *(écran central)*
+**Contenu :** curseur **temps disponible** (15–90 min) qui recompose la liste en direct (isolation retirée d'abord) ; une phrase du coach sur ce qui change ; liste ordonnée avec poignées de glissement (48 px) ; **vérifications** du coach à la place d'un score (`✓ Jambes récupérées` · `! Dos sollicité avant-hier : -1 série au rowing` · `✓ ~28 min`) ; actions **Régénérer**, **Séance libre**, **Démarrer**.
+**Critères :** recomposition en moins de 200 ms ; aucune note chiffrée.
 
-**Objectif :** valider une série en un geste dans 80 % des cas.
+## S04 — Série, en main
 
-**Contenu, de haut en bas :**
-1. Bande hachurée, chrono de séance, indicateur micro (si activé), bouton pause.
-2. Nom de l'exercice (titre condensé, 2 lignes max), cible (`4 × 6–8 · réserve 2`), position (`1/5`).
-3. Tableau des séries : faites (atténuées, avec réserve), **active** (surlignée), à venir.
-4. **Charge** (96 px) avec `−` / `+` de 64 px ; bascule `total ⇄ par côté` par glissement horizontal sur l'étiquette.
-5. **Répétitions** (96 px) avec `−` / `+`.
-6. Rappel de la dernière fois (`Mardi : 100 × 7`).
-7. Rangée secondaire : Disques · Remplacer · ⋯ (56 px).
-8. Bouton **Série faite** (88 px, pleine largeur).
+**Objectif :** valider une série en un geste.
+
+**Contenu :** bande hachurée, chrono de séance, indicateur micro, pause ; nom de l'exercice (2 lignes max) et cible (`4 × 10–15 · réserve 2`) ; tableau des séries (faites, active, à venir) ; **charge** (si l'exercice est chargé ; 96 px, `±` 64 px, affichage par haltère ou total) ; **reps** (96 px, `±`) ; rappel de la dernière fois ; rangée secondaire **Chargement · Remplacer · ⋯** ; bouton **Série faite** (88 px).
 
 **Interactions :**
-- **Tap** — **Série faite** enregistre les valeurs affichées, vibre, affiche le bandeau « Annuler » 5 s, ouvre S06.
-- **Tap** Appui long sur `±` : défilement accéléré. Glisser horizontalement sur un chiffre : ajustement continu. Double tap : clavier numérique.
-- **Voix** « Huit », « huit à cent deux et demi », « série faite », « réserve deux » (voir [grammaire](04-assistant-vocal.md#grammaire)).
-- **Auto** Poser le téléphone à plat et immobile plus de 1,5 s → bascule vers S05 (si la posture automatique est activée).
-- **Auto** Si les reps réalisées dépassent la fourchette, la série suivante est réajustée en direct, avec un badge bleu `◆ ajusté`.
+- **Tap** — « Série faite » enregistre les valeurs affichées, vibre, affiche « Annuler » pendant 5 s, ouvre le repos.
+- **Tap** — appui long sur `±` : défilement accéléré ; glisser sur un chiffre : réglage continu.
+- **Auto** — poser le téléphone à plat et immobile 1,5 s : bascule vers S05.
+- **Voix** — même vocabulaire qu'en S05 (le comptage fonctionne aussi téléphone en main).
 
-**Micro-interactions :** à la validation, la ligne de la série « tombe » dans le tableau (translation de 160 ms) et le bouton passe au vert 300 ms ; vibration de 20 ms ; son « clac » (disque posé) si activé.
+**Critères :** validation sans modifier aucune valeur ; cibles d'au moins 56 px dans le tiers inférieur ; un nom de 40 caractères tient sur 2 lignes.
 
-**États :** *échauffement* (style atténué, aucune réserve demandée) ; *superset* (deux exercices alternés, filet de couleur à gauche) ; *exercice terminé* (transition vers le suivant avec son nom en grand pendant 1 s) ; *séance restaurée après fermeture* (bandeau « Séance reprise » 3 s).
+## S05 — Série, posée, comptage vocal *(écran central)*
 
-**Critères :** validation possible sans modifier aucune valeur ; toutes les cibles d'au moins 56 px dans le tiers inférieur ; un nom de 40 caractères et une charge de `1 102,5 lb` tiennent sans chevauchement.
+**Objectif :** compter et valider la série sans toucher le téléphone, lisible à 2 m.
 
-## S05 — Série, posture posée
+**Contenu :** fond noir pur ; nom de l'exercice, série `3/4`, charge éventuelle (`2 × 20 kg`) ; **compteur de reps** au centre (180 px) ; cible en petit sous le compteur (`cible 10–15`) ; anneau d'état vocal en bas (S22) ; consigne fantôme au premier usage (« Compte à voix haute, dis stop »).
 
-**Objectif :** lire la série à 2 m et la piloter sans toucher le téléphone.
+**Comportement du compteur :**
+- Avant le premier nombre : affiche la valeur prévue **en gris** (si l'utilisateur ne compte pas, « stop » enregistre cette valeur).
+- Chaque nombre reconnu fait passer le compteur au blanc, avec une impulsion de mise à l'échelle (120 ms).
+- Nombres manqués comblés (saut de 2 ou 3) avec un bref effet de défilement ; sauts incohérents ignorés (voir [voix](04-assistant-vocal.md#compteur)).
+- Au-delà du haut de la fourchette : le chiffre passe au vert (objectif dépassé), sans son.
 
-**Contenu :** fond noir pur pour l'OLED ; nom de l'exercice ; **charge et reps sur toute la largeur** (180 px) ; numéro de série ; anneau d'état vocal en bas (voir S23) ; une zone tactile qui couvre tout l'écran pour « Série faite » (tap n'importe où = valider, glisser vers le bas = annuler).
+**Interactions :** **Voix** — nombres, « stop », « annule » ; **Tap** — toucher n'importe où valide, glisser vers le bas annule, `±` discrets en bas pour corriger ; **Auto** — reprendre le téléphone ramène à S04 sans perte d'état.
 
-**Interactions :**
-- **Voix** Mode principal : « Série faite », « huit », « réserve un », « plus lourd », « c'est quoi la suite ? ».
-- **Auto** Reprendre le téléphone → retour à S04 en conservant l'état.
-- **Auto** Ceinture cardio connectée : la FC s'affiche en petit, sans interaction.
+**États :** *voix indisponible* (hors ligne, micro refusé) : bandeau « Voix indisponible — touche l'écran pour valider » ; *veille* : écran maintenu allumé, luminosité réduite après 20 s sans événement.
+**Critères :** chiffres de 160 px au moins, contraste de 15:1 au moins ; compteur à moins d'une rep de retard sur la voix.
 
-**États :** *voix indisponible* (hors ligne sans reconnaissance locale, permission refusée) : un bandeau indique « Voix hors service — touche l'écran pour valider » et la zone tactile pleine page reste active ; *veille* : l'écran reste allumé (Wake Lock), luminosité abaissée de 30 % après 20 s sans événement.
+## S06 — Isométrique
 
-**Critères :** lisible à 2 m par une personne avec une acuité de 5/10 (chiffres d'au moins 160 px, contraste de 15:1 au moins) ; bascule automatique de posture avec moins de 2 % de faux positifs mesurés en salle.
+**Objectif :** chronométrer un maintien (gainage, chaise, suspension) sans toucher le téléphone.
 
-## S06 — Repos
+**Contenu :** durée cible (`45 s`) ; chrono géant ; barre de progression qui se remplit vers la cible ; derniers maintiens.
+**Interactions :** **Voix** « go » démarre (après un décompte sonore de 3 s, réglable), « stop » arrête ; **Tap** sur l'écran entier : démarrer, puis arrêter ; **Auto** — option « démarrer quand le téléphone est posé ».
+**Critères :** démarrage moins de 500 ms après « go » ; temps enregistré à 0,5 s près.
 
-**Objectif :** récupérer sans regarder le téléphone, puis savoir exactement quoi faire.
+## S07 — Repos
 
-**Contenu :**
-- **Réserve de la série précédente** : 5 pastilles (0 · 1 · 2 · 3 · 4+), facultatives, en haut ; une réponse vocale les remplit.
-- **Anneau de repos** façon disque, temps restant en 88 px, durée totale (`sur 2:45 · appris`).
-- **FC en direct** sous l'anneau si une ceinture est connectée : valeur, tendance, et le seuil de « prêt » appris.
-- Boutons `−15 s` · `+30 s` · **Passer**.
-- **Aperçu de la série suivante** et feuille Disques (S09) repliée.
+**Contenu :** réserve de la série précédente (pastilles 0 · 1 · 2 · 3 · 4+, facultatives) ; anneau de repos façon disque, temps restant (88 px), durée totale (`sur 1:30 · appris`) ; `−15 s` · `+30 s` · **Passer** ; aperçu de la série suivante et feuille Chargement (S08) repliée.
+**Interactions :** **Voix** — un nombre dans les 10 s qui suivent la série corrige le total (« non, onze ») ; « stop » passe le repos. **Auto** — sons à 10 s et à 0, double vibration, annonce courte de la série suivante, puis passage à S04 ou S05.
+**États :** *repos dépassé* : compteur `+1:12` en gris, aucune alerte de plus.
+**Critères :** fin de repos à ±1 s ; l'annonce ne dépasse pas 3 s.
 
-**Interactions :** **Voix** « plus trente », « passe », « combien de disques ? » (réponse parlée : « Par côté : vingt-cinq, quinze, un et quart »). **Auto** Fin de repos : double vibration + son + annonce « Série 4 : cent deux et demi, sept » + passage à S04/S05. **Auto** Avec une ceinture cardio : quand la FC passe sous le seuil appris, l'anneau devient vert (« Prêt ») même si le temps n'est pas écoulé ; rien ne démarre seul.
+## S08 — Feuille Chargement
 
-**États :** *app en arrière-plan* → S07 prend le relais ; *repos dépassé de plus de 3 min* : l'anneau reste plein en gris, le compteur affiche `+3:12`, aucune alerte supplémentaire.
+**Contenu :** pour les haltères réglables, dessin d'un haltère avec ses disques et la **différence** avec la série précédente (`20 → 22 kg : + 1 × 1 kg de chaque côté`) ; pour une barre, disques par côté ; pour un élastique, la couleur ou la résistance à prendre.
+**Critères :** se lit d'un coup d'œil ; affiche « Rien à changer » quand c'est le cas.
 
-**Critères :** fin de repos signalée à ±1 s près, app au premier plan ou non (coque Android) ; écart toléré de 5 s en PWA pure via Web Push.
+## S09 — Feuille Remplacer / Passer
 
-## S07 — Notification de séance (Android)
+**Contenu :** motifs **Pas le matériel** · **Douleur** · **Pas envie** · **Trop dur** ; 3 alternatives faisables avec le matériel (même muscle, même schéma moteur), chacune avec sa charge ou ses reps de départ ; **Passer l'exercice** et **Reporter en fin de séance**.
+**Logique :** « Douleur » → zone touchée sur une silhouette, prudence pendant 2 semaines ; « Pas envie », 3 fois → proposition de remplacement permanent au bilan.
+**Critères :** remplacement en 2 taps.
 
-**Objectif :** suivre et piloter le repos sans déverrouiller, depuis l'écran verrouillé ou une montre.
+## S10 — Feuille Plan de séance
 
-**Contenu (notification persistante, coque Android) :** titre `Repos · 1:42`, ligne `Ensuite : Squat 102,5 × 7`, barre de progression, actions **+30 s**, **Passer**, **Série faite**. Les notifications persistantes ne sont pas relayées sur Wear OS : la fin de repos est donc émise en plus comme notification ponctuelle, qui, elle, apparaît sur la montre. En PWA pure : notification Web Push en fin de repos uniquement, sans compte à rebours.
+Exercices faits, actuel, à venir, passés : aller à un exercice, réordonner, reprendre un exercice passé, ajouter un exercice ou une série bonus.
 
-**Critères :** compte à rebours exact écran éteint ; les actions s'exécutent sans ouvrir l'app ; la notification disparaît à la fin de la séance.
+## S11 — Bilan
 
-## S08 — Modes de saisie spéciaux
+**Contenu :** durée, volume, séries, reps totales au poids du corps ; **records** (tampon « RECORD ») ; ressenti (Facile · Correct · Dur) ; « Pour la prochaine fois » (1 à 3 ajustements) ; rythme de la semaine ; note libre.
+**Critères :** bilan bouclé en 1 tap ; jamais d'élément négatif ; jamais d'élément inventé.
 
-| Mode | Affichage | Saisie | Coach |
-|---|---|---|---|
-| Charge externe | Charge + reps | Steppers ; total ou par côté | Charge et reps |
-| Poids du corps | Reps + lest éventuel (`+10 kg`) | Steppers reps ; lest facultatif | Reps, puis lest quand la fourchette est dépassée |
-| Isométrique | Minuteur de maintien (gros chiffres) | **Tap** Démarrer/arrêter ; **Auto** démarrage auto quand le téléphone est posé (après un décompte de 3 s) ; **Voix** « stop » | Durée cible |
-| Unilatéral | Côté gauche, puis côté droit | Validation par côté ; le second côté reprend les valeurs du premier | Équilibre gauche/droite signalé si l'écart dépasse 15 % |
+## S12 — Progrès
 
-**Critères :** le mode est déduit de l'exercice et jamais demandé ; un exercice personnalisé choisit son mode à la création.
+Quatre questions, une réponse en une phrase avant tout graphique :
 
-## S09 — Feuille Disques
+| Question | Visualisation |
+|---|---|
+| Est-ce que je progresse ? | Courbe par exercice : 1RM estimé (exercices chargés) ou meilleure série en reps (poids du corps), bande d'incertitude, records |
+| Suis-je équilibré ? | Séries par muscle et par semaine, repère de cible |
+| Suis-je régulier ? | Grille des semaines sur 6 mois, jokers visibles |
+| Le coach a-t-il raison ? | Taux de suggestions acceptées, modifiées, refusées ; lien vers le journal |
 
-**Contenu :** dessin de la barre chargée aux couleurs officielles des disques, valeur par côté, barre réglable (20/15/10 kg ou valeurs du lieu), **différence par rapport à la série précédente** (`+ 1 × 1,25 par côté`) pour ne pas tout décharger.
-**Logique :** le coach privilégie les charges qui demandent le moins de changements de disques sur l'ensemble de la séance (voir [coach](03-coach.md#charges-réalisables-et-disques)).
-**Critères :** un seul coup d'œil suffit à charger la barre ; l'affichage de la différence évite de décharger dans 100 % des enchaînements croissants.
+**États :** moins de 3 séances : silhouettes de graphiques en pointillé. **Critères :** chaque graphique a une vue en tableau ; aucune visualisation sans phrase-réponse.
 
-## S10 — Feuille Remplacer / Passer
+## S13 — Fiche exercice
 
-**Objectif :** remplacer une machine occupée en 2 taps, en donnant une raison qui sert au coach.
+Historique (meilleures séries, courbe), consigne courte, muscles, matériel ; **réglages du coach** pour cet exercice : stratégie (fixe ou variable), pas de charge, verrouillage, réinitialisation, favori.
 
-**Contenu :** 4 motifs en pastilles (**Occupé** · **Pas l'équipement** · **Douleur** · **Pas envie**), puis 3 alternatives classées (même muscle, même schéma moteur, faisables dans le lieu), chacune avec sa charge de départ estimée ; option **Garder, mais adapter** (charge -20 %, amplitude réduite) ; **Passer l'exercice** et **Reporter en fin de séance**.
+## S14 — Pourquoi ? et Journal
 
-**Logique :** « Occupé » → l'exercice est simplement reporté ou remplacé ; « Douleur » → zone corporelle à toucher sur la silhouette, puis prudence appliquée sur 2 semaines (voir [coach](03-coach.md#signaux-de-prudence)) ; « Pas envie », 3 fois → proposition de remplacement permanent.
-**Critères :** remplacement en 2 taps (motif + alternative) ; **Voix** « remplace », « la machine est prise ».
+La suggestion en grand ; la raison en une phrase (25 mots max) ; les **données utilisées** ; la confiance (5 segments) ; **Accepter** · **Garder l'ancienne valeur** · **Choisir moi-même** · **Ne plus ajuster cet exercice** ; lien vers le **Journal** du coach (chaque ligne réversible).
 
-## S11 — Feuille Plan de séance
+## S15 — Plan
 
-Liste des exercices de la séance en cours : faits, actuel, à venir, passés. **Tap** Aller à un exercice, réordonner, reprendre un exercice passé, ajouter un exercice, ajouter une série bonus. L'état de l'exercice quitté est conservé.
+Semaine type, cycle en cours (`Semaine 3/5, puis allègement`), objectif hebdomadaire, muscles prioritaires. Le coach propose un changement de fréquence si la pratique diverge ; jamais appliqué sans accord.
 
-## S12 — Bilan
+## S16 — Bibliothèque
 
-**Objectif :** finir sur une note positive et recueillir un signal en un tap.
+Environ 80 exercices **réalisables à la maison** (poids du corps, haltères, élastiques, kettlebell, barre si cochée) ; recherche ; filtres par muscle et « faisable avec mon matériel » ; favoris ; création d'exercice (nom, muscle, mode : chargé, poids du corps, isométrique, unilatéral).
 
-**Contenu :** durée, tonnage, séries ; **records du jour** (tampon « RECORD ») ; ressenti global (Facile · Correct · Dur) ; « Pour la prochaine fois » : 1 à 3 ajustements annoncés par le coach ; rythme hebdomadaire mis à jour ; note libre (texte ou **Voix** dictée).
-**États :** séance écourtée = bilan normal, sans mention négative ; aucune série = séance non enregistrée.
-**Critères :** bilan bouclé en 1 tap ; il y a toujours au moins un élément positif réel (record, régularité, volume) quand les données le permettent, et jamais d'élément inventé.
+## S17 — Historique
 
-## S13 — Progrès
+Séances par date (nom, durée, records) ; détail ; correction d'une série a posteriori (événement correctif) ; suppression avec annulation pendant 5 s.
 
-Organisé en **quatre questions**, une par section qu'on peut replier, chacune avec une réponse en une phrase avant tout graphique.
+## S18 — Mon matériel
 
-| Question | Réponse en tête | Visualisation |
-|---|---|---|
-| **Est-ce que je progresse ?** | « Squat : +11 kg de 1RM estimé en 12 semaines » | Courbe du 1RM estimé avec bande d'incertitude ; sélecteur d'exercice ; records marqués |
-| **Suis-je équilibré ?** | « Ischios en dessous de la cible 3 semaines sur 4 » | Barres horizontales séries/semaine par muscle avec repère de cible ; rapport gauche/droite pour l'unilatéral |
-| **Suis-je régulier ?** | « 7 semaines au rythme, 1 joker utilisé » | Grille des semaines (6 mois), sans compte de jours manqués |
-| **Le coach a-t-il raison ?** | « 82 % de mes suggestions acceptées telles quelles » | Taux d'acceptation, de modification et de refus par exercice ; lien vers le journal |
+Liste du matériel avec réglages : haltères (fixes : liste des paires ; réglables : min, max, pas, disques disponibles), barre et disques, banc (plat, inclinable), barre de traction, élastiques (couleurs et résistances), kettlebells. Aperçu des **charges réalisables** et du nombre d'exercices faisables. Modifier le matériel recalcule immédiatement les propositions du coach.
 
-**États :** *moins de 3 séances* : silhouettes de graphiques en pointillé et « Ta courbe apparaît après 3 séances ». **Interactions :** toucher une courbe affiche un curseur avec la valeur et la date ; chaque graphique a une vue en tableau.
-**Critères :** aucune visualisation sans phrase-réponse ; aucun graphique de type Sankey, sunburst ou Gantt.
-
-## S14 — Fiche exercice
-
-Historique personnel (meilleures séries, 1RM estimé), consigne courte, muscles, matériel, faisabilité par lieu ; **réglages du coach pour cet exercice** : stratégie (fixe/variable), pas de charge, verrouillage, réinitialisation de l'apprentissage, favori.
-
-## S15 — Pourquoi ? et Journal du coach
-
-**Contenu :** la suggestion en grand ; la raison principale en une phrase ; **les données utilisées** (séries, réserve, forme du jour, FC si présente) ; la confiance (5 segments + nombre de séances) ; actions **Accepter** · **Garder l'ancienne valeur** · **Choisir moi-même** · **Ne plus ajuster cet exercice** ; lien vers le **Journal** (chronologie de tout ce que le coach a appris et changé, chaque ligne étant réversible).
-**Critères :** toute raison tient en 25 mots ; chaque donnée citée est vérifiable dans l'historique ; **Voix** « pourquoi ? » lit la raison principale.
-
-## S16 — Plan
-
-Semaine type (jours × séances), cycle en cours (`Semaine 3/5, puis allègement`), objectif hebdomadaire, muscles prioritaires, jours et heures préférés. Le coach propose des changements de fréquence quand la pratique réelle diverge (« Tu t'entraînes 2 fois par semaine, pas 4. Passer en full body 2 jours ? »), jamais appliqués sans accord.
-
-## S17 — Bibliothèque
-
-Environ 200 exercices ; recherche instantanée locale ; filtres par muscle, par matériel **et par lieu** (faisable ici) ; favoris ; code couleur par muscle (même code que la carte de récupération) ; création d'exercice (nom, muscle principal, mode de saisie, matériel).
-
-## S18 — Historique
-
-Séances par ordre chronologique (date, nom, lieu, durée, records) ; détail en lecture ; correction d'une série a posteriori (événement correctif, jamais d'effacement silencieux) ; suppression d'une séance avec annulation pendant 5 s.
-
-## S19 — Lieux et matériel
-
-Liste des lieux (Salle, Maison…), chacun avec : nom ; position facultative (pour la reconnaissance automatique) ; étiquette NFC facultative ; inventaire en **divulgation progressive** (préréglage « salle complète », puis barres, disques, haltères, machines, bancs, élastiques, kettlebells) ; aperçu des **charges réalisables** ; nombre d'exercices faisables.
-**Critères :** créer un lieu « Maison » avec haltères réglables prend moins de 60 s.
-
-## S20 — Réglages
+## S19 — Réglages
 
 Voir [réglages](07-engagement-reglages.md#réglages).
 
-## S21 — Capteurs et confidentialité
+## S20 — Test de la voix
 
-**Objectif :** voir et contrôler chaque capteur au même endroit.
+**Objectif :** régler la voix chez soi, une fois, en 30 s, et vérifier qu'elle est fluide.
 
-**Contenu :** une ligne par source (Micro, Mouvement, Ceinture cardio, Position, NFC, Health Connect : sommeil, FC au repos, VFC, pas) avec : état (actif / inactif / non disponible sur cet appareil), **ce que Helio en fait** en une phrase, dernière utilisation, interrupteur. En bas : « Rien ne quitte ton téléphone » (ou la liste exacte de ce qui est synchronisé si un compte est actif), export et suppression.
-**Critères :** chaque source se coupe en 1 tap ; désactiver une source retire immédiatement son influence sur le coach, et le journal l'indique.
+**Contenu :** consigne « Pose le téléphone là où tu le mets d'habitude, puis compte de 1 à 20 à ton rythme » ; compteur en direct ; à la fin, **résultat** : nombres reconnus (ex. 19/20), nombre manqué (`7` : entendu « cette »), latence médiane ; le test ajoute automatiquement les mots mal entendus à la **table de correspondance personnelle** (ex. « cette » → 7, accepté seulement en comptage) ; second test pour « stop », « go », « annule ».
+**Critères :** test bouclé en moins de 60 s ; chaque correspondance ajoutée est visible et supprimable.
 
-## S22 — Reprise après absence
+## S21 — Reprise après absence
 
-**Déclencheur :** 10 jours ou plus sans séance. **Contenu (remplace S02) :** « Content de te revoir. On reprend à environ 90 % pour que tes articulations suivent. » ; séance de reprise pré-allégée ; option « Reprendre là où j'en étais » ; aucun compteur de jours, aucun rythme « cassé » mis en avant.
+Déclencheur : 10 jours ou plus sans séance. « Content de te revoir. On reprend à environ 90 %. » ; séance pré-allégée ; option « Reprendre là où j'en étais » ; aucun compteur d'absence.
 
-## S23 — Surcouche vocale
-
-États de l'anneau vocal, visibles en S04 (petit indicateur) et S05 (anneau en bas d'écran) :
+## S22 — Surcouche vocale
 
 | État | Visuel | Son |
 |---|---|---|
-| Inactif | Anneau gris fin | — |
-| À l'écoute | Anneau bleu qui pulse au rythme de la voix | Court « tic » montant à l'ouverture |
-| Compris | Transcription normalisée en blanc os (`8 reps · 102,5 kg`) pendant 2 s, puis l'action s'exécute | « Tac » grave |
-| Ambigu | Deux propositions en pastilles (`8` / `18`), à choisir au tap ou à la voix | Double tic |
-| Non compris | « Je n'ai pas compris » + 3 exemples de commandes | Tic descendant |
-| Indisponible | Micro barré + raison (« hors ligne », « permission ») | — |
+| Inactive | Anneau gris fin | — |
+| À l'écoute | Anneau bleu, pulsation au rythme de la voix | — (aucun bip à chaque relance du micro) |
+| Nombre compris | Le compteur change ; l'anneau clignote une fois | Aucun (le chiffre suffit) |
+| Mot-clé compris | Libellé en clair 1 s (`STOP · 12 reps`) | « Tac » grave |
+| Ignoré | Rien (un nombre incohérent est ignoré en silence) | — |
+| Indisponible | Micro barré + raison | — |
 
-**Critères :** voir [assistant vocal](04-assistant-vocal.md#critères-dacceptation).
+**Critères :** voir [voix](04-assistant-vocal.md#critères-dacceptation).

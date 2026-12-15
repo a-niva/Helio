@@ -1,127 +1,163 @@
 # 04 — Assistant vocal
 
 > Fait autorité sur : tout ce qui passe par le micro ou le haut-parleur.
-> États visuels : [S23 dans 01-ecrans.md](01-ecrans.md#s23--surcouche-vocale). Sons : [08-design-system.md](08-design-system.md#langage-sonore-et-haptique).
+> États visuels : [S22](01-ecrans.md#s22--surcouche-vocale). Sons : [design system](08-design-system.md#langage-sonore-et-haptique). Implémentation de référence : `mockups/prototype.html` (testée sur 13 cas).
 
 ## Rôle
 
-L'assistant vocal sert à **ne pas toucher le téléphone** entre deux séries. Il comprend un **domaine fermé** (la séance en cours) et répond par des **phrases courtes**.
+Un **compteur de reps à la voix**, plus quatre mots-clés. Rien d'autre. L'objectif n'est pas de tout piloter à la voix, mais que la voix soit **fluide** : elle suit le comptage sans retard, ne se trompe pas en silence, ne fait jamais attendre, ne parle presque pas.
 
-| Il fait | Il ne fait pas | Pourquoi |
+## Ce que l'assistant de MealPrep enseigne
+
+Source : `MealPrepApp/assets/js/voice.js` et `cook.js` (mode cuisine).
+
+| Technique de MealPrep | Pourquoi elle marche | Reprise dans Helio |
 |---|---|---|
-| Enregistrer une série, la réserve, une correction | Compter les reps à voix haute pendant l'effort (« un, deux, trois… », comme Jim) | Parler pendant une série lourde casse le gainage et la respiration ; dire le total à la fin suffit |
-| Piloter le repos, passer, remplacer | Converser librement | Un domaine fermé est fiable dans le bruit ; un chatbot ne l'est pas |
-| Annoncer la série suivante et les disques | Lire de longs textes | Plus de 3 s d'annonce, c'est du bruit dans une salle |
-| Prendre une note dictée | Écouter en permanence hors séance | Batterie et vie privée |
+| API Web Speech native, `fr-FR`, sans service tiers | Rien à héberger, fonctionne sur Chrome Android et Safari iOS | Moteur par défaut |
+| **Une phrase par écoute** (`continuous = false`), relance au bout de 150 ms | En continu, Chrome Android renvoie des résultats cumulés et marque « final » chaque étape, d'où doublons et fragments | Repris tel quel |
+| Commandes reconnues sur les **résultats provisoires**, dédoublonnées | Réaction immédiate, sans attendre la fin de phrase | Étendu aux nombres : le compteur réagit au provisoire |
+| `mute(ms)` pendant que l'app parle | L'app ne s'entend pas elle-même | Repris : micro ignoré pendant l'annonce + 300 ms |
+| « non » retire le dernier élément | Correction sans toucher l'écran | Repris : « non onze », « annule » |
+| Affichage de ce qui est compris pendant qu'on parle | L'utilisateur voit que ça suit | Repris : le compteur lui-même est l'affichage |
+| Pause après un long silence, maintien de l'écran redemandé au retour au premier plan | Économie, robustesse | Repris |
 
-## Modes d'écoute
+Ce qui ne s'applique pas : la dictée libre d'articles (MealPrep envoie le texte au serveur pour l'analyser) ; Helio analyse tout localement avec un vocabulaire fermé.
 
-| Mode | Déclenchement | Quand | Par défaut |
-|---|---|---|---|
-| **Appui pour parler** | Appui long n'importe où sur S04 ; bouton micro ; **bouton des écouteurs** (coque Android) | Toujours en séance | Activé dès que le micro est autorisé |
-| **Fenêtres d'écoute** | Ouverture automatique : pendant le repos, et 10 s après le passage en série | Posture posée (S05) | Activé en posture posée |
-| **Écoute continue** | Interrupteur dans S05 | Toute la séance, téléphone posé | Désactivé ; coupure automatique après 10 min sans commande |
+## Questions de conception
 
-**Pas de mot d'activation** (« Hey Helio ») : sur le web, aucune détection locale fiable et économe n'est disponible, et une écoute permanente hors séance n'apporterait rien. Les fenêtres d'écoute couvrent le besoin.
+### Vocabulaire
+
+| # | Question | Réponse |
+|---|---|---|
+| 1 | Faut-il des commandes riches (« huit à vingt-deux kilos, réserve deux ») ? | **Non.** Chaque mot de plus ajoute des ambiguïtés et oblige à formuler en plein effort. À la maison, la charge change rarement pendant une série : elle se règle au doigt. |
+| 2 | Jusqu'où compter ? | **0 à 100.** Couvre pompes, abdominaux, squats au poids du corps. Au-delà, rare : correction au doigt. |
+| 3 | Quel mot pour finir ? | **« stop »** : une syllabe, consonnes nettes, n'est pas un nombre. Variantes acceptées : « stoppe », « stopper », « top » (transcription fréquente d'un « stop » tronqué), « fini ». « top » n'est utilisé nulle part ailleurs, donc sans risque. |
+| 4 | Quel mot pour commencer ? | **Aucun pour les reps** : le premier nombre démarre la série. **« go »** pour l'isométrique et pour terminer un repos (variantes « gaux », « goh »). |
+| 5 | Comment corriger ? | **« non » + nombre** après la série (« non, onze ») ; **« annule »** défait la dernière action (série validée → reprise ; pendant la série → compteur remis à zéro). |
+| 6 | Faut-il « réserve deux » à la voix ? | **Non.** « deux » serait ambigu avec une correction du total. La réserve reste au doigt et facultative ; le coach la déduit sinon. |
+| 7 | Faut-il « suivant », « répète », « pause » ? | **Non.** L'enchaînement est automatique ; ces mots ne retireraient aucun geste. |
+
+**Vocabulaire total : 101 nombres + 5 mots-clés** (`stop`, `go`, `non`, `annule`, et leurs variantes).
+
+### Comptage
+
+| # | Question | Réponse |
+|---|---|---|
+| 8 | L'utilisateur compte-t-il chaque rep ou annonce-t-il le total ? | **Les deux** : un nombre isolé au début est lu comme un total annoncé ; une suite est un comptage. |
+| 9 | Attendre le résultat final de la reconnaissance ? | **Non.** Le provisoire arrive en 300 à 700 ms, le final 1 à 2 s plus tard. On agit sur le provisoire ; le compteur qui ne fait qu'avancer rend ce choix sûr. |
+| 10 | Chrome écrit « un deux trois », « 1 2 3 » ou « 123 » : comment lire ? | Les trois : mots (y compris composés, « quatre-vingt-dix-neuf »), chiffres séparés, et **chiffres collés découpés en suite consécutive** (« 123 » depuis 0 → 1, 2, 3 ; « 1011 » depuis 9 → 10, 11). |
+| 11 | Un nombre manqué ? | **Combler** si le saut est de 2 ou 3 (« six… neuf » → 7 et 8 comblés) ; au-delà, ignorer. |
+| 12 | Homophones (« cette » pour 7, « de » pour 2, « dis » pour 10, « oui » pour 8, « cent » / « sans ») ? | **Table de mots faibles**, acceptés **uniquement s'ils valent exactement le nombre attendu**. Complétée par la table personnelle apprise au test de la voix (S20). |
+| 13 | Souffle, grognement, « hein » ? | Mots faibles : ignorés sauf si c'est exactement le nombre attendu. |
+| 14 | Musique ou télévision dans la pièce ? | Le compteur n'avance que de +1 à +3 ; un nombre lointain ou en arrière est ignoré en silence. |
+| 15 | Recommencer une série mal partie ? | « annule » pendant la série remet le compteur à zéro ; `±` toujours disponibles. |
+
+### Moteur et allègement
+
+| # | Question | Réponse |
+|---|---|---|
+| 16 | Peut-on restreindre le vocabulaire de Web Speech ? | **Non** : `SpeechGrammarList` est ignoré par Chrome. On allège **en aval** : tout ce qui n'est ni un nombre ni un mot-clé est jeté. |
+| 17 | Existe-t-il un moteur réellement allégé ? | **Vosk** (WebAssembly) accepte une **grammaire fermée** : il ne peut reconnaître que les ~110 mots du vocabulaire. Avantages : hors ligne, pas de relance, pas de serveur, latence faible. Coûts : modèle français réduit (~40 Mo, téléchargé une fois), charge CPU. → **Phase d'essai comparative** (voir [plan](../PLAN-DEV.md)) ; décision sur mesures. |
+| 18 | Whisper dans le navigateur ? | **Non** : pas de reconnaissance en flux, trop lent sur téléphone pour un compteur. |
+| 19 | Un détecteur de mots entraîné sur sa propre voix ? | Séduisant pour une app personnelle, mais 105 classes à enregistrer. Gardé en réserve si les deux premiers moteurs déçoivent. |
+| 20 | Comment changer de moteur sans tout réécrire ? | Interface `VoiceEngine` (démarrer, arrêter, texte provisoire, texte final) ; l'analyse et le compteur ne dépendent pas du moteur. |
+
+### Écoute
+
+| # | Question | Réponse |
+|---|---|---|
+| 21 | Écoute continue ou phrase par phrase ? | **Phrase par phrase**, relance à 150 ms (leçon de MealPrep). |
+| 22 | Chrome Android émet-il un bip à chaque relance ? | **À vérifier sur l'appareil.** Si oui, c'est rédhibitoire pour la fluidité : Vosk devient prioritaire. |
+| 23 | Quand écouter ? | **Pendant toute la séance** si la voix est activée : à la maison, pas d'enjeu de confidentialité, et une écoute permanente évite tout mot de réveil. Pause automatique après 3 min sans parole hors série, reprise au prochain tap ou à la série suivante. |
+| 24 | L'app s'entend-elle parler ? | Micro ignoré pendant la synthèse vocale et 300 ms après. |
+| 25 | Écran éteint ou autre app au premier plan ? | Le navigateur coupe la reconnaissance : écran maintenu allumé pendant la séance ; reprise automatique au retour au premier plan. |
+| 26 | Internet coupé ? | Web Speech s'arrête (il passe par les serveurs du navigateur) : bandeau « Voix indisponible », le tactile prend le relais. Avec Vosk, aucun changement. |
+
+### Retours
+
+| # | Question | Réponse |
+|---|---|---|
+| 27 | Un son à chaque rep comptée ? | **Non** : pénible au bout de 10 reps ; le compteur suffit. |
+| 28 | Un son pour les mots-clés ? | **Oui**, un « tac » court : l'utilisateur sait que « stop » a été pris sans regarder. |
+| 29 | Annoncer la série suivante ? | **Oui**, en fin de repos, moins de 3 s (« Série 3 : quatorze »). Désactivable. |
+| 30 | Qu'est-ce que « fluide », mesurablement ? | Compteur avec au plus 1 rep de retard ; moins de 1 s entre « stop » et le repos ; aucune fenêtre de confirmation ; aucun bip parasite ; relance du micro invisible. |
+
+## Vocabulaire et effets par phase
+
+| Mot | Variantes acceptées | Série (comptage) | Juste après la série (10 s) | Repos | Isométrique |
+|---|---|---|---|---|---|
+| Nombre 0–100 | mots, chiffres, chiffres collés ; faibles si attendus | Compteur (règles ci-dessous) | Corrige le total (si non faible ou précédé de « non ») | Ignoré | Ignoré |
+| `stop` | stoppe, stopper, top, fini | Valide la série (compteur, ou valeur prévue si rien compté) | — | Termine le repos | Arrête le chrono |
+| `go` | gaux, goh | — | — | Termine le repos | Démarre (décompte 3-2-1) |
+| `non` | — | — | Introduit une correction | — | — |
+| `annule` | annuler, efface | Remet le compteur à zéro | Annule la validation, retour à la série | — | Annule le maintien en cours |
+
+Après un mot-clé qui change de phase, **le reste de la phrase en cours est ignoré** (un « douze stop » relu en provisoire ne devient pas une correction).
+
+## Compteur
+
+État : `cur` (dernier nombre compté, 0 au départ), `filled` (nombres comblés).
+
+Pour chaque nombre `n` de la phrase en cours (relue à chaque résultat provisoire) :
+
+| Condition | Effet |
+|---|---|
+| `n ≤ cur` | Ignoré en silence (relecture ou répétition) |
+| Mot faible et `n ≠ cur + 1` | Ignoré |
+| `n = cur + 1` | `cur = n` |
+| `cur + 1 < n ≤ cur + 3` | Nombres intermédiaires comblés, `cur = n` |
+| `n > cur + 3`, `cur = 0`, seul nombre de la phrase | Total annoncé : `cur = n` |
+| Sinon | Ignoré |
+
+Les mots-clés ne sont exécutés qu'une fois par phrase (indice suivi). Ces règles rendent le traitement **idempotent** : relire dix fois la même phrase provisoire ne change rien.
 
 ## Moteurs
 
-| Brique | Web (PWA) | Coque Android | iOS (PWA) |
-|---|---|---|---|
-| Reconnaissance | API Web Speech ; **traitement sur l'appareil** quand le navigateur le propose, sinon reconnaissance en ligne (signalée) | `SpeechRecognizer` Android avec préférence hors ligne | API Web Speech de Safari (en ligne) |
-| Synthèse | `speechSynthesis` avec voix locales | TTS Android | `speechSynthesis` |
-| Bouton des écouteurs | Media Session, seulement quand un son de Helio est actif | Récepteur de bouton média | Non |
-| Baisse de la musique | Non (le web ne peut pas baisser le son des autres apps) | Focus audio transitoire avec atténuation | Non |
-
-- **Réglage « Reconnaissance en ligne autorisée »** (désactivé par défaut si le traitement local existe) : l'utilisateur choisit si sa voix peut quitter l'appareil.
-- **Hors ligne sans reconnaissance locale** : la voix est marquée indisponible (S23), l'interface tactile pleine page de S05 prend le relais. Les annonces audio continuent (synthèse locale).
-- **À vérifier à l'implémentation** : disponibilité réelle du traitement local de Web Speech selon la version de Chrome et la langue française ; c'est le seul point de la couche vocale qui dépend d'une évolution récente du navigateur.
-
-## Grammaire
-
-L'analyse est **locale et déterministe** : le texte reconnu est normalisé, puis comparé à une grammaire d'intentions. Aucun modèle de langage n'intervient.
-
-### Intentions
-
-| Intention | Exemples | Effet | Contexte |
-|---|---|---|---|
-| Valider la série | « série faite », « c'est fait », « validé » | Enregistre les valeurs affichées | S04, S05 |
-| Reps | « huit », « huit reps », « j'en ai fait huit » | Fixe les reps de la série active (ou de la dernière si elle vient d'être validée, dans les 10 s) | S04, S05, S06 |
-| Charge | « cent deux et demi », « cent deux virgule cinq », « deux cent vingt-cinq livres » | Fixe la charge | S04, S05 |
-| Série complète | « huit à cent deux et demi, réserve deux » | Reps + charge + réserve + validation | S04, S05 |
-| Réserve | « réserve deux », « il en restait deux », « à fond », « échec » | Fixe la réserve (« à fond » = 0) | S04, S05, S06 |
-| Ajuster | « plus lourd », « plus léger », « une de plus » | Un pas de charge ou de reps | S04, S05 |
-| Repos | « plus trente », « moins quinze », « passe », « je suis prêt » | Modifie ou termine le repos | S06 |
-| Information | « c'est quoi la suite ? », « combien de disques ? », « il reste combien ? », « pourquoi ? » | Réponse parlée | Toute la séance |
-| Navigation | « exercice suivant », « reviens au squat », « passe l'exercice » | Change d'exercice | Toute la séance |
-| Remplacer | « remplace », « la machine est prise », « j'ai mal à l'épaule » | Ouvre S10 avec le motif présélectionné | Toute la séance |
-| Annuler | « annule », « non », « retour » | Annule la dernière action vocale | 5 s après une action |
-| Note | « note : genou un peu raide » | Ajoute une note à l'exercice | Toute la séance |
-| Séance | « démarre la séance », « pause », « termine la séance » | Cycle de séance | S02, séance |
-
-### Règles d'interprétation
-
-- **Nombres** : entiers de 0 à 500, décimales en « et demi », « et quart », « virgule cinq », « point cinq » ; unités facultatives (« kilos », « livres »), unité par défaut celle du profil.
-- **Un nombre seul** désigne les reps, sauf si Helio vient de poser une question (« Combien en réserve ? »).
-- **Contrôle de plausibilité** : reps supérieures à 2 fois le haut de la fourchette, ou charge s'écartant de plus de 15 % de la suggestion → état *ambigu* avec deux propositions (ex. `8` / `18`). Les homophones fréquents (« cent » / « sans », « huit » / « oui ») sont traités par le contexte.
-- **Confirmation** : chaque action vocale s'affiche normalisée pendant 2 s avant de s'exécuter, avec un son ; « annule » la défait pendant 5 s.
-
-## Retours audio
-
-### Niveaux de verbosité
-
-| Niveau | Contenu |
-|---|---|
-| **Silencieux** | Sons courts seulement (validation, fin de repos) |
-| **Essentiel** (défaut) | Sons + annonce de la série suivante en fin de repos + réponses aux questions |
-| **Complet** | Essentiel + alertes de repos (30 s, 10 s), records, rappel de la consigne au premier exercice |
-
-### Catalogue d'annonces (extraits)
-
-| Événement | Annonce | Longueur max |
+| | Web Speech (défaut) | Vosk, grammaire fermée (candidat) |
 |---|---|---|
-| Fin de repos | « Série 4 : cent deux et demi, sept. » | 2,5 s |
-| Série validée par la voix | (son seul) | — |
-| Prêt selon la FC | (son « prêt ») | — |
-| Disques | « Par côté : vingt-cinq, quinze, un et quart. » | 3 s |
-| Record | « Record au squat. » | 1,5 s |
-| Pourquoi ? | Raison principale du coach (gabarit, moins de 25 mots) | 6 s, seule exception |
+| Vocabulaire | Libre, filtré après coup | Limité aux ~110 mots |
+| Réseau | Requis (Chrome) | Aucun après téléchargement du modèle |
+| Relance | Toutes les phrases (bip possible) | Aucune : flux continu |
+| Latence attendue | 300–700 ms (provisoire) | 200–400 ms (à mesurer) |
+| Coût | Nul | ~40 Mo une fois, CPU pendant la séance |
+| Robustesse aux homophones | Moyenne (table de mots faibles) | Forte (impossible de reconnaître « cette ») |
 
-**Règles :** chaque annonce est précédée d'un son court qui attire l'attention ; débit réglable ; aucune annonce pendant qu'une série est en cours (téléphone posé et chrono de série actif), sauf l'alerte de fin d'isométrique.
+**Décision** : Web Speech d'abord (éprouvé dans MealPrep). Essai Vosk en parallèle sur le téléphone réel ; bascule si Vosk gagne sur au moins deux critères parmi latence, bip, exactitude.
 
-## Notes dictées
+## Boucle d'écoute
 
-Dictée libre (« note : … »), stockée **en texte uniquement**, rattachée à l'exercice ou à la séance. Les mots « douleur », « mal », « gêne » + zone du corps proposent un signal de prudence (voir [coach](03-coach.md#signaux-de-prudence)), jamais appliqué sans validation.
+1. Démarrage à l'entrée en séance (si la voix est activée et la permission accordée).
+2. Une reconnaissance par phrase, résultats provisoires activés.
+3. À chaque résultat : analyse de la phrase entière → compteur et mots-clés.
+4. Fin de phrase : relance après 150 ms ; indices de phrase remis à zéro.
+5. Pendant une annonce vocale : résultats ignorés jusqu'à 300 ms après la fin.
+6. Erreur de permission : voix désactivée, une seule explication.
+7. Retour au premier plan : maintien de l'écran redemandé, écoute relancée.
 
-## Erreurs et reprise
+## Table de correspondance personnelle
 
-| Situation | Comportement |
-|---|---|
-| Rien compris | Son descendant + « Je n'ai pas compris » + 3 exemples adaptés au contexte |
-| Ambiguïté | Deux propositions à l'écran ; réponse par la voix ou un tap |
-| Bruit trop fort (confiance basse répétée) | Proposition de passer en appui pour parler |
-| Micro pris par une autre app (appel) | Voix suspendue, reprise automatique à la fin de l'appel |
-| Permission refusée | Une seule explication ; ensuite, lien vers S21 uniquement |
-| App en arrière-plan (web) | Écoute coupée (contrainte du navigateur) ; la notification de séance prend le relais |
+Construite par le test de la voix (S20) : chaque nombre manqué et le mot réellement entendu (« cette » → 7) sont ajoutés comme **mots faibles** personnels, donc acceptés uniquement quand ce nombre est attendu. Consultable et modifiable dans S20.
 
-## Vie privée
+## Journal vocal
 
-- **Aucun audio n'est enregistré ni stocké.** Seule l'intention normalisée (ex. `reps=8`) est conservée dans le journal.
-- Indicateur d'écoute toujours visible quand le micro est ouvert.
-- Écoute uniquement en séance ; jamais en arrière-plan.
+Pour régler la fluidité, un journal local facultatif (activable dans les réglages) garde les 200 derniers événements : texte entendu, provisoire ou final, effet appliqué, délai. Il reste sur l'appareil. Le prototype l'affiche déjà.
 
-## Accessibilité
+## Questions ouvertes pour l'utilisateur
 
-- Avec un lecteur d'écran actif (TalkBack, VoiceOver), les annonces passent par une **région live** au lieu de la synthèse vocale, pour ne pas superposer deux voix.
-- La voix est une aide majeure pour les personnes malvoyantes : toutes les informations de S05 sont disponibles à la demande (« il reste combien ? », « c'est quoi la suite ? »).
+1. Comptes-tu à voix haute à chaque rep, ou préfères-tu dire seulement le total à la fin ? (Les deux sont gérés ; ta réponse fixe la consigne affichée par défaut.)
+2. Dans MealPrep, ton téléphone émet-il un bip à chaque relance du micro en mode cuisine ?
+3. As-tu de la musique ou la télévision pendant tes séances ?
+4. Veux-tu que Helio annonce la série suivante à voix haute, ou seulement par un son ?
 
 ## Critères d'acceptation
 
 | Critère | Cible | Méthode |
 |---|---|---|
-| Reconnaissance des intentions | 95 % ou plus | Corpus de 500 énoncés français, enregistrés dans une salle à 75 dB |
-| Reconnaissance des nombres (0–500, décimales) | 97 % ou plus | Même corpus |
-| Latence entre la fin de la parole et l'affichage | Moins de 800 ms (local), moins de 1,5 s (en ligne) | Mesure instrumentée |
-| Actions erronées non rattrapées | Moins de 1 pour 200 commandes | Tests en salle |
-| Déclenchements intempestifs en écoute continue | Moins de 1 par heure | Tests en salle avec musique |
-| Équivalent tactile | 100 % des intentions | Revue |
+| Analyse des nombres 0–100 (mots, composés, chiffres, chiffres collés) | 100 % | Tests unitaires sur fixtures de transcriptions |
+| Compteur idempotent | 100 % | Rejeu de séquences provisoires réelles (journal vocal) |
+| Comptage exact en conditions réelles (séries de 10 à 30 reps) | 95 % des séries ou plus | 20 séries enregistrées à la maison |
+| Retard du compteur sur la voix | 1 rep au plus | Observation + horodatages du journal |
+| « stop » → repos affiché | Moins de 1 s | Journal |
+| Validations non voulues (faux « stop ») | 0 sur 20 séances | Journal |
+| Bip ou interruption audible à la relance | Aucun | Écoute sur le téléphone |
+| Équivalent tactile | 100 % des actions vocales | Revue |

@@ -1,152 +1,152 @@
 # 03 — Coach adaptatif
 
-> Fait autorité sur : toute valeur proposée par Helio (charge, reps, séries, repos, exercices, forme du jour).
-> Les sources de données sont décrites dans [05-capteurs.md](05-capteurs.md) ; l'affichage dans [01-ecrans.md](01-ecrans.md).
+> Fait autorité sur : toute valeur proposée par Helio (charge, reps, durée, séries, repos, tempo, variante, exercices).
+> Affichage : [01-ecrans.md](01-ecrans.md).
 
 ## Philosophie
 
-Un moteur **hybride, déterministe et explicable** : des règles d'entraînement éprouvées (double progression, autorégulation par la réserve, gestion du volume et de la fatigue) dont les **paramètres sont personnalisés** par des estimateurs statistiques simples. Pas de réseau de neurones : chaque sortie doit pouvoir s'expliquer en une phrase de moins de 25 mots, et chaque calcul doit pouvoir être rejoué à l'identique à partir du journal d'événements.
+Un moteur **hybride, déterministe et explicable** : des règles d'entraînement éprouvées (double progression, autorégulation par la réserve, gestion du volume et de la fatigue) dont les **paramètres se personnalisent** avec l'historique. Pas de réseau de neurones : chaque sortie s'explique en une phrase de moins de 25 mots et se rejoue à l'identique à partir du journal d'événements. Le moteur tourne **sur l'appareil**.
 
-Le moteur tourne **sur l'appareil**. Il ne dépend d'aucun serveur : ni pour calculer, ni pour apprendre.
+Contrainte propre à la maison : **la charge est plafonnée par le matériel**. Le coach doit savoir progresser sans ajouter de poids.
 
 ## Données d'entrée
 
-| Donnée | Source | Obligatoire | Usage principal |
+| Donnée | Source | Obligatoire | Usage |
 |---|---|---|---|
-| Charge, reps, durée (isométrique) | Saisie préremplie (tap, voix) | Oui | Force estimée |
-| Réserve (RIR) | Pastilles, voix | Non (déduite sinon) | Effort réel |
-| Horodatages des séries | Automatique | Oui | Repos réel, durée des séances, habitudes |
+| Charge, reps, durée (isométrique) | Saisie préremplie (tap ou voix) | Oui | Force estimée, progression |
+| Canal de saisie (tap, voix comptée, voix annoncée) | Automatique | Oui | Fiabilité de la donnée (un total corrigé pèse moins) |
+| Réserve (RIR) | Pastilles | Non (déduite sinon) | Effort réel |
+| Horodatages | Automatique | Oui | Repos réel, durée, habitudes |
 | Acceptation, modification, refus des suggestions | Automatique | Oui | Tolérance à la progression |
-| Remplacements et motifs | Feuille S10 | Oui (motif facultatif) | Préférences, matériel, prudence |
+| Remplacements et motifs | S09 | Oui (motif facultatif) | Préférences, prudence |
 | Ressenti de séance | Bilan | Non | Fatigue globale |
-| Forme du jour confirmée | S02 | Non | Ajustement de la séance |
-| Sommeil, FC au repos, VFC | Health Connect (coque Android) | Non | Préremplissage de la forme du jour |
-| Pas, activités enregistrées | Health Connect | Non | Fatigue des jambes liée à une autre activité |
-| FC pendant la séance | Ceinture Bluetooth | Non | Repos piloté par la récupération cardiaque |
-| Lieu | Position, NFC, choix manuel | Non | Matériel disponible |
+| Forme du jour | S02 | Non | Ajustement de la séance |
+| Matériel | S01, S18 | Oui | Charges réalisables, exercices faisables |
 
 ## Estimateurs
 
-| Estimateur | Méthode | Sortie | Mis à jour |
-|---|---|---|---|
-| **Force par exercice** | 1RM estimé à partir de (charge, reps, réserve) ; lissage de type filtre de Kalman | Valeur + incertitude | Après chaque série |
-| **Réponse** | Pente du 1RM estimé sur les 6 dernières séances | Progresse / stable / baisse | Après chaque séance |
-| **Fatigue par muscle** | Volume pondéré par l'intensité avec décroissance exponentielle (demi-vie de 24 à 72 h selon la taille du muscle) | Récupération 0–100 % (affichée en 3 niveaux) | Continu |
-| **Charge globale** | Rapport charge aiguë (7 j) / chronique (28 j) | Normal / élevé | Quotidien |
-| **Forme du jour** | Écarts au **profil personnel** (moyenne sur 30 j) du sommeil, de la FC au repos et de la VFC, pondérés ; poids ajustés quand l'utilisateur corrige la proposition | En forme / Normal / Fatigué + sources | Au lancement de l'app |
-| **Biais de réserve** | Comparaison entre la réserve déclarée et les reps réellement atteintes aux séries suivantes | Correction personnelle (ex. « annonce 1 de réserve de trop ») | Après chaque séance |
-| **Seuil de récupération cardiaque** | FC au début des séries réussies, par exercice | Seuil « prêt » en bpm | Après chaque séance avec ceinture |
-| **Repos utile** | Repos réellement pris + chute de performance entre séries | Durée par exercice | Après chaque séance |
-| **Habitudes** | Jours, heures, durée réelle des séances | Créneaux probables | Hebdomadaire |
-| **Préférences** | Affinité par exercice (fait, remplacé, passé, motif) | Score par exercice | Après chaque séance |
+| Estimateur | Méthode | Sortie |
+|---|---|---|
+| **Force (exercices chargés)** | 1RM estimé à partir de (charge, reps, réserve), lissé (filtre de type Kalman) | Valeur + incertitude |
+| **Capacité (poids du corps)** | Meilleure série pondérée par la variante et la réserve, lissée | Reps estimées à réserve 0 |
+| **Réponse** | Pente sur les 6 dernières séances | Progresse / stable / baisse |
+| **Fatigue par muscle** | Volume pondéré avec décroissance exponentielle (24–72 h selon le muscle) | Récupération en 3 niveaux |
+| **Charge globale** | Rapport 7 jours / 28 jours | Normal / élevé |
+| **Biais de réserve** | Réserve déclarée comparée aux reps atteintes ensuite | Correction personnelle |
+| **Repos utile** | Repos réellement pris et chute de performance entre séries | Durée par exercice |
+| **Habitudes** | Jours, heures, durée réelle | Créneaux et durée probables |
+| **Préférences** | Fait, remplacé, passé, motif | Affinité par exercice |
 
 ## Décisions
 
 ### Charge : deux stratégies
 
-Choix par exercice (réglage global par défaut, modifiable dans S14).
+| Stratégie | Principe | Exemple |
+|---|---|---|
+| **Fixe** (défaut) | Même charge pour toutes les séries ; on monte d'un pas quand toutes atteignent le haut de la fourchette à la réserve cible | 20 kg : 12, 12, 11 → 20 kg à nouveau ; 12, 12, 12 → 22 kg |
+| **Variable** | Charge de chaque série recalculée selon la réserve de la précédente | Série 1 à 20 kg, réserve 4 → série 2 à 22 kg |
 
-| Stratégie | Principe | Pour qui | Exemple |
-|---|---|---|---|
-| **Fixe** (défaut) | Même charge pour toutes les séries ; on ajuste les reps ; on monte d'un pas quand toutes les séries atteignent le haut de la fourchette à la réserve cible | Ceux qui veulent un plan lisible et peu de changements de disques | 100 kg : 8, 8, 7, 7 → la prochaine fois 100 kg à nouveau ; 8, 8, 8, 8 → 102,5 kg |
-| **Variable** | La charge de chaque série est recalculée selon la réserve de la précédente | Ceux qui s'autorégulent finement | Série 1 à 100 kg, réserve 4 → série 2 à 105 kg |
+**Ajustement en séance** : une série qui dépasse la fourchette de plus de 2 reps, ou qui échoue, corrige immédiatement la suivante (`◆ ajusté`).
 
-**Ajustement en séance (les deux stratégies) :** si une série dépasse la fourchette de plus de 2 reps, ou si elle échoue, la série suivante est corrigée immédiatement et marquée `◆ ajusté`.
+### Charges réalisables
 
-### Charges réalisables et disques
+- Toute charge est **réalisable avec le matériel** : paires d'haltères existantes, pas des haltères réglables, disques disponibles, résistances d'élastiques.
+- Entre deux charges équivalentes, le coach choisit celle qui **demande le moins de manipulations** sur la séance (ordre des exercices, réglage d'haltère précédent conservé).
+- Sans charge réalisable adaptée (pas trop grand), le coach **ajuste les reps** plutôt que de proposer une charge impossible.
 
-- Toute charge proposée est **arrondie à une charge réalisable** dans le lieu courant (barres, disques par paires, haltères disponibles, pas de machine).
-- Sur une séance, le moteur choisit parmi les charges équivalentes celle qui **minimise les changements de disques** (ordre des séries d'échauffement, réutilisation de la configuration précédente).
-- Quand aucune charge réalisable ne correspond (ex. pas de petits disques), le moteur ajuste les reps plutôt que de proposer une charge impossible.
+### Progression sans charge supplémentaire
 
-### Reps, volume, réserve, fréquence
+Quand la charge est au maximum du matériel, ou pour un exercice au poids du corps, le coach suit une **échelle** et avance d'un barreau quand le haut de la fourchette est atteint à la réserve cible, deux séances de suite :
+
+| Barreau | Exemple (rowing, haltère au max) | Exemple (pompes) |
+|---|---|---|
+| 1. Reps | Fourchette élargie jusqu'à 15 | Jusqu'à 15–20 |
+| 2. Tempo | Descente en 3 s | Descente en 3 s |
+| 3. Pause | 1 s en bas ou en haut | 1 s en bas |
+| 4. Variante plus difficile | Rowing avec élastique en plus | Pieds surélevés → déclinées → archer |
+| 5. Unilatéral ou amplitude | Rowing en déficit | Pompes sur une main assistées |
+
+Chaque exercice de la bibliothèque déclare sa **chaîne de variantes** (plus facile ↔ plus difficile). Le barreau courant est affiché dans S14. Un nouveau matériel (S18) fait revenir l'exercice à la progression par la charge.
+
+### Isométrique
+
+Durée cible par série ; +5 s quand toutes les séries atteignent la cible ; au-delà de 60 s (gainage), passage à une variante plus difficile plutôt qu'à des maintiens de plus en plus longs.
+
+### Reps, volume, réserve, fréquence, repos
 
 | Variable | Règle de base | Personnalisation | Garde-fous |
 |---|---|---|---|
-| Reps | Fourchette selon l'objectif (force 3–6, muscle 6–12, forme 10–15) | Décalage de fourchette en cas de plateau | Bornes de l'objectif |
-| Volume (séries / muscle / semaine) | Départ au volume minimal efficace selon l'expérience | +1 série/semaine tant que performance et ressenti suivent ; réduit si la fatigue par muscle reste haute | Plafond par niveau ; plafond utilisateur |
-| Réserve cible | 3 en début de cycle → 1 en fin de cycle | Correction du biais de réserve | Jamais 0 sur les polyarticulaires lourds par défaut |
-| Fréquence | Choix de l'onboarding | Alignée sur la pratique réelle (3 semaines) | Toujours proposée, jamais appliquée seule |
-| Repos | 90 s (isolation) à 3 min (polyarticulaire lourd) | Repos utile appris ; signal « prêt » via la FC | Bornes 45 s – 5 min |
+| Reps | Selon l'objectif (force 4–6, muscle 8–15, forme 12–20) | Décalage en cas de plateau | Bornes de l'objectif |
+| Volume (séries / muscle / semaine) | Minimum efficace selon l'expérience | +1 série/semaine tant que performance et ressenti suivent | Plafond par niveau |
+| Réserve cible | 3 en début de cycle → 1 en fin | Correction du biais de réserve | Jamais 0 par défaut sur les exercices lourds |
+| Fréquence | Choix de l'onboarding | Alignée sur la pratique réelle (3 semaines) | Proposée, jamais appliquée seule |
+| Repos | 60 s (isolation) à 2 min 30 (polyarticulaire) | Repos utile appris | Bornes 30 s – 4 min |
 
 ### Forme du jour
 
-| Forme confirmée | Ajustement de la séance |
+| Forme | Ajustement |
 |---|---|
-| En forme | Aucun ; le coach peut proposer une série bonus en fin d'exercice si les reps dépassent la fourchette |
-| Normal | Aucun |
-| Fatigué | Réserve cible +1 et -1 série par exercice ; isolation en dernier, éventuellement retirée |
-
-La forme proposée n'est jamais appliquée sans être affichée ; l'utilisateur la corrige en 1 tap. Trois corrections dans le même sens réduisent le poids de la source concernée (et le journal l'indique).
+| Non renseignée, Normal | Aucun |
+| En forme | Série bonus proposée en fin d'exercice si la fourchette est dépassée |
+| Fatigué | Réserve cible +1, −1 série par exercice, isolation en dernier |
 
 ### Choix et ordre des exercices
 
-- **Génération de séance** (écran Préparer) : sélection sous contraintes : budget de temps, muscles récupérés, volume restant dans la semaine, matériel du lieu, préférences, variété sur 4 semaines.
-- **Ordre** : polyarticulaires lourds d'abord ; pas deux exercices lourds consécutifs sur le même muscle principal ; alternance haut/bas en superset quand le temps est court. Résolution par recherche locale (quelques millisecondes pour 8 exercices) : la puissance d'un algorithme génétique, comme dans Jim, n'est pas nécessaire.
-- **Vérifications** affichées à la place d'un score : récupération, équilibre, faisabilité, durée estimée. Chaque vérification est une phrase.
+- **Génération** (S03) sous contraintes : temps disponible, récupération par muscle, volume restant dans la semaine, matériel, préférences, variété sur 4 semaines.
+- **Ordre** : polyarticulaires d'abord ; pas deux exercices lourds consécutifs sur le même muscle ; regroupement des exercices qui partagent un réglage d'haltère ; supersets haut/bas quand le temps est court. Recherche locale, quelques millisecondes.
+- **Vérifications** affichées en phrases, jamais en note.
 
 ### Remplacements
 
-Alternatives classées par : même muscle principal, même schéma moteur (poussée horizontale, charnière de hanche…), faisabilité dans le lieu, affinité. Charge de départ estimée à partir du 1RM de l'exercice d'origine et d'un coefficient de transfert, avec prudence (-10 %) tant que l'exercice n'a pas d'historique.
+Alternatives classées par muscle principal, schéma moteur (poussée, tirage, charnière de hanche, flexion de genou…), faisabilité, affinité. Charge ou reps de départ estimées depuis l'exercice d'origine, avec 10 % de prudence sans historique.
 
 ### Signaux de prudence
 
-Helio n'est pas un dispositif médical et ne pose aucun diagnostic. Il réagit à trois signaux :
+Helio ne pose aucun diagnostic. Trois signaux :
 
 | Signal | Déclencheur | Réponse |
 |---|---|---|
-| **Douleur déclarée** | Motif « Douleur » + zone touchée (S10) ou note vocale « douleur à l'épaule » | Exercices sollicitant la zone : charge -20 % et réserve +2 pendant 2 semaines, alternatives proposées en premier. Au 3e signalement en 30 jours : « Si la douleur persiste, parles-en à un professionnel de santé. » |
-| **Chute de performance** | 1RM estimé en baisse de plus de 7 % sur 2 séances consécutives, hors forme « Fatigué » | Proposition d'allègement anticipé |
-| **Surcharge** | Rapport charge aiguë/chronique élevé + ressenti « Dur » 2 fois de suite | Proposition d'allègement ; volume gelé |
+| Douleur déclarée | Motif « Douleur » + zone (S09) | Exercices sollicitant la zone : charge ou variante −1 cran, réserve +2, pendant 2 semaines ; au 3e signalement en 30 jours, suggestion de consulter |
+| Chute de performance | Baisse de plus de 7 % sur 2 séances, hors forme « Fatigué » | Proposition d'allègement anticipé |
+| Surcharge | Rapport 7 j / 28 j élevé + ressenti « Dur » deux fois de suite | Proposition d'allègement ; volume gelé |
 
 ### Allègement
 
-Planifié toutes les 4 à 6 semaines (-40 % de volume, réserve +2) ; anticipé par un signal de prudence ; retardé si tout progresse. Toujours annoncé une séance à l'avance et refusable.
+Toutes les 4 à 6 semaines (−40 % de volume, réserve +2), anticipé par un signal de prudence, retardé si tout progresse ; annoncé une séance à l'avance, refusable.
 
 ## Démarrage à froid
 
-1. Charges de départ prudentes, déduites de l'expérience et de l'objectif ; poids de corps utilisé seulement s'il a été donné.
-2. Première séance de **calibration** : la réserve est demandée à chaque série et la correction s'applique dès la série suivante.
-3. Après 3 séances, l'incertitude passe sous le seuil et les badges « calibrage » disparaissent.
+1. Charges et reps prudentes, d'après l'expérience, l'objectif et le matériel.
+2. Première séance de **calibration** : réserve demandée à chaque série (au doigt), correction dès la série suivante.
+3. Après 3 séances, les badges « calibrage » disparaissent.
 
 ## Explicabilité et contrôle
 
-- **Marquage** : toute valeur du coach est en bleu `--coach` ; « Pourquoi ? » est accessible en un tap (S15) ou à la voix.
-- **Raisons générées par gabarits** déterministes à partir des faits utilisés (« Tes 3 dernières séries de squat ont fini à 3 de réserve ; ta cible est 2 : on monte d'un pas »). Pas de modèle de langage : les explications doivent être exactes, instantanées et disponibles hors ligne.
-- **Confiance** : 5 niveaux, dérivés de l'incertitude du 1RM et du nombre de séances.
-- **Trois niveaux d'autonomie** (global, modifiable par exercice) :
-
-| Niveau | Comportement |
-|---|---|
-| **Carnet** | Aucune suggestion ; reprend la dernière performance |
-| **Coach** (défaut) | Valeurs préremplies, modifiables d'un geste |
-| **Pilote** | Volume, allègements et réorganisations appliqués automatiquement, et notés dans le journal |
-
-- **Les refus sont un signal** : 3 refus de hausse sur un exercice divisent son pas de progression par deux, et le coach le dit.
-- **Journal** : chaque apprentissage ou changement est horodaté, lié à ses données et **réversible individuellement**.
-- **Désactivation d'une source** (ex. sommeil) : son influence disparaît immédiatement des calculs suivants.
+- Toute valeur du coach est en bleu ; « Pourquoi ? » à un tap (S14).
+- Raisons générées par **gabarits déterministes** (pas de modèle de langage) : exactes, instantanées, hors ligne.
+- Confiance en 5 niveaux (incertitude + nombre de séances).
+- **Autonomie** : Carnet (aucune suggestion) · **Coach** (préremplissage, défaut) · Pilote (volume et allègements appliqués seuls, notés au journal).
+- **Les refus sont un signal** : 3 refus de hausse divisent le pas par deux, et le coach le dit.
+- **Journal** horodaté, chaque ligne réversible.
 
 ## Garde-fous
 
 | Garde-fou | Valeur |
 |---|---|
-| Hausse de charge maximale par séance | 5 % (2,5 % au-delà de 3 ans de pratique) |
+| Hausse de charge par séance | Un pas de matériel au plus |
 | Après un échec | Jamais de hausse à la séance suivante |
-| Volume hebdomadaire | Plafond par niveau, jamais +2 séries/muscle d'une semaine à l'autre |
-| Charge proposée | Toujours réalisable dans le lieu |
-| Capteurs | Ne modifient qu'une proposition, jamais une donnée enregistrée |
+| Volume | Jamais +2 séries par muscle d'une semaine à l'autre |
+| Charge ou variante proposée | Toujours réalisable avec le matériel déclaré |
+| Total corrigé à la voix | Pris en compte, mais un total « annoncé » pèse moitié moins qu'un total compté dans l'estimation |
 
 ## Exécution
 
-- Moteur en TypeScript dans un **Web Worker**, pur et déterministe : mêmes événements en entrée, mêmes suggestions en sortie.
-- Recalcul léger après chaque série (moins de 20 ms), complet après chaque séance.
-- **Version du moteur** enregistrée avec chaque suggestion, pour que le journal reste juste après une mise à jour.
-- Tests par **scénarios rejoués** : profils synthétiques sur 6 mois (progression, plateau, blessure, vacances, deux lieux).
+TypeScript pur dans un **Web Worker**, déterministe ; recalcul léger après chaque série (moins de 20 ms), complet après chaque séance ; version du moteur enregistrée avec chaque suggestion ; tests par **scénarios rejoués** (6 mois synthétiques : progression, charge plafonnée, plateau, douleur, vacances).
 
 ## Critères d'acceptation
 
-- 75 % ou plus des séries validées sans modification après 3 séances.
-- Taux d'acceptation des hausses entre 60 et 85 % (en dessous, le coach est trop agressif ; au-dessus, trop prudent).
-- 0 charge irréalisable proposée dans un lieu dont l'inventaire est renseigné.
+- 75 % des séries validées sans modification après 3 séances.
+- 0 charge irréalisable avec le matériel déclaré.
+- Quand la charge est au maximum, la suggestion suivante est toujours un barreau de l'échelle, jamais une charge supérieure.
 - 100 % des suggestions ont une raison et des données consultables.
-- Un rejeu complet du journal reproduit à l'identique toutes les suggestions affichées.
+- Un rejeu du journal reproduit à l'identique toutes les suggestions affichées.

@@ -1,83 +1,155 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio — Prototype de la boucle de séance</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Helio — Prototype : série, comptage vocal, repos</title><link rel="stylesheet" href="style.css">
 <style>
-  body{display:flex;gap:40px;justify-content:center;align-items:center;padding:24px;flex-wrap:wrap}
-  .panel{width:280px}.panel .btn{margin-top:8px;height:52px;font-size:18px}
+  body{display:flex;gap:32px;justify-content:center;align-items:flex-start;padding:24px;flex-wrap:wrap}
+  .panel{width:300px}.panel .btn{margin-top:8px;height:48px;font-size:17px}
   .sets{display:grid;grid-template-columns:34px 1fr 64px;font:500 15px var(--f-mono)}
-  .sets>div{height:38px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
-  .sets .d{color:var(--mute)}.sets .r{justify-content:flex-end}
-  .sets .act{color:var(--floor);background:var(--plate);font-weight:700}.sets .act:first-child{padding-left:8px}
-  .val{display:flex;align-items:center;gap:10px}.val .big{flex:1;text-align:center}
-  .drop{animation:drop .16s cubic-bezier(.3,1.4,.6,1)}@keyframes drop{from{transform:translateY(-12px);opacity:.3}}
+  .sets>div{height:36px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
+  .sets .d{color:var(--mute)}.sets .r{justify-content:flex-end}.sets .act{color:var(--floor);background:var(--plate);font-weight:700}.sets .act:first-child{padding-left:8px}
+  .count{transition:color .15s}.count.ghost{color:var(--mute)}.count.over{color:var(--ok)}
+  .pulse{animation:pulse .12s ease-out}@keyframes pulse{from{transform:scale(1.08)}}
   .tap{position:absolute;inset:0;cursor:pointer}
-  .voice{position:absolute;left:12px;right:12px;bottom:140px;background:var(--slab);border:2px solid var(--coach);border-radius:var(--r);padding:12px 14px;display:none}
-  .posed .voice{bottom:70px}
   .toast{display:none}.toast.on{display:flex}.toast::after{transition:width 5s linear}
-  .hide{display:none!important}
+  #log{font:500 11px/1.5 var(--f-mono);color:var(--dust);height:220px;overflow:auto;background:var(--slab);padding:8px;margin-top:10px;white-space:pre-wrap}
+  @media (max-width:500px){body{padding:0;gap:12px}.panel{width:100%;padding:0 16px 24px}}
 </style>
 <body>
 <div class="phone" id="ph">
   <div class="hazard"></div>
   <div class="status"><span>18:31</span><i></i></div>
-  <div id="main" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
-  <div class="voice" id="voice"><div class="mono dust" style="font-size:12px" id="vraw"></div><div style="font:800 26px var(--f-num);letter-spacing:.04em;margin-top:2px" id="vnorm"></div></div>
-  <div class="toast" id="toast"><span id="ttxt">Série enregistrée</span><b id="undo" style="cursor:pointer">Annuler</b></div>
+  <div id="main" style="flex:1;display:flex;flex-direction:column;min-height:0;position:relative"></div>
+  <div class="toast" id="toast"><span id="ttxt"></span><b id="undo" style="cursor:pointer">Annuler</b></div>
 </div>
 
 <div class="panel">
-  <div class="label">Prototype · boucle de séance</div>
-  <p class="dust" style="font-size:14px;margin:8px 0 14px">Touchez le téléphone comme sur mobile. Les boutons ci-dessous simulent les capteurs et la voix. Repos raccourci à 20 s.</p>
-  <button class="btn ghost" id="pose">Poser le téléphone</button>
-  <button class="btn ghost" data-say="huit">Dire « huit »</button>
-  <button class="btn ghost" data-say="série faite">Dire « série faite »</button>
-  <button class="btn ghost" data-say="plus trente">Dire « plus trente »</button>
-  <button class="btn ghost" data-say="annule">Dire « annule »</button>
-  <p class="mono mute" style="font-size:11px;margin-top:14px">Son et vibration (Android) en fin de repos.</p>
+  <div class="label">Prototype · comptage vocal</div>
+  <p class="dust" style="font-size:14px;margin:8px 0 6px">Sur Chrome Android : touche <b>Micro réel</b>, pose le téléphone, compte « un, deux, trois… » puis « stop ». Repos raccourci à 20 s.</p>
+  <button class="btn primary" id="mic">Micro réel</button>
+  <button class="btn ghost" id="pose">Mode posé</button>
+  <div class="label" style="margin-top:14px">Simuler ce qui est entendu</div>
+  <button class="btn ghost" data-say="un deux trois">« un deux trois »</button>
+  <button class="btn ghost" data-say="123">« 123 » (chiffres collés)</button>
+  <button class="btn ghost" data-say="quatre cinq six huit">« quatre cinq six huit » (7 manqué)</button>
+  <button class="btn ghost" data-say="cette">« cette » (7 ?)</button>
+  <button class="btn ghost" data-say="stop">« stop »</button>
+  <button class="btn ghost" data-say="non onze">« non onze »</button>
+  <button class="btn ghost" data-say="annule">« annule »</button>
+  <div id="log"></div>
 </div>
 
 <script>
-const plan=[{w:100,r:8},{w:100,r:8},{w:102.5,r:7},{w:102.5,r:7}];
-let done=[{w:100,r:8,rir:3},{w:100,r:8,rir:3}], cur={...plan[2]}, phase='set', posed=false, rest=0, total=20, timer=null, toastT=null;
-const $=id=>document.getElementById(id), fmt=w=>String(w).replace('.',','), mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-function beep(){try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.5);o.start();o.stop(a.currentTime+.5)}catch(e){} navigator.vibrate&&navigator.vibrate([60,80,60])}
-function rows(){let h='';plan.forEach((p,i)=>{const d=done[i];if(d)h+=`<div class="d ${i==done.length-1?'drop':''}">S${i+1}</div><div class="d">${fmt(d.w)} kg × ${d.r}</div><div class="d r">rés. ${d.rir??'–'}</div>`;else if(i==done.length&&phase=='set')h+=`<div class="act">S${i+1}</div><div class="act">en cours</div><div class="act"></div>`;else h+=`<div class="dust">S${i+1}</div><div class="dust">${fmt(p.w)} kg × ${p.r}</div><div></div>`});return h}
-function render(){
-  const ph=$('ph'); ph.classList.toggle('posed',posed); $('pose').textContent=posed?'Reprendre le téléphone':'Poser le téléphone';
-  const coach=cur.w!==plan[done.length]?.w?'':'coach';
+/* ---------- Lexique : nombres 0–100 + 3 mots-clés (spec/04-assistant-vocal.md) ---------- */
+const U='zero un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize'.split(' ');
+const T={20:'vingt',30:'trente',40:'quarante',50:'cinquante',60:'soixante'};
+function words(n){ if(n<=16)return [U[n]]; if(n<20)return ['dix '+U[n-10]]; if(n===100)return ['cent'];
+  if(n<70){const t=Math.floor(n/10)*10,u=n%10; if(!u)return [T[t]]; return u===1?[T[t]+' et un',T[t]+' un']:[T[t]+' '+U[u]];}
+  if(n<80){const r=n-60; return (r===11?['soixante et onze','soixante onze']:words(r).map(w=>'soixante '+w)).concat([n===70?'septante':'septante '+U[n-70]]);}
+  const r=n-80; return r?words(r).map(w=>'quatre vingt '+w):['quatre vingt','quatre vingts']; }
+const NUM=new Map(); for(let n=0;n<=100;n++) words(n).forEach(w=>NUM.set(w,n));
+const WEAK={hein:1,de:2,deu:2,troie:3,cat:4,sain:5,saint:5,sein:5,si:6,scie:6,cis:6,cette:7,set:7,oui:8,wi:8,dis:10,dit:10,douce:12,vin:20,vain:20}; // acceptés seulement si = attendu
+const KW={stop:'stop',stoppe:'stop',stopper:'stop',top:'stop',fini:'stop',go:'go',gaux:'go',annule:'annule',annuler:'annule',efface:'annule',non:'non'};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[-,.;!?]/g,' ').replace(/\s+/g,' ').trim();
+function splitDigits(s,cur){ // « 123 » entendu pendant un comptage depuis 0 → 1,2,3
+  if(s.length<2||+s<=100)return [+s]; let out=[],k=cur+1,rest=s;
+  while(rest.length){const p=String(k); if(!rest.startsWith(p))return [+s]; out.push(k++); rest=rest.slice(p.length);} return out; }
+function parse(text,cur){ const t=norm(text).split(' ').filter(Boolean), out=[];
+  for(let i=0;i<t.length;){ let hit=null;
+    for(let L=4;L>=1&&!hit;L--){const ph=t.slice(i,i+L).join(' '); if(NUM.has(ph))hit={n:NUM.get(ph),len:L};}
+    if(hit){out.push({n:hit.n});i+=hit.len;continue}
+    if(/^\d+$/.test(t[i])){splitDigits(t[i],cur+out.filter(o=>'n'in o).length).forEach(n=>out.push({n}));i++;continue}
+    if(KW[t[i]]){out.push({kw:KW[t[i]]});i++;continue}
+    if(WEAK[t[i]]!==undefined)out.push({n:WEAK[t[i]],weak:true}); i++; }
+  return out; }
+
+/* ---------- Séance ---------- */
+const ex={name:'Pompes',lo:10,hi:15,plan:[14,14,13,13]};
+let done=[{r:14},{r:15}], cur=0, filled=[], phase='set', posed=false, rest=0,total=20,timer=null,toastT=null,lastSetAt=0;
+const $=id=>document.getElementById(id), mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const log=m=>{const l=$('log');l.textContent=new Date().toTimeString().slice(3,8)+'  '+m+'\n'+l.textContent};
+// items : toute la phrase en cours (relue à chaque résultat provisoire). Les nombres sont rejoués à chaque fois :
+// le compteur ne fait qu'avancer, donc rejouer est sans effet. Les mots-clés ne sont exécutés qu'une fois (index ≥ kwSeen).
+let kwSeen=0, locked=false;
+function apply(items){ let changed=false;
+  for(let i=0;i<items.length&&!locked;i++){ const it=items[i];
+    if(it.kw){ if(i>=kwSeen){kwSeen=i+1; act(it.kw);} continue; }
+    if(phase==='rest'){ const n=it.n, explicit=items.some(x=>x.kw==='non');
+      if(Date.now()-lastSetAt<10000&&n>0&&n<=100&&(explicit||!it.weak)&&done.at(-1).r!==n){done.at(-1).r=n;log('correction → '+n);changed=true;} continue; }
+    const n=it.n;
+    if(n<=cur)continue;                                   // déjà compté (relecture) : silencieux
+    if(it.weak&&n!==cur+1){log('ignoré (faible) '+n);continue}
+    if(n===cur+1){cur=n;changed=true}
+    else if(n<=cur+3){for(let k=cur+1;k<n;k++)filled.push(k);cur=n;changed=true;log('comblé jusqu\'à '+n)}
+    else if(cur===0&&items.filter(x=>'n'in x).length===1){cur=n;changed=true;log('total annoncé '+n)}
+    else log('ignoré '+n+' (attendu '+(cur+1)+')');
+  }
+  if(changed)render(true); }
+function act(kw){ log('mot-clé '+kw);
+  if(kw==='stop'){ if(phase==='set'){validate();locked=true} else if(phase==='rest'){endRest(false);locked=true} }
+  else if(kw==='annule'){ if(phase==='rest'&&Date.now()-lastSetAt<10000){undo();locked=true} else if(phase==='set'){cur=0;filled=[];render()} }
+  else if(kw==='go'&&phase==='rest'){endRest(false);locked=true} }
+function validate(){ if(phase!=='set')return; const r=cur||ex.plan[done.length]; done.push({r}); phase='rest'; lastSetAt=Date.now(); rest=total=20;
+  clearInterval(timer); timer=setInterval(()=>{rest--; if(rest<=0)endRest(true); else render()},1000);
+  const t=$('toast'); $('ttxt').textContent=`Série ${done.length} · ${r} reps`; t.classList.add('on'); t.style.setProperty('--t','100%');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>t.style.setProperty('--t','0%'))); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),5000);
+  navigator.vibrate&&navigator.vibrate(20); render(); }
+function endRest(sound){ clearInterval(timer); if(done.length>=4)done=done.slice(0,2); // démo : on reboucle
+  if(sound){beep(); say(`Série ${done.length+1} : ${ex.plan[done.length]}`)} phase='set'; cur=0; filled=[]; render(); }
+function undo(){ if(phase!=='rest')return; clearInterval(timer); const l=done.pop(); cur=l.r; phase='set'; $('toast').classList.remove('on'); render(); }
+function beep(){try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.4);o.start();o.stop(a.currentTime+.4)}catch(e){} navigator.vibrate&&navigator.vibrate([60,80,60])}
+
+/* ---------- Rendu ---------- */
+function rows(){return ex.plan.map((p,i)=>{const d=done[i];
+  if(d)return `<div class="d">S${i+1}</div><div class="d">${d.r} reps</div><div class="d r">✓</div>`;
+  if(i===done.length&&phase==='set')return `<div class="act">S${i+1}</div><div class="act">en cours</div><div class="act"></div>`;
+  return `<div class="dust">S${i+1}</div><div class="dust">${p} reps</div><div></div>`}).join('')}
+function counter(size){const ghost=cur===0, v=ghost?ex.plan[done.length]:cur;
+  return `<div class="num count ${ghost?'ghost':''} ${cur>ex.hi?'over':''} ${!ghost?'pulse':''}" style="font-size:${size}px;line-height:.85;text-align:center" id="cnt">${v}</div>`}
+function render(bump){
+  $('ph').classList.toggle('posed',posed); $('pose').textContent=posed?'Mode en main':'Mode posé';
+  const micState=`<span class="mic" style="${listening?'':'color:var(--mute)'}"><i style="${listening?'':'border-color:var(--mute);box-shadow:none'}"></i>${listening?'ÉCOUTE':'MICRO OFF'}</span>`;
   if(phase==='set'&&!posed) $('main').innerHTML=`<div class="scroll">
-    <header style="display:flex;justify-content:space-between;align-items:center;height:44px"><span class="mono" style="font-size:16px">24:18</span><span class="mic"><i></i>MICRO</span><span class="mono dust" style="font-size:13px">1/4</span></header>
-    <h1 class="title" style="font-size:52px;margin-top:6px">Squat</h1><div class="mono dust" style="font-size:13px;margin-top:4px">4 × 6–8 · réserve cible <span class="plate">2</span></div>
+    <header style="display:flex;justify-content:space-between;align-items:center;height:44px"><span class="mono" style="font-size:16px">12:40</span>${micState}<span class="mono dust" style="font-size:13px">1/5</span></header>
+    <h1 class="title" style="font-size:52px;margin-top:6px">${ex.name}</h1><div class="mono dust" style="font-size:13px;margin-top:4px">4 × ${ex.lo}–${ex.hi} · poids du corps</div>
     <div class="sets" style="margin-top:10px">${rows()}</div>
-    <div class="label" style="margin-top:14px">Charge · kg</div>
-    <div class="val" style="margin-top:6px"><button class="sq" onclick="adj('w',-2.5)">−</button><span class="num big ${coach}" style="font-size:92px">${fmt(cur.w)}</span><button class="sq" onclick="adj('w',2.5)">+</button></div>
-    <div class="label" style="margin-top:10px">Répétitions</div>
-    <div class="val" style="margin-top:6px"><button class="sq" onclick="adj('r',-1)">−</button><span class="num big" style="font-size:92px">${cur.r}</span><button class="sq" onclick="adj('r',1)">+</button></div></div>
+    <div class="label" style="margin-top:16px;text-align:center">Reps · compte à voix haute</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:8px"><button class="sq" onclick="cur=Math.max(0,(cur||ex.plan[done.length])-1);render()">−</button><div style="flex:1">${counter(120)}</div><button class="sq" onclick="cur=(cur||ex.plan[done.length])+1;render()">+</button></div>
+    <div class="mono mute" id="heard" style="font-size:12px;text-align:center;margin-top:12px;min-height:16px"></div></div>
     <div class="dock"><button class="btn primary xl" onclick="validate()">Série faite ✓</button></div>`;
-  else if(phase==='set') $('main').innerHTML=`<div style="flex:1;display:flex;flex-direction:column;padding:6px 20px;position:relative">
-    <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="title" style="font-size:40px">Squat</span><span class="mono" style="font-size:16px">SÉRIE <b class="plate">${done.length+1}</b>/4</span></div>
-    <div style="flex:1;display:grid;place-content:center;text-align:center"><div class="num ${coach}" style="font-size:172px">${fmt(cur.w)}</div><div class="mono dust" style="letter-spacing:.3em;margin:6px 0">KG ×</div><div class="num" style="font-size:172px">${cur.r}</div></div>
-    <div class="mono mute" style="font-size:11px;text-align:center;padding-bottom:26px">toucher l'écran = série faite · ou parlez</div>
-    <div class="tap" onclick="validate()"></div></div>`;
-  else { const off=653*(1-rest/total), nx=plan[done.length]; $('main').innerHTML=`<div class="scroll">
-    <div class="label" style="padding-top:6px">Série ${done.length} · réserve&nbsp;?</div>
-    <div class="chips" style="margin-top:8px">${[0,1,2,3,'4+'].map(v=>`<span class="chip ${done.at(-1).rir===v?'on':''}" onclick="setRir(${JSON.stringify(v)})" style="cursor:pointer">${v}</span>`).join('')}</div>
-    <div style="position:relative;width:232px;height:232px;margin:${posed?40:22}px auto 0"><svg width="232" height="232" viewBox="0 0 232 232" style="transform:rotate(-90deg)"><circle cx="116" cy="116" r="104" fill="none" stroke="#25231F" stroke-width="18"/><circle cx="116" cy="116" r="104" fill="none" stroke="${rest<=3?'#5BC27A':'#FFC21A'}" stroke-width="18" stroke-dasharray="653" stroke-dashoffset="${off}" style="transition:stroke-dashoffset 1s linear"/></svg>
+  else if(phase==='set') $('main').innerHTML=`<div style="flex:1;display:flex;flex-direction:column;padding:6px 20px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="title" style="font-size:44px">${ex.name}</span><span class="mono" style="font-size:16px">SÉRIE <b class="plate">${done.length+1}</b>/4</span></div>
+    <div style="flex:1;display:grid;place-content:center"><div class="label" style="text-align:center;letter-spacing:.3em">Reps</div>${counter(250)}<div class="mono" style="text-align:center;margin-top:12px;font-size:15px"><span class="dust">cible</span> ${ex.lo}–${ex.hi}</div></div>
+    <div style="border-top:1px solid var(--line);padding:14px 0 26px;display:flex;align-items:center;gap:14px">${micState}<span class="mono mute" id="heard" style="font-size:13px;flex:1"></span></div>
+    <div class="tap" onclick="validate()" style="top:80px;bottom:90px"></div></div>`;
+  else { const off=653*(1-rest/total), nx=ex.plan[done.length]; $('main').innerHTML=`<div class="scroll">
+    <div class="label" style="padding-top:6px">Série ${done.length} · ${done.at(-1).r} reps</div>
+    <div class="mono coach" style="font-size:12px;margin-top:6px">◆ « non onze » pour corriger · « annule » pour reprendre la série</div>
+    <div style="position:relative;width:232px;height:232px;margin:${posed?50:26}px auto 0"><svg width="232" height="232" viewBox="0 0 232 232" style="transform:rotate(-90deg)"><circle cx="116" cy="116" r="104" fill="none" stroke="#25231F" stroke-width="18"/><circle cx="116" cy="116" r="104" fill="none" stroke="${rest<=3?'#5BC27A':'#FFC21A'}" stroke-width="18" stroke-dasharray="653" stroke-dashoffset="${off}" style="transition:stroke-dashoffset 1s linear"/></svg>
     <div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><span class="label">Repos</span><span class="num" style="font-size:84px">${mmss(rest)}</span></div></div>
-    ${nx?`<div class="mono" style="text-align:center;margin-top:14px;font-size:14px">Ensuite · <b>${fmt(nx.w)} × ${nx.r}</b></div>`:`<div class="mono ok" style="text-align:center;margin-top:14px">Dernière série du squat faite</div>`}
-    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn ghost" style="flex:1" onclick="rest=Math.max(0,rest-15);render()">−15 s</button><button class="btn ghost" style="flex:1" onclick="rest+=30;total+=30;render()">+30 s</button><button class="btn ghost" style="flex:1.3;border-color:var(--bone)" onclick="endRest()">Passer</button></div></div>`; }
+    <div class="mono" style="text-align:center;margin-top:14px;font-size:14px">${nx?`Ensuite · <b>série ${done.length+1} : ${nx} reps</b>`:'<span class="ok">Dernière série faite</span>'}</div>
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn ghost" style="flex:1" onclick="rest=Math.max(0,rest-15);render()">−15 s</button><button class="btn ghost" style="flex:1" onclick="rest+=30;total+=30;render()">+30 s</button><button class="btn ghost" style="flex:1.3;border-color:var(--bone)" onclick="endRest(false)">Passer</button></div>
+    <div class="mono mute" style="text-align:center;margin-top:10px;font-size:11px">« stop » = passer le repos</div>
+    <div style="margin-top:12px;display:flex;justify-content:center">${micState}</div><div class="mono mute" id="heard" style="font-size:12px;text-align:center;margin-top:8px"></div></div>`; }
+  if(lastHeard&&$('heard'))$('heard').textContent='« '+lastHeard+' »';
 }
-function adj(k,d){cur[k]=Math.max(0,Math.round((cur[k]+d)*10)/10);render()}
-function setRir(v){done.at(-1).rir=v;render()}
-function validate(){ if(phase!=='set')return; done.push({...cur,rir:null}); phase='rest'; rest=total=20; clearInterval(timer); timer=setInterval(()=>{rest--; if(rest<=0)endRest(true); else render()},1000);
-  const t=$('toast'); $('ttxt').textContent=`Série ${done.length} · ${fmt(cur.w)} × ${cur.r}`; t.classList.add('on'); t.style.setProperty('--t','100%'); requestAnimationFrame(()=>requestAnimationFrame(()=>t.style.setProperty('--t','0%')));
-  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),5000); navigator.vibrate&&navigator.vibrate(20); render() }
-function endRest(sound){ clearInterval(timer); if(sound)beep(); if(done.length>=plan.length){done=done.slice(0,2)} phase='set'; cur={...plan[done.length]}; render() }
-function undo(){ if(phase!=='rest')return; clearInterval(timer); const last=done.pop(); cur={w:last.w,r:last.r}; phase='set'; $('toast').classList.remove('on'); render() }
-$('undo').onclick=undo;
+
+/* ---------- Reconnaissance : une phrase par écoute, relance immédiate (modèle MealPrep) ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, active=false, listening=false, mutedUntil=0, lastHeard='';
+const newUtterance=()=>{kwSeen=0;locked=false};
+function heard(text,final){ if(Date.now()<mutedUntil||locked)return; if(text!==lastHeard)log((final?'final ':'provisoire ')+'« '+text+' »');
+  lastHeard=text; apply(parse(text,cur)); if($('heard'))$('heard').textContent='« '+text+' »'; }
+function start(){ if(!active||listening)return; rec=new SR(); rec.lang='fr-FR'; rec.continuous=false; rec.interimResults=true; newUtterance();
+  rec.onstart=()=>{listening=true;render()};
+  rec.onresult=e=>{let txt='',fin=true; for(let i=0;i<e.results.length;i++){txt+=' '+e.results[i][0].transcript; if(!e.results[i].isFinal)fin=false} heard(txt.trim(),fin)};
+  rec.onerror=e=>{log('erreur '+e.error); if(e.error==='not-allowed'||e.error==='service-not-allowed'){active=false;$('mic').textContent='Micro refusé'}};
+  rec.onend=()=>{listening=false; newUtterance(); if(active)setTimeout(start,150); else render()};
+  try{rec.start()}catch(e){listening=false} }
+function say(t){ if(!('speechSynthesis'in window))return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='fr-FR'; mutedUntil=Date.now()+4000;
+  u.onend=()=>{mutedUntil=Date.now()+300}; speechSynthesis.speak(u); }
+$('mic').onclick=()=>{ if(!SR){log('Reconnaissance vocale non disponible dans ce navigateur');return}
+  active=!active; $('mic').textContent=active?'Couper le micro':'Micro réel'; if(active)start(); else{try{rec.abort()}catch(e){} listening=false; render()} };
 $('pose').onclick=()=>{posed=!posed;render()};
-document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>{const s=b.dataset.say, v=$('voice');
-  const map={'huit':['8 REPS',()=>{if(phase==='set'){cur.r=8}else if(done.length){done.at(-1).r=8}}],'série faite':['SÉRIE FAITE',validate],'plus trente':['REPOS +30 S',()=>{if(phase==='rest'){rest+=30;total+=30}}],'annule':['ANNULÉ',undo]};
-  $('vraw').textContent='« '+s+' »'; $('vnorm').textContent=map[s][0]; v.style.display='block';
-  setTimeout(()=>{v.style.display='none'; map[s][1](); render()},1100)});
+$('undo').onclick=undo;
+document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>{newUtterance();lastHeard='';heard(b.dataset.say,true);newUtterance()});
 render();
 </script>
 </body></html>
