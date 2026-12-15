@@ -63,7 +63,7 @@
 	});
 
 	let choosing = $state(false);
-	let picked = $state<unknown>(null);
+	let picked = $state.raw<unknown>(null);
 	$effect(() => {
 		if (!open) {
 			choosing = false;
@@ -113,7 +113,14 @@
 
 	async function resolveWith(outcome: ResolveOutcome, value: unknown) {
 		if (!suggestion) return;
-		await appendMany(resolveEvents(suggestion, outcome, value, !!findShown(events, suggestion.id)));
+		await appendMany(
+			resolveEvents(
+				$state.snapshot(suggestion),
+				outcome,
+				$state.snapshot(value),
+				!!findShown(events, suggestion.id)
+			)
+		);
 		onresolve?.(outcome, value);
 		open = false;
 	}

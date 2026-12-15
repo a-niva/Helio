@@ -17,7 +17,7 @@ const bands: Equipment = {
 describe('valeur unique (E08-03)', () => {
 	it('élastique : libellé × reps', () => {
 		expect(startValue({ kind: 'band', levelId: 'red' }, 12, null, bands)).toBe(
-			'élastique\u00a0rouge\u00a0×\u00a012'.replace('élastique\u00a0', 'élastique ')
+			'élastique rouge\u00a0×\u00a012'
 		);
 	});
 	it('deux haltères : 2 × 14 kg', () => {

@@ -1,7 +1,6 @@
 import { coachEngine, createEnv } from '$lib/coach';
 import { applyGuards } from '$lib/coach/decisions/guards';
 import { seedFrom, targetFor } from '$lib/coach/decisions/progression';
-import { MUSCLE_LABEL } from '$lib/coach/zones';
 import type {
 	BodyZone,
 	CoachContext,
@@ -120,10 +119,4 @@ export function swapRows(
 		});
 	}
 	return rows.slice(0, SWAP_ALTERNATIVES);
-}
-
-/** « Épaules · même mouvement » style caption, from the coach's `why`. */
-export function muscleOf(ctx: CoachContext, exerciseId: string): string {
-	const m = ctx.catalog.find((e) => e.id === exerciseId)?.primary[0];
-	return m ? MUSCLE_LABEL[m] : '';
 }

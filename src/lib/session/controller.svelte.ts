@@ -637,21 +637,24 @@ export class SessionController {
 			const added = s.blocks.filter((b) => b.block.blockId.startsWith(`${base}+`)).length;
 			const newId = `${base}+${added + 1}`;
 			if (suggestion) await this.#append({ type: 'SuggestionShown', payload: { suggestion } });
-			await this.#append({
-				type: 'BlockAdded',
-				payload: {
-					sessionId: s.sessionId,
-					block: {
-						...bs.block,
-						blockId: newId,
-						exerciseId: fromId,
-						sets: sets.map((x, index) => ({ ...x, index })),
-						restS: exerciseById(toId)?.defaultRestS ?? bs.block.restS,
-						rung: suggestion?.rung ?? bs.block.rung
-					},
-					afterBlockId: bs.block.blockId
-				}
-			});
+			await this.#append(
+				{
+					type: 'BlockAdded',
+					payload: {
+						sessionId: s.sessionId,
+						block: {
+							...bs.block,
+							blockId: newId,
+							exerciseId: fromId,
+							sets: sets.map((x, index) => ({ ...x, index })),
+							restS: exerciseById(toId)?.defaultRestS ?? bs.block.restS,
+							rung: suggestion?.rung ?? bs.block.rung
+						},
+						afterBlockId: bs.block.blockId
+					}
+				},
+				false
+			);
 			await this.#append({
 				type: 'ExerciseSwapped',
 				payload: { sessionId: s.sessionId, blockId: newId, fromId, toId, reason }
@@ -676,10 +679,13 @@ export class SessionController {
 			const sets = bs.block.sets.slice(bs.sets.length).map((x, index) => ({ ...x, index }));
 			const base = bs.block.blockId.split('+')[0];
 			const added = s.blocks.filter((b) => b.block.blockId.startsWith(`${base}+`)).length;
-			await this.#append({
-				type: 'ExerciseSkipped',
-				payload: { sessionId: s.sessionId, blockId: bs.block.blockId, reason: null }
-			});
+			await this.#append(
+				{
+					type: 'ExerciseSkipped',
+					payload: { sessionId: s.sessionId, blockId: bs.block.blockId, reason: null }
+				},
+				false
+			);
 			await this.#append({
 				type: 'BlockAdded',
 				payload: {
@@ -876,7 +882,8 @@ export class SessionController {
 		return next;
 	}
 
-	async #append(e: Parameters<Journal['append']>[0]): Promise<void> {
+	/** `animate = false`: the event is one of several written together, only the last one transitions. */
+	async #append(e: Parameters<Journal['append']>[0], animate = true): Promise<void> {
 		// Payloads may hold $state proxies (the draft), which IndexedDB cannot clone.
 		const ev = await this.#journal.append($state.snapshot(e) as typeof e);
 		const apply = () => {
@@ -884,7 +891,7 @@ export class SessionController {
 			this.nowMs = this.#now();
 			this.#afterChange();
 		};
-		if (!PHASE_EVENTS.has(e.type)) return apply();
+		if (!animate || !PHASE_EVENTS.has(e.type)) return apply();
 		// P13: the phase change runs inside a view transition; never block the loop on it.
 		let applied = false;
 		const run = async () => {

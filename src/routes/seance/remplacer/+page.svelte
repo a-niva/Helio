@@ -5,7 +5,6 @@
 	import {
 		PAIN_ZONES,
 		SWAP_REASONS,
-		muscleOf,
 		swapRows,
 		withCautions,
 		zoneLabels,
@@ -159,7 +158,7 @@
 					>
 						<span class="rp-grow">
 							<b>{row.name}</b>
-							<span class="rp-note">{muscleOf(ctx, row.exerciseId)} · {row.why}</span>
+							<span class="rp-note">{row.why}</span>
 						</span>
 						<span class="rp-value" data-testid="alt-value">{row.value}</span>
 					</button>
