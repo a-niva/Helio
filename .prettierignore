@@ -9,5 +9,5 @@ package-lock.json
 test-results
 playwright-report
 tests/fixtures/audio/
-helio-ux-v3/
+acceptance/
 ml/

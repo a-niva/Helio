@@ -1,5 +1,5 @@
 // Banc d'essai du modèle du coach (ml/MODELE.md §7). Déterministe (graine fixe), sans dépendance.
-// Usage : node helio-ux-v3/ml/sim/simulate.mjs [nombreUtilisateurs=300]
+// Usage : node ml/sim/simulate.mjs [nombreUtilisateurs=300]
 // Compare, sur les mêmes utilisateurs synthétiques :
 //   A. Double progression classique (référence « appli de carnet »)
 //   B. Filtre de Kalman seul (k = 30, sans biais de réserve, sans fatigue intra-séance)
