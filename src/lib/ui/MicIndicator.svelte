@@ -22,7 +22,7 @@
 			listening: "À l'écoute",
 			heard: "À l'écoute",
 			keyword: "À l'écoute",
-			unavailable: 'Voix indisponible'
+			unavailable: 'Voix coupée'
 		}[state]
 	);
 	const short = $derived(
@@ -31,7 +31,7 @@
 			listening: 'ÉCOUTE',
 			heard: 'ÉCOUTE',
 			keyword: 'ÉCOUTE',
-			unavailable: 'INDISPO'
+			unavailable: 'VOIX COUPÉE'
 		}[state]
 	);
 	const active = $derived(state === 'listening' || state === 'heard' || state === 'keyword');

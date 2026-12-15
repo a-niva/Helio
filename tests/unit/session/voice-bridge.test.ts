@@ -231,7 +231,7 @@ describe('stop and the correction window', () => {
 		r.bridge.sync();
 		r.say('un deux trois quatre cinq six huit');
 		r.say('un deux trois quatre cinq six huit stop');
-		expect(r.session.calls).toEqual(['validate 8 voice [7]']);
+		expect(r.session.calls).toEqual(['validate 8 voice_counted [7]']);
 		expect(r.bridge.state.keyword).toBe('STOP · 8');
 		r.advance(KEYWORD_FLASH_MS - 1);
 		expect(r.bridge.state.keyword).toBe('STOP · 8');
@@ -255,7 +255,7 @@ describe('stop and the correction window', () => {
 		expect(r.phases.at(-1)).toBe('correction');
 		r.advance(3000);
 		r.say('non onze', true);
-		expect(r.session.calls.at(-1)).toBe('correct 11 voice');
+		expect(r.session.calls.at(-1)).toBe('correct 11 voice_counted');
 		expect(r.session.calls.some((c) => c.startsWith('skipRest'))).toBe(false);
 	});
 
@@ -298,7 +298,7 @@ describe('stop and the correction window', () => {
 		r.say('un deux trois quatre stop', true);
 		toRest(r, 4);
 		r.say('annule', true);
-		expect(r.session.calls.at(-1)).toBe('undo voice');
+		expect(r.session.calls.at(-1)).toBe('undo voice_counted');
 		expect(r.sounds).toContain('cancel');
 		// the session is back on the same set
 		r.session.phase = 'set';
@@ -379,7 +379,7 @@ describe('isometric', () => {
 		r.session.phase = 'hold';
 		r.bridge.sync();
 		r.say('stop', true);
-		expect(r.session.calls.at(-1)).toBe('stopHold voice');
+		expect(r.session.calls.at(-1)).toBe('stopHold voice_counted');
 	});
 
 	it('"annule" cancels a running hold', () => {

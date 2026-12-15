@@ -6,18 +6,24 @@
 	import CorrectionSheet from './CorrectionSheet.svelte';
 	import PauseSheet from './PauseSheet.svelte';
 	import PlanSheet from './PlanSheet.svelte';
+	import MicPreprompt from './posee/MicPreprompt.svelte';
+	import { getHandsFree } from './posee/live.svelte';
 
 	let { children } = $props();
 
 	const ctrl = getSessionController();
+	const hf = getHandsFree();
+	hf.connect();
 
 	onMount(() => {
 		void ctrl.attach();
+		void hf.init();
 		const onVisibility = () => (document.hidden ? ctrl.noteHidden() : ctrl.noteVisible());
 		document.addEventListener('visibilitychange', onVisibility);
 		return () => {
 			document.removeEventListener('visibilitychange', onVisibility);
 			ctrl.detach();
+			hf.destroy();
 		};
 	});
 
@@ -33,8 +39,12 @@
 
 <div class="seance">
 	<HazardBar />
-	{#if ctrl.ready}
-		{@render children()}
+	{#if ctrl.ready && hf.ready}
+		{#if hf.promptDue}
+			<MicPreprompt />
+		{:else}
+			{@render children()}
+		{/if}
 	{/if}
 
 	{#if ctrl.notice}
@@ -43,6 +53,7 @@
 			<div class="toast-hit" onclick={toastClick}>
 				<UndoToast
 					message={ctrl.notice.message}
+					variant={hf.posed && ctrl.notice.kind === 'set' ? 'posed' : 'default'}
 					duration={5000}
 					onundo={() => void ctrl.undoNotice()}
 					onexpire={() => ctrl.dismissNotice(ctrl.notice?.id)}

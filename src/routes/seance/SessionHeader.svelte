@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { SessionHeader as Header } from '$lib/ui';
 	import { getSessionController, railGroups, railIndexOf } from '$lib/session';
+	import { getHandsFree } from './posee/live.svelte';
 
 	let { posed = false }: { posed?: boolean } = $props();
 
 	const ctrl = getSessionController();
+	const hf = getHandsFree();
 	let host = $state<HTMLElement>();
 
 	const groups = $derived(ctrl.session ? railGroups(ctrl.session) : []);
@@ -25,6 +27,7 @@
 		elapsed={ctrl.elapsedMs / 1000}
 		{groups}
 		{posed}
+		voice={hf.indicator === 'heard' ? 'listening' : hf.indicator}
 		paused={ctrl.paused}
 		onpause={() => (ctrl.paused ? ctrl.resume() : ctrl.pause())}
 	/>

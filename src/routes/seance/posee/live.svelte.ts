@@ -1,0 +1,421 @@
+import { tick, untrack } from 'svelte';
+import {
+	browserPostureSource,
+	createPostureDetector,
+	createSoundPlayer,
+	createSpeaker,
+	fakePostureSource,
+	type PostureTimed
+} from '$lib/device';
+import type { Posture, PostureSource } from '$lib/domain';
+import { getSessionController } from '$lib/session';
+import {
+	createVoiceBridge,
+	lockUntil,
+	type BridgeState,
+	type VoiceBridge
+} from '$lib/session/voice-bridge';
+import { buildTestEngine, e2eVoice } from '$lib/settings';
+import { withTransition } from '$lib/ui/motion';
+import {
+	createModelManager,
+	createVoiceController,
+	createVoiceLog,
+	selectEngine,
+	type VoiceController
+} from '$lib/voice';
+
+export type MicState = 'unknown' | 'granted' | 'later' | 'denied';
+export type Indicator = 'off' | 'listening' | 'heard' | 'keyword' | 'unavailable';
+
+const MIC_KEY = 'helio.mic';
+const HINT_KEY = 'helio.hint.posed';
+const RECOVERED_MS = 2000;
+/** No change of posture within this long after a tap (spec 05). */
+const TAP_LOCK_MS = 2000;
+
+function read(key: string): string | null {
+	try {
+		return localStorage.getItem(key);
+	} catch {
+		return null;
+	}
+}
+function write(key: string, value: string) {
+	try {
+		localStorage.setItem(key, value);
+	} catch {
+		// private mode: the choice lives for this page only
+	}
+}
+
+interface FakePostureHook {
+	set(p: Posture): void;
+}
+
+/**
+ * Hands-free layer of the session (L9): posture, voice, and the bridge between them and the
+ * session controller. One instance, shared by the /seance routes.
+ */
+export class HandsFree {
+	/** True once the capabilities are known (no flash of the wrong screen). */
+	ready = $state(false);
+	mic = $state<MicState>('unknown');
+	/** The refusal text (L-04) is waiting for its single showing. */
+	denialNote = $state(false);
+	/** Posture decided by the sensor. */
+	sensor = $state<Posture>('hand');
+	/** Posture chosen by the "Mode posé" menu entry, until the sensor says otherwise. */
+	forced = $state<Posture | null>(null);
+	/** Date.now() of the last posture change (lock of the long press). */
+	postureChangedAt = $state(0);
+	voice = $state.raw<VoiceController | null>(null);
+	bridgeState = $state.raw<BridgeState>({
+		count: null,
+		numbers: [],
+		countSeq: 0,
+		filled: [],
+		keyword: null
+	});
+	/** L-13 is showing (2 s after the voice came back). */
+	recovered = $state(false);
+	hintSeen = $state(false);
+
+	posture = $derived<Posture>(this.forced ?? this.sensor);
+
+	#ctrl = getSessionController();
+	#capable = false;
+	#active = false;
+	#posture: (PostureSource & PostureTimed & { start?(): void; stop?(): void }) | null = null;
+	#unsubPosture: (() => void) | null = null;
+	#starting = false;
+	#lastReason: string | null = null;
+	#recoveredTimer: ReturnType<typeof setTimeout> | undefined;
+	#announced = 0;
+	#models = createModelManager();
+	#speaker = createSpeaker();
+	#sounds = createSoundPlayer();
+	#bridge: VoiceBridge;
+
+	constructor() {
+		const ctrl = this.#ctrl;
+		this.#bridge = createVoiceBridge({
+			session: ctrl,
+			voice: {
+				setPhase: (p, o) => this.voice?.setPhase(p, o)
+			},
+			sounds: this.#sounds
+		});
+		this.#bridge.subscribe((s) => (this.bridgeState = s));
+	}
+
+	get bridge(): VoiceBridge {
+		return this.#bridge;
+	}
+
+	/** Whether the screen is the posed one, for the current session state. */
+	get posed(): boolean {
+		return this.posture === 'posed';
+	}
+
+	/** S24 is due: voice usable, never answered, a set is about to start. */
+	get promptDue(): boolean {
+		if (this.denialNote) return true;
+		const ctrl = this.#ctrl;
+		return (
+			this.ready &&
+			this.#capable &&
+			this.mic === 'unknown' &&
+			ctrl.settings.voice.enabled &&
+			(ctrl.phase === 'set' || ctrl.phase === 'hold_ready')
+		);
+	}
+
+	get voiceOn(): boolean {
+		return this.voice !== null;
+	}
+
+	/** Visual state of the voice indicator (S22). */
+	get indicator(): Indicator {
+		const v = this.voice;
+		if (!v) return 'off';
+		if (this.bridgeState.keyword) return 'keyword';
+		if (!v.available) return 'unavailable';
+		if (v.status === 'off') return 'off';
+		if (this.#ctrl.phase === 'set' && this.bridgeState.numbers.length > 0) return 'heard';
+		return 'listening';
+	}
+
+	get indicatorText(): string | undefined {
+		if (this.bridgeState.keyword) return this.bridgeState.keyword;
+		if (this.indicator === 'heard') return this.bridgeState.numbers.join(' · ');
+		return undefined;
+	}
+
+	/** Size of the posed counter: "Énorme" 240, "Grande" 180. */
+	get counterSize(): 240 | 180 {
+		return this.#ctrl.settings.display.counterSize === 'large' ? 180 : 240;
+	}
+
+	/** Voice is off for a reason the user can fix at the door of the session. */
+	get offline(): boolean {
+		return this.voice !== null && this.voice.reason === 'offline';
+	}
+
+	// ----- lifecycle -----
+
+	async init(): Promise<void> {
+		const stored = read(MIC_KEY);
+		if (stored === 'granted' || stored === 'later' || stored === 'denied') this.mic = stored;
+		this.hintSeen = read(HINT_KEY) === '1';
+		const settings = this.#ctrl.settings;
+		try {
+			this.#capable =
+				e2eVoice() ||
+				(await selectEngine(settings.voice.engine, { models: this.#models })) !== null;
+		} catch {
+			this.#capable = false;
+		}
+		this.ready = true;
+	}
+
+	/**
+	 * Reactive wiring, called once while the layout initialises: keeps the voice phase aligned
+	 * with the session, starts and stops the sensors, and announces the next set.
+	 */
+	connect(): void {
+		const ctrl = this.#ctrl;
+
+		$effect(() => {
+			const active =
+				this.ready &&
+				ctrl.ready &&
+				(ctrl.phase === 'set' ||
+					ctrl.phase === 'rest' ||
+					ctrl.phase === 'hold_ready' ||
+					ctrl.phase === 'hold');
+			const mic = this.mic;
+			const voiceWanted = ctrl.settings.voice.enabled;
+			untrack(() => void this.#setActive(active, mic === 'granted' && voiceWanted));
+		});
+
+		$effect(() => {
+			const snap = this.#bridge.snapshot();
+			untrack(() => this.#bridge.apply(snap));
+		});
+
+		$effect(() => {
+			const reason = this.voice?.reason ?? null;
+			untrack(() => this.#noteReason(reason));
+		});
+
+		$effect(() => {
+			const s = ctrl.settings;
+			const on = s.feedback.sounds;
+			const volume = s.feedback.volume;
+			untrack(() => {
+				this.#sounds.enabled = on;
+				this.#sounds.volume = volume;
+			});
+		});
+
+		$effect(() => {
+			const signal = ctrl.restEndSignal;
+			untrack(() => this.#announceNext(signal));
+		});
+	}
+
+	destroy(): void {
+		this.#stopPosture();
+		this.#stopVoice();
+		clearTimeout(this.#recoveredTimer);
+		this.#bridge.destroy();
+	}
+
+	// ----- permission (S24) -----
+
+	/** "Activer le micro": the system prompt, once. Resolves with the answer. */
+	async activate(): Promise<MicState> {
+		let answer: MicState = 'granted';
+		if (!e2eVoice() && typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+			try {
+				const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+				for (const t of stream.getTracks()) t.stop();
+			} catch {
+				answer = 'denied';
+			}
+		}
+		this.#setMic(answer);
+		if (answer === 'denied') this.denialNote = true;
+		return answer;
+	}
+
+	/** "Plus tard, au doigt": no request, never asked again during a session. */
+	later(): void {
+		this.#setMic('later');
+	}
+
+	closeDenialNote(): void {
+		this.denialNote = false;
+	}
+
+	#setMic(m: MicState) {
+		this.mic = m;
+		write(MIC_KEY, m);
+	}
+
+	// ----- posture -----
+
+	/** "Mode posé" of the ⋯ menu: the posed screen without waiting for the sensor. */
+	forcePosed(): void {
+		void this.#changePosture(() => (this.forced = 'posed'));
+	}
+
+	/** Back to the hand screen (manual mode). */
+	releaseForced(): void {
+		void this.#changePosture(() => (this.forced = null));
+	}
+
+	/** Called on every touch of the session screens: no posture change right after a tap. */
+	noteTap(): void {
+		this.#posture?.lock(TAP_LOCK_MS);
+	}
+
+	/** Timestamp before which a long press must not validate. */
+	get lockedUntil(): number {
+		return lockUntil(this.postureChangedAt);
+	}
+
+	/** The hint L-05 ends with the first number. */
+	markHintSeen(): void {
+		if (this.hintSeen) return;
+		this.hintSeen = true;
+		write(HINT_KEY, '1');
+	}
+
+	async #changePosture(update: () => void) {
+		await withTransition(async () => {
+			update();
+			this.postureChangedAt = Date.now();
+			await tick();
+		});
+	}
+
+	#startPosture() {
+		if (this.#posture) return;
+		let source: (PostureSource & PostureTimed & { start?(): void; stop?(): void }) | null = null;
+		if (e2eVoice()) {
+			const fake = fakePostureSource(() => Date.now());
+			const hook: FakePostureHook = { set: (p) => fake.set(p) };
+			(globalThis as unknown as Record<string, unknown>).__helioFakePosture = hook;
+			source = fake;
+		} else if (this.#ctrl.settings.session.autoPosture) {
+			source = browserPostureSource(createPostureDetector());
+		}
+		if (!source) return;
+		this.#posture = source;
+		this.#unsubPosture = source.subscribe((p) => {
+			void this.#changePosture(() => {
+				this.sensor = p;
+				// the sensor has the last word
+				if (this.forced) this.forced = null;
+			});
+		});
+		source.start?.();
+	}
+
+	#stopPosture() {
+		this.#unsubPosture?.();
+		this.#unsubPosture = null;
+		this.#posture?.stop?.();
+		this.#posture = null;
+		this.sensor = 'hand';
+		this.forced = null;
+	}
+
+	// ----- voice -----
+
+	async #setActive(active: boolean, voiceAllowed: boolean) {
+		if (!active) {
+			if (this.#active) {
+				this.#active = false;
+				this.#stopPosture();
+				this.#stopVoice();
+			}
+			return;
+		}
+		this.#active = true;
+		this.#startPosture();
+		if (voiceAllowed && !this.voice) await this.#startVoice();
+		else if (!voiceAllowed && this.voice) this.#stopVoice();
+	}
+
+	async #startVoice() {
+		if (this.#starting || this.voice || !this.#capable) return;
+		this.#starting = true;
+		try {
+			const settings = this.#ctrl.settings;
+			const engine = await buildTestEngine(settings.voice.engine, this.#models);
+			if (!engine || !this.#active) return;
+			const controller = createVoiceController({
+				engine,
+				speaker: this.#speaker,
+				personal: settings.voice.personalMappings,
+				log: createVoiceLog({ enabled: settings.voice.log }),
+				onIntent: (intent) => this.#bridge.handleIntent(intent)
+			});
+			this.voice = controller;
+			await controller.start();
+			this.#bridge.sync(true);
+		} finally {
+			this.#starting = false;
+		}
+	}
+
+	#stopVoice() {
+		this.voice?.destroy();
+		this.voice = null;
+		this.#lastReason = null;
+	}
+
+	#noteReason(reason: string | null) {
+		const before = this.#lastReason;
+		this.#lastReason = reason;
+		if (before === 'offline' && reason === null) {
+			this.recovered = true;
+			clearTimeout(this.#recoveredTimer);
+			this.#recoveredTimer = setTimeout(() => (this.recovered = false), RECOVERED_MS);
+		} else if (reason === 'offline') {
+			this.recovered = false;
+		}
+	}
+
+	/** At each natural end of rest: "Série 3 : quatorze" (setting Voix). */
+	#announceNext(signal: number) {
+		if (signal === this.#announced) return;
+		this.#announced = signal;
+		const ctrl = this.#ctrl;
+		const cur = ctrl.current;
+		if (signal === 0 || !cur || !ctrl.settings.voice.enabled) return;
+		if (ctrl.settings.voice.nextSetAnnouncement !== 'voice') return;
+		const p = cur.planned;
+		const amount =
+			p.mode === 'isometric'
+				? `${p.holdS ?? 0} secondes`
+				: String(p.plannedReps ?? p.repsMax ?? '');
+		void this.#speaker.say(`Série ${cur.setIndex + 1}\u00a0: ${amount}`);
+	}
+}
+
+let instance: HandsFree | undefined;
+
+export function getHandsFree(): HandsFree {
+	instance ??= new HandsFree();
+	return instance;
+}
+
+/** Drops the instance (tests, and a fresh start after leaving the session). */
+export function resetHandsFree(): void {
+	instance?.destroy();
+	instance = undefined;
+}

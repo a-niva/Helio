@@ -131,6 +131,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 	let lastKey = '';
 	let restPos = '';
 	let filledAll: number[] = [];
+	let announced = false;
 	let cancelFlash: (() => void) | null = null;
 
 	function set(patch: Partial<BridgeState>) {
@@ -149,6 +150,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 
 	function resetCount() {
 		filledAll = [];
+		announced = false;
 		set({ count: null, numbers: [], filled: [] });
 	}
 
@@ -212,6 +214,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 			switch (intent.type) {
 				case 'count': {
 					if (session.phase !== 'set' || session.sideSwitching) return;
+					announced = false;
 					filledAll.push(...intent.filled);
 					session.setDraft({ reps: intent.n });
 					set({
@@ -224,6 +227,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 				}
 				case 'announce_total': {
 					if (session.phase !== 'set' || session.sideSwitching) return;
+					announced = true;
 					session.setDraft({ reps: intent.n });
 					set({
 						count: intent.n,
@@ -237,7 +241,9 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 					if (session.phase !== 'set' || session.sideSwitching) return;
 					const reps = session.draft.reps ?? state.count ?? 0;
 					flash(fmt(STR['L-07'], { reps }));
-					void session.validate({ reps }, 'voice', [...filledAll]);
+					void session.validate({ reps }, announced ? 'voice_announced' : 'voice_counted', [
+						...filledAll
+					]);
 					return;
 				}
 				case 'reset_count': {
@@ -250,13 +256,13 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 				case 'correct': {
 					const last = session.lastSet;
 					if (!last || last.result.mode === 'isometric' || last.result.reps === intent.n) return;
-					void session.correct({ reps: intent.n }, 'voice');
+					void session.correct({ reps: intent.n }, 'voice_counted');
 					return;
 				}
 				case 'undo': {
 					flash('ANNULE');
 					sounds?.play('cancel');
-					void session.undo('voice');
+					void session.undo('voice_counted');
 					return;
 				}
 				case 'skip_rest': {
@@ -274,7 +280,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 				case 'stop_hold': {
 					flash('STOP');
 					if (session.holdCountingDown) session.cancelHold();
-					else void session.stopHold('voice');
+					else void session.stopHold('voice_counted');
 					return;
 				}
 				case 'cancel_hold': {
