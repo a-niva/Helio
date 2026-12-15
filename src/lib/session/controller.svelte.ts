@@ -26,6 +26,7 @@ import type {
 	SetResult,
 	Settings,
 	SoundId,
+	Suggestion,
 	SwapReason,
 	WakeLockControl
 } from '$lib/domain';
@@ -609,6 +610,84 @@ export class SessionController {
 				payload: { sessionId: s.sessionId, blockId: bs.block.blockId, reason }
 			});
 			this.#setNotice('skip', `${exerciseName(bs.block.exerciseId)} passé`, bs.block.blockId);
+			return true;
+		});
+	}
+
+	/**
+	 * Replace an exercise by an alternative (S09). The journal has no payload for the new values, so
+	 * the new block is added with its own sets, labelled as a swap, and the old one is left aside.
+	 */
+	async swapExercise(
+		toId: string,
+		sets: PlannedSet[],
+		reason: SwapReason | null,
+		suggestion: Suggestion | null = null,
+		blockId?: string
+	): Promise<boolean> {
+		return this.#run(async () => {
+			const s = this.session;
+			const id = blockId ?? s?.position?.blockId;
+			const bs = s?.blocks.find((b) => b.block.blockId === id);
+			if (!s || !bs || bs.skipped || bs.sets.length >= bs.block.sets.length || sets.length === 0)
+				return false;
+			if (bs.block.exerciseId === toId) return false;
+			const fromId = bs.block.exerciseId;
+			const base = bs.block.blockId.split('+')[0];
+			const added = s.blocks.filter((b) => b.block.blockId.startsWith(`${base}+`)).length;
+			const newId = `${base}+${added + 1}`;
+			if (suggestion) await this.#append({ type: 'SuggestionShown', payload: { suggestion } });
+			await this.#append({
+				type: 'BlockAdded',
+				payload: {
+					sessionId: s.sessionId,
+					block: {
+						...bs.block,
+						blockId: newId,
+						exerciseId: fromId,
+						sets: sets.map((x, index) => ({ ...x, index })),
+						restS: exerciseById(toId)?.defaultRestS ?? bs.block.restS,
+						rung: suggestion?.rung ?? bs.block.rung
+					},
+					afterBlockId: bs.block.blockId
+				}
+			});
+			await this.#append({
+				type: 'ExerciseSwapped',
+				payload: { sessionId: s.sessionId, blockId: newId, fromId, toId, reason }
+			});
+			await this.#append({
+				type: 'ExerciseSkipped',
+				payload: { sessionId: s.sessionId, blockId: bs.block.blockId, reason }
+			});
+			return true;
+		});
+	}
+
+	/** « Reporter en fin »: the remaining sets of an exercise move after the last block. */
+	async postponeExercise(blockId?: string): Promise<boolean> {
+		return this.#run(async () => {
+			const s = this.session;
+			const id = blockId ?? s?.position?.blockId;
+			const bs = s?.blocks.find((b) => b.block.blockId === id);
+			const last = s?.blocks.at(-1);
+			if (!s || !bs || !last || bs.skipped || bs.sets.length >= bs.block.sets.length) return false;
+			if (last.block.blockId === bs.block.blockId) return false;
+			const sets = bs.block.sets.slice(bs.sets.length).map((x, index) => ({ ...x, index }));
+			const base = bs.block.blockId.split('+')[0];
+			const added = s.blocks.filter((b) => b.block.blockId.startsWith(`${base}+`)).length;
+			await this.#append({
+				type: 'ExerciseSkipped',
+				payload: { sessionId: s.sessionId, blockId: bs.block.blockId, reason: null }
+			});
+			await this.#append({
+				type: 'BlockAdded',
+				payload: {
+					sessionId: s.sessionId,
+					block: { ...bs.block, blockId: `${base}+${added + 1}`, sets },
+					afterBlockId: last.block.blockId
+				}
+			});
 			return true;
 		});
 	}

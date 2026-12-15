@@ -1,16 +1,17 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Button, CoachValue, Icon, Sheet, Stepper } from '$lib/ui';
+	import { Button, CoachValue, Icon, Sheet, Stepper, WhySheet } from '$lib/ui';
 	import { formatNumber } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
-	import { achievableLoads, loadValueKg } from '$lib/catalog';
+	import { EXERCISES, achievableLoads, loadValueKg } from '$lib/catalog';
+	import { liveSuggestion } from '$lib/coach-view/lookup';
+	import type { Load } from '$lib/domain';
 	import { getSessionController, lastTimeLine, loadingAdvice, tempoCue } from '$lib/session';
 	import LoadingPanel from './LoadingPanel.svelte';
 	import LoadStepper from './LoadStepper.svelte';
 	import SessionHeader from './SessionHeader.svelte';
 	import SideSwitch from './SideSwitch.svelte';
-	import WhySheet from './WhySheet.svelte';
 	import { getHandsFree } from './posee/live.svelte';
 
 	const ctrl = getSessionController();
@@ -21,6 +22,36 @@
 	let whyOpen = $state(false);
 
 	const cur = $derived(ctrl.current);
+	const suggestion = $derived(
+		whyOpen
+			? liveSuggestion(
+					{
+						now: Date.now(),
+						events: ctrl.events,
+						catalog: EXERCISES,
+						equipment: ctrl.equipment,
+						settings: ctrl.settings
+					},
+					cur?.planned.suggestionId ?? null,
+					ctrl.session?.sessionId ?? null,
+					ctrl.lastSet?.eventId ?? null
+				)
+			: null
+	);
+	const whyFallback = $derived(
+		cur?.planned.source === 'last_time'
+			? "C'est ce que tu as fait la dernière fois."
+			: 'Valeur choisie par toi.'
+	);
+
+	function applyResolved(outcome: string, value: unknown) {
+		if (outcome === 'accepted' || !suggestion) return;
+		if (suggestion.field === 'load') ctrl.setDraft({ load: value as Load });
+		else if (suggestion.field === 'reps' && typeof value === 'number')
+			ctrl.setDraft({ reps: value });
+		else if (suggestion.field === 'hold' && typeof value === 'number')
+			ctrl.setDraft({ holdS: value });
+	}
 	const planned = $derived(cur?.planned);
 	const equipment = $derived(ctrl.equipment);
 	const draft = $derived(ctrl.draft);
@@ -202,7 +233,16 @@
 		</div>
 	</Sheet>
 
-	<WhySheet bind:open={whyOpen} />
+	<WhySheet
+		bind:open={whyOpen}
+		{suggestion}
+		exerciseId={cur.block.exerciseId}
+		name={cur.name}
+		{equipment}
+		events={ctrl.events}
+		fallback={whyFallback}
+		onresolve={applyResolved}
+	/>
 {/if}
 
 <style>
