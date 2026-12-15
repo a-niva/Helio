@@ -51,7 +51,6 @@
 		<h1 class="title name" data-testid="next-name">{cur.name}</h1>
 
 		<div class="row" data-testid="next-take">
-			<span class="label">Prends</span>
 			<span class="body">{fmt(STR['L-14'].take, { equipment: take })}</span>
 		</div>
 		<div class="row">
@@ -98,6 +97,7 @@
 
 <style>
 	.top {
+		margin-top: var(--s-3);
 		display: flex;
 		justify-content: space-between;
 		align-items: baseline;
