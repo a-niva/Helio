@@ -63,6 +63,8 @@ export const TEMPLATES: Record<string, string> = {
 	'adjust.exceed': 'Plus de 2 reps au-dessus de la fourchette : la suivante passe à {load}.',
 	'adjust.exceed.capped':
 		'Tu dépasses la fourchette à ta charge maximale : descente en 3 s pour la suite.',
+	'adjust.exceed.tempo':
+		'Plus de 2 reps au-dessus de la fourchette : descente en 3 s pour la suite, la charge montera à la prochaine séance.',
 	'adjust.variable': 'Réserve de {rir} au lieu de {target} : la prochaine série passe à {load}.',
 	'adjust.bonus': 'Tu es en forme et au-dessus de la fourchette : une série bonus est possible.',
 	'adjust.hold': 'Maintien écourté : vise {hold} s pour la suite.',

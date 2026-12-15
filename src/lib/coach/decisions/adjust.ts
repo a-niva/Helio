@@ -4,7 +4,7 @@ import { confidenceOf, fmtLoad, fmtSets } from '../explain';
 import { estimateStrength, loadForReps, setE1rm } from '../estimators/strength';
 import { type Env, isBodyweightEx } from '../env';
 import { clamp } from '../util';
-import { idxOf } from './ladder-utils';
+import { idxOf, modalLoad, statsOf } from './ladder-utils';
 import { makeSuggestion, type SuggestionInput } from './suggest';
 
 /** In-session correction of the sets still to do after a logged set. */
@@ -87,6 +87,12 @@ export function adjustAfterSet(env: Env, sessionId: string, setEventId: string):
 		const loads = env.port.achievableLoads(ex);
 		const idx = idxOf(loads, s.result.load, env.kg);
 		const cur = loads[idx];
+		const prev = sessions.filter((x) => x.sessionId !== sessionId).pop();
+		const plannedIdx = block?.sets.length ? idxOf(loads, block.sets[0].load, env.kg) : idx;
+		const prevIdx = prev ? idxOf(loads, modalLoad(prev, env.kg), env.kg) : plannedIdx;
+		const prevFailed = prev ? statsOf(prev, range).anyFailed : false;
+		// One equipment step up per session at most, and none after a failure.
+		const canRaise = plannedIdx <= prevIdx && !prevFailed;
 		const sug = (
 			field: 'load',
 			load: Load,
@@ -116,7 +122,7 @@ export function adjustAfterSet(env: Env, sessionId: string, setEventId: string):
 					rung: null
 				});
 		} else if (reps >= plannedMax + 3) {
-			if (idx + 1 < loads.length && !env.port.isAtMax(ex, s.result.load)) {
+			if (canRaise && idx + 1 < loads.length && !env.port.isAtMax(ex, s.result.load)) {
 				const l = loads[idx + 1];
 				out.push(sug('load', l, 'adjust.exceed', { load: fmtLoad(l) }));
 			} else if (s.result.tempo.eccentricS < 3)
@@ -125,7 +131,9 @@ export function adjustAfterSet(env: Env, sessionId: string, setEventId: string):
 					field: 'tempo',
 					value: { eccentricS: 3, pauseS: 0 } satisfies Tempo,
 					previous: s.result.tempo ?? FREE_TEMPO,
-					reasonKey: 'adjust.exceed.capped',
+					reasonKey: env.port.isAtMax(ex, s.result.load)
+						? 'adjust.exceed.capped'
+						: 'adjust.exceed.tempo',
 					params: {},
 					rung: 'tempo'
 				});
@@ -138,7 +146,7 @@ export function adjustAfterSet(env: Env, sessionId: string, setEventId: string):
 				const want = loadForReps(e1, s.planned?.plannedReps ?? reps, rirTarget);
 				let j = idx;
 				for (let i = 0; i < loads.length; i++) if (env.kg(loads[i]) <= want + 1e-9) j = i;
-				j = clamp(j, idx - 1, idx + 1);
+				j = clamp(j, idx - 1, canRaise ? idx + 1 : idx);
 				if (j !== idx) {
 					const l = loads[j];
 					out.push(

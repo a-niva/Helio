@@ -8,12 +8,13 @@ import type { Exercise } from '../../domain';
 
 const SESSIONS_BEFORE_ASKING_AGAIN = 3;
 
-/** Plateau: 3 sessions at the same load without progress -> propose another rep range. */
+/** Plateau: 3 sessions at the same load, none beating the session before them -> propose another rep range. */
 export function progressionSignals(env: Env, ex: Exercise, sessionId: string): Suggestion | null {
 	if (ex.mode !== 'load_reps') return null;
 	const ses = env.j.exSessions(ex.id);
-	if (ses.length < 3) return null;
+	if (ses.length < 4) return null;
 	const last3 = ses.slice(-3);
+	const before = ses[ses.length - 4];
 	if (last3.some((s) => s.readiness === 'tired')) return null;
 	if (env.cautionFor(ex) || env.deload().active || env.returning) return null;
 	const loads = env.port.achievableLoads(ex);
@@ -22,9 +23,8 @@ export function progressionSignals(env: Env, ex: Exercise, sessionId: string): S
 	const idx = last3.map((s) => idxOf(loads, modalLoad(s, env.kg), env.kg));
 	if (!(idx[0] === idx[1] && idx[1] === idx[2])) return null;
 	const m = last3.map((s) => sessionMetric(s, ex.mode, env.kg, env.bias));
-	const mean = (m[0] + m[1] + m[2]) / 3;
-	if (mean <= 0 || (Math.max(...m) - Math.min(...m)) / mean > 0.03 || m[2] > m[0] * 1.01)
-		return null;
+	const ref = sessionMetric(before, ex.mode, env.kg, env.bias);
+	if (ref <= 0 || m.some((v) => v > ref * 1.01)) return null;
 
 	const prior = [...env.j.shown.values()]
 		.filter((x) => x.suggestion.exerciseId === ex.id && x.suggestion.reasonKey === 'plateau.range')

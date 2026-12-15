@@ -33,6 +33,8 @@ const PATTERN_LABEL: Record<string, string> = {
 	carry: 'portée'
 };
 
+const isCompoundEx = (ex: Exercise) => ex.pattern !== 'isolation' && !ex.pattern.startsWith('core');
+
 /** Ranked replacements: main muscle, movement pattern, feasibility, affinity. */
 export function alternatives(
 	env: Env,
@@ -52,7 +54,7 @@ export function alternatives(
 	const scored: { ex: Exercise; score: number; why: string }[] = [];
 	for (const ex of env.port.all()) {
 		if (ex.id === orig.id || !env.port.feasible(ex)) continue;
-		if (painZone && painZone !== 'other' && zonesOf(ex).includes(painZone)) continue;
+		const loadsZone = !!painZone && painZone !== 'other' && zonesOf(ex).includes(painZone);
 		const sharedPrimary = ex.primary.filter((m) => orig.primary.includes(m)).length;
 		const mainMatch = ex.primary[0] === orig.primary[0];
 		if (!sharedPrimary) continue;
@@ -67,6 +69,7 @@ export function alternatives(
 			ex.requires.every((k) => !orig.requires.includes(k) || k === 'mat')
 		)
 			score += 1;
+		if (loadsZone && isCompoundEx(ex)) score -= 2.5;
 		const seen = env.j.exSessions(ex.id).length > 0;
 		if (seen) score += 0.5;
 		const bits = [`${MUSCLE_LABEL[ex.primary[0]]}`];
@@ -77,7 +80,7 @@ export function alternatives(
 					? `même schéma (${PATTERN_LABEL[FAMILY[ex.pattern]]})`
 					: 'schéma voisin'
 		);
-		if (painZone && painZone !== 'other') bits.push(`sans solliciter ${ZONE_LABEL[painZone]}`);
+		if (loadsZone && painZone) bits.push(`prudence : ${ZONE_LABEL[painZone]} signalé`);
 		else bits.push('faisable avec ton matériel');
 		scored.push({ ex, score, why: bits.join(', ') + '.' });
 	}

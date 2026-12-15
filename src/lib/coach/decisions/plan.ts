@@ -48,7 +48,13 @@ export function weeklyVolume(env: Env): Week {
 		for (const m of ex.primary) c[m]++;
 	}
 	const thisWeek = weekStartOf(env.now);
-	const prior = [...byWeek.keys()].filter((w) => w < thisWeek).sort((a, b) => b - a);
+	// A deload week is not a reference: the week after it may go back up.
+	const deloadWeeks = new Set(
+		env.j.deloads.filter((d) => d.decision === 'accepted').map((d) => weekStartOf(d.weekStart))
+	);
+	const prior = [...byWeek.keys()]
+		.filter((w) => w < thisWeek && !deloadWeeks.has(w))
+		.sort((a, b) => b - a);
 	const sessionsDone = [...env.j.sessions.values()].filter(
 		(s) => weekStartOf(s.startedAt) === thisWeek && s.startedAt <= env.now && !s.abandoned
 	).length;
@@ -108,11 +114,23 @@ function pairUp(cands: readonly Candidate[], enabled: boolean): Map<number, numb
 	return pairs;
 }
 
+/** A harder variant stays out until its easier neighbour has been practised for a while. */
+function locked(env: Env, ex: Exercise): boolean {
+	if (!ex.easier || env.j.exSessions(ex.id).length) return false;
+	const easier = env.port.byId(ex.easier);
+	return !!easier && env.port.feasible(easier) && env.j.exSessions(easier.id).length < 6;
+}
+
+/** The ladder moved on to the harder variant: the easier one is left alone. */
 function superseded(env: Env, ex: Exercise): boolean {
 	const mine = env.j.exSessions(ex.id);
 	if (!mine.length || !ex.harder) return false;
 	const hard = env.j.exSessions(ex.harder);
-	return hard.length > 0 && hard[hard.length - 1].at > mine[mine.length - 1].at;
+	return (
+		hard.length > 0 &&
+		hard[0].rung === 'variant' &&
+		hard[hard.length - 1].at > mine[mine.length - 1].at
+	);
 }
 
 export function planDetailed(
@@ -175,7 +193,7 @@ export function planDetailed(
 		]);
 	const pool = port
 		.all()
-		.filter((e) => port.feasible(e) && !superseded(env, e))
+		.filter((e) => port.feasible(e) && !superseded(env, e) && !locked(env, e))
 		.sort((a, b) => a.id.localeCompare(b.id));
 	const baseSets = (ex: Exercise) =>
 		env.profile.goal === 'strength' && isCompound(ex) ? 4 : ex.pattern === 'isolation' ? 2 : 3;
@@ -205,11 +223,15 @@ export function planDetailed(
 		return s;
 	};
 
+	/** Two rungs of one variant chain never share a session. */
+	const sameChain = (ex: Exercise) =>
+		cands.some((c) => c.item.ex.easier === ex.id || c.item.ex.harder === ex.id);
+
 	const pick = (budget: MuscleCount): Exercise | null => {
 		let best: Exercise | null = null;
 		let bs = 0;
 		for (const ex of pool) {
-			if (used.has(ex.id)) continue;
+			if (used.has(ex.id) || sameChain(ex)) continue;
 			const s = score(ex, budget);
 			if (s > bs + 1e-9) {
 				bs = s;
@@ -306,7 +328,11 @@ export function planDetailed(
 	// Fill up to the time available, inside the weekly volume room.
 	for (let guard = 0; guard < 40 && lay.min < avail - 2.5; guard++) {
 		const addable = [...cands]
-			.filter((c) => c.item.sets < 5 && c.item.ex.primary.every((m) => room[m] >= 1))
+			.filter(
+				(c) =>
+					c.item.sets < (isCompound(c.item.ex) ? 5 : 4) &&
+					c.item.ex.primary.every((m) => room[m] >= 1)
+			)
 			.sort(
 				(a, b) =>
 					Number(isCompound(b.item.ex)) - Number(isCompound(a.item.ex)) ||
@@ -314,18 +340,30 @@ export function planDetailed(
 					a.item.order - b.item.order
 			);
 		let moved = false;
-		if (addable.length) {
-			const c = addable[0];
-			c.item.sets++;
-			for (const m of c.item.ex.primary) room[m]--;
-			const l2 = layout();
-			if (l2.min <= avail + 0.25) {
-				lay = l2;
-				moved = true;
-			} else {
-				c.item.sets--;
-				for (const m of c.item.ex.primary) room[m]++;
+		const bump = (group: Candidate[], d: 1 | -1) => {
+			for (const g of group) {
+				g.item.sets += d;
+				for (const m of g.item.ex.primary) room[m] -= d;
 			}
+		};
+		for (const c of addable) {
+			const at = lay.list.indexOf(c);
+			const partnerAt = lay.pairs.get(at);
+			const partner = partnerAt !== undefined ? lay.list[partnerAt] : null;
+			const groups: Candidate[][] = [[c]];
+			if (partner && partner.item.sets < 5 && partner.item.ex.primary.every((m) => room[m] >= 1))
+				groups.push([c, partner]);
+			for (const g of groups) {
+				bump(g, 1);
+				const l2 = layout();
+				if (l2.min <= avail + 0.25) {
+					lay = l2;
+					moved = true;
+					break;
+				}
+				bump(g, -1);
+			}
+			if (moved) break;
 		}
 		if (!moved && cands.length < MAX_EXERCISES) {
 			const ex = pick(room);

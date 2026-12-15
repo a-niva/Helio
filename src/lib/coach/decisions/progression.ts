@@ -249,6 +249,7 @@ export function targetFor(
 		if (env.returning && env.gapDays !== null) t = returnTarget(b, t, env.gapDays);
 	}
 	if (!t.quiet && sessions.length) t = withCaution(b, t);
+	if (env.settings.coach.autonomy === 'logbook') t = { ...t, quiet: true };
 	if (
 		readiness === 'tired' &&
 		t.plannedReps !== null &&
@@ -475,7 +476,7 @@ function loadedTarget(b: Base): Target {
 		const next = loads[idx + 1];
 		if (okUp && next) {
 			const ratio = (env.kg(next) - env.kg(cur)) / Math.max(env.kg(cur), 1e-9);
-			if (ratio > 0.15 && st.plannedMax < range.cap) {
+			if (ratio > 0.25 && st.plannedMax < range.cap) {
 				const reps = Math.min(range.cap, st.minReps + 1);
 				return mk({
 					field: 'reps',
@@ -568,20 +569,20 @@ export function ladderTarget(b: Base, load: Load, bodyweight: boolean): Target {
 	};
 
 	if (rung === 'variant' && variant) {
-		const seed = seedFrom(env, ex, 0.9);
-		const t = coldTarget({ ...b, ex: variant, sessions: env.j.exSessions(variant.id) }, seed);
+		const own = env.j.exSessions(variant.id).length > 0;
+		const t = own
+			? targetFor(env, variant, b.readiness)
+			: coldTarget({ ...b, ex: variant, sessions: [] }, seedFrom(env, ex, 0.9));
 		return {
 			...t,
 			field: 'variant',
 			value: variant.id,
 			previous: ex.id,
-			rung: 'variant',
+			rung: own ? t.rung : 'variant',
 			reasonKey: key('variant'),
 			params: { ...common.params, variant: variant.name },
 			data: lastDatum,
-			confidence: confidenceOf(sessions.length, null),
-			lastLoad: modalLoad(last, env.kg),
-			lastFailed: false
+			confidence: confidenceOf(sessions.length, null)
 		};
 	}
 
