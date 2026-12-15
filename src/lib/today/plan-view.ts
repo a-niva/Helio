@@ -16,7 +16,11 @@ export interface CycleView {
 }
 
 /** Cycle of `threshold` weeks followed by a deload week (hatched). */
-export function cycleView(d: { active: boolean; weeksSince: number; threshold: number }): CycleView {
+export function cycleView(d: {
+	active: boolean;
+	weeksSince: number;
+	threshold: number;
+}): CycleView {
 	const total = Math.max(1, d.threshold);
 	const current = Math.min(total, Math.max(0, d.weeksSince) + 1);
 	const cells: CycleCell[] = Array.from({ length: total }, (_, i) =>
@@ -40,8 +44,9 @@ export function frequencyProposal(
 	planned: number
 ): FrequencyProposal | null {
 	const since = now - PRACTICE_WEEKS * 7 * DAY_MS;
-	const done = events.filter((e) => e.type === 'SessionEnded' && e.at > since && e.at <= now)
-		.length;
+	const done = events.filter(
+		(e) => e.type === 'SessionEnded' && e.at > since && e.at <= now
+	).length;
 	if (done < MIN_SESSIONS) return null;
 	const to = Math.min(6, Math.max(1, Math.round(done / PRACTICE_WEEKS)));
 	return Math.abs(to - planned) >= 1 ? { from: planned, to, done } : null;
