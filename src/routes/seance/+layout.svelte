@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { HazardBar, UndoToast } from '$lib/ui';
+	import { Button, HazardBar, Sheet, UndoToast } from '$lib/ui';
+	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
 	import CorrectionSheet from './CorrectionSheet.svelte';
+	import PauseSheet from './PauseSheet.svelte';
+	import PlanSheet from './PlanSheet.svelte';
 
 	let { children } = $props();
 
@@ -10,7 +13,12 @@
 
 	onMount(() => {
 		void ctrl.attach();
-		return () => ctrl.detach();
+		const onVisibility = () => (document.hidden ? ctrl.noteHidden() : ctrl.noteVisible());
+		document.addEventListener('visibilitychange', onVisibility);
+		return () => {
+			document.removeEventListener('visibilitychange', onVisibility);
+			ctrl.detach();
+		};
 	});
 
 	function toastClick(e: MouseEvent) {
@@ -43,6 +51,31 @@
 		{/key}
 	{/if}
 	<CorrectionSheet />
+	<PauseSheet />
+	<PlanSheet />
+
+	<Sheet
+		bind:open={() => ctrl.resumePrompt, (v) => !v && ctrl.resumeFromAway()}
+		label={STR['L-18'].text}
+	>
+		<div data-testid="resume-prompt">
+			<p class="prompt">{STR['L-18'].text}</p>
+			<div class="stack">
+				<Button size="xl" testid="resume-continue" onclick={() => ctrl.resumeFromAway()}>
+					{STR['L-18'].resume}
+				</Button>
+				<Button variant="ghost" testid="resume-finish" onclick={() => ctrl.finishFromAway()}>
+					{STR['L-18'].finish}
+				</Button>
+			</div>
+		</div>
+	</Sheet>
+
+	{#if ctrl.restEndSignal > 0}
+		{#key ctrl.restEndSignal}
+			<div class="veil" aria-hidden="true" data-testid="rest-veil"></div>
+		{/key}
+	{/if}
 </div>
 
 <style>
@@ -62,45 +95,61 @@
 		min-height: 0;
 		overflow-y: auto;
 		scrollbar-width: none;
-		padding: 0 var(--pad) 12px;
+		padding: 0 var(--pad) var(--s-3);
 	}
 	.seance :global(.scroll::-webkit-scrollbar) {
 		display: none;
 	}
 	.seance :global(.dock) {
 		flex: none;
-		padding: 12px var(--pad) 28px;
+		padding: var(--s-3) var(--pad) calc(var(--s-5) + env(safe-area-inset-bottom, 0px));
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
-	}
-	.seance :global(.mono) {
-		font-family: var(--f-mono);
-		font-weight: 500;
-		font-variant-numeric: tabular-nums;
+		gap: var(--s-2);
 	}
 	.seance :global(.dust) {
 		color: var(--dust);
 	}
-	.seance :global(.mute) {
-		color: var(--mute);
-	}
 	.seance :global(.coach) {
 		color: var(--coach);
 	}
-	.seance :global(.plate) {
-		color: var(--plate);
-	}
 	.seance :global(.label) {
-		font: 500 11px/1.25 var(--f-mono);
-		letter-spacing: 0.14em;
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
 		text-transform: uppercase;
 		color: var(--dust);
 	}
+	.seance :global(.data) {
+		font: var(--t-data);
+		font-variant-numeric: tabular-nums;
+	}
 	.seance :global(.title) {
-		font-family: var(--f-display);
-		font-weight: 900;
+		font: var(--t-h1);
 		text-transform: uppercase;
-		line-height: 0.9;
+	}
+	.prompt {
+		font: var(--t-body);
+		margin-bottom: var(--s-4);
+	}
+	.stack {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+	}
+	.veil {
+		position: absolute;
+		inset: 0;
+		background: var(--bone);
+		pointer-events: none;
+		z-index: 40;
+		animation: veil 160ms linear forwards;
+	}
+	@keyframes veil {
+		from {
+			opacity: 0.08;
+		}
+		to {
+			opacity: 0;
+		}
 	}
 </style>

@@ -24,7 +24,6 @@ import type {
 	SessionPlan,
 	SetChannel,
 	SetResult,
-	Side,
 	Settings,
 	SoundId,
 	SwapReason,
@@ -164,7 +163,7 @@ export class SessionController {
 	#pausedAt = $state(0);
 	#pausedTotalMs = $state(0);
 	#restShift = $state<{ setId: string; ms: number }>({ setId: '', ms: 0 });
-	#left: SideValues | null = null;
+	#left = $state.raw<SideValues | null>(null);
 	#tickedRest = '';
 	#hiddenAt = 0;
 	#pendingFeeling: SessionFeeling | null = null;
@@ -278,7 +277,9 @@ export class SessionController {
 		this.sideSwitchEnd > 0 ? Math.max(1, Math.ceil((this.sideSwitchEnd - this.nowMs) / 1000)) : 0
 	);
 	/** Left side value, once done (shown while doing the right side). */
-	leftDone = $derived<SideValues | null>(this.side === 'right' ? this.#left : null);
+	leftDone = $derived<SideValues | null>(
+		this.side === 'right' || this.sideSwitchEnd > 0 ? this.#left : null
+	);
 
 	/** Isometric: seconds left of the 3-2-1 before the chrono starts (0 = not counting down). */
 	holdCountdownS = $derived(

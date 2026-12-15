@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Equipment, Exercise, Load } from '$lib/domain';
 	import { loadingAdvice } from '$lib/session';
+	import { formatNumber } from '$lib/ui/format';
+	import { STR, fmt } from '$lib/ui/strings.fr';
 
 	let {
 		equipment,
@@ -11,78 +13,90 @@
 		$props();
 
 	const advice = $derived(loadingAdvice(equipment, exercise, from, to));
-	const plates = $derived(advice.dumbbell?.perSide.reduce((n, p) => n + p.n, 0) ?? 0);
-	const adding = $derived(advice.dumbbell ? advice.dumbbell.to > advice.dumbbell.from : true);
+	const d = $derived(advice.dumbbell);
+	const adding = $derived(d ? d.to > d.from : true);
+	const plates = $derived(Math.min(2, d?.perSide.reduce((n, p) => n + p.n, 0) ?? 0));
+	const delta = $derived(d ? formatNumber(Math.abs(d.to - d.from) / 2) : '');
+	const text = $derived.by(() => {
+		if (d)
+			return fmt(adding ? STR['L-15'].change : STR['L-15'].remove, {
+				from: formatNumber(d.from),
+				to: formatNumber(d.to),
+				delta
+			});
+		if (advice.same) return STR['L-15'].none;
+		return advice.detail ? `${advice.headline} · ${advice.detail}` : advice.headline;
+	});
 </script>
 
 <div class="loading" data-testid="loading-panel">
-	<div class="mono line">
-		<span class:plate={!advice.same} class:dust={advice.same}>{advice.headline}</span>
-		{#if advice.detail}<span class="dust">· {advice.detail}</span>{/if}
-	</div>
-	{#if advice.dumbbell}
-		<svg
-			viewBox="0 0 350 90"
-			width="100%"
-			height="90"
-			role="img"
-			aria-label={`Haltère : ${advice.headline}, ${advice.detail}`}
-		>
-			<rect x="40" y="39" width="270" height="12" class="bar" />
-			<rect x="96" y="6" width="22" height="78" rx="3" class="disc" />
-			<rect x="120" y="14" width="14" height="62" rx="2" class="disc" />
-			<rect x="232" y="6" width="22" height="78" rx="3" class="disc" />
-			<rect x="216" y="14" width="14" height="62" rx="2" class="disc" />
-			{#each [...Array(Math.min(plates, 2)).keys()] as i (i)}
+	{#if d}
+		<svg viewBox="0 0 358 84" width="100%" height="84" role="img" aria-label={`Haltère : ${text}`}>
+			<rect x="30" y="36" width="298" height="12" class="bar" />
+			<rect x="92" y="4" width="22" height="76" rx="3" class="disc" />
+			<rect x="116" y="12" width="14" height="60" rx="2" class="disc" />
+			<rect x="244" y="4" width="22" height="76" rx="3" class="disc" />
+			<rect x="228" y="12" width="14" height="60" rx="2" class="disc" />
+			{#each [...Array(plates).keys()] as i (i)}
 				<rect
-					x={136 + i * 12}
-					y="22"
-					width="10"
-					height="46"
+					x={132 + i * 14}
+					y="20"
+					width="12"
+					height="44"
 					rx="2"
-					class="ghost"
-					class:remove={!adding}
+					class={adding ? 'add' : 'drop'}
 				/>
 				<rect
-					x={204 - i * 12}
-					y="22"
-					width="10"
-					height="46"
+					x={214 - i * 14}
+					y="20"
+					width="12"
+					height="44"
 					rx="2"
-					class="ghost"
-					class:remove={!adding}
+					class={adding ? 'add' : 'drop'}
 				/>
+				{#if !adding}
+					<path d={`M${132 + i * 14} 64L${144 + i * 14} 20`} class="strike" />
+					<path d={`M${214 - i * 14} 64L${226 - i * 14} 20`} class="strike" />
+				{/if}
 			{/each}
-			<text x="175" y="30" text-anchor="middle" class="cap">poignée</text>
+			<text x="138" y="14" class="cap" class:add-cap={adding}>
+				{adding ? '+' : '−'}{delta}&nbsp;kg
+			</text>
 		</svg>
 	{/if}
+	<p class="line data" class:coach={!advice.same} class:dust={advice.same}>{text}</p>
 </div>
 
 <style>
 	.line {
-		font-size: 12px;
+		margin-top: var(--s-2);
 	}
 	.bar {
-		fill: var(--mute);
+		fill: var(--dust);
 	}
 	.disc {
 		fill: var(--bone);
 	}
-	.ghost {
-		fill: none;
-		stroke: var(--plate);
-		stroke-width: 2;
-		stroke-dasharray: 4 3;
+	.add {
+		fill: var(--coach);
 	}
-	.ghost.remove {
-		stroke: var(--coach);
+	.drop {
+		fill: none;
+		stroke: var(--pr);
+		stroke-width: 2;
+	}
+	.strike {
+		stroke: var(--pr);
+		stroke-width: 2;
 	}
 	.cap {
-		font: 500 11px var(--f-mono);
-		fill: var(--dust);
+		font: var(--t-label);
+		fill: var(--pr-text);
+	}
+	.cap.add-cap {
+		fill: var(--coach);
 	}
 	svg {
 		display: block;
-		margin-top: 8px;
 	}
 </style>

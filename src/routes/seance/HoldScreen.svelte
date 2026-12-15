@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { HoldTimer, Posture } from '$lib/ui';
 	import { formatDuration } from '$lib/ui/format';
+	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
 	import SessionHeader from './SessionHeader.svelte';
 
@@ -12,9 +13,11 @@
 	const previous = $derived(
 		(ctrl.previous?.sets ?? []).map((s) => formatDuration(s.result.holdS ?? 0)).join(' · ')
 	);
+	const sideLabel = $derived(ctrl.side === 'left' ? STR['L-20'].left : STR['L-20'].right);
 
 	function tap() {
-		if (running) void ctrl.stopHold();
+		if (ctrl.sideSwitching) ctrl.skipSideSwitch();
+		else if (running) void ctrl.stopHold();
 		else if (ctrl.holdCountingDown) ctrl.cancelHold();
 		else ctrl.startHold();
 	}
@@ -22,35 +25,44 @@
 
 {#if cur}
 	<Posture posed>
-		<SessionHeader />
-		<div class="body">
+		<SessionHeader posed />
+		<div class="body" data-testid="hold-screen">
 			<div class="head">
 				<span class="title name">{cur.name}</span>
-				<span class="mono serie">SÉRIE <b class="plate">{cur.setIndex + 1}</b>/{cur.setCount}</span>
+				<span class="data">Série {cur.setIndex + 1}/{cur.setCount}</span>
 			</div>
-			<div class="mono dust meta">{cur.exercise?.cue} · cible {target} s</div>
+			{#if ctrl.unilateral}
+				<div class="ctx" data-testid="side-label">
+					{ctrl.sideSwitching ? STR['L-20'].switch : sideLabel}
+				</div>
+			{/if}
+			<div class="data dust">{cur.exercise?.cue} · cible {target}&nbsp;s</div>
 
 			<button
 				type="button"
 				class="surface"
-				aria-label={running
-					? 'Arrêter le chrono'
-					: ctrl.holdCountingDown
-						? 'Annuler'
-						: 'Lancer le chrono'}
+				aria-label={ctrl.sideSwitching
+					? STR['L-20'].switch
+					: running
+						? 'Arrêter le chrono'
+						: ctrl.holdCountingDown
+							? 'Annuler'
+							: 'Lancer le chrono'}
 				onclick={tap}
 			>
-				{#if ctrl.holdCountingDown}
+				{#if ctrl.sideSwitching}
+					<span class="count" data-testid="side-switch">{ctrl.sideSwitchRemainingS}</span>
+				{:else if ctrl.holdCountingDown}
 					<span class="count" data-testid="hold-countdown">{ctrl.holdCountdownS}</span>
-					<span class="mono dust">prépare-toi</span>
+					<span class="data dust">prépare-toi</span>
 				{:else}
 					<HoldTimer elapsed={ctrl.holdElapsedS} {target} previous={previous || undefined} />
 				{/if}
 			</button>
 
-			<div class="mono mute hint">
-				{#if running}toucher l'écran = arrêter{:else if ctrl.holdCountingDown}toucher l'écran =
-					annuler{:else}toucher l'écran = lancer · décompte 3-2-1{/if}
+			<div class="data dust hint">
+				{#if running}Touche l'écran pour arrêter{:else if ctrl.holdCountingDown}Touche l'écran pour
+					annuler{:else}Touche l'écran pour lancer · décompte 3-2-1{/if}
 			</div>
 		</div>
 	</Posture>
@@ -62,7 +74,7 @@
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
-		padding: 6px var(--pad) 0;
+		padding: var(--s-2) var(--pad) 0;
 	}
 	.head {
 		display: flex;
@@ -70,13 +82,13 @@
 		align-items: baseline;
 	}
 	.name {
-		font-size: 44px;
+		font: var(--t-ctx);
+		text-transform: uppercase;
+		view-transition-name: exercise-title;
 	}
-	.serie {
-		font-size: 16px;
-	}
-	.meta {
-		font-size: 13px;
+	.ctx {
+		font: var(--t-ctx);
+		text-transform: uppercase;
 	}
 	.surface {
 		flex: 1;
@@ -92,13 +104,11 @@
 		outline-offset: -3px;
 	}
 	.count {
-		font: 800 250px/0.85 var(--f-display);
+		font: var(--t-giant);
 		font-variant-numeric: tabular-nums;
 	}
 	.hint {
-		font-size: 11px;
 		text-align: center;
-		padding: 16px 0 26px;
-		letter-spacing: 0.06em;
+		padding: var(--s-4) 0 var(--s-5);
 	}
 </style>

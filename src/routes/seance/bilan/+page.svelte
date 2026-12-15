@@ -2,18 +2,20 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { SessionFeeling } from '$lib/domain';
-	import { Button } from '$lib/ui';
-	import { getSessionController, summarize } from '$lib/session';
+	import { Button, Chip, RecordStamp } from '$lib/ui';
+	import { STR } from '$lib/ui/strings.fr';
+	import { findRecords, getSessionController, showVolume, summarize } from '$lib/session';
 
 	const ctrl = getSessionController();
 
-	let feeling = $state<SessionFeeling | null>(null);
-	let leaving = false;
+	let picked = $state<SessionFeeling | null>(null);
 
 	const session = $derived(ctrl.session);
 	const summary = $derived(
 		session ? summarize(session.sets, session.startedAt, ctrl.lastSet?.at ?? ctrl.nowMs) : null
 	);
+	const records = $derived(session ? findRecords(ctrl.events, session, ctrl.equipment) : []);
+	const volume = $derived(session && showVolume(session.sets) ? summary?.volumeKg : null);
 	const date = $derived(
 		new Date(ctrl.nowMs).toLocaleDateString('fr-FR', {
 			weekday: 'long',
@@ -23,34 +25,34 @@
 	);
 	const incomplete = $derived(!!session?.position);
 
-	const FEELINGS: { id: SessionFeeling; text: string }[] = [
-		{ id: 'easy', text: 'Facile' },
-		{ id: 'ok', text: 'Correct' },
-		{ id: 'hard', text: 'Dur' }
+	const FEELINGS: { id: SessionFeeling; text: string; testid: string }[] = [
+		{ id: 'easy', text: STR['L-22'].easy, testid: 'feel-easy' },
+		{ id: 'ok', text: STR['L-22'].ok, testid: 'feel-ok' },
+		{ id: 'hard', text: STR['L-22'].hard, testid: 'feel-hard' }
 	];
 
 	$effect(() => {
-		if (!ctrl.ready || leaving) return;
-		if (ctrl.phase !== 'summary') void goto(resolve('/seance'), { replaceState: true });
+		if (!ctrl.ready || ctrl.finishPending) return;
+		if (ctrl.phase === 'summary') return;
+		void goto(resolve(ctrl.justFinished ? '/' : '/seance'), { replaceState: true });
 	});
 
-	async function done() {
-		leaving = true;
-		await ctrl.finish(feeling);
-		await goto(resolve('/'));
+	function finish(f: SessionFeeling | null) {
+		picked = f;
+		void ctrl.finishWithFeeling(f);
 	}
 
-	function back() {
-		ctrl.leaveSummary();
-	}
+	$effect(() => {
+		if (!ctrl.finishPending) picked = null;
+	});
 </script>
 
 {#if session && summary}
-	<div class="scroll">
+	<div class="scroll" data-testid="bilan">
 		<div class="label top">Séance terminée · {date}</div>
 		<h1 class="title name">{session.plan.name}</h1>
 
-		<div class="kpi">
+		<div class="kpi" data-testid="kpi">
 			<div>
 				<div class="num">{summary.durationMin}</div>
 				<div class="label">min</div>
@@ -60,101 +62,110 @@
 				<div class="label">séries</div>
 			</div>
 			<div>
-				<div class="num">{summary.bodyweightReps}</div>
-				<div class="label">reps PDC</div>
-			</div>
-			<div>
-				<div class="num">{summary.volumeKg.toLocaleString('fr-FR')}</div>
-				<div class="label">kg</div>
+				<div class="num" class:pr={records.length > 0}>{records.length}</div>
+				<div class="label">{records.length > 1 ? 'records' : 'record'}</div>
 			</div>
 		</div>
+		{#if volume}
+			<p class="data dust vol" data-testid="volume">
+				Volume : {volume.toLocaleString('fr-FR')}&nbsp;kg
+			</p>
+		{/if}
 
-		<div class="label sect">Ressenti global</div>
-		<div class="chips" role="radiogroup" aria-label="Ressenti global">
-			{#each FEELINGS as f (f.id)}
-				<button
-					type="button"
-					class="chip"
-					class:on={feeling === f.id}
-					role="radio"
-					aria-checked={feeling === f.id}
-					onclick={() => (feeling = feeling === f.id ? null : f.id)}
-				>
-					{f.text}
-				</button>
-			{/each}
-		</div>
+		{#each records as r, i (r.exerciseId)}
+			<div class="rec" style:--i={i} data-testid="record">
+				<RecordStamp />
+				<div>
+					<b>{r.name} : {r.text}</b>
+					<div class="data dust">{r.before}</div>
+				</div>
+			</div>
+		{/each}
 
 		{#if incomplete}
-			<button type="button" class="back" onclick={back}>Reprendre la séance</button>
+			<button type="button" class="back" onclick={() => ctrl.leaveSummary()}>
+				Reprendre la séance
+			</button>
 		{/if}
 	</div>
 	<div class="dock">
-		<Button onclick={() => void done()}>Terminer</Button>
+		<div class="label">{STR['L-22'].question}</div>
+		<div class="chips" role="radiogroup" aria-label={STR['L-22'].question}>
+			{#each FEELINGS as f (f.id)}
+				<Chip
+					text
+					selected={picked === f.id}
+					testid={f.testid}
+					label={f.text}
+					onclick={() => !ctrl.finishPending && finish(f.id)}
+				>
+					{f.text}
+				</Chip>
+			{/each}
+		</div>
+		<Button
+			variant="text"
+			testid="finish-no-feel"
+			onclick={() => !ctrl.finishPending && finish(null)}
+		>
+			{STR['L-22'].skip}
+		</Button>
 	</div>
 {/if}
 
 <style>
 	.top {
-		padding-top: 10px;
+		padding-top: var(--s-4);
 	}
 	.name {
-		font-size: 54px;
-		margin-top: 8px;
+		margin-top: var(--s-2);
 	}
 	.kpi {
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
+		grid-template-columns: repeat(3, 1fr);
 		border-top: 1px solid var(--line);
 		border-bottom: 1px solid var(--line);
-		margin-top: 16px;
+		margin-top: var(--s-4);
 	}
 	.kpi > div {
-		padding: 12px 0 10px;
+		padding: var(--s-3) 0;
 	}
 	.kpi > div + div {
 		border-left: 1px solid var(--line);
-		padding-left: 10px;
+		padding-left: var(--s-3);
 	}
 	.num {
-		font: 800 34px/0.9 var(--f-display);
+		font: var(--t-h1);
 		font-variant-numeric: tabular-nums;
 	}
-	.kpi .label {
-		margin-top: 4px;
+	.num.pr {
+		color: var(--pr);
 	}
-	.sect {
-		margin-top: 22px;
+	.vol {
+		margin-top: var(--s-3);
+	}
+	.rec {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		margin-top: var(--s-5);
+	}
+	.rec :global(.stamp) {
+		animation-delay: calc(var(--i) * 120ms);
 	}
 	.chips {
 		display: flex;
-		gap: 8px;
-		margin-top: 8px;
+		gap: var(--s-2);
 	}
-	.chip {
-		flex: 1;
-		height: 56px;
-		border: 2px solid var(--line);
-		border-radius: var(--r);
-		font: 800 22px var(--f-display);
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
+	.back {
+		margin-top: var(--s-5);
+		min-height: var(--hit-min);
+		color: var(--coach);
+		font: var(--t-data);
+		text-decoration: underline;
 	}
-	.chip.on {
-		background: var(--plate);
-		border-color: var(--plate);
-		color: var(--floor);
-	}
-	.chip:focus-visible,
 	.back:focus-visible {
 		outline: 3px solid var(--coach);
 		outline-offset: 2px;
-	}
-	.back {
-		margin-top: 22px;
-		min-height: 48px;
-		color: var(--coach);
-		font: 500 13px var(--f-mono);
-		text-decoration: underline;
 	}
 </style>
