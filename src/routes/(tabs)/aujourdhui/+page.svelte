@@ -63,7 +63,7 @@
 			<div>
 				<div class="t-label">{view.dateLabel}</div>
 				<div class="t-data rhythm" data-testid="week-count">
-					{view.weekDone}&nbsp;/&nbsp;{view.weekTarget} cette semaine
+					{view.weekDone}&nbsp;/&nbsp;{view.weekTarget} séances
 				</div>
 			</div>
 			<div class="head-right">
@@ -229,6 +229,10 @@
 		align-items: flex-end;
 		gap: var(--s-2);
 	}
+	.head .t-label,
+	.rhythm {
+		white-space: nowrap;
+	}
 	.rhythm {
 		margin-top: var(--s-1);
 	}
@@ -237,7 +241,7 @@
 		gap: 3px;
 	}
 	.week b {
-		width: 24px;
+		width: 22px;
 		height: 36px;
 		display: grid;
 		place-items: end center;

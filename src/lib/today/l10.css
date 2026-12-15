@@ -1,0 +1,25 @@
+/* Typography helpers of the L10 screens (same roles as l11.css), scoped under .l10. */
+.l10 .t-h1 {
+	font: var(--t-h1);
+	text-transform: uppercase;
+}
+.l10 .t-h2 {
+	font: var(--t-h2);
+	text-transform: uppercase;
+}
+.l10 .t-small {
+	font: var(--t-small);
+}
+.l10 .t-label {
+	font: var(--t-label);
+	letter-spacing: var(--t-label-tracking);
+	text-transform: uppercase;
+	color: var(--dust);
+}
+.l10 .t-data {
+	font: var(--t-data);
+	font-variant-numeric: tabular-nums;
+}
+.l10 .dust {
+	color: var(--dust);
+}

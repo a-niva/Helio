@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { asRoute } from '$lib/settings/nav';
+	import '$lib/today/l10.css';
 
 	let { children } = $props();
 
@@ -16,7 +17,7 @@
 	] as const;
 </script>
 
-<div class="tabs-shell">
+<div class="tabs-shell l10">
 	<div class="content">{@render children()}</div>
 	<nav class="tabs" aria-label="Onglets" data-testid="tabs">
 		{#each TABS as t (t.href)}
@@ -36,7 +37,7 @@
 
 <style>
 	.tabs-shell {
-		min-height: 100dvh;
+		height: 100dvh;
 		display: flex;
 		flex-direction: column;
 		background: var(--floor);
@@ -46,6 +47,7 @@
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
+		overflow-y: auto;
 	}
 	.tabs {
 		position: sticky;
