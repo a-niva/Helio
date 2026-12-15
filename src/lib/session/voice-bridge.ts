@@ -1,0 +1,300 @@
+import type { SetChannel, SetResult, SoundId, VoiceIntent, VoicePhase } from '$lib/domain';
+import { fmt, STR } from '$lib/ui/strings.fr';
+
+/** No validation within this long after a posture change (spec 05, L8-01). */
+export const POSE_LOCK_MS = 1500;
+/** How long the keyword label (L-07) stays visible. */
+export const KEYWORD_FLASH_MS = 1000;
+/** How many heard numbers the transcript keeps. */
+export const HEARD_NUMBERS = 3;
+
+type SessionPhase = 'idle' | 'set' | 'rest' | 'hold_ready' | 'hold' | 'summary';
+
+/** The part of `SessionController` the bridge drives; the controller satisfies it structurally. */
+export interface BridgeSession {
+	readonly phase: SessionPhase;
+	readonly paused: boolean;
+	readonly resumePrompt: boolean;
+	readonly sideSwitching: boolean;
+	readonly holdCountingDown: boolean;
+	readonly canCorrect: boolean;
+	readonly draft: { reps: number | null };
+	readonly current: { block: { blockId: string }; setIndex: number } | null;
+	readonly lastSet: {
+		eventId: string;
+		blockId: string;
+		setIndex: number;
+		result: { mode: SetResult['mode']; reps: number | null };
+	} | null;
+	setDraft(patch: { reps?: number | null }): void;
+	validate(
+		values: { reps?: number | null },
+		channel: SetChannel,
+		voiceFilled: number[]
+	): Promise<boolean>;
+	correct(patch: { reps: number }, channel: SetChannel): Promise<boolean>;
+	undo(channel: SetChannel): Promise<boolean>;
+	skipRest(): Promise<boolean>;
+	startHold(): void;
+	stopHold(channel: SetChannel): Promise<boolean>;
+	cancelHold(): void;
+	pulse?(p: 'stepper'): void;
+}
+
+/** The voice controller side: the bridge only tells it which phase the session is in. */
+export interface BridgeVoice {
+	setPhase(phase: VoicePhase, opts?: { keepCount?: boolean }): void;
+}
+
+export interface BridgeDeps {
+	session: BridgeSession;
+	voice: BridgeVoice;
+	sounds?: { play(id: SoundId): void };
+	/** Timer used for the keyword label. Default: setTimeout. Returns a cancel function. */
+	schedule?: (fn: () => void, ms: number) => () => void;
+}
+
+export interface BridgeState {
+	/** Reps counted by voice or `±` in the current set; null = nothing yet (the planned value shows in grey). */
+	count: number | null;
+	/** Last heard numbers, oldest first, filled-in ones included. */
+	numbers: readonly number[];
+	/** Bumped at each count step, so the UI can replay the pulse. */
+	countSeq: number;
+	/** Numbers filled in by the latest count step (M-04b). */
+	filled: readonly number[];
+	/** Keyword label on screen for 1 s (L-07), else null. */
+	keyword: string | null;
+}
+
+/** What the bridge reads from the session, taken in one go so a reactive effect tracks it. */
+export interface PhaseSnapshot {
+	phase: SessionPhase;
+	blocked: boolean;
+	sideSwitching: boolean;
+	countingDown: boolean;
+	canCorrect: boolean;
+	setKey: string;
+	restKey: string;
+	lastKey: string;
+}
+
+/** Voice phase that matches a session state (spec 04, "Vocabulaire et effets par phase"). */
+export function voicePhaseFor(s: PhaseSnapshot): VoicePhase {
+	if (s.blocked) return 'idle';
+	switch (s.phase) {
+		case 'set':
+			return s.sideSwitching ? 'idle' : 'set';
+		case 'rest':
+			return s.canCorrect ? 'correction' : 'rest';
+		case 'hold_ready':
+			// "go" already pressed: the countdown runs, "stop" cancels it
+			return s.countingDown ? 'hold' : 'hold_ready';
+		case 'hold':
+			return 'hold';
+		default:
+			return 'idle';
+	}
+}
+
+/** Timestamp before which a press must not validate after a posture change. */
+export function lockUntil(changedAt: number): number {
+	return changedAt + POSE_LOCK_MS;
+}
+
+export interface VoiceBridge {
+	readonly state: BridgeState;
+	subscribe(cb: (s: BridgeState) => void): () => void;
+	snapshot(): PhaseSnapshot;
+	/** Aligns the voice phase and the counter with the session. Idempotent per state. */
+	apply(s: PhaseSnapshot, force?: boolean): void;
+	sync(force?: boolean): void;
+	handleIntent(intent: VoiceIntent): void;
+	/** `±` of the posed screen: adjusts the reps that "stop" or a long press will log. */
+	adjust(delta: number): void;
+	destroy(): void;
+}
+
+const MAX_REPS = 99;
+
+export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
+	const { session, voice, sounds } = deps;
+	const schedule =
+		deps.schedule ??
+		((fn, ms) => {
+			const id = setTimeout(fn, ms);
+			return () => clearTimeout(id);
+		});
+
+	let state: BridgeState = { count: null, numbers: [], countSeq: 0, filled: [], keyword: null };
+	const subs = new Set<(s: BridgeState) => void>();
+	let lastKey = '';
+	let restPos = '';
+	let filledAll: number[] = [];
+	let cancelFlash: (() => void) | null = null;
+
+	function set(patch: Partial<BridgeState>) {
+		state = { ...state, ...patch };
+		for (const cb of [...subs]) cb(state);
+	}
+
+	function flash(text: string) {
+		cancelFlash?.();
+		set({ keyword: text });
+		cancelFlash = schedule(() => {
+			cancelFlash = null;
+			set({ keyword: null });
+		}, KEYWORD_FLASH_MS);
+	}
+
+	function resetCount() {
+		filledAll = [];
+		set({ count: null, numbers: [], filled: [] });
+	}
+
+	function plannedReps(): number | null {
+		return session.draft.reps;
+	}
+
+	function snapshot(): PhaseSnapshot {
+		const cur = session.current;
+		const last = session.lastSet;
+		return {
+			phase: session.phase,
+			blocked: session.paused || session.resumePrompt,
+			sideSwitching: session.sideSwitching,
+			countingDown: session.holdCountingDown,
+			canCorrect: session.canCorrect,
+			setKey: cur ? `${cur.block.blockId}:${cur.setIndex}` : '',
+			restKey: last?.eventId ?? '',
+			lastKey: last ? `${last.blockId}:${last.setIndex}` : ''
+		};
+	}
+
+	function apply(s: PhaseSnapshot, force = false) {
+		const desired = voicePhaseFor(s);
+		const key = `${desired}|${s.phase === 'rest' ? s.restKey : s.setKey}|${s.sideSwitching}`;
+		if (!force && key === lastKey) return;
+		lastKey = key;
+		if (s.phase === 'rest') restPos = s.lastKey;
+		if (desired === 'set') {
+			// Back on the set just logged (undo): keep what was counted.
+			const undone = restPos !== '' && restPos === s.setKey;
+			restPos = '';
+			if (undone) {
+				const reps = plannedReps();
+				set({ count: reps, numbers: [], filled: [] });
+				filledAll = [];
+				voice.setPhase('set', { keepCount: true });
+			} else {
+				resetCount();
+				voice.setPhase('set');
+			}
+			return;
+		}
+		voice.setPhase(desired);
+	}
+
+	return {
+		get state() {
+			return state;
+		},
+		subscribe(cb) {
+			subs.add(cb);
+			return () => subs.delete(cb);
+		},
+		snapshot,
+		apply,
+		sync(force = false) {
+			apply(snapshot(), force);
+		},
+		handleIntent(intent) {
+			switch (intent.type) {
+				case 'count': {
+					if (session.phase !== 'set' || session.sideSwitching) return;
+					filledAll.push(...intent.filled);
+					session.setDraft({ reps: intent.n });
+					set({
+						count: intent.n,
+						numbers: [...state.numbers, ...intent.filled, intent.n].slice(-HEARD_NUMBERS),
+						countSeq: state.countSeq + 1,
+						filled: intent.filled
+					});
+					return;
+				}
+				case 'announce_total': {
+					if (session.phase !== 'set' || session.sideSwitching) return;
+					session.setDraft({ reps: intent.n });
+					set({
+						count: intent.n,
+						numbers: [intent.n],
+						countSeq: state.countSeq + 1,
+						filled: []
+					});
+					return;
+				}
+				case 'validate': {
+					if (session.phase !== 'set' || session.sideSwitching) return;
+					const reps = session.draft.reps ?? state.count ?? 0;
+					flash(fmt(STR['L-07'], { reps }));
+					void session.validate({ reps }, 'voice', [...filledAll]);
+					return;
+				}
+				case 'reset_count': {
+					if (session.phase !== 'set') return;
+					flash('ANNULE');
+					sounds?.play('keyword');
+					resetCount();
+					return;
+				}
+				case 'correct': {
+					const last = session.lastSet;
+					if (!last || last.result.mode === 'isometric' || last.result.reps === intent.n) return;
+					void session.correct({ reps: intent.n }, 'voice');
+					return;
+				}
+				case 'undo': {
+					flash('ANNULE');
+					sounds?.play('cancel');
+					void session.undo('voice');
+					return;
+				}
+				case 'skip_rest': {
+					if (session.phase !== 'rest') return;
+					flash('GO');
+					sounds?.play('keyword');
+					void session.skipRest();
+					return;
+				}
+				case 'start_hold': {
+					flash('GO');
+					session.startHold();
+					return;
+				}
+				case 'stop_hold': {
+					flash('STOP');
+					if (session.holdCountingDown) session.cancelHold();
+					else void session.stopHold('voice');
+					return;
+				}
+				case 'cancel_hold': {
+					flash('ANNULE');
+					sounds?.play('keyword');
+					session.cancelHold();
+					return;
+				}
+			}
+		},
+		adjust(delta) {
+			if (session.phase !== 'set') return;
+			const next = Math.min(MAX_REPS, Math.max(0, (session.draft.reps ?? 0) + delta));
+			session.setDraft({ reps: next });
+			session.pulse?.('stepper');
+			set({ count: next });
+		},
+		destroy() {
+			cancelFlash?.();
+			subs.clear();
+		}
+	};
+}
