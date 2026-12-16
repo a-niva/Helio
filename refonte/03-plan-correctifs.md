@@ -490,7 +490,7 @@ Ne touche à aucun texte visible, sauf pour les nouveaux composants : le lot R4 
    - **Premier jour sans historique :** carte normale.
 5. Mettre à jour les e2e d'Aujourd'hui, et ajouter un test par variante.
 
-### §V4. Données : Progrès, fiche exercice, historique (Opus) — `rv/v4-donnees`, ports 4190 et 4200
+### §V4. Données : Progrès, fiche exercice, historique (Opus) — `rv/v4-donnees`, ports 4290 et 4200 (4190 est refusé par fetch de Node)
 
 **Priorité de l'utilisateur :** des data-visualisations propres, léchées, sobres mais claires, et riches quand on creuse. **Charge la skill `dataviz`** et applique-la. Les valeurs ci-dessous l'instancient avec les jetons v4.
 
