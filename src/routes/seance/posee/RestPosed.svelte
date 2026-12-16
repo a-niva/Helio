@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { HoldToConfirm, PosedLayout, RestRing } from '$lib/ui';
+	import HourglassFill from '$lib/ui/HourglassFill.svelte';
 	import { STR, fmt } from '$lib/ui/strings.fr';
 	import { formatPlanned, getSessionController } from '$lib/session';
 	import SessionHeader from '../SessionHeader.svelte';
@@ -15,11 +16,14 @@
 	const iso = $derived(last?.result.mode === 'isometric');
 	const showCorrection = $derived(ctrl.canCorrect && !!last && !iso);
 	const lastReps = $derived(last?.result.reps ?? 0);
+	const elapsed = $derived(ctrl.restTotalS > 0 ? 1 - ctrl.restRemainingS / ctrl.restTotalS : 0);
 </script>
 
 {#if cur}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="fill" data-testid="rest-posed" onpointerdown={() => hf.noteTap()}>
+		<!-- the same rising background as S07: progress reads from the floor (vision v4 §5.3) -->
+		<HourglassFill fraction={elapsed} />
 		<HoldToConfirm
 			exclude="button"
 			disabledUntil={hf.lockedUntil}
@@ -40,7 +44,7 @@
 				{#snippet main()}
 					<RestRing remaining={ctrl.restRemainingS} total={ctrl.restTotalS} note={ctrl.restNote} />
 					<div class="data next" data-testid="rest-next">
-						Ensuite · <b class="coach">{formatPlanned(cur.planned, ctrl.equipment)}</b>
+						Ensuite · <b>{formatPlanned(cur.planned, ctrl.equipment)}</b>
 					</div>
 					{#if showCorrection}
 						<p class="data dust correction" data-testid="correction-hint">
@@ -58,10 +62,19 @@
 
 <style>
 	.fill {
+		position: relative;
 		flex: 1;
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
+		background: var(--posed);
+	}
+	/* The layout lets the hourglass show through; it paints after it in DOM order. */
+	.fill > :global(.hold) {
+		position: relative;
+	}
+	.fill :global(.posedl) {
+		background: transparent;
 	}
 	.fill > :global(.hold) {
 		flex: 1;
@@ -82,9 +95,6 @@
 	}
 	.dust {
 		color: var(--dust);
-	}
-	.coach {
-		color: var(--coach);
 	}
 	.data {
 		font: var(--t-data);

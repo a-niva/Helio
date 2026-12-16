@@ -196,10 +196,11 @@ describe('RestRing', () => {
 		expect(screen.getByTestId('rest-timer').getAttribute('data-ending')).toBe('false');
 	});
 
-	it('draws an 8 px edge bar when posed', () => {
+	it('posed: the giant number alone, no ring and no edge bar (the HourglassFill replaces it)', () => {
 		render(RestRing, { remaining: 40, total: 90, posed: true });
 		expect(screen.getByTestId('rest-timer').getAttribute('data-posed')).toBe('true');
-		expect(document.querySelector('.edge')).not.toBeNull();
+		expect(document.querySelector('.time.giant')?.textContent).toBe('0:40');
+		expect(document.querySelector('svg')).toBeNull();
 	});
 });
 
