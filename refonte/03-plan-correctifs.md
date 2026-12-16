@@ -10,8 +10,7 @@
 | 1 | R2 Affichage 360 px et bugs visuels | `rv/r2-affichage` | fusionné (+ correctif pilote : compteur posé « prévu ») | 16a3c1d |
 | 1 | R3 Retours et mouvement | `rv/r3-retours` | fusionné | b4b9ad4 |
 | 1b | R4 Lexique et formats | `rv/r4-lexique` | fusionné | voir git log |
-| 2 | V0 Socle · V3 Aujourd’hui · V2 Bilan · V4 Données | — | fusionnés (+ finitions pilote) | 5d3bbec |
-| 2 | V1 Séance (Opus) | `rv/v1-seance` | en cours (repris après limite d’usage) | — |
+| 2 | V0 Socle · V1 Séance · V2 Bilan · V3 Aujourd’hui · V4 Données | — | fusionnés (+ finitions pilote) ; 1317 unitaires, 151 e2e verts | voir git log |
 
 ## Priorités et raisons
 
@@ -336,6 +335,12 @@ Ne change **aucune logique**, aucune mise en page, aucun style. Les e2e et unita
 - `grep` ne trouve plus aucune des anciennes formulations des tableaux ci-dessus.
 - Tests verts.
 - Banc relancé sur S02, S04, S07, S11 et S14 : regarde 2 captures au plus.
+
+## Suites possibles (non lancées)
+- Écrans calmes (Plan, Bibliothèque, Réglages, Matériel, Onboarding, Ton plan, Test voix, Reprise) : seulement les jetons v4, pas de recomposition (vision §5.9).
+- Fusion de Préparer dans une feuille « La séance » depuis Aujourd'hui (vision §5.6).
+- S04 : vide résiduel entre « Dernière fois » et le dock.
+- Recette L17 sur téléphone (`RECETTE-L17.md`), à refaire avec la v4.
 
 ## Points à surveiller
 - e2e `seance.spec.ts` « plan de séance : passer, reprendre, série bonus, y aller » a échoué une fois en suite complète, puis passé seul. Probablement le temps de l'animation de sortie de la feuille (R3).
