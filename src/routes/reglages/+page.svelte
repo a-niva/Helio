@@ -142,7 +142,7 @@
 <svelte:head><title>Helio — réglages</title></svelte:head>
 
 <div class="l11" data-testid="reglages">
-	<TopBar title="Réglages" backHref="/" />
+	<TopBar title="Réglages" backHref="/aujourdhui" />
 	<main class="scroll">
 		{#each SETTING_GROUPS as group (group.id)}
 			<details class="group" data-testid={`group-${group.id}`}>
@@ -246,7 +246,7 @@
 								>
 									<span class="grow">
 										Exporter le journal vocal
-										<span class="sub">Pour régler la voix (recette sur téléphone)</span>
+										<span class="sub">Pour régler la voix</span>
 									</span>
 									<span class="turn"><Icon name="forward" size={20} /></span>
 								</button>

@@ -45,8 +45,20 @@ const NOTES: Record<SoundId, Note[]> = {
 	]
 };
 
+let current: ToggleableSoundPlayer | undefined;
+
+/** Plays on the sound player of the running session (kept in line with the Sons setting). */
+export function playCurrent(id: SoundId): void {
+	current?.play(id);
+}
+
 export function createSoundPlayer(
-	opts: { enabled?: boolean; volume?: SoundVolume; createContext?: () => AudioContext | null } = {}
+	opts: {
+		enabled?: boolean;
+		volume?: SoundVolume;
+		createContext?: () => AudioContext | null;
+		register?: boolean;
+	} = {}
 ): ToggleableSoundPlayer {
 	let ctx: AudioContext | null = null;
 	const create =
@@ -101,5 +113,6 @@ export function createSoundPlayer(
 			}
 		}
 	};
+	if (opts.register ?? true) current = player;
 	return player;
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { HoldToConfirm, Icon, PosedLayout, RangeGauge, VoiceCounter } from '$lib/ui';
+	import { GhostDigits, HoldToConfirm, Icon, PosedLayout, RepColumn, VoiceCounter } from '$lib/ui';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
 	import SessionHeader from '../SessionHeader.svelte';
@@ -17,12 +17,17 @@
 	const cur = $derived(ctrl.current);
 	const planned = $derived(cur?.planned);
 	const bridge = $derived(hf.bridgeState);
+	// What is shown is what a hold would log: the planned reps (marked « prévu ») until the voice counts
 	const shown = $derived(bridge.count ?? ctrl.draft.reps ?? 0);
 	const low = $derived(planned?.repsMin ?? planned?.plannedReps ?? 0);
 	const high = $derived(planned?.repsMax ?? planned?.plannedReps ?? 0);
 	const counterState = $derived(
 		bridge.count === null ? 'ghost' : high > 0 && bridge.count > high ? 'over' : 'counting'
 	);
+
+	function step(delta: number) {
+		hf.bridge.adjust(delta);
+	}
 	const sideLabel = $derived(ctrl.side === 'left' ? STR['L-20'].left : STR['L-20'].right);
 
 	let lastEvent = $state(Date.now());
@@ -59,11 +64,12 @@
 	<div class="fill" data-testid="set-posed" onpointerdown={touch}>
 		<HoldToConfirm
 			exclude="button"
+			haptic={false}
 			disabledUntil={hf.lockedUntil}
 			label="Valider la série"
 			onconfirm={() => void ctrl.validate()}
 		>
-			<PosedLayout hazard={false}>
+			<PosedLayout>
 				{#snippet header()}
 					<SessionHeader posed />
 					<VoiceBanner />
@@ -78,26 +84,32 @@
 				{#snippet main()}
 					{#if ctrl.sideSwitching}
 						<div class="switch" data-testid="side-switch">
-							<span class="coach">{STR['L-20'].switch}</span>
-							<span class="giant" data-testid="side-count">{ctrl.sideSwitchRemainingS}</span>
+							<span class="sp-dir">Gauche → droite</span>
+							<span class="giant" data-testid="side-count">
+								<GhostDigits text={String(ctrl.sideSwitchRemainingS)} />
+							</span>
+							<span class="sp-sub">{STR['L-20'].switch}</span>
 						</div>
 					{:else}
-						<div class="vt-counter">
-							<VoiceCounter
-								value={shown}
-								state={counterState}
-								size="huge"
-								posedSize={hf.counterSize}
-							/>
+						<!-- 8C: the count on the left, its column on the right (vision v4 §5.2) -->
+						<div class="sp-board">
+							<div class="vt-counter">
+								<VoiceCounter
+									value={shown}
+									state={counterState}
+									size="huge"
+									posedSize={hf.counterSize}
+								/>
+							</div>
+							<RepColumn value={shown} min={low} max={high} planned={bridge.count === null} />
 						</div>
-						<RangeGauge value={bridge.count ?? 0} {low} {high} posed />
 						<div class="adj">
 							<button
 								type="button"
 								class="adjb"
 								data-testid="posed-minus"
 								aria-label="Moins une répétition"
-								onclick={() => hf.bridge.adjust(-1)}
+								onclick={() => step(-1)}
 							>
 								<Icon name="minus" size={32} />
 							</button>
@@ -107,7 +119,7 @@
 								class="adjb"
 								data-testid="posed-plus"
 								aria-label="Plus une répétition"
-								onclick={() => hf.bridge.adjust(1)}
+								onclick={() => step(1)}
 							>
 								<Icon name="plus" size={32} />
 							</button>
@@ -149,22 +161,43 @@
 	.dust {
 		color: var(--dust);
 	}
-	.coach {
-		color: var(--coach);
+	.sp-dir {
+		color: var(--bone);
 		font: var(--t-ctx);
 		text-transform: uppercase;
 	}
+	.sp-sub {
+		font: var(--t-small);
+		color: var(--dust);
+	}
+	.sp-board {
+		display: flex;
+		align-items: stretch;
+		justify-content: space-between;
+		gap: var(--s-3);
+		width: 100%;
+		min-width: 0;
+	}
 	.vt-counter {
+		flex: none;
 		view-transition-name: counter;
 	}
 	.adj {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: var(--s-4);
+		gap: var(--s-3);
+		min-width: 0;
+		width: 100%;
 		margin-top: var(--s-3);
 	}
+	.adj .data {
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
 	.adjb {
+		flex: none;
 		width: 56px;
 		height: 56px;
 		display: grid;
@@ -181,6 +214,11 @@
 		font: var(--t-data);
 	}
 	.hint {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
 		font: var(--t-body);
 		color: var(--dust);
 		margin-top: var(--s-3);
@@ -193,6 +231,7 @@
 	}
 	.giant {
 		font: var(--t-giant);
+		font-size: min(240px, 50cqi); /* k = 50, measured in VoiceCounter.svelte */
 		font-variant-numeric: tabular-nums;
 	}
 	.veil {

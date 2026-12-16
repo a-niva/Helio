@@ -101,7 +101,7 @@ export function rhythm(
 	const recent = cells.slice(-4).reduce((n, c) => n + c.sessions, 0);
 	const answer =
 		streak > 0
-			? `${streak}${NBSP}${plural(streak, 'semaine', 'semaines')} au rythme d'affilée.`
+			? `${streak}${NBSP}${plural(streak, 'semaine', 'semaines')} au rythme d’affilée.`
 			: `${recent}${NBSP}${plural(recent, 'séance', 'séances')} ces 4${NBSP}dernières semaines.`;
 	return { cells, streak, recent, answer };
 }

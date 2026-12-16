@@ -1,6 +1,9 @@
 <script lang="ts">
-	import { Button, CoachValue, RirPills } from '$lib/ui';
-	import { formatDuration } from '$lib/ui/format';
+	/**
+	 * S23: the « Ensuite » zone of the rest grid, enlarged for a new exercise (vision v4 §5.3):
+	 * its name as a 28 px section title, what to pick up, the target in 28 px digits and the
+	 * existing plate diagram when the load changes. Timer, reserve and dock belong to RestScreen.
+	 */
 	import { STR, fmt } from '$lib/ui/strings.fr';
 	import {
 		equipmentToTake,
@@ -16,133 +19,124 @@
 	const cur = $derived(ctrl.current);
 	const last = $derived(ctrl.lastSet);
 	const equipment = $derived(ctrl.equipment);
-	const remaining = $derived(ctrl.restRemainingS);
-	const time = $derived(
-		remaining < 0 ? `+${formatDuration(-remaining)}` : formatDuration(remaining)
-	);
 	const take = $derived(equipmentToTake(cur?.exercise));
 	const cue = $derived(cur ? tempoCue(cur.planned.tempo) : null);
+	// « Prends : … » rides on the title row when both fit on one line; else it joins the diagram
+	// caption (or gets its own line without a diagram). A hidden one-line probe measures it.
+	let headW = $state(0);
+	let probeW = $state(0);
+	const takeText = $derived(fmt(STR['L-14'].take, { equipment: take }));
+	const takeInline = $derived(headW > 0 && probeW > 0 && probeW <= headW);
 	const advice = $derived(
 		cur ? loadingAdvice(equipment, cur.exercise, last?.result.load ?? null, cur.planned.load) : null
-	);
-	const lastPlanned = $derived(
-		ctrl.session?.blocks.find((b) => b.block.blockId === last?.blockId)?.block.sets[
-			last?.setIndex ?? 0
-		]
-	);
-	const showRir = $derived(
-		ctrl.settings.coach.askRir === 'always' ||
-			(ctrl.settings.coach.askRir === 'loaded_only' &&
-				lastPlanned?.mode === 'load_reps' &&
-				lastPlanned.load.kind !== 'none')
 	);
 </script>
 
 {#if cur}
-	<div class="scroll" data-testid="transition-screen">
-		<div class="top">
-			<span class="label">Repos · exercice suivant</span>
-			<span class="clock" role="timer" data-testid="rest-timer" class:over={remaining < 0}>
-				{time}
+	<section class="ts" aria-label="Exercice suivant">
+		<span class="label">Ensuite · série {cur.setIndex + 1}/{cur.setCount}</span>
+		<div class="ts-head" bind:clientWidth={headW}>
+			<h2 class="ts-name" data-testid="next-name">{cur.name}</h2>
+			{#if takeInline}<p class="ts-take" data-testid="next-take">{takeText}</p>{/if}
+			<span class="ts-probe-box" aria-hidden="true">
+				<span class="ts-probe" bind:clientWidth={probeW}>
+					<span class="ts-probe-name">{cur.name}</span><span class="ts-probe-take">{takeText}</span>
+				</span>
 			</span>
 		</div>
-
-		<div class="label sect">Ensuite</div>
-		<h1 class="title name" data-testid="next-name">{cur.name}</h1>
-
-		<div class="row" data-testid="next-take">
-			<span class="body">{fmt(STR['L-14'].take, { equipment: take })}</span>
-		</div>
-		<div class="row">
-			<span class="label">Cible</span>
-			<CoachValue>
-				<span class="target">{formatPlanned(cur.planned, equipment)}</span>
-			</CoachValue>
-			{#if cue}<span class="data dust">{cue}</span>{/if}
-		</div>
-
-		{#if advice && !advice.same}
-			<div class="label sect">Haltère</div>
-			<LoadingPanel
-				{equipment}
-				exercise={cur.exercise}
-				from={last?.result.load ?? null}
-				to={cur.planned.load}
-			/>
+		{#if !takeInline && !(advice && !advice.same)}
+			<p class="ts-take" data-testid="next-take">{takeText}</p>
 		{/if}
-
-		{#if showRir}
-			<div class="label sect">{STR['L-11']}</div>
-			<div class="rir">
-				<RirPills
-					value={last?.result.rir ?? null}
-					suggested={lastPlanned?.rirTarget ?? null}
-					onchange={(v) => void ctrl.setLastRir(v)}
-				/>
+		<div class="ts-target">
+			<span class="ts-val">{formatPlanned(cur.planned, equipment)}</span>
+			{#if cur.exercise?.unilateral}<span class="ts-small">par côté</span>{/if}
+			{#if cue}<span class="ts-small">{cue}</span>{/if}
+		</div>
+		{#if advice && !advice.same}
+			<div class="ts-load">
+				<LoadingPanel
+					{equipment}
+					exercise={cur.exercise}
+					from={last?.result.load ?? null}
+					to={cur.planned.load}
+					compact
+				>
+					{#if !takeInline}
+						· <span data-testid="next-take">{takeText}</span>
+					{/if}
+				</LoadingPanel>
 			</div>
 		{/if}
-	</div>
-
-	<div class="dock row">
-		<Button variant="ghost" testid="rest-plus" onclick={() => void ctrl.extendRest(30)}>
-			+30&nbsp;s
-		</Button>
-		<div class="skip">
-			<Button variant="solid" testid="rest-skip" onclick={() => void ctrl.skipRest()}>
-				Passer
-			</Button>
-		</div>
-	</div>
+	</section>
 {/if}
 
 <style>
-	.top {
-		margin-top: var(--s-3);
+	.ts {
 		display: flex;
-		justify-content: space-between;
+		flex-direction: column;
+		gap: var(--s-1);
+		padding: var(--s-3) 0;
+		border-top: var(--b-1) solid var(--line);
+		border-bottom: var(--b-1) solid var(--line);
+	}
+	.ts-head {
+		position: relative;
+		display: flex;
 		align-items: baseline;
-		margin-top: var(--s-3);
+		gap: var(--s-3);
+		margin-top: var(--s-1);
 	}
-	.clock {
-		font: var(--t-h1);
-		font-variant-numeric: tabular-nums;
-		view-transition-name: timer;
+	.ts-probe-box {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		visibility: hidden;
+		pointer-events: none;
 	}
-	.clock.over {
-		color: var(--dust);
+	.ts-probe {
+		position: absolute;
+		left: 0;
+		top: 0;
+		display: inline-flex;
+		align-items: baseline;
+		gap: var(--s-3);
+		white-space: nowrap;
 	}
-	.sect {
-		margin-top: var(--s-5);
+	.ts-probe-name {
+		font: var(--t-h2);
+		text-transform: uppercase;
 	}
-	.name {
-		margin-top: var(--s-2);
+	.ts-probe-take {
+		font: var(--t-small);
+	}
+	.ts-name {
+		min-width: 0;
+		font: var(--t-h2);
+		text-transform: uppercase;
+		overflow-wrap: anywhere;
 		view-transition-name: exercise-title;
 	}
-	.row {
+	.ts-take {
+		flex: none;
+		font: var(--t-small);
+		color: var(--dust);
+	}
+	.ts-target {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2) var(--s-3);
-		min-height: var(--hit-session);
-		border-bottom: 1px solid var(--line);
-		padding: var(--s-2) 0;
+		align-items: baseline;
+		gap: var(--s-1) var(--s-3);
+		margin-top: var(--s-1);
 	}
-	.body {
-		font: var(--t-body);
-	}
-	.target {
+	.ts-val {
 		font: var(--t-h2);
+		font-variant-numeric: tabular-nums;
 	}
-	.rir {
+	.ts-small {
+		font: var(--t-small);
+		color: var(--dust);
+	}
+	.ts-load {
 		margin-top: var(--s-2);
-	}
-	.dock.row {
-		flex-direction: row;
-	}
-	.dock.row > :global(.btn) {
-		flex: 1;
-	}
-	.skip {
-		flex: 1.6;
 	}
 </style>

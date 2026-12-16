@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fmtKg } from '$lib/ui/format';
 	import type { Snippet } from 'svelte';
 	import { Chip, Icon } from '$lib/ui';
 	import {
@@ -28,7 +29,7 @@
 		haptics?: boolean;
 	} = $props();
 
-	const kg = (n: number) => `${String(n).replace('.', ',')}\u00a0kg`;
+	const kg = fmtKg;
 	const loads = $derived(dumbbellLoads(draft));
 	const d = $derived(draft.dumbbells);
 </script>
@@ -69,7 +70,7 @@
 
 {#snippet dumbbellBody()}
 	<Segmented
-		label="Type d'haltères"
+		label="Type d’haltères"
 		testid="dumbbell-mode"
 		value={d.mode}
 		options={[

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { pulseWith } from '$lib/device/haptics';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { appendMany } from '$lib/db';
@@ -67,6 +68,7 @@
 	}
 
 	function keep() {
+		pulseWith(store.settings.feedback.haptics, 'refused');
 		kept = proposalKey;
 		try {
 			if (proposalKey) localStorage.setItem(KEPT_KEY, proposalKey);
@@ -85,7 +87,7 @@
 			<div class="t-label">Cycle en cours</div>
 			<h2 class="t-h2 cyc" data-testid="cycle-title">
 				{#if cycle.deload}
-					Semaine d'allègement
+					Semaine d’allègement
 				{:else}
 					Semaine {cycle.week} sur {cycle.total}, puis allègement
 				{/if}
@@ -99,7 +101,7 @@
 
 			{#if proposal && kept !== proposalKey}
 				<div class="note" data-testid="frequency-proposal">
-					<b class="coachtxt">Tu t'entraînes plutôt {proposal.to}&nbsp;fois par semaine.</b>
+					<b class="coachtxt">Tu t’entraînes plutôt {proposal.to}&nbsp;fois par semaine.</b>
 					On passe à {proposal.to}&nbsp;séances&nbsp;?
 					<div class="btns">
 						<button type="button" class="yes" data-testid="frequency-accept" onclick={accept}>
@@ -133,7 +135,7 @@
 				<span class="t-h2" data-testid="weekly-goal">{profile.sessionsPerWeek}</span>
 			</div>
 			<a class="lib" href={resolve(asRoute('/bibliotheque'))} data-testid="to-library">
-				Bibliothèque d'exercices
+				Bibliothèque d’exercices
 			</a>
 		{/if}
 	</main>

@@ -118,7 +118,7 @@ export function buildDemoPlan(
 	const totalS = blocks.reduce((acc, b) => acc + b.sets.length * (40 + b.restS), 0);
 	return {
 		sessionId: `demo-${now}`,
-		name: opts.compact ? 'Full body A' : 'Séance de démonstration',
+		name: opts.compact ? 'Corps entier A' : 'Séance de démonstration',
 		blocks,
 		estimatedMin: Math.round(totalS / 60),
 		checks: []

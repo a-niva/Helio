@@ -9,7 +9,7 @@
 	const TABS = [
 		{
 			href: '/aujourdhui',
-			label: "Aujourd'hui",
+			label: 'Aujourd’hui',
 			icon: 'M2 12h3M19 12h3M5 7v10M19 7v10M8 5v14M16 5v14M8 12h8'
 		},
 		{ href: '/progres', label: 'Progrès', icon: 'M3 20h18M4 16l5-5 4 3 7-8' },
@@ -24,6 +24,7 @@
 			{@const on = page.url.pathname.startsWith(t.href)}
 			<a
 				href={resolve(asRoute(t.href))}
+				class="press-c"
 				class:on
 				aria-current={on ? 'page' : undefined}
 				data-testid={`tab-${t.href.slice(1)}`}
@@ -74,7 +75,7 @@
 	}
 	.tabs a.on {
 		color: var(--bone);
-		box-shadow: inset 0 3px 0 var(--action);
+		box-shadow: inset 0 3px 0 var(--bone);
 	}
 	.tabs svg {
 		width: 24px;

@@ -9,7 +9,8 @@
 		resolveEvents,
 		type ResolveOutcome
 	} from '$lib/coach-view/why';
-	import { appendMany } from '$lib/db';
+	import { appendMany, currentSettings } from '$lib/db';
+	import { pulseWith } from '$lib/device/haptics';
 	import type { Equipment, HelioEvent, Load, Suggestion } from '$lib/domain';
 	import { asRoute } from '$lib/settings/nav';
 	import Button from '../../Button.svelte';
@@ -25,6 +26,7 @@
 		equipment,
 		events,
 		canResolve = true,
+		inSession = false,
 		fallback = '',
 		fallbackValue = '',
 		onresolve
@@ -39,14 +41,19 @@
 		events: readonly HelioEvent[];
 		/** False before the session starts: the sheet explains, it does not resolve. */
 		canResolve?: boolean;
+		/** During an active session the sheet must not lead out of it: no link to the journal. */
+		inSession?: boolean;
 		fallback?: string;
 		fallbackValue?: string;
 		/** The host applies the final value to what is on screen (S04 draft). */
 		onresolve?: (outcome: ResolveOutcome, value: unknown) => void;
 	} = $props();
 
-	const nameOf = (id: string) => exerciseById(id)?.name ?? id;
+	const nameOf = (id: string) => exerciseById(id)?.name ?? 'Exercice retiré';
 	const view = $derived(suggestion ? buildWhy(suggestion, equipment, nameOf) : null);
+	const reliability = $derived(
+		!view ? '' : view.confidence >= 4 ? 'élevée' : view.confidence === 3 ? 'moyenne' : 'faible'
+	);
 	const exId = $derived(exerciseId ?? suggestion?.exerciseId ?? null);
 	const locked = $derived.by(() => {
 		let v = false;
@@ -113,6 +120,7 @@
 
 	async function resolveWith(outcome: ResolveOutcome, value: unknown) {
 		if (!suggestion) return;
+		if (outcome === 'refused') pulseWith(currentSettings(events).feedback.haptics, 'refused');
 		await appendMany(
 			resolveEvents(
 				$state.snapshot(suggestion),
@@ -174,18 +182,18 @@
 				{/each}
 			</ul>
 
-			<div class="why-label why-gap">Confiance</div>
+			<div class="why-label why-gap">Fiabilité</div>
 			<div
 				class="why-conf"
 				role="img"
-				aria-label={`Confiance : ${view.confidence} sur 5`}
+				aria-label={`Fiabilité : ${reliability}`}
 				data-testid="why-confidence"
 				data-level={view.confidence}
 			>
 				{#each [1, 2, 3, 4, 5] as n (n)}
 					<i class:on={n <= view.confidence}></i>
 				{/each}
-				<span class="why-d-value">{view.confidence}/5</span>
+				<span class="why-d-value">{reliability}</span>
 			</div>
 
 			{#if canResolve}
@@ -264,14 +272,16 @@
 		{/if}
 
 		<div class="why-rows">
-			<a
-				class="why-row"
-				href={resolve(asRoute('/journal-coach'))}
-				data-testid="why-journal"
-				onclick={() => (open = false)}
-			>
-				<span>Journal du coach</span><Icon name="forward" size={20} />
-			</a>
+			{#if !inSession}
+				<a
+					class="why-row"
+					href={resolve(asRoute('/journal-coach'))}
+					data-testid="why-journal"
+					onclick={() => (open = false)}
+				>
+					<span>Journal du coach</span><Icon name="forward" size={20} />
+				</a>
+			{/if}
 			{#if exId}
 				<button type="button" class="why-row" data-testid="why-lock" onclick={toggleLock}>
 					<span>{locked ? 'Rétablir les ajustements' : 'Ne plus ajuster cet exercice'}</span>

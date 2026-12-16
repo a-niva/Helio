@@ -120,7 +120,7 @@
 <div class="stepper" role="group" aria-label={label}>
 	<button
 		type="button"
-		class="sq"
+		class="sq press-c"
 		aria-label={decLabel ?? `Moins : ${label}`}
 		disabled={nativeDecOff}
 		aria-disabled={atMin ? 'true' : undefined}
@@ -133,7 +133,13 @@
 	>
 		−
 	</button>
-	<span class="big" class:coach data-source={coach ? 'coach' : 'user'} aria-live="polite">
+	<span
+		class="big"
+		class:coach
+		class:m-flash-coach={source === 'coach' && touched}
+		data-source={coach ? 'coach' : 'user'}
+		aria-live="polite"
+	>
 		{#if coach && onwhy}
 			<CoachValue {onwhy}>{formatNumber(value)}</CoachValue>
 		{:else}
@@ -142,7 +148,7 @@
 	</span>
 	<button
 		type="button"
-		class="sq"
+		class="sq press-c"
 		aria-label={incLabel ?? `Plus : ${label}`}
 		disabled={nativeIncOff}
 		aria-disabled={atMax ? 'true' : undefined}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { HoldToConfirm, PosedLayout, RestRing } from '$lib/ui';
+	import HourglassFill from '$lib/ui/HourglassFill.svelte';
 	import { STR, fmt } from '$lib/ui/strings.fr';
 	import { formatPlanned, getSessionController } from '$lib/session';
 	import SessionHeader from '../SessionHeader.svelte';
@@ -15,35 +16,38 @@
 	const iso = $derived(last?.result.mode === 'isometric');
 	const showCorrection = $derived(ctrl.canCorrect && !!last && !iso);
 	const lastReps = $derived(last?.result.reps ?? 0);
+	const elapsed = $derived(ctrl.restTotalS > 0 ? 1 - ctrl.restRemainingS / ctrl.restTotalS : 0);
 </script>
 
 {#if cur}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="fill" data-testid="rest-posed" onpointerdown={() => hf.noteTap()}>
+		<!-- the same rising background as S07: progress reads from the floor (vision v4 §5.3) -->
+		<HourglassFill fraction={elapsed} />
 		<HoldToConfirm
 			exclude="button"
 			disabledUntil={hf.lockedUntil}
 			label="Passer le repos"
 			onconfirm={() => void ctrl.skipRest()}
 		>
-			<PosedLayout hazard={false}>
+			<PosedLayout>
 				{#snippet header()}
 					<SessionHeader posed />
 					<VoiceBanner />
 				{/snippet}
 				{#snippet context()}
 					<span class="name">{cur.name}</span>
-					<span data-testid="posed-next-set">
+					<span class="set" data-testid="posed-next-set">
 						série {cur.setIndex + 1}<span class="dust">/{cur.setCount}</span>
 					</span>
 				{/snippet}
 				{#snippet main()}
 					<RestRing remaining={ctrl.restRemainingS} total={ctrl.restTotalS} note={ctrl.restNote} />
 					<div class="data next" data-testid="rest-next">
-						Ensuite · <b class="coach">{formatPlanned(cur.planned, ctrl.equipment)}</b>
+						Ensuite · <b>{formatPlanned(cur.planned, ctrl.equipment)}</b>
 					</div>
 					{#if showCorrection}
-						<p class="data dust correction" data-testid="correction-hint">
+						<p class="dust correction" data-testid="correction-hint">
 							{fmt(STR['L-09'], { reps: lastReps })}
 						</p>
 					{/if}
@@ -58,10 +62,19 @@
 
 <style>
 	.fill {
+		position: relative;
 		flex: 1;
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
+		background: var(--posed);
+	}
+	/* The layout lets the hourglass show through; it paints after it in DOM order. */
+	.fill > :global(.hold) {
+		position: relative;
+	}
+	.fill :global(.posedl) {
+		background: transparent;
 	}
 	.fill > :global(.hold) {
 		flex: 1;
@@ -76,19 +89,32 @@
 		white-space: nowrap;
 		view-transition-name: exercise-title;
 	}
+	.set {
+		flex: none;
+		white-space: nowrap;
+	}
 	.dust {
 		color: var(--dust);
-	}
-	.coach {
-		color: var(--coach);
 	}
 	.data {
 		font: var(--t-data);
 	}
 	.next {
 		margin-top: var(--s-3);
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
 	}
+	/* a sentence (L-09): Archivo */
 	.correction {
+		font: var(--t-body);
 		margin-top: var(--s-2);
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
 	}
 </style>

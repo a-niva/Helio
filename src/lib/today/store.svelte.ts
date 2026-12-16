@@ -33,20 +33,40 @@ export class TodayStore {
 	equipment = $derived<Equipment>(currentEquipment(this.events) ?? NO_EQUIPMENT);
 	onboarding = $derived(this.ready && needsOnboarding(this.events));
 
-	view = $derived.by<TodayView | null>(() => {
-		if (!this.ready || !this.profile) return null;
-		return buildToday({
+	// A plain getter with a one-entry cache: an unowned singleton `$derived` went stale after
+	// leaving and re-entering a screen (Préparer, then back), so « Fatigué » did nothing.
+	#cache: { key: unknown[]; view: TodayView | null } | null = null;
+	get view(): TodayView | null {
+		const profile = this.profile;
+		if (!this.ready || !profile) return null;
+		const edits = $state.snapshot(this.edits);
+		const key = [
+			this.now,
+			this.events,
+			this.equipment,
+			this.settings,
+			profile,
+			this.readiness,
+			this.availableMin,
+			JSON.stringify(edits),
+			this.trainAnyway
+		];
+		if (this.#cache && this.#cache.key.every((k, i) => Object.is(k, key[i])))
+			return this.#cache.view;
+		const view = buildToday({
 			now: this.now,
 			events: this.events,
 			equipment: this.equipment,
 			settings: this.settings,
-			profile: this.profile,
+			profile,
 			readiness: this.readiness,
 			availableMin: this.availableMin ?? undefined,
-			edits: $state.snapshot(this.edits),
+			edits,
 			trainAnyway: this.trainAnyway
 		});
-	});
+		this.#cache = { key, view };
+		return view;
+	}
 
 	#subs = 0;
 	#cleanup: (() => void) | null = null;

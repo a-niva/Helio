@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Button, HazardBar, Sheet, UndoToast } from '$lib/ui';
+	import { page } from '$app/state';
+	import { Button, Sheet, UndoToast } from '$lib/ui';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
 	import CorrectionSheet from './CorrectionSheet.svelte';
@@ -8,6 +9,7 @@
 	import PlanSheet from './PlanSheet.svelte';
 	import MicPreprompt from './posee/MicPreprompt.svelte';
 	import { getHandsFree } from './posee/live.svelte';
+	import { isRecordSet } from './seance-view';
 
 	let { children } = $props();
 
@@ -27,6 +29,13 @@
 		};
 	});
 
+	// Festive stamp on the « set logged » banner; a record gets the red one (vision v4 §6).
+	const stamp = $derived.by(() => {
+		if (ctrl.notice?.kind !== 'set') return undefined;
+		const s = ctrl.session;
+		return s && isRecordSet(ctrl.events, s, ctrl.lastSet, ctrl.equipment) ? 'record' : 'set';
+	});
+
 	function toastClick(e: MouseEvent) {
 		// A tap on the message (not on "Annuler") opens the correction of the set just logged.
 		if (ctrl.notice?.kind !== 'set' || !ctrl.canCorrect) return;
@@ -38,7 +47,6 @@
 <svelte:head><title>Helio — séance</title></svelte:head>
 
 <div class="seance">
-	<HazardBar />
 	{#if ctrl.ready && hf.ready}
 		{#if hf.promptDue}
 			<MicPreprompt />
@@ -47,13 +55,15 @@
 		{/if}
 	{/if}
 
-	{#if ctrl.notice}
+	<!-- the stale "set logged" toast stays off the bilan; only its own finish-undo notice shows there -->
+	{#if ctrl.notice && (ctrl.notice.kind === 'finish' || !page.url.pathname.endsWith('/bilan'))}
 		{#key ctrl.notice.id}
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 			<div class="toast-hit" onclick={toastClick}>
 				<UndoToast
 					message={ctrl.notice.message}
 					variant={hf.posed && ctrl.notice.kind === 'set' ? 'posed' : 'default'}
+					{stamp}
 					duration={5000}
 					onundo={() => void ctrl.undoNotice()}
 					onexpire={() => ctrl.dismissNotice(ctrl.notice?.id)}
@@ -91,6 +101,7 @@
 
 <style>
 	.seance {
+		--why-hit: var(--hit-session);
 		display: flex;
 		flex-direction: column;
 		min-height: 100dvh;
@@ -100,6 +111,8 @@
 		position: relative;
 		overflow: hidden;
 		background: var(--floor);
+		/* the header sits under the system status bar */
+		padding-top: env(safe-area-inset-top, 0px);
 	}
 	.seance :global(.scroll) {
 		flex: 1;
@@ -161,6 +174,11 @@
 		}
 		to {
 			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.veil {
+			display: none;
 		}
 	}
 </style>

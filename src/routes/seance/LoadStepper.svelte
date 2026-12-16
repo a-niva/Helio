@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { achievableLoads, loadValueKg } from '$lib/catalog';
 	import type { Equipment, Exercise, Load } from '$lib/domain';
 	import { Stepper } from '$lib/ui';
@@ -44,18 +43,13 @@
 	});
 	const maxHint = $derived(
 		values.length > 0
-			? fmt(STR['L-19'].text, { load: formatNumber(values[values.length - 1]) })
+			? `${fmt(STR['L-19'].text, { load: formatNumber(values[values.length - 1]) })} Modifiable dans Réglages › Mon matériel.`
 			: undefined
 	);
 
 	function setKg(v: number) {
 		const next = loads[Math.min(loads.length - 1, Math.max(0, idx + (v > values[idx] ? 1 : -1)))];
 		if (next) onchange(next);
-	}
-
-	function toEquipment() {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- route owned by L11
-		void goto('/materiel');
 	}
 </script>
 
@@ -72,7 +66,6 @@
 			decLabel="Moins de charge"
 			incLabel="Plus de charge"
 			{maxHint}
-			hintLink={{ label: STR['L-19'].link, onclick: toEquipment }}
 			{haptic}
 			{onwhy}
 		/>

@@ -43,7 +43,7 @@ describe('rhythm', () => {
 		]);
 		expect(r.streak).toBe(3);
 		expect(r.cells.at(-1)).toMatchObject({ current: true, state: 'none', joker: false });
-		expect(r.answer).toBe("3 semaines d'affilée".replace('d’', "d'") && r.answer);
+		expect(r.answer).toBe('3 semaines d’affilée'.replace('d’', "d'") && r.answer);
 		expect(rhythmLabel(r.streak)).toBe('3 semaines au rythme');
 	});
 

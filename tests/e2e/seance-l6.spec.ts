@@ -12,14 +12,25 @@ import {
 	watch
 } from './seance-helpers';
 
-const segments = (page: import('@playwright/test').Page) => page.getByTestId('rail-segment');
+type Page = import('@playwright/test').Page;
+const header = (page: Page) => page.getByTestId('session-header');
+/** Header progress (v4 §5.1): exercises finished / total and the "Exo n/N" label. */
+async function progress(page: Page, done: number, total: number, current: number) {
+	const bar = page.getByTestId('session-progress').getByRole('progressbar');
+	await expect(bar).toHaveAttribute('aria-valuenow', String(done));
+	await expect(bar).toHaveAttribute('aria-valuemax', String(total));
+	await expect(page.getByTestId('session-progress-label')).toHaveText(
+		`Exo\u00a0${current}/${total}`
+	);
+}
 
-test('6-1 rail de 9 segments, S04 sans défilement', async ({ page }) => {
+test('6-1 barre d’avancement des exercices, S04 sans défilement', async ({ page }) => {
 	const { errors } = watch(page);
 	await startCompact(page);
-	await expect(page.getByTestId('session-rail')).toBeVisible();
-	await expect(segments(page)).toHaveCount(9);
-	await expect(segments(page).first()).toHaveAttribute('aria-current', 'step');
+	await expect(page.getByTestId('session-progress')).toBeVisible();
+	await progress(page, 0, 3, 1);
+	// the 56 px header has no hazard band above it any more
+	expect((await header(page).boundingBox())!.height).toBe(56);
 	await noOverflow(page, 'set-hand');
 
 	// Le nom d'exercice le plus long tient aussi sans défilement.
@@ -37,11 +48,26 @@ test('6-2 et 6-3 validation puis annulation', async ({ page }) => {
 	await expect(page.getByTestId('toast')).toContainText(
 		fmt(STR['L-08'].text, { set: 1, reps: 12 })
 	);
-	await expect(segments(page).first()).toHaveAttribute('data-status', 'done');
+	expect(await journal(page, 'SetLogged')).toHaveLength(1);
+	await progress(page, 0, 3, 1);
 	await page.getByTestId('toast-undo').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
-	await expect(segments(page).first()).toHaveAttribute('data-status', 'current');
+	await progress(page, 0, 3, 1);
 	await expect(page.getByTestId('counter')).toContainText('12');
+});
+
+test('V0-3 l’avancement compte les exercices terminés, annulation comprise', async ({ page }) => {
+	await startCompact(page);
+	await doSets(page, 2);
+	await progress(page, 0, 3, 1);
+	await done(page).click(); // last set of the first exercise
+	await expect(
+		page.getByTestId('transition-screen').or(page.getByTestId('rest-hand'))
+	).toBeVisible();
+	await progress(page, 1, 3, 2);
+	await page.getByTestId('toast-undo').click();
+	await expect(page.getByTestId('set-hand')).toBeVisible();
+	await progress(page, 0, 3, 1);
 });
 
 test('6-4 corriger depuis le repos pendant 10 s', async ({ page }) => {
@@ -87,6 +113,29 @@ test('6-7 transition entre exercices', async ({ page }) => {
 	await expect(s.getByTestId('rest-timer')).not.toHaveText(total ?? '');
 });
 
+test('S23 tient en 360 × 780 : la réserve reste au-dessus du bandeau d’annulation', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 360, height: 780 });
+	await startCompact(page);
+	// squat (loaded, so the reserve is asked) → rowing: the fullest S23
+	await doSets(page, 5);
+	await doSet(page, { keepRest: true });
+	const s = page.getByTestId('transition-screen');
+	await expect(s).toBeVisible();
+	await expect(page.getByTestId('toast')).toBeVisible();
+	// one read of both boxes: the banner lives 5 s
+	const { chipsBottom, bannerTop } = await page.evaluate(() => {
+		const q = (id: string) =>
+			document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+		return { chipsBottom: q('rir-chips').bottom, bannerTop: q('toast').top };
+	});
+	expect(chipsBottom).toBeLessThanOrEqual(bannerTop);
+	// nothing scrolls inside the grid at this size, and the take line is still there
+	expect(await s.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+	await expect(s.getByTestId('next-take')).toContainText('Prends');
+});
+
 test('6-8 et 6-9 pause, chrono gelé, abandon annulé', async ({ page }) => {
 	await page.clock.install({ time: new Date('2026-12-15T18:00:00') });
 	await startCompact(page);
@@ -97,16 +146,20 @@ test('6-8 et 6-9 pause, chrono gelé, abandon annulé', async ({ page }) => {
 	await expect(sheet).toContainText(STR['L-16'].resume);
 	await expect(sheet).toContainText(STR['L-16'].plan);
 	await expect(sheet).toContainText(STR['L-16'].finish);
-	await expect(sheet).toContainText(STR['L-16'].abandon);
-	const before = await page.getByTestId('session-clock').textContent();
+	await expect(sheet).toContainText('Maintenir pour abandonner');
+	const before = await header(page).getAttribute('data-elapsed');
+	expect(Number(before)).toBeGreaterThanOrEqual(3);
 	await page.clock.runFor(5000);
-	await expect(page.getByTestId('session-clock')).toHaveText(before ?? '');
+	await expect(header(page)).toHaveAttribute('data-elapsed', before ?? '');
 
+	// A quick tap does not abandon: the button must be held.
 	await page.getByTestId('pause-abandon').click();
+	await expect(page.getByTestId('toast')).toHaveCount(0);
+	await page.getByTestId('pause-abandon').press('Enter');
 	await expect(page.getByTestId('toast')).toContainText(STR['L-17'].text);
 	await page.getByTestId('toast-undo').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
-	await expect(segments(page).first()).toHaveAttribute('data-status', 'current');
+	await progress(page, 0, 3, 1);
 	await page.clock.runFor(8000);
 	await expect(page.getByTestId('set-hand')).toBeVisible();
 });
@@ -118,7 +171,7 @@ test('6-8b reprendre depuis la pause relance le chrono', async ({ page }) => {
 	await page.getByTestId('pause-resume').click();
 	await expect(page.getByTestId('pause-sheet')).toHaveCount(0);
 	await page.clock.runFor(4000);
-	await expect(page.getByTestId('session-clock')).not.toHaveText('0:00');
+	await expect(header(page)).not.toHaveAttribute('data-elapsed', '0');
 });
 
 test('6-10 retour après plus de 30 min', async ({ page }) => {
@@ -181,7 +234,7 @@ test('6-11 série unilatérale : deux valeurs, une seule série', async ({ page 
 	expect(last.reps).toBe(11);
 });
 
-test('6-12 bilan en 1 tap, annulable 5 s', async ({ page }) => {
+test('6-12 bilan : Terminer enregistre le ressenti, annulable 5 s', async ({ page }) => {
 	await page.clock.install({ time: new Date('2026-12-15T18:00:00') });
 	await startCompact(page);
 	for (let i = 0; i < 9; i++) {
@@ -196,10 +249,11 @@ test('6-12 bilan en 1 tap, annulable 5 s', async ({ page }) => {
 	await expect(page).toHaveURL(/\/seance\/bilan$/);
 	await expect(page.getByTestId('kpi')).toContainText('9');
 	await page.getByTestId('feel-ok').click();
+	await page.getByTestId('bilan-finish').click();
 	await expect(page.getByTestId('toast')).toBeVisible();
 	await page.getByTestId('toast-undo').click();
 	await expect(page.getByTestId('feel-ok')).toBeVisible();
-	await page.getByTestId('feel-ok').click();
+	await page.getByTestId('bilan-finish').click();
 	await page.clock.runFor(5200);
 	// The end of a session goes back to / : onboarding without a profile, Aujourd'hui otherwise.
 	await expect(page).toHaveURL(/\/(onboarding|aujourdhui)$/);
@@ -216,8 +270,11 @@ test('6-13 charge au maximum', async ({ page }) => {
 	await plus.click();
 	await expect(plus).toHaveAttribute('aria-disabled', 'true');
 	await plus.click({ force: true });
-	await expect(page.getByTestId('stepper-hint')).toContainText("c'est ton max");
-	await expect(page.getByTestId('stepper-hint')).toContainText(STR['L-19'].link);
+	await expect(page.getByTestId('stepper-hint')).toContainText('c’est ton max');
+	await expect(page.getByTestId('stepper-hint')).toContainText(
+		'Modifiable dans Réglages › Mon matériel.'
+	);
+	await expect(page.getByTestId('stepper-hint').locator('button, a')).toHaveCount(0);
 });
 
 test('6-14 chaque changement de phase passe par une transition', async ({ page }) => {
@@ -279,4 +336,49 @@ test('13 px : aucun texte sous 13 px dans les écrans de séance', async ({ page
 	expect(await small()).toEqual([]);
 	await done(page).click();
 	expect(await small()).toEqual([]);
+});
+
+test('R2-4 le toast de série ne reste pas affiché sur le bilan', async ({ page }) => {
+	await page.clock.install({ time: new Date('2026-12-15T18:00:00') });
+	await startCompact(page);
+	for (let i = 0; i < 9; i++) {
+		await done(page).click();
+		const side = page.getByTestId('side-go');
+		if (await side.isVisible().catch(() => false)) {
+			await side.click();
+			await done(page).click();
+		}
+		if (i < 8) await skip(page).click();
+	}
+	await expect(page).toHaveURL(/\/seance\/bilan$/);
+	await expect(page.getByTestId('kpi')).toBeVisible();
+	await expect(page.getByTestId('toast')).toHaveCount(0);
+});
+
+test('R2-9 cibles tactiles de 56 px en séance (Pause, Pourquoi ?, ±)', async ({ page }) => {
+	await startCompact(page);
+	const size = async (id: string) =>
+		page
+			.getByTestId(id)
+			.first()
+			.evaluate((el) => {
+				const b = el.getBoundingClientRect();
+				return Math.min(b.width, b.height);
+			});
+	expect(await size('pause')).toBeGreaterThanOrEqual(56);
+	expect(await size('coach-why')).toBeGreaterThanOrEqual(56);
+	await done(page).click();
+	await expect(page.getByTestId('rest-hand')).toBeVisible();
+	expect(await size('rest-fix-minus')).toBeGreaterThanOrEqual(56);
+	expect(await size('rest-fix-plus')).toBeGreaterThanOrEqual(56);
+});
+
+test('pendant la séance, la feuille « pourquoi » n’a pas de lien vers le journal', async ({
+	page
+}) => {
+	await startCompact(page);
+	await page.getByTestId('coach-why').first().click();
+	await expect(page.getByTestId('why-sheet')).toBeVisible();
+	await expect(page.getByTestId('why-lock')).toBeVisible();
+	await expect(page.getByTestId('why-journal')).toHaveCount(0);
 });

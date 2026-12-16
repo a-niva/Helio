@@ -16,7 +16,11 @@ const stamp = (evs: ReturnType<typeof onboardingEvents>): HelioEvent[] =>
 
 describe('Ton plan (S25)', () => {
 	it('alternates session names', () => {
-		expect(sessionNames('Full body A', 3)).toEqual(['Full body A', 'Full body B', 'Full body A']);
+		expect(sessionNames('Corps entier A', 3)).toEqual([
+			'Corps entier A',
+			'Corps entier B',
+			'Corps entier A'
+		]);
 		expect(sessionNames('Haut du corps', 2)).toEqual(['Haut du corps', 'Haut du corps']);
 	});
 

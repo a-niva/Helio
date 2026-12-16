@@ -37,7 +37,7 @@
 
 <button
 	type="button"
-	class="chip {chipState}"
+	class="chip press-c {chipState}"
 	class:text
 	data-state={chipState}
 	data-testid={testid}

@@ -94,7 +94,7 @@ describe('coach model (port of the reference tests)', () => {
 		expect(d1.repsBySet.every((r) => r >= 8 && r <= 12)).toBe(true);
 	});
 
-	it("decision : a la charge maximale, signal d'echelle (tempo, pause, variante) au lieu d'une hausse", () => {
+	it('decision : a la charge maximale, signal d’echelle (tempo, pause, variante) au lieu d’une hausse', () => {
 		const f = new StrengthFilter({ mode: 'loaded', s0: Math.log(45) });
 		f.P[0][0] = 0.0004;
 		const d = decideLoaded(f, { ...base, lastLoad: 24, lastFailed: false });

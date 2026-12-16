@@ -33,4 +33,12 @@
 		flex: 1;
 		min-width: 0;
 	}
+	/* hints may wrap, at --t-small at least, instead of being cut */
+	.mic :global(.hint) {
+		font: var(--t-small);
+		letter-spacing: normal;
+		text-transform: none;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
 </style>

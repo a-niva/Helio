@@ -19,9 +19,9 @@
 	const title = $derived(
 		{
 			off: 'Micro coupé',
-			listening: "À l'écoute",
-			heard: "À l'écoute",
-			keyword: "À l'écoute",
+			listening: 'À l’écoute',
+			heard: 'À l’écoute',
+			keyword: 'À l’écoute',
 			unavailable: 'Voix coupée'
 		}[state]
 	);
@@ -94,6 +94,11 @@
 			0 0 0 calc(6px + 6px * var(--lvl, 0)) var(--coach-halo-2),
 			0 0 0 calc(12px + 12px * var(--lvl, 0)) var(--coach-halo-3);
 		transition: box-shadow var(--d-1) linear;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ring.active {
+			transition: none;
+		}
 	}
 	svg {
 		width: 26px;

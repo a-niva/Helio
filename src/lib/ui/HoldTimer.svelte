@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { formatDuration } from './format';
+	import GhostDigits from './GhostDigits.svelte';
 	import { usePosed } from './posture';
 
 	let { elapsed, target, previous }: { elapsed: number; target: number; previous?: string } =
@@ -11,7 +12,9 @@
 </script>
 
 <div class="hold" data-testid="hold-timer">
-	<div class="time m-to-ok" class:reached class:posed={posed()}>{formatDuration(elapsed)}</div>
+	<div class="time m-to-ok" class:reached class:posed={posed()}>
+		<GhostDigits text={formatDuration(elapsed)} />
+	</div>
 	<div
 		class="bar"
 		role="progressbar"
@@ -41,8 +44,9 @@
 		font: var(--t-huge);
 		font-variant-numeric: tabular-nums;
 	}
+	/* k = 50 cqi, see VoiceCounter.svelte; the container is HoldScreen's .surface */
 	.time.posed {
-		font-size: 200px;
+		font-size: min(200px, 50cqi);
 		line-height: 0.85;
 	}
 	.time.reached {
@@ -50,7 +54,7 @@
 	}
 	.bar {
 		width: 100%;
-		height: 14px;
+		height: var(--bar-2);
 		background: var(--timer-track);
 		margin-top: var(--s-5);
 		position: relative;
@@ -70,8 +74,8 @@
 		left: 100%;
 		top: calc(-1 * var(--s-2));
 		bottom: calc(-1 * var(--s-2));
-		width: 4px;
-		margin-left: -4px;
+		width: var(--b-3);
+		margin-left: calc(-1 * var(--b-3));
 		background: var(--bone);
 	}
 	.scale {

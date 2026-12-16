@@ -519,7 +519,7 @@ export function planDetailed(
 	for (const m of loaded) {
 		const cut = lay.list.find((c) => c.item.ex.primary.includes(m));
 		checks.push(
-			`! ${MUSCLE_LABEL[m]} : encore sollicité${cut ? `, −1 série à l’exercice « ${cut.item.ex.name} »` : ''}`
+			`! ${MUSCLE_LABEL[m]} : encore sollicité${cut ? `, −1 série à l’exercice «\u00a0${cut.item.ex.name}\u00a0»` : ''}`
 		);
 	}
 	const est = Math.round(lay.min);
@@ -528,7 +528,7 @@ export function planDetailed(
 	);
 	if (env.returning && env.gapDays !== null)
 		// P10: no absence counter in any text.
-		checks.push('✓ Séance de reprise : environ 90 % de tes charges');
+		checks.push('✓ Séance de reprise : environ 90\u00a0% de tes charges');
 	if (env.calibrating()) checks.push('✓ Séance de calibration : ta réserve te sera demandée');
 	const cautioned = lay.list.filter((c) => env.cautionFor(c.target.exercise));
 	if (cautioned.length) {
@@ -544,7 +544,7 @@ export function planDetailed(
 		checks.push(
 			`! Zone ${ZONE_LABEL[consult]} signalée 3 fois en 30 jours : pense à consulter un professionnel`
 		);
-	if (dl.active) checks.push('! Semaine d’allègement : −40 % de volume, réserve +2');
+	if (dl.active) checks.push('! Semaine d’allègement : −40\u00a0% de volume, réserve +2');
 	else if (dl.due) checks.push('! Allègement proposé : à confirmer dans le journal du coach');
 	if (readiness === 'tired') checks.push('! Fatigué : une série en moins par exercice, réserve +1');
 	if (
@@ -558,7 +558,7 @@ export function planDetailed(
 	return {
 		plan: {
 			sessionId,
-			name: `Full body ${letter}`,
+			name: `Corps entier ${letter}`,
 			blocks,
 			estimatedMin: est,
 			checks

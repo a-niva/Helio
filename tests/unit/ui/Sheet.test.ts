@@ -1,9 +1,25 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Sheet from '$lib/ui/Sheet.svelte';
 
+// jsdom has no Web Animations: the exit transition finishes at once.
+beforeEach(() => {
+	Element.prototype.animate = function () {
+		const a = {
+			currentTime: 0,
+			cancel() {},
+			finish() {},
+			pause() {},
+			play() {},
+			set onfinish(fn: (() => void) | null) {
+				if (fn) queueMicrotask(fn);
+			}
+		};
+		return a as unknown as Animation;
+	};
+});
 afterEach(cleanup);
 
 const children = createRawSnippet(() => ({
@@ -27,7 +43,7 @@ describe('Sheet', () => {
 		render(Sheet, { open: true, label: 'Chargement', onclose, children });
 		await fireEvent.keyDown(window, { key: 'Escape' });
 		expect(onclose).toHaveBeenCalledTimes(1);
-		expect(screen.queryByRole('dialog')).toBeNull();
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 	});
 
 	it('closes on scrim click', async () => {

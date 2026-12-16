@@ -1,0 +1,757 @@
+<title>Choix visuels Helio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: a quiet review sheet; each question is a row of phone mock-ups that isolates one variable. */
+:root{
+  --bg:#f3f3f1; --fg:#191917; --mut:#5f5e59; --line:#dad9d4; --card:#ffffff; --sel:#2350b8; --selbg:#e6ecfa;
+  --f-ui:'Archivo','Helvetica Neue',Arial,sans-serif; --f-mono:'JetBrains Mono',ui-monospace,monospace;
+  --z:.56;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121211;--fg:#eeede8;--mut:#a3a29b;--line:#2e2d2a;--card:#1b1b19;--sel:#8fb0ff;--selbg:#1c2438;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121211;--fg:#eeede8;--mut:#a3a29b;--line:#2e2d2a;--card:#1b1b19;--sel:#8fb0ff;--selbg:#1c2438;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:400 15px/1.5 var(--f-ui)}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header h1{font:800 34px/1.05 var(--f-ui);margin:0 0 10px;text-wrap:balance}
+header p{margin:0 0 6px;max-width:68ch;color:var(--mut)}
+header p b{color:var(--fg)}
+.q{margin-top:44px;padding-top:24px;border-top:1px solid var(--line)}
+.q h2{font:700 21px/1.2 var(--f-ui);margin:0 0 4px;display:flex;gap:10px;align-items:baseline;text-wrap:balance}
+.q h2 .n{font:600 13px var(--f-mono);color:var(--mut);min-width:2.2em}
+.q .why{margin:0 0 16px 0;color:var(--mut);max-width:78ch}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:16px}
+.opts.wide{grid-template-columns:repeat(auto-fill,minmax(440px,1fr))}
+.opt{position:relative;display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;min-width:0}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt:has(input:checked){border-color:var(--sel);box-shadow:0 0 0 2px var(--sel);background:var(--selbg)}
+.opt:has(input:focus-visible){outline:3px solid var(--sel);outline-offset:3px}
+.frames{display:flex;gap:10px;justify-content:center}
+.cap{display:flex;gap:8px;align-items:baseline;font:600 15px/1.3 var(--f-ui)}
+.cap .k{font:600 13px var(--f-mono);display:inline-grid;place-items:center;min-width:24px;height:24px;border:1px solid var(--line);border-radius:6px}
+.opt:has(input:checked) .k{background:var(--sel);color:var(--card);border-color:var(--sel)}
+.cap .tag{font:500 12px var(--f-mono);color:var(--mut);margin-left:auto;white-space:nowrap}
+.opt p{margin:0;color:var(--mut);font-size:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:5;padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bar .in{max-width:1180px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar code{font:600 15px var(--f-mono);flex:1;min-width:0;overflow-wrap:anywhere}
+.bar small{color:var(--mut);font:500 13px var(--f-mono)}
+.bar button{font:700 14px var(--f-ui);padding:10px 16px;border-radius:8px;border:0;background:var(--fg);color:var(--bg);cursor:pointer}
+.bar button:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+@media (max-width:560px){:root{--z:.72}.opts.wide{grid-template-columns:1fr}.wide .frames{--z:.44}}
+.wide .frames .ph{--zz:.5}
+
+/* ---------- Phone mock-ups (each skin is a fixed visual world) ---------- */
+.ph{width:360px;height:720px;zoom:var(--zz,var(--z));flex:none;background:var(--bg);color:var(--fg);font:500 15px/1.4 var(--ft);border-radius:30px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgb(0 0 0 / .16),0 6px 18px rgb(0 0 0 / .10)}
+.sk-a{--bg:#11110f;--s1:#1b1a17;--s2:#25231f;--line:#34312b;--fg:#f2ede3;--mut:#a39d92;--act:#ffc21a;--onact:#11110f;--coach:#7fb2ff;--pr:#ff5b3a;--ok:#5bc27a;--fn:'Big Shoulders Display','Arial Narrow',sans-serif;--ft:'Archivo',Arial,sans-serif;--fm:'JetBrains Mono',monospace;--r:4px}
+.sk-b{--bg:#000;--s1:#0c0c0c;--s2:#161616;--line:#2a2a2a;--fg:#fff;--mut:#8c8c8c;--act:#ff5a1f;--onact:#000;--coach:#56d0ff;--pr:#ff3b30;--led:#ffb21a;--fn:'Big Shoulders Display','Arial Narrow',sans-serif;--ft:'Archivo',Arial,sans-serif;--fm:'JetBrains Mono',monospace;--r:0px}
+.sk-c{--bg:#e9ece8;--s1:#ffffff;--s2:#dde2dc;--line:#cfd5ce;--fg:#14201b;--mut:#56625c;--act:#1d6b58;--onact:#fff;--coach:#2a57c2;--pr:#c2410c;--fn:'Archivo',Arial,sans-serif;--ft:'Archivo',Arial,sans-serif;--fm:'JetBrains Mono',monospace;--r:20px}
+.sk-d{--bg:#151a2e;--s1:#1f2540;--s2:#2a3152;--line:#323a5e;--fg:#fff;--mut:#aab0cc;--act:#ffffff;--onact:#151a2e;--coach:#9cc2ff;--pr:#ff7a59;--fn:'Big Shoulders Display','Arial Narrow',sans-serif;--ft:'Archivo',Arial,sans-serif;--fm:'JetBrains Mono',monospace;--r:14px}
+.ph .sb{height:30px;flex:none;padding:0 22px;display:flex;justify-content:space-between;align-items:center;font:600 12px var(--fm);color:var(--mut)}
+.ph .pd{padding:6px 16px 0;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.ph .lab{font:600 12px/1.2 var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.ph .mut{color:var(--mut)}
+.ph .num{font-family:var(--fn);font-weight:800;line-height:.88;font-variant-numeric:tabular-nums}
+.ph .h1{font:900 46px/.92 var(--fn);text-transform:uppercase}
+.ph .h1n{font:700 30px/1.1 var(--ft);letter-spacing:-.01em}
+.ph .h1c{font:800 44px/.95 var(--fn)}
+.ph .sp{flex:1}
+.ph .dock{display:flex;gap:8px;padding:10px 16px 14px;flex:none}
+.ph .btn{height:64px;flex:1;display:grid;place-items:center;font:800 26px/1 var(--fn);text-transform:uppercase;letter-spacing:.02em;border-radius:var(--r);box-sizing:border-box}
+.ph .btn.pri{background:var(--act);color:var(--onact);box-shadow:inset 0 -4px 0 rgb(0 0 0 / .2)}
+.ph .btn.gh{border:2px solid var(--line);color:var(--fg)}
+.ph .btn.sm{flex:.6}
+.ph .tabs{display:flex;border-top:1px solid var(--line);height:58px;flex:none}
+.ph .tabs span{flex:1;display:grid;place-items:center;font:600 11px var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.ph .tabs .on{color:var(--fg)}
+.ph .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.ph .row .nm{font:600 16px/1.25 var(--ft)}
+.ph .row .sub{font:500 13px var(--ft);color:var(--mut)}
+.ph .row .v{font:800 26px/1 var(--fn);white-space:nowrap}
+.ph .week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.ph .week i{height:34px;display:grid;place-items:center;font:600 12px var(--fm);font-style:normal;border:1px solid var(--line);color:var(--mut);border-radius:var(--r)}
+.ph .week .d{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.ph .week .t{border:2px solid var(--fg);color:var(--fg)}
+.ph .gauge{position:relative;height:10px;background:var(--s2);border-radius:5px}
+.ph .gauge b{position:absolute;inset:0 auto 0 0;background:var(--fg);border-radius:5px}
+.ph .gauge i{position:absolute;top:-8px;width:2px;height:26px;background:var(--fg)}
+.ph .hz{height:10px;flex:none;background:repeating-linear-gradient(-45deg,#ffc21a 0 9px,#11110f 9px 18px)}
+.ph .chips{display:flex;gap:8px}
+.ph .chip{flex:1;height:48px;display:grid;place-items:center;border:2px solid var(--line);border-radius:var(--r);font:600 15px var(--ft)}
+.ph .card{background:var(--s1);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:8px}
+.ph .coach{color:var(--coach)}
+.ph .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:middle}
+.ph .hdr{display:flex;align-items:center;gap:10px;height:44px}
+.ph .ib{width:44px;height:44px;border-radius:var(--r);background:var(--s2);display:grid;place-items:center;font:700 16px var(--ft)}
+.ph .rail{flex:1;height:6px;background:var(--s2);border-radius:3px;position:relative}
+.ph .rail b{position:absolute;inset:0 auto 0 0;width:34%;background:var(--act);border-radius:3px}
+.ph .step{display:grid;grid-template-columns:64px 1fr 64px;align-items:center}
+.ph .step span{height:64px;display:grid;place-items:center;background:var(--s2);border-radius:var(--r);font:700 28px var(--ft)}
+.ph .step .num{text-align:center;font-size:96px}
+.ph .undo{display:flex;justify-content:space-between;align-items:center;height:52px;padding:0 16px;border-radius:var(--r);font:600 14px var(--ft)}
+.ph .tk{font:500 13px/1.5 var(--fm)}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Choix visuels Helio</h1>
+  <p>Quatorze questions pour cerner tes goûts avant de refondre les écrans. Chaque question ne change <b>qu’une seule chose</b> ; tout le reste reste identique. Données fictives.</p>
+  <p>Clique sur l’option que tu préfères (ou aucune, si rien ne te parle). La barre en bas compose ta réponse : <b>copie-la et colle-la dans le chat</b>, avec un mot si une option te plaît « presque ».</p>
+</header>
+
+<!-- Q1 -->
+<section class="q" data-q="1">
+  <h2><span class="n">1</span>Direction générale</h2>
+  <p class="why">L’identité d’ensemble, sur deux écrans : Aujourd’hui (au calme) et la série posée au sol (lue à 1,5 m). C’est le choix qui pèse le plus.</p>
+  <div class="opts wide">
+    <label class="opt"><input type="radio" name="q1" value="A">
+      <div class="frames">
+        <div class="ph sk-a"><div class="sb"><span>18:32</span><span>●●●</span></div>
+          <div class="pd">
+            <div class="lab">Mer. 16 déc. · 1/3 cette semaine</div>
+            <div><div class="h1n">Corps entier A</div><div class="mut">44 min · 9 exercices · plus lourd au squat</div></div>
+            <div class="week"><i class="d">L</i><i>M</i><i class="t">M</i><i>J</i><i>V</i><i>S</i><i>D</i></div>
+            <div>
+              <div class="row"><div><div class="nm">Développé couché</div><div class="sub">3 × 8–12</div></div><div class="v">16 kg</div></div>
+              <div class="row"><div><div class="nm">Squat gobelet</div><div class="sub">3 × 8–12</div></div><div class="v coach">↑ 22 kg</div></div>
+              <div class="row"><div><div class="nm">Rowing un bras</div><div class="sub">3 × 8–12</div></div><div class="v">20 kg</div></div>
+              <div class="row" style="border:0"><div><div class="nm">Tractions</div><div class="sub">2 × 8–20</div></div><div class="v">× 8</div></div>
+            </div>
+            <div class="sp"></div>
+          </div>
+          <div class="dock"><div class="btn gh sm">Préparer</div><div class="btn pri">Démarrer</div></div>
+          <div class="tabs"><span class="on">Aujourd’hui</span><span>Progrès</span><span>Plan</span></div>
+        </div>
+        <div class="ph sk-a" style="--bg:#000"><div class="sb"><span>18:41</span><span>●●●</span></div>
+          <div class="pd" style="gap:0">
+            <div style="display:flex;justify-content:space-between;font:600 16px var(--ft);color:var(--mut)"><span>Squat gobelet</span><span>série 2/3</span></div>
+            <div class="sp"></div>
+            <div class="num" style="font-size:300px;text-align:center">8</div>
+            <div class="gauge" style="margin:28px 8px 10px"><b style="width:62%"></b><i style="left:62%"></i><i style="left:92%"></i></div>
+            <div style="display:flex;justify-content:space-between;font:600 14px var(--fm);color:var(--mut);padding:0 8px"><span>0</span><span style="margin-left:52%">8</span><span>12</span></div>
+            <div class="sp"></div>
+            <div style="text-align:center;font:600 17px var(--ft);color:var(--mut);padding-bottom:24px"><span class="dot" style="color:var(--ok)"></span>J’écoute · dis « stop »</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><span class="k">A</span>Atelier<span class="tag">évolution</span></div>
+      <p>L’identité actuelle assagie : jaune pour l’action seulement, chiffres condensés, titres en casse normale, plus de bande de chantier.</p>
+    </label>
+
+    <label class="opt"><input type="radio" name="q1" value="B">
+      <div class="frames">
+        <div class="ph sk-b"><div class="sb"><span>18:32</span><span>●●●</span></div>
+          <div class="pd" style="padding:0;gap:0">
+            <div style="display:grid;grid-template-columns:1fr auto;border-bottom:1px solid var(--line)"><div style="padding:14px 16px" class="lab">MER 16 DÉC</div><div style="padding:14px 16px;border-left:1px solid var(--line)" class="lab">SEM. 1/3</div></div>
+            <div style="padding:16px;border-bottom:1px solid var(--line);display:flex;align-items:flex-end;gap:14px"><div class="num" style="font-size:120px;color:var(--led)">A</div><div style="padding-bottom:10px"><div style="font:900 30px/.95 var(--fn);text-transform:uppercase">Corps<br>entier</div></div></div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)">
+              <div style="padding:10px 16px"><div class="num" style="font-size:40px">44</div><div class="lab">MIN</div></div>
+              <div style="padding:10px 16px;border-left:1px solid var(--line)"><div class="num" style="font-size:40px">9</div><div class="lab">EXOS</div></div>
+              <div style="padding:10px 16px;border-left:1px solid var(--line)"><div class="num" style="font-size:40px;color:var(--coach)">+2</div><div class="lab">KG SQUAT</div></div>
+            </div>
+            <div style="padding:0 16px">
+              <div class="row"><span class="lab" style="color:var(--fg)">DÉVELOPPÉ COUCHÉ</span><span class="num" style="font-size:30px;color:var(--led)">16</span></div>
+              <div class="row"><span class="lab" style="color:var(--fg)">SQUAT GOBELET</span><span class="num" style="font-size:30px;color:var(--coach)">22</span></div>
+              <div class="row"><span class="lab" style="color:var(--fg)">ROWING UN BRAS</span><span class="num" style="font-size:30px;color:var(--led)">20</span></div>
+              <div class="row" style="border:0"><span class="lab" style="color:var(--fg)">TRACTIONS</span><span class="num" style="font-size:30px;color:var(--led)">×8</span></div>
+            </div>
+            <div class="sp"></div>
+          </div>
+          <div style="height:72px;flex:none;background:var(--act);color:#000;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font:900 30px var(--fn);text-transform:uppercase">Démarrer<span>▶</span></div>
+          <div class="tabs"><span class="on">Jour</span><span>Progrès</span><span>Plan</span></div>
+        </div>
+        <div class="ph sk-b"><div class="sb"><span>18:41</span><span>●●●</span></div>
+          <div class="pd" style="padding:0;gap:0">
+            <div style="display:grid;grid-template-columns:1fr auto;border-bottom:1px solid var(--line)"><div style="padding:14px 16px;font:900 22px var(--fn);text-transform:uppercase">Squat gobelet</div><div style="padding:14px 16px;border-left:1px solid var(--line);font:900 22px var(--fn)">2/3</div></div>
+            <div class="sp"></div>
+            <div style="position:relative;text-align:center">
+              <div class="num" style="font-size:280px;color:#1c1408;font-weight:900">88</div>
+              <div class="num" style="font-size:280px;color:var(--led);font-weight:900;position:absolute;inset:0;text-shadow:0 0 28px rgb(255 178 26 / .35)">08</div>
+            </div>
+            <div class="sp"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)"><div style="padding:16px"><div class="lab">CIBLE</div><div class="num" style="font-size:44px">8–12</div></div><div style="padding:16px;border-left:1px solid var(--line)"><div class="lab">MICRO</div><div class="num" style="font-size:44px;color:#3ddc84">ON</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><span class="k">B</span>Tableau d’affichage<span class="tag">radical, sportif</span></div>
+      <p>Noir pur, zones fixes séparées par des filets, chiffres ambrés façon panneau de stade, orange signal pour agir. Très lisible de loin.</p>
+    </label>
+
+    <label class="opt"><input type="radio" name="q1" value="C">
+      <div class="frames">
+        <div class="ph sk-c"><div class="sb"><span>18:32</span><span>●●●</span></div>
+          <div class="pd" style="gap:14px">
+            <div><div style="font:700 30px/1.1 var(--ft)">Mercredi</div><div class="mut">16 décembre · 1 séance sur 3</div></div>
+            <div class="card" style="padding:20px;gap:12px">
+              <div style="font:700 22px/1.2 var(--ft)">Corps entier A</div>
+              <div class="mut" style="margin-top:-8px">44 min · 9 exercices</div>
+              <div style="font:500 15px var(--ft);color:var(--act)"><span class="dot"></span>Plus lourd au squat aujourd’hui</div>
+              <div style="display:flex;flex-direction:column;gap:2px;font:500 15px/1.9 var(--ft)">
+                <div style="display:flex;justify-content:space-between"><span>Développé couché</span><span class="mut">16 kg</span></div>
+                <div style="display:flex;justify-content:space-between"><span>Squat gobelet</span><span style="color:var(--coach);font-weight:700">22 kg</span></div>
+                <div style="display:flex;justify-content:space-between"><span>Rowing un bras</span><span class="mut">20 kg</span></div>
+                <div style="display:flex;justify-content:space-between"><span>Tractions</span><span class="mut">× 8</span></div>
+              </div>
+            </div>
+            <div class="sp"></div>
+          </div>
+          <div class="dock" style="flex-direction:column"><div style="height:60px;border-radius:30px;background:var(--act);color:#fff;display:grid;place-items:center;font:700 19px var(--ft)">Démarrer</div><div style="text-align:center;font:600 15px var(--ft);color:var(--act)">Préparer la séance</div></div>
+          <div class="tabs" style="border:0"><span class="on" style="text-transform:none;font:600 12px var(--ft);letter-spacing:0">Aujourd’hui</span><span style="text-transform:none;font:600 12px var(--ft);letter-spacing:0">Progrès</span><span style="text-transform:none;font:600 12px var(--ft);letter-spacing:0">Plan</span></div>
+        </div>
+        <div class="ph sk-c"><div class="sb"><span>18:41</span><span>●●●</span></div>
+          <div class="pd" style="gap:0">
+            <div style="text-align:center;font:600 17px var(--ft);color:var(--mut)">Squat gobelet · série 2 sur 3</div>
+            <div class="sp"></div>
+            <div style="width:300px;height:300px;margin:0 auto;border-radius:50%;background:conic-gradient(var(--act) 0 62%,var(--s2) 62% 100%);display:grid;place-items:center">
+              <div style="width:262px;height:262px;border-radius:50%;background:var(--bg);display:grid;place-items:center"><div class="num" style="font:800 170px/1 var(--fn);letter-spacing:-.04em">8</div></div>
+            </div>
+            <div style="text-align:center;margin-top:18px;font:600 18px var(--ft)">Objectif 8 à 12</div>
+            <div class="sp"></div>
+            <div style="margin:0 auto 24px;padding:12px 20px;border-radius:24px;background:var(--s1);font:600 15px var(--ft)"><span class="dot" style="color:var(--act)"></span>J’écoute · dis « stop »</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><span class="k">C</span>Studio calme<span class="tag">rupture douce</span></div>
+      <p>Clair d’abord, une seule police en casse normale, grandes cartes arrondies, vert profond pour agir. Posé, premium, discret.</p>
+    </label>
+
+    <label class="opt"><input type="radio" name="q1" value="D">
+      <div class="frames">
+        <div class="ph sk-d"><div class="sb"><span>18:32</span><span>●●●</span></div>
+          <div class="pd">
+            <div class="lab">Mer. 16 déc.</div>
+            <div class="h1c">Corps entier A</div>
+            <div class="mut" style="margin-top:-6px">44 min · plus lourd au squat</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:12px;background:#e4573d;border-radius:14px;padding:12px 14px"><div style="flex:1;font:700 16px var(--ft)">Développé couché<div style="font:500 13px var(--ft);opacity:.85">Pectoraux</div></div><div class="num" style="font-size:30px">16 kg</div></div>
+              <div style="display:flex;align-items:center;gap:12px;background:#17a589;border-radius:14px;padding:12px 14px"><div style="flex:1;font:700 16px var(--ft)">Squat gobelet<div style="font:500 13px var(--ft);opacity:.85">Cuisses · +2 kg</div></div><div class="num" style="font-size:30px">22 kg</div></div>
+              <div style="display:flex;align-items:center;gap:12px;background:#4a6cd4;border-radius:14px;padding:12px 14px"><div style="flex:1;font:700 16px var(--ft)">Rowing un bras<div style="font:500 13px var(--ft);opacity:.85">Dos</div></div><div class="num" style="font-size:30px">20 kg</div></div>
+              <div style="display:flex;align-items:center;gap:12px;background:#4a6cd4;border-radius:14px;padding:12px 14px"><div style="flex:1;font:700 16px var(--ft)">Tractions<div style="font:500 13px var(--ft);opacity:.85">Dos</div></div><div class="num" style="font-size:30px">× 8</div></div>
+            </div>
+            <div class="sp"></div>
+          </div>
+          <div class="dock"><div class="btn pri" style="box-shadow:none">Démarrer</div></div>
+          <div class="tabs"><span class="on">Aujourd’hui</span><span>Progrès</span><span>Plan</span></div>
+        </div>
+        <div class="ph sk-d" style="--bg:#17a589;--mut:rgb(255 255 255 / .8)"><div class="sb" style="color:#fff"><span>18:41</span><span>●●●</span></div>
+          <div class="pd" style="gap:0">
+            <div style="display:flex;justify-content:space-between;font:800 24px var(--fn);text-transform:uppercase"><span>Squat gobelet</span><span>2/3</span></div>
+            <div class="sp"></div>
+            <div class="num" style="font-size:320px;text-align:center;font-weight:900">8</div>
+            <div style="display:flex;gap:6px;justify-content:center;margin-top:20px">
+              <i style="width:22px;height:22px;border-radius:50%;background:#fff"></i><i style="width:22px;height:22px;border-radius:50%;background:#fff"></i><i style="width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-sizing:border-box"></i><i style="width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-sizing:border-box"></i><i style="width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-sizing:border-box"></i>
+            </div>
+            <div style="text-align:center;font:600 16px var(--ft);margin-top:10px">8 atteint · encore jusqu’à 12</div>
+            <div class="sp"></div>
+            <div style="text-align:center;font:700 17px var(--ft);padding-bottom:24px">J’écoute · dis « stop »</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><span class="k">D</span>Couleur<span class="tag">énergique</span></div>
+      <p>Chaque groupe musculaire a sa couleur pleine ; en séance, tout l’écran prend la couleur de l’exercice. Vivant, ludique, reconnaissable.</p>
+    </label>
+  </div>
+</section>
+
+<!-- Q2 -->
+<section class="q" data-q="2">
+  <h2><span class="n">2</span>Titres hors séance</h2>
+  <p class="why">Les écrans calmes (Progrès, Plan, Réglages) : faut-il le même volume qu’en séance ?</p>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="q2" value="A">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span>20:10</span><span>●●●</span></div><div class="pd">
+        <div class="h1" style="font-size:52px">Progrès</div>
+        <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px"><div style="font:800 30px/1 var(--fn);text-transform:uppercase">Est-ce que je progresse ?</div><div class="mut">Planche : 41 → 60 s en 4 semaines.</div></div>
+        <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px"><div style="font:800 30px/1 var(--fn);text-transform:uppercase">Suis-je régulier ?</div><div class="mut">5 semaines au rythme d’affilée.</div></div>
+        <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px;border:0"><div style="font:800 30px/1 var(--fn);text-transform:uppercase">Le coach a-t-il raison ?</div><div class="mut">60 % de ses suggestions gardées.</div></div>
+      </div><div class="tabs"><span>Aujourd’hui</span><span class="on">Progrès</span><span>Plan</span></div></div></div>
+      <div class="cap"><span class="k">A</span>Capitales condensées<span class="tag">actuel</span></div>
+      <p>Même voix forte partout.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q2" value="B">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span>20:10</span><span>●●●</span></div><div class="pd">
+        <div style="font:700 34px/1.1 var(--ft);letter-spacing:-.015em">Progrès</div>
+        <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px"><div style="font:700 19px/1.25 var(--ft)">Est-ce que je progresse ?</div><div class="mut">Planche : 41 → 60 s en 4 semaines.</div></div>
+        <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px"><div style="font:700 19px/1.25 var(--ft)">Suis-je régulier ?</div><div class="mut">5 semaines au rythme d’affilée.</div></div>
+        <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px;border:0"><div style="font:700 19px/1.25 var(--ft)">Le coach a-t-il raison ?</div><div class="mut">60 % de ses suggestions gardées.</div></div>
+      </div><div class="tabs"><span>Aujourd’hui</span><span class="on">Progrès</span><span>Plan</span></div></div></div>
+      <div class="cap"><span class="k">B</span>Casse normale, grotesque<span class="tag">calme</span></div>
+      <p>La voix forte est réservée à la séance.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q2" value="C">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span>20:10</span><span>●●●</span></div><div class="pd">
+        <div style="font:800 52px/1 var(--fn)">Progrès</div>
+        <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px"><div style="font:800 28px/1.05 var(--fn)">Est-ce que je progresse ?</div><div class="mut">Planche : 41 → 60 s en 4 semaines.</div></div>
+        <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px"><div style="font:800 28px/1.05 var(--fn)">Suis-je régulier ?</div><div class="mut">5 semaines au rythme d’affilée.</div></div>
+        <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px;border:0"><div style="font:800 28px/1.05 var(--fn)">Le coach a-t-il raison ?</div><div class="mut">60 % de ses suggestions gardées.</div></div>
+      </div><div class="tabs"><span>Aujourd’hui</span><span class="on">Progrès</span><span>Plan</span></div></div></div>
+      <div class="cap"><span class="k">C</span>Casse normale, condensée<span class="tag">entre-deux</span></div>
+      <p>Garde la police de caractère, sans crier.</p>
+    </label>
+  </div>
+</section>
+
+<!-- Q3 -->
+<section class="q" data-q="3">
+  <h2><span class="n">3</span>Haut de l’écran en séance</h2>
+  <p class="why">Ce qui coiffe chaque écran de série : décor, repère d’avancement, ou rien.</p>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="q3" value="A">
+      <div class="frames"><div class="ph sk-a"><div class="hz"></div><div class="sb"><span></span><span></span></div><div class="pd">
+        <div class="hdr"><div class="ib">II</div><span class="tk mut">0:12</span><span class="tk mut" style="flex:1;letter-spacing:2px">ıııı ıı ▪▪▪ ııı ▪▪</span><span class="lab">○ Coupé</span></div>
+        <div class="h1">Développé couché</div><div class="tk mut">Série 1/3 · 8–12 reps · 3 en réserve</div>
+        <div class="lab" style="margin-top:10px">Charge · par haltère</div><div class="step"><span>−</span><div class="num">16</div><span>+</span></div>
+        <div class="sp"></div></div><div class="dock"><div class="btn pri">Série faite ✓</div></div></div></div>
+      <div class="cap"><span class="k">A</span>Bande de chantier<span class="tag">actuel</span></div>
+      <p>Rayures jaunes et noires, rail de traits.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q3" value="B">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd">
+        <div class="hdr"><div class="ib">II</div><div class="rail"><b></b></div><span class="tk mut">Exo 2/9</span></div>
+        <div class="h1" style="font-size:40px">Développé couché</div><div style="font:500 15px var(--ft)" class="mut">Série 1 sur 3 · 8 à 12 reps</div>
+        <div class="lab" style="margin-top:10px">Charge · par haltère</div><div class="step"><span>−</span><div class="num">16</div><span>+</span></div>
+        <div class="sp"></div></div><div class="dock"><div class="btn pri">Série faite ✓</div></div></div></div>
+      <div class="cap"><span class="k">B</span>Barre d’avancement<span class="tag">utile</span></div>
+      <p>Une barre fine dit où tu en es dans la séance.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q3" value="C">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd">
+        <div class="hdr"><div class="ib" style="background:transparent;border:2px solid var(--line)">II</div><span class="sp"></span><span class="tk mut">2/9</span></div>
+        <div class="h1" style="font-size:40px">Développé couché</div><div style="font:500 15px var(--ft)" class="mut">Série 1 sur 3 · 8 à 12 reps</div>
+        <div class="lab" style="margin-top:10px">Charge · par haltère</div><div class="step"><span>−</span><div class="num">16</div><span>+</span></div>
+        <div class="sp"></div></div><div class="dock"><div class="btn pri">Série faite ✓</div></div></div></div>
+      <div class="cap"><span class="k">C</span>Rien, cockpit sombre<span class="tag">minimal</span></div>
+      <p>Seulement Pause et un compteur ; le micro n’apparaît que s’il y a un souci.</p>
+    </label>
+  </div>
+</section>
+
+<!-- Q4 -->
+<section class="q" data-q="4">
+  <h2><span class="n">4</span>Couleur de l’action</h2>
+  <p class="why">La couleur du bouton principal (une seule par écran).</p>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="q4" value="A">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd">
+        <div class="h1" style="font-size:40px">Squat gobelet</div><div class="mut">Série 2 sur 3 · 8 à 12 reps</div>
+        <div class="lab" style="margin-top:14px">Charge</div><div class="step"><span>−</span><div class="num">22</div><span>+</span></div>
+        <div class="lab">Reps</div><div class="step"><span>−</span><div class="num coach">11</div><span>+</span></div>
+        <div class="sp"></div></div><div class="dock"><div class="btn pri">Série faite ✓</div></div></div></div>
+      <div class="cap"><span class="k">A</span>Jaune<span class="tag">actuel</span></div><p>Signal chantier, très visible.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q4" value="B">
+      <div class="frames"><div class="ph sk-a" style="--act:#ff5a1f;--onact:#fff"><div class="sb"><span></span><span></span></div><div class="pd">
+        <div class="h1" style="font-size:40px">Squat gobelet</div><div class="mut">Série 2 sur 3 · 8 à 12 reps</div>
+        <div class="lab" style="margin-top:14px">Charge</div><div class="step"><span>−</span><div class="num">22</div><span>+</span></div>
+        <div class="lab">Reps</div><div class="step"><span>−</span><div class="num coach">11</div><span>+</span></div>
+        <div class="sp"></div></div><div class="dock"><div class="btn pri">Série faite ✓</div></div></div></div>
+      <div class="cap"><span class="k">B</span>Orange signal<span class="tag">énergique</span></div><p>Plus chaud, plus sportif.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q4" value="C">
+      <div class="frames"><div class="ph sk-a" style="--act:#f2ede3;--onact:#11110f"><div class="sb"><span></span><span></span></div><div class="pd">
+        <div class="h1" style="font-size:40px">Squat gobelet</div><div class="mut">Série 2 sur 3 · 8 à 12 reps</div>
+        <div class="lab" style="margin-top:14px">Charge</div><div class="step"><span>−</span><div class="num">22</div><span>+</span></div>
+        <div class="lab">Reps</div><div class="step"><span>−</span><div class="num coach">11</div><span>+</span></div>
+        <div class="sp"></div></div><div class="dock"><div class="btn pri">Série faite ✓</div></div></div></div>
+      <div class="cap"><span class="k">C</span>Blanc os<span class="tag">monochrome</span></div><p>La couleur est gardée pour le coach et les records.</p>
+    </label>
+  </div>
+</section>
+
+<!-- Q5 -->
+<section class="q" data-q="5">
+  <h2><span class="n">5</span>Valeurs proposées par le coach</h2>
+  <p class="why">Dans les listes : comment distinguer ce que le coach propose, et ce qu’il a changé.</p>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="q5" value="A">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd"><div class="lab">Au programme</div><div>
+        <div class="row"><div><div class="nm">Développé couché</div><div class="sub">3 × 8–12</div></div><div class="v coach">2 × 16 kg ◆</div></div>
+        <div class="row"><div><div class="nm">Squat gobelet</div><div class="sub">3 × 8–12</div></div><div class="v coach">22 kg ◆</div></div>
+        <div class="row"><div><div class="nm">Rowing un bras</div><div class="sub">3 × 8–12</div></div><div class="v coach">20 kg ◆</div></div>
+        <div class="row"><div><div class="nm">Marche du fermier</div><div class="sub">2 × 30 s</div></div><div class="v coach">30 s ◆</div></div>
+        <div class="row"><div><div class="nm">Tractions</div><div class="sub">2 × 8–20</div></div><div class="v coach">× 8 ◆</div></div></div></div></div></div>
+      <div class="cap"><span class="k">A</span>Tout en bleu<span class="tag">actuel</span></div><p>Chaque valeur est marquée « coach ».</p>
+    </label>
+    <label class="opt"><input type="radio" name="q5" value="B">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd"><div class="lab">Au programme</div><div>
+        <div class="row"><div><div class="nm">Développé couché</div><div class="sub">3 × 8–12</div></div><div class="v">2 × 16 kg</div></div>
+        <div class="row"><div><div class="nm">Squat gobelet</div><div class="sub coach">+2 kg depuis jeudi</div></div><div class="v coach">22 kg ◆</div></div>
+        <div class="row"><div><div class="nm">Rowing un bras</div><div class="sub">3 × 8–12</div></div><div class="v">20 kg</div></div>
+        <div class="row"><div><div class="nm">Marche du fermier</div><div class="sub">2 × 30 s</div></div><div class="v">30 s</div></div>
+        <div class="row"><div><div class="nm">Tractions</div><div class="sub coach">+1 rep visée</div></div><div class="v coach">× 9 ◆</div></div></div></div></div></div>
+      <div class="cap"><span class="k">B</span>Bleu = changement<span class="tag">recommandé</span></div><p>Neutre par défaut ; le bleu et la raison seulement quand le coach change quelque chose.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q5" value="C">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd"><div class="lab">Au programme</div><div>
+        <div class="row"><div><div class="nm">Développé couché</div><div class="sub">3 × 8–12</div></div><div class="v" style="font-size:22px">2 × 16 kg</div></div>
+        <div class="row"><div><div class="nm">Squat gobelet</div><div class="sub">3 × 8–12</div></div><div class="v" style="font-size:22px">22 kg <span style="display:inline-block;font:700 12px var(--fm);background:var(--coach);color:#11110f;padding:3px 6px;border-radius:4px;vertical-align:middle">↑2</span></div></div>
+        <div class="row"><div><div class="nm">Rowing un bras</div><div class="sub">3 × 8–12</div></div><div class="v" style="font-size:22px">20 kg</div></div>
+        <div class="row"><div><div class="nm">Marche du fermier</div><div class="sub">2 × 30 s</div></div><div class="v" style="font-size:22px">30 s</div></div>
+        <div class="row"><div><div class="nm">Tractions</div><div class="sub">2 × 8–20</div></div><div class="v" style="font-size:22px">× 9 <span style="display:inline-block;font:700 12px var(--fm);background:var(--coach);color:#11110f;padding:3px 6px;border-radius:4px;vertical-align:middle">↑1</span></div></div></div></div></div></div>
+      <div class="cap"><span class="k">C</span>Pastille discrète<span class="tag">compact</span></div><p>Valeurs plus petites, une pastille signale le changement.</p>
+    </label>
+  </div>
+</section>
+
+<!-- Q6 -->
+<section class="q" data-q="6">
+  <h2><span class="n">6</span>Forme des surfaces et des boutons</h2>
+  <p class="why">Angles, bords, remplissages : la « matière » de l’app.</p>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="q6" value="A">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd">
+        <div class="h1n">Corps entier A</div><div class="mut" style="margin-top:-8px">44 min · 9 exercices</div>
+        <div style="border:2px solid var(--line);border-radius:4px;padding:14px"><div class="lab">Allègement</div><div style="margin-top:6px">Après 6 semaines, on allège : moins de séries.</div></div>
+        <div class="lab">Ta forme aujourd’hui</div><div class="chips"><div class="chip">En forme</div><div class="chip">Normal</div><div class="chip">Fatigué</div></div>
+        <div class="sp"></div></div><div class="dock"><div class="btn gh sm">Préparer</div><div class="btn pri">Démarrer</div></div></div></div>
+      <div class="cap"><span class="k">A</span>Angles vifs, contours<span class="tag">actuel</span></div><p>Bords épais de 2 px, presque aucun arrondi.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q6" value="B">
+      <div class="frames"><div class="ph sk-a" style="--r:10px"><div class="sb"><span></span><span></span></div><div class="pd">
+        <div class="h1n">Corps entier A</div><div class="mut" style="margin-top:-8px">44 min · 9 exercices</div>
+        <div style="background:var(--s1);border-radius:10px;padding:14px"><div class="lab">Allègement</div><div style="margin-top:6px">Après 6 semaines, on allège : moins de séries.</div></div>
+        <div class="lab">Ta forme aujourd’hui</div><div class="chips"><div class="chip" style="border:0;background:var(--s2)">En forme</div><div class="chip" style="border:0;background:var(--fg);color:var(--bg)">Normal</div><div class="chip" style="border:0;background:var(--s2)">Fatigué</div></div>
+        <div class="sp"></div></div><div class="dock"><div class="btn sm" style="background:var(--s2)">Préparer</div><div class="btn pri">Démarrer</div></div></div></div>
+      <div class="cap"><span class="k">B</span>Surfaces tonales<span class="tag">recommandé</span></div><p>Pas de bords : des fonds légèrement plus clairs, arrondi moyen.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q6" value="C">
+      <div class="frames"><div class="ph sk-a" style="--r:28px"><div class="sb"><span></span><span></span></div><div class="pd">
+        <div class="h1n">Corps entier A</div><div class="mut" style="margin-top:-8px">44 min · 9 exercices</div>
+        <div style="background:var(--s1);border-radius:22px;padding:16px 18px"><div class="lab">Allègement</div><div style="margin-top:6px">Après 6 semaines, on allège : moins de séries.</div></div>
+        <div class="lab">Ta forme aujourd’hui</div><div class="chips"><div class="chip" style="border:0;background:var(--s2);border-radius:24px">En forme</div><div class="chip" style="border:0;background:var(--fg);color:var(--bg);border-radius:24px">Normal</div><div class="chip" style="border:0;background:var(--s2);border-radius:24px">Fatigué</div></div>
+        <div class="sp"></div></div><div class="dock"><div class="btn sm" style="background:var(--s2)">Préparer</div><div class="btn pri">Démarrer</div></div></div></div>
+      <div class="cap"><span class="k">C</span>Pilules, très arrondi<span class="tag">doux</span></div><p>Cartes et boutons en pilule, plus amical.</p>
+    </label>
+  </div>
+</section>
+
+<!-- Q7 -->
+<section class="q" data-q="7">
+  <h2><span class="n">7</span>Écran de repos</h2>
+  <p class="why">Entre deux séries : aujourd’hui 8 blocs se disputent l’œil.</p>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="q7" value="A">
+      <div class="frames"><div class="ph sk-a"><div class="hz"></div><div class="pd" style="padding-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center" class="tk"><span>Série 1 · 10 reps</span><span style="display:flex;gap:6px"><span class="ib" style="width:40px;height:40px">−</span><span class="ib" style="width:40px;height:40px">+</span></span></div>
+        <div style="width:210px;height:210px;margin:0 auto;border-radius:50%;border:12px solid var(--fg);display:grid;place-items:center;box-sizing:border-box"><div style="text-align:center"><div class="lab">Repos</div><div class="num" style="font-size:78px">1:24</div><div class="tk mut">sur 2:00 · appris</div></div></div>
+        <div class="tk" style="text-align:center">Ensuite · série 2 : <span class="coach">2 × 16 kg × 9</span></div>
+        <div class="lab">Il t’en restait combien ?</div><div class="chips"><div class="chip">0</div><div class="chip">1</div><div class="chip">2</div><div class="chip">3</div><div class="chip">4+</div></div>
+        <div class="tk mut" style="display:flex;justify-content:space-between"><span>Chargement · série 2</span><span>Rien à changer</span></div>
+        <div class="undo" style="background:var(--fg);color:var(--bg)"><span>Série 1 · 10 reps</span><u>ANNULER</u></div>
+      </div><div class="dock"><div class="btn gh sm">−15 s</div><div class="btn gh sm">+30 s</div><div class="btn" style="background:var(--fg);color:var(--bg)">Passer</div></div></div></div>
+      <div class="cap"><span class="k">A</span>Tout visible<span class="tag">actuel</span></div><p>Tout est là, au même niveau.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q7" value="B">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd">
+        <div class="hdr"><div class="ib">II</div><div class="rail"><b></b></div><span class="tk mut">2/9</span></div>
+        <div style="text-align:center;margin-top:8px"><div class="lab">Repos</div><div class="num" style="font-size:150px">1:24</div><div class="mut">repos habituel 2:00</div></div>
+        <div class="card"><div class="lab">Ensuite · série 2 sur 3</div><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:600 17px var(--ft)">Développé couché</span><span class="num" style="font-size:34px">16 kg × 9</span></div></div>
+        <div class="sp"></div>
+        <div class="undo" style="background:var(--s2)"><span>Série 1 : 10 reps · <span class="mut">il t’en restait ?</span></span><u>Annuler</u></div>
+      </div><div class="dock"><div class="btn gh sm" style="font-size:20px">−15 s</div><div class="btn gh sm" style="font-size:20px">+30 s</div><div class="btn gh">Passer</div></div></div></div>
+      <div class="cap"><span class="k">B</span>Minuteur héros<span class="tag">recommandé</span></div><p>Un chiffre, une carte « Ensuite », le reste replié.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q7" value="C">
+      <div class="frames"><div class="ph sk-a" style="background:linear-gradient(to top,#2a2820 0 58%,#11110f 58% 100%)"><div class="sb"><span></span><span></span></div><div class="pd">
+        <div style="display:flex;justify-content:space-between" class="mut"><span>Repos</span><span>2:00</span></div>
+        <div class="sp"></div>
+        <div class="num" style="font-size:190px;text-align:center">1:24</div>
+        <div style="text-align:center;font:600 17px var(--ft)">Ensuite : développé couché, 16 kg × 9</div>
+        <div class="sp"></div>
+      </div><div class="dock"><div class="btn gh sm" style="font-size:20px">+30 s</div><div class="btn gh">Passer</div></div></div></div>
+      <div class="cap"><span class="k">C</span>Remplissage plein écran<span class="tag">sans lire</span></div><p>Le fond monte comme un sablier : on comprend sans lire.</p>
+    </label>
+  </div>
+</section>
+
+<!-- Q8 -->
+<section class="q" data-q="8">
+  <h2><span class="n">8</span>Compteur posé au sol</h2>
+  <p class="why">Lu à 1,5 m pendant l’effort. Comment montrer où tu en es par rapport à la cible ?</p>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="q8" value="A">
+      <div class="frames"><div class="ph sk-a" style="--bg:#000"><div class="sb"><span></span><span></span></div><div class="pd" style="gap:0">
+        <div class="mut" style="font:600 16px var(--ft);display:flex;justify-content:space-between"><span>Squat gobelet</span><span>2/3</span></div><div class="sp"></div>
+        <div class="num" style="font-size:330px;text-align:center">8</div>
+        <div style="text-align:center;font:600 20px var(--ft)" class="mut">cible 8–12</div><div class="sp"></div></div></div></div>
+      <div class="cap"><span class="k">A</span>Le chiffre seul</div><p>Maximum de taille, la cible en texte.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q8" value="B">
+      <div class="frames"><div class="ph sk-a" style="--bg:#000"><div class="sb"><span></span><span></span></div><div class="pd" style="gap:0">
+        <div class="mut" style="font:600 16px var(--ft);display:flex;justify-content:space-between"><span>Squat gobelet</span><span>2/3</span></div><div class="sp"></div>
+        <div style="width:320px;height:320px;margin:0 auto;border-radius:50%;background:conic-gradient(var(--fg) 0 66%,#2a2820 66% 100%);display:grid;place-items:center"><div style="width:280px;height:280px;border-radius:50%;background:#000;display:grid;place-items:center"><div class="num" style="font-size:220px">8</div></div></div>
+        <div style="text-align:center;font:600 20px var(--ft);margin-top:14px" class="mut">anneau plein à 12</div><div class="sp"></div></div></div></div>
+      <div class="cap"><span class="k">B</span>Chiffre dans un anneau</div><p>L’anneau se remplit jusqu’au haut de la cible.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q8" value="C">
+      <div class="frames"><div class="ph sk-a" style="--bg:#000"><div class="sb"><span></span><span></span></div><div class="pd" style="gap:0;flex-direction:row;align-items:stretch;padding-bottom:20px">
+        <div style="flex:1;display:flex;flex-direction:column"><div class="mut" style="font:600 16px var(--ft)">Squat gobelet · 2/3</div><div class="sp"></div><div class="num" style="font-size:300px">8</div><div class="sp"></div></div>
+        <div style="width:44px;background:#2a2820;border-radius:8px;position:relative;margin-top:40px"><div style="position:absolute;inset:auto 0 0 0;height:66%;background:var(--fg);border-radius:8px"></div><div style="position:absolute;left:-10px;right:-10px;bottom:66%;height:3px;background:var(--act)"></div><div style="position:absolute;left:-10px;right:-10px;top:0;height:3px;background:var(--act)"></div></div>
+      </div></div></div>
+      <div class="cap"><span class="k">C</span>Chiffre et colonne</div><p>Une colonne monte ; les deux traits jaunes marquent 8 et 12.</p>
+    </label>
+  </div>
+</section>
+
+<!-- Q9 -->
+<section class="q" data-q="9">
+  <h2><span class="n">9</span>Bilan de fin de séance</h2>
+  <p class="why">Aujourd’hui l’écran le plus faible. Quel ton pour le moment de fin ?</p>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="q9" value="A">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd">
+        <div class="lab">Séance terminée · mer. 16 déc.</div><div class="h1n">Corps entier A</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line)"><div style="padding:12px 0"><div class="num" style="font-size:44px">38</div><div class="lab">min</div></div><div style="padding:12px 0"><div class="num" style="font-size:44px">18</div><div class="lab">séries</div></div><div style="padding:12px 0"><div class="num" style="font-size:44px;color:var(--pr)">2</div><div class="lab">records</div></div></div>
+        <div><div class="row"><span class="nm">Squat gobelet</span><span class="mut">22 kg × 12</span></div><div class="row" style="border:0"><span class="nm">Tractions</span><span class="mut">9 reps</span></div></div>
+        <div class="lab">Comment c’était ?</div><div class="chips"><div class="chip">Facile</div><div class="chip">Correct</div><div class="chip">Dur</div></div>
+        <div class="sp"></div></div><div class="dock"><div class="btn pri">Terminer</div></div></div></div>
+      <div class="cap"><span class="k">A</span>Statistiques sobres</div><p>Clair et rangé, sans effet.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q9" value="B">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd">
+        <div style="background:#f2ede3;color:#11110f;border-radius:4px;padding:18px 18px 22px;font:500 14px/1.6 var(--fm);position:relative;-webkit-mask:radial-gradient(circle 7px at 50% 100%,#0000 98%,#000) 0 0/18px 100%">
+          <div style="font:900 28px/1 var(--fn);text-transform:uppercase">Corps entier A</div><div>mer. 16 déc. · 18:32 → 19:10</div>
+          <div style="border-top:1px dashed #11110f;margin:10px 0"></div>
+          <div style="display:flex;justify-content:space-between"><span>Séries</span><span>18</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Durée</span><span>38 min</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Squat gobelet</span><span>22 kg × 12 ↑</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Tractions</span><span>9 ↑</span></div>
+          <div style="border-top:1px dashed #11110f;margin:10px 0"></div>
+          <div style="display:flex;justify-content:space-between;font-weight:600"><span>Prochaine</span><span>ven. · Corps entier B</span></div>
+          <div style="position:absolute;right:16px;top:64px;transform:rotate(-12deg);border:3px solid #d6332b;color:#d6332b;font:900 26px var(--fn);padding:2px 10px;border-radius:4px">2 RECORDS</div>
+        </div>
+        <div class="chips"><div class="chip">Facile</div><div class="chip">Correct</div><div class="chip">Dur</div></div>
+        <div class="sp"></div></div><div class="dock"><div class="btn pri">Terminer</div></div></div></div>
+      <div class="cap"><span class="k">B</span>Ticket<span class="tag">objet</span></div><p>Un reçu de séance, tamponné s’il y a record ; on le retrouve dans l’historique.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q9" value="C">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd" style="text-align:center">
+        <div class="sp"></div>
+        <div style="font:900 30px var(--fn);text-transform:uppercase;color:var(--act)">Bien joué</div>
+        <div class="num" style="font-size:150px;color:var(--pr)">2</div><div style="font:900 34px var(--fn);text-transform:uppercase;margin-top:-6px">records</div>
+        <div class="mut">Squat gobelet 22 kg × 12 · Tractions 9</div>
+        <div class="mut">38 min · 18 séries</div>
+        <div class="sp"></div>
+        <div class="chips"><div class="chip">Facile</div><div class="chip">Correct</div><div class="chip">Dur</div></div>
+      </div><div class="dock"><div class="btn pri">Terminer</div></div></div></div>
+      <div class="cap"><span class="k">C</span>Célébration<span class="tag">émotion</span></div><p>Le résultat marquant en grand ; sobre les jours sans record.</p>
+    </label>
+  </div>
+</section>
+
+<!-- Q10 -->
+<section class="q" data-q="10">
+  <h2><span class="n">10</span>Écran Aujourd’hui</h2>
+  <p class="why">Le premier écran de chaque séance. Aujourd’hui, la séance n’occupe que 40 % de la hauteur.</p>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="q10" value="A">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd" style="gap:10px">
+        <div class="lab">Mer. 16 déc.</div><div class="week"><i class="d">L</i><i>M</i><i class="t">M</i><i>J</i><i>V</i><i>S</i><i>D</i></div>
+        <div style="border-left:3px solid #e8a33d;background:var(--s1);padding:10px 12px;font-size:14px">Après 6 semaines, on allège : moins de séries.</div>
+        <div class="h1n" style="font-size:26px">Corps entier A</div>
+        <div style="display:flex;gap:10px;align-items:center"><div style="display:grid;grid-template-columns:repeat(2,18px);gap:2px">■■■■</div><div class="mut" style="font-size:14px">Tous tes muscles sont récupérés.</div></div>
+        <div><div class="row"><span class="nm">Développé couché</span><span class="v" style="font-size:22px">16 kg</span></div><div class="row"><span class="nm">Squat gobelet</span><span class="v coach" style="font-size:22px">22 kg</span></div><div class="row" style="border:0"><span class="nm">Rowing un bras</span><span class="v" style="font-size:22px">20 kg</span></div></div>
+        <div class="sp"></div></div><div class="dock"><div class="btn gh sm">Préparer</div><div class="btn pri">Démarrer</div></div><div class="tabs"><span class="on">Aujourd’hui</span><span>Progrès</span><span>Plan</span></div></div></div>
+      <div class="cap"><span class="k">A</span>Tableau du jour<span class="tag">actuel réorganisé</span></div><p>Tout ce qui compte, empilé : semaine, allègement, récupération, liste.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q10" value="B">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd" style="gap:12px">
+        <div class="lab">Mer. 16 déc. · 1/3 cette semaine</div>
+        <div style="font:700 26px/1.2 var(--ft);text-wrap:balance">Corps entier A, 44 min. Plus lourd au squat.</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;background:var(--s1);border-radius:4px;padding:10px 12px"><span style="font-size:14px">Semaine plus légère proposée</span><span style="width:44px;height:26px;border-radius:13px;background:var(--s2);position:relative"><i style="position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--mut)"></i></span></div>
+        <div style="font:500 16px/2 var(--ft)">Développé couché<br>Squat gobelet <span class="coach">↑</span><br>Rowing un bras<br>Marche du fermier<br><span class="mut">+ 5 autres</span></div>
+        <div class="sp"></div></div><div class="dock"><div class="btn gh sm">Ajuster</div><div class="btn pri">Démarrer</div></div><div class="tabs"><span class="on">Aujourd’hui</span><span>Progrès</span><span>Plan</span></div></div></div>
+      <div class="cap"><span class="k">B</span>La réponse d’abord<span class="tag">recommandé</span></div><p>Une phrase du coach, la liste des noms, le détail dans « Ajuster ».</p>
+    </label>
+    <label class="opt"><input type="radio" name="q10" value="C">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd" style="gap:12px">
+        <div class="week"><i class="d">L</i><i>M</i><i class="t">M</i><i>J</i><i>V</i><i>S</i><i>D</i></div>
+        <div class="sp"></div>
+        <div style="background:var(--s1);border-radius:4px;overflow:hidden">
+          <div style="background:var(--act);color:var(--onact);padding:22px 18px"><div class="lab" style="color:var(--onact)">Prochaine séance</div><div style="font:900 44px/.95 var(--fn);text-transform:uppercase;margin-top:6px">Corps entier A</div><div style="font:600 15px var(--ft);margin-top:8px">44 min · 9 exercices</div></div>
+          <div style="padding:14px 18px;display:flex;flex-direction:column;gap:6px"><span>Plus lourd au squat (+2 kg)</span><span class="mut">Semaine plus légère proposée · voir</span></div>
+        </div>
+        <div class="sp"></div></div><div class="dock"><div class="btn pri">Démarrer ▶</div></div><div class="tabs"><span class="on">Aujourd’hui</span><span>Progrès</span><span>Plan</span></div></div></div>
+      <div class="cap"><span class="k">C</span>Une carte, un geste<span class="tag">épuré</span></div><p>Une grande carte « prochaine séance » ; la liste s’ouvre en la touchant.</p>
+    </label>
+  </div>
+</section>
+
+<!-- Q11 -->
+<section class="q" data-q="11">
+  <h2><span class="n">11</span>Mouvement : rep comptée et série validée</h2>
+  <p class="why">Animé en boucle : le compteur passe de 7 à 8, puis la série est validée. (Rien ne bouge si ton système demande moins d’animations.)</p>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="q11" value="A">
+      <div class="frames"><div class="ph sk-a anim a-sobre" style="--bg:#000"><div class="sb"><span></span><span></span></div><div class="pd" style="gap:0;align-items:center">
+        <div class="sp"></div><div class="ctr"><span class="o num">7</span><span class="n num">8</span></div><div class="ok">✓ Série enregistrée</div><div class="sp"></div></div></div></div>
+      <div class="cap"><span class="k">A</span>Sobre</div><p>Fondus courts, une coche.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q11" value="B">
+      <div class="frames"><div class="ph sk-a anim a-meca" style="--bg:#000"><div class="sb"><span></span><span></span></div><div class="pd" style="gap:0;align-items:center">
+        <div class="sp"></div><div class="ctr"><span class="o num">7</span><span class="n num">8</span></div><div class="ok">✓ Série enregistrée</div><div class="sp"></div></div></div></div>
+      <div class="cap"><span class="k">B</span>Mécanique</div><p>Le chiffre bascule comme un afficheur à palettes.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q11" value="C">
+      <div class="frames"><div class="ph sk-a anim a-fete" style="--bg:#000"><div class="sb"><span></span><span></span></div><div class="pd" style="gap:0;align-items:center">
+        <div class="sp"></div><div class="ctr"><span class="o num">7</span><span class="n num">8</span><i class="ring"></i></div><div class="ok">✓ Série enregistrée</div><div class="sp"></div></div></div></div>
+      <div class="cap"><span class="k">C</span>Festif</div><p>Rebond, onde, tampon : on sent chaque rep.</p>
+    </label>
+  </div>
+</section>
+
+<!-- Q12 -->
+<section class="q" data-q="12">
+  <h2><span class="n">12</span>Écran Progrès</h2>
+  <p class="why">Répondre aux quatre questions : liste repliée, cartes, ou une seule réponse à la une.</p>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="q12" value="A">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd">
+        <div style="font:700 32px var(--ft)">Progrès</div>
+        <div class="row" style="flex-direction:column;align-items:stretch;gap:2px"><div style="display:flex;justify-content:space-between;font:700 18px var(--ft)">Est-ce que je progresse ?<span>⌄</span></div><div class="mut">Planche : 41 → 60 s en 4 semaines.</div></div>
+        <div class="row" style="flex-direction:column;align-items:stretch;gap:2px"><div style="display:flex;justify-content:space-between;font:700 18px var(--ft)">Suis-je équilibré ?<span>⌄</span></div><div class="mut">Triceps un peu en retrait.</div></div>
+        <div class="row" style="flex-direction:column;align-items:stretch;gap:2px"><div style="display:flex;justify-content:space-between;font:700 18px var(--ft)">Suis-je régulier ?<span>⌄</span></div><div class="mut">5 semaines au rythme d’affilée.</div></div>
+        <div class="row" style="flex-direction:column;align-items:stretch;gap:2px;border:0"><div style="display:flex;justify-content:space-between;font:700 18px var(--ft)">Le coach a-t-il raison ?<span>⌄</span></div><div class="mut">60 % de ses suggestions gardées.</div></div>
+      </div><div class="tabs"><span>Aujourd’hui</span><span class="on">Progrès</span><span>Plan</span></div></div></div>
+      <div class="cap"><span class="k">A</span>Questions repliées<span class="tag">actuel</span></div><p>Une phrase par question, le détail s’ouvre.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q12" value="B">
+      <div class="frames"><div class="ph sk-a" style="--r:10px"><div class="sb"><span></span><span></span></div><div class="pd" style="gap:10px">
+        <div style="font:700 32px var(--ft)">Progrès</div>
+        <div class="card"><div class="lab">Je progresse ?</div><div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="num" style="font-size:44px">+19 s</div><div class="mut" style="font-size:13px">planche, 4 semaines</div></div><svg width="120" height="44" viewBox="0 0 120 44"><polyline points="2,40 30,32 60,22 90,14 118,4" fill="none" stroke="#f2ede3" stroke-width="3"/><circle cx="118" cy="4" r="4" fill="#ff5b3a"/></svg></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="card"><div class="lab">Régulier ?</div><div class="num" style="font-size:40px">5 sem.</div><div class="mut" style="font-size:13px">au rythme</div></div>
+          <div class="card"><div class="lab">Coach juste ?</div><div class="num" style="font-size:40px">60 %</div><div class="mut" style="font-size:13px">gardé tel quel</div></div>
+        </div>
+        <div class="card"><div class="lab">Équilibré ?</div><div style="display:flex;gap:4px;align-items:flex-end;height:40px"><i style="flex:1;height:90%;background:var(--fg)"></i><i style="flex:1;height:80%;background:var(--fg)"></i><i style="flex:1;height:85%;background:var(--fg)"></i><i style="flex:1;height:40%;background:#e8a33d"></i><i style="flex:1;height:75%;background:var(--fg)"></i></div><div class="mut" style="font-size:13px">triceps en retrait</div></div>
+      </div><div class="tabs"><span>Aujourd’hui</span><span class="on">Progrès</span><span>Plan</span></div></div></div>
+      <div class="cap"><span class="k">B</span>Cartes-réponses<span class="tag">recommandé</span></div><p>Un chiffre et un mini-graphique par question.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q12" value="C">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd" style="gap:14px">
+        <div class="lab">Cette semaine</div>
+        <div style="font:700 28px/1.2 var(--ft);text-wrap:balance">Ta planche a gagné 19 secondes en un mois.</div>
+        <svg width="328" height="150" viewBox="0 0 328 150"><line x1="0" y1="140" x2="328" y2="140" stroke="#34312b"/><polyline points="4,130 60,112 120,96 180,70 240,52 320,14" fill="none" stroke="#f2ede3" stroke-width="3"/><circle cx="320" cy="14" r="6" fill="#ff5b3a"/></svg>
+        <div class="mut">Ensuite : tu es régulier depuis 5 semaines · le coach a vu juste 6 fois sur 10.</div>
+        <div class="sp"></div>
+      </div><div class="tabs"><span>Aujourd’hui</span><span class="on">Progrès</span><span>Plan</span></div></div></div>
+      <div class="cap"><span class="k">C</span>Une réponse à la une<span class="tag">éditorial</span></div><p>La question qui a le plus à dire cette semaine, en grand.</p>
+    </label>
+  </div>
+</section>
+
+<!-- Q13 -->
+<section class="q" data-q="13">
+  <h2><span class="n">13</span>Densité des listes (historique, bibliothèque)</h2>
+  <p class="why">Combien d’informations par ligne.</p>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="q13" value="A">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd" style="gap:0">
+        <div style="font:700 28px var(--ft);margin-bottom:8px">Historique</div>
+        <div class="row"><div><div class="nm">Corps entier B</div><div class="sub">Lun. 14 · 38 min · 18 séries</div></div><span class="lab" style="color:var(--pr)">◆ 6 records</span></div>
+        <div class="row"><div><div class="nm">Corps entier A</div><div class="sub">Sam. 12 · 38 min · 18 séries</div></div><span class="lab" style="color:var(--pr)">◆ 5 records</span></div>
+        <div class="row"><div><div class="nm">Corps entier B</div><div class="sub">Jeu. 10 · 38 min · 18 séries</div></div><span class="lab" style="color:var(--pr)">◆ 1 record</span></div>
+        <div class="row"><div><div class="nm">Corps entier A</div><div class="sub">Lun. 7 · 38 min · 18 séries</div></div><span class="lab" style="color:var(--pr)">◆ 5 records</span></div>
+        <div class="row"><div><div class="nm">Corps entier B</div><div class="sub">Sam. 5 · 38 min · 18 séries</div></div><span class="lab" style="color:var(--pr)">◆ 6 records</span></div>
+      </div></div></div>
+      <div class="cap"><span class="k">A</span>Détaillée<span class="tag">actuel</span></div><p>Toutes les métadonnées sur chaque ligne.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q13" value="B">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd" style="gap:0">
+        <div style="font:700 28px var(--ft);margin-bottom:8px">Historique</div>
+        <div class="lab" style="padding:8px 0">Cette semaine</div>
+        <div class="row"><span class="nm">Lun. 14 · Corps entier B</span><span class="mut">38 min</span></div>
+        <div class="row"><span class="nm">Sam. 12 · Corps entier A</span><span style="color:var(--pr);font-weight:700">record</span></div>
+        <div class="lab" style="padding:14px 0 8px">Semaine dernière</div>
+        <div class="row"><span class="nm">Jeu. 10 · Corps entier B</span><span class="mut">38 min</span></div>
+        <div class="row"><span class="nm">Lun. 7 · Corps entier A</span><span class="mut">38 min</span></div>
+        <div class="row"><span class="nm">Sam. 5 · Corps entier B</span><span class="mut">36 min</span></div>
+      </div></div></div>
+      <div class="cap"><span class="k">B</span>Une ligne, groupée<span class="tag">calme</span></div><p>Une ligne par séance, groupée par semaine, record seulement quand il y en a.</p>
+    </label>
+    <label class="opt"><input type="radio" name="q13" value="C">
+      <div class="frames"><div class="ph sk-a"><div class="sb"><span></span><span></span></div><div class="pd" style="gap:10px">
+        <div style="font:700 28px var(--ft)">Historique</div>
+        <div class="lab">Décembre</div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">
+          <i style="aspect-ratio:1;background:var(--s1)"></i><i style="aspect-ratio:1;background:var(--fg)"></i><i style="aspect-ratio:1;background:var(--s1)"></i><i style="aspect-ratio:1;background:var(--fg)"></i><i style="aspect-ratio:1;background:var(--s1)"></i><i style="aspect-ratio:1;background:var(--pr)"></i><i style="aspect-ratio:1;background:var(--s1)"></i>
+          <i style="aspect-ratio:1;background:var(--fg)"></i><i style="aspect-ratio:1;background:var(--s1)"></i><i style="aspect-ratio:1;background:var(--s1)"></i><i style="aspect-ratio:1;background:var(--fg)"></i><i style="aspect-ratio:1;background:var(--s1)"></i><i style="aspect-ratio:1;background:var(--pr)"></i><i style="aspect-ratio:1;background:var(--s1)"></i>
+          <i style="aspect-ratio:1;background:var(--fg)"></i><i style="aspect-ratio:1;background:var(--s1)"></i><i style="aspect-ratio:1;border:2px solid var(--fg)"></i><i style="aspect-ratio:1;background:var(--s1)"></i><i style="aspect-ratio:1;background:var(--s1)"></i><i style="aspect-ratio:1;background:var(--s1)"></i><i style="aspect-ratio:1;background:var(--s1)"></i>
+        </div>
+        <div class="mut" style="font-size:13px">■ séance · <span style="color:var(--pr)">■</span> record · touche un jour pour le détail</div>
+        <div class="card"><div class="nm" style="font:600 16px var(--ft)">Sam. 12 · Corps entier A</div><div class="mut">38 min · 18 séries · record au squat</div></div>
+      </div></div></div>
+      <div class="cap"><span class="k">C</span>Calendrier<span class="tag">visuel</span></div><p>La régularité d’un coup d’œil ; le détail au toucher.</p>
+    </label>
+  </div>
+</section>
+
+<!-- Q14 -->
+<section class="q" data-q="14">
+  <h2><span class="n">14</span>Thème par défaut</h2>
+  <p class="why">Les deux thèmes resteront disponibles ; lequel au premier lancement ?</p>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="q14" value="A"><div class="cap"><span class="k">A</span>Sombre</div><p>Repos des yeux le soir, économise la batterie OLED.</p></label>
+    <label class="opt"><input type="radio" name="q14" value="B"><div class="cap"><span class="k">B</span>Clair</div><p>Plus lisible en pièce très lumineuse.</p></label>
+    <label class="opt"><input type="radio" name="q14" value="C"><div class="cap"><span class="k">C</span>Comme le téléphone</div><p>Suit le réglage du système.</p></label>
+  </div>
+</section>
+</div>
+
+<div class="bar"><div class="in"><small id="cnt">0/14</small><code id="ans">Aucun choix pour l’instant</code><button type="button" id="copy">Copier ma réponse</button></div></div>
+
+<style>
+/* Motion demos (Q11): one 3 s loop each; nothing moves under reduced motion. */
+.anim .ctr{position:relative;height:300px;width:240px;overflow:hidden;display:grid;place-items:center}
+.anim .ctr .num{position:absolute;font-size:290px;line-height:300px;color:var(--fg)}
+.anim .ok{margin-top:18px;font:700 20px var(--ft);color:var(--ok);opacity:0}
+.anim .ring{position:absolute;inset:30px;border:6px solid var(--act);border-radius:50%;opacity:0}
+.a-sobre .o{animation:s-o 3s infinite}.a-sobre .n{animation:s-n 3s infinite}.a-sobre .ok{animation:s-ok 3s infinite}
+@keyframes s-o{0%,30%{opacity:1}38%,100%{opacity:0}}
+@keyframes s-n{0%,30%{opacity:0}38%,100%{opacity:1}}
+@keyframes s-ok{0%,55%{opacity:0}63%,92%{opacity:1}100%{opacity:0}}
+.a-meca .ctr{perspective:600px}
+.a-meca .o{animation:m-o 3s infinite;transform-origin:50% 50%}.a-meca .n{animation:m-n 3s infinite;transform-origin:50% 50%}.a-meca .ok{animation:m-ok 3s infinite}
+@keyframes m-o{0%,30%{transform:translateY(0);opacity:1}36%{transform:translateY(-100%);opacity:1}37%,100%{opacity:0;transform:translateY(-100%)}}
+@keyframes m-n{0%,30%{transform:translateY(100%);opacity:1}36%{transform:translateY(-6%)}39%,100%{transform:translateY(0)}}
+@keyframes m-ok{0%,55%{opacity:0;transform:translateY(12px)}60%,92%{opacity:1;transform:none}100%{opacity:0}}
+.a-fete .o{animation:f-o 3s infinite}.a-fete .n{animation:f-n 3s infinite}.a-fete .ring{animation:f-r 3s infinite}.a-fete .ok{animation:f-ok 3s infinite}
+@keyframes f-o{0%,30%{opacity:1;transform:scale(1)}34%,100%{opacity:0;transform:scale(.7)}}
+@keyframes f-n{0%,30%{opacity:0;transform:scale(1.4)}36%{opacity:1;transform:scale(.92)}40%{transform:scale(1.06)}44%,100%{opacity:1;transform:scale(1)}}
+@keyframes f-r{0%,31%{opacity:0;transform:scale(.6)}34%{opacity:.9}48%,100%{opacity:0;transform:scale(1.25)}}
+@keyframes f-ok{0%,55%{opacity:0;transform:scale(1.8) rotate(-8deg)}61%{opacity:1;transform:scale(.95) rotate(-4deg)}66%,92%{opacity:1;transform:scale(1) rotate(-4deg)}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.anim *{animation:none!important}.anim .o{opacity:0}.anim .n{opacity:1;transform:none}.anim .ok{opacity:1}}
+</style>
+
+<script>
+(function(){
+  const total = document.querySelectorAll('section.q').length;
+  const ans = document.getElementById('ans'), cnt = document.getElementById('cnt'), btn = document.getElementById('copy');
+  const KEY = 'helio-choix-v1';
+  function read(){ try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e){ return {}; } }
+  function save(s){ try { localStorage.setItem(KEY, JSON.stringify(s)); } catch(e){} }
+  function render(){
+    const parts = []; let n = 0;
+    for (let i = 1; i <= total; i++){
+      const c = document.querySelector('input[name="q'+i+'"]:checked');
+      if (c){ parts.push(i + c.value); n++; }
+    }
+    cnt.textContent = n + '/' + total;
+    ans.textContent = parts.length ? parts.join(' ') : 'Aucun choix pour l’instant';
+  }
+  const saved = read();
+  Object.keys(saved).forEach(function(k){ const el = document.querySelector('input[name="'+k+'"][value="'+saved[k]+'"]'); if (el) el.checked = true; });
+  document.addEventListener('change', function(e){
+    if (e.target.matches('.opt input')){ const s = read(); s[e.target.name] = e.target.value; save(s); render(); }
+  });
+  btn.addEventListener('click', function(){
+    const text = ans.textContent;
+    const done = function(){ btn.textContent = 'Copié'; setTimeout(function(){ btn.textContent = 'Copier ma réponse'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ selectText(); });
+    } else selectText();
+  });
+  function selectText(){ const r = document.createRange(); r.selectNodeContents(ans); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = 'Sélectionné : copie-le'; }
+  render();
+})();
+</script>

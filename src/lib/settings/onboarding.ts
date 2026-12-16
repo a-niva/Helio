@@ -37,7 +37,7 @@ export const GOAL_CHOICES: GoalChoice[] = [
 ];
 
 export const EXPERIENCE_CHOICES: ExperienceChoice[] = [
-	{ value: 'beginner', title: "Moins d'un an", sub: 'Helio démarre prudemment' },
+	{ value: 'beginner', title: 'Moins d’un an', sub: 'Helio démarre prudemment' },
 	{ value: 'intermediate', title: '1 à 3 ans' },
 	{ value: 'advanced', title: 'Plus de 3 ans' }
 ];

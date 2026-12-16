@@ -6,14 +6,14 @@ let sounds: ReturnType<typeof createSoundPlayer> | undefined;
 
 /** Haptic pulse for the steppers of these screens (M-15), honouring the Vibrations setting. */
 export function pulseStepper(enabled: boolean): void {
-	haptics ??= createHaptics();
+	haptics ??= createHaptics({ register: false });
 	haptics.enabled = enabled;
 	haptics.pulse('stepper');
 }
 
 /** Plays a short sound at the chosen volume so the setting can be heard at once. */
 export function previewVolume(volume: Settings['feedback']['volume']): void {
-	sounds ??= createSoundPlayer();
+	sounds ??= createSoundPlayer({ register: false });
 	sounds.enabled = true;
 	sounds.volume = volume;
 	sounds.play('set_done');

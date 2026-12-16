@@ -28,7 +28,7 @@ export function adjustAfterSet(env: Env, sessionId: string, setEventId: string):
 	const reps = s.result.reps ?? 0;
 	const rirTarget = s.planned?.rirTarget ?? env.rirTarget(ex, meta?.readiness ?? null);
 	const sessions = env.j.exSessions(ex.id);
-	const rirNote = s.result.rir === null ? null : `rés. ${s.result.rir}`;
+	const rirNote = s.result.rir === null ? null : `${s.result.rir} en réserve`;
 	const here: ExplanationDatum = {
 		label: `Série ${s.setIndex + 1}`,
 		value:
@@ -41,7 +41,7 @@ export function adjustAfterSet(env: Env, sessionId: string, setEventId: string):
 		label: 'Cible',
 		value:
 			ex.mode === 'isometric' ? `${s.planned?.holdS ?? '–'} s` : `${plannedMin}–${plannedMax} reps`,
-		note: `rés. ${rirTarget}`
+		note: `${rirTarget} en réserve`
 	};
 	const conf = confidenceOf(sessions.length, null);
 	const base = { exerciseId: ex.id, sessionId, data: [here, target], confidence: conf };

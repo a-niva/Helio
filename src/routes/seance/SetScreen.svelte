@@ -43,4 +43,15 @@
 			transform: translateY(16px);
 		}
 	}
+	@keyframes -global-hand-fade {
+		to {
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		:global(::view-transition-old(hand-body)),
+		:global(::view-transition-old(hand-dock)) {
+			animation: -global-hand-fade var(--d-2) linear both;
+		}
+	}
 </style>

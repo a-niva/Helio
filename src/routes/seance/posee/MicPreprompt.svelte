@@ -31,7 +31,7 @@
 				<span class="n">3</span>
 				<span class="label coach">STOP · 3</span>
 			</div>
-			<p class="small">Le micro ne sert que pendant tes séances. Rien n'est enregistré.</p>
+			<p class="small">Micro actif seulement en séance. Rien n’est enregistré.</p>
 		{/if}
 	</div>
 	<div class="dock">

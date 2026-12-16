@@ -1,5 +1,6 @@
 import type { ExplanationDatum, Load } from '../../domain';
 import type { ExSession } from '../journal';
+import { fmtKg, formatNumber } from '../../ui/format';
 
 const MONTHS = [
 	'janv.',
@@ -23,7 +24,7 @@ export function fmtDate(at: number): string {
 }
 
 export function fmtNum(n: number): string {
-	return String(Math.round(n * 100) / 100).replace('.', ',');
+	return formatNumber(n);
 }
 
 export function fmtLoad(load: Load, bandLabel?: (id: string) => string): string {
@@ -31,11 +32,11 @@ export function fmtLoad(load: Load, bandLabel?: (id: string) => string): string 
 		case 'none':
 			return 'poids du corps';
 		case 'implement':
-			return `${fmtNum(load.kg)} kg`;
+			return fmtKg(load.kg);
 		case 'barbell':
-			return `${fmtNum(load.totalKg)} kg`;
+			return fmtKg(load.totalKg);
 		case 'added':
-			return `+${fmtNum(load.kg)} kg`;
+			return `+${fmtKg(load.kg)}`;
 		case 'band':
 			return `élastique ${bandLabel ? bandLabel(load.levelId) : load.levelId}`;
 	}
@@ -47,8 +48,10 @@ export function fmtSets(
 	values: (number | null)[],
 	unit: 'reps' | 's' = 'reps'
 ): string {
-	const v = values.map((x) => (x === null ? '–' : unit === 's' ? `${x} s` : String(x))).join(' · ');
-	return load.kind === 'none' ? v : `${fmtLoad(load)} × ${v}`;
+	const v = values
+		.map((x) => (x === null ? '–' : unit === 's' ? `${x}\u00a0s` : String(x)))
+		.join(' · ');
+	return load.kind === 'none' ? v : `${fmtLoad(load)}\u00a0×\u00a0${v}`;
 }
 
 export function datumOfSession(se: ExSession, isHold: boolean): ExplanationDatum {
@@ -58,12 +61,6 @@ export function datumOfSession(se: ExSession, isHold: boolean): ExplanationDatum
 	return {
 		label: fmtDate(se.at),
 		value: fmtSets(first.result.load, vals, isHold ? 's' : 'reps'),
-		note: rirs.length ? `rés. ${Math.min(...rirs)}` : null
+		note: rirs.length ? `${Math.min(...rirs)} en réserve` : null
 	};
-}
-
-/** "+1,2 %" / "-0,4 %" from a fraction. */
-export function fmtPct(x: number): string {
-	const v = Math.round(x * 1000) / 10;
-	return `${v > 0 ? '+' : ''}${String(v).replace('.', ',')} %`;
 }

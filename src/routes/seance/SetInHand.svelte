@@ -1,18 +1,19 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Button, CoachValue, Icon, Sheet, Stepper, WhySheet } from '$lib/ui';
+	import { Button, CoachBadge, Icon, Sheet, Stepper, WhySheet } from '$lib/ui';
 	import { formatNumber } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
 	import { EXERCISES, achievableLoads, loadValueKg } from '$lib/catalog';
 	import { liveSuggestion } from '$lib/coach-view/lookup';
 	import type { Load } from '$lib/domain';
-	import { getSessionController, lastTimeLine, loadingAdvice, tempoCue } from '$lib/session';
+	import { getSessionController, loadingAdvice, tempoCue } from '$lib/session';
 	import LoadingPanel from './LoadingPanel.svelte';
 	import LoadStepper from './LoadStepper.svelte';
 	import SessionHeader from './SessionHeader.svelte';
 	import SideSwitch from './SideSwitch.svelte';
 	import { getHandsFree } from './posee/live.svelte';
+	import { coachDelta, lastTimeShort } from './seance-view';
 
 	const ctrl = getSessionController();
 	const hf = getHandsFree();
@@ -22,8 +23,9 @@
 	let whyOpen = $state(false);
 
 	const cur = $derived(ctrl.current);
+	// The coach's suggestion behind the planned values (its « avant » feeds the pill, vision §5.4).
 	const suggestion = $derived(
-		whyOpen
+		cur?.planned.source === 'coach' && cur.planned.suggestionId
 			? liveSuggestion(
 					{
 						now: Date.now(),
@@ -40,7 +42,7 @@
 	);
 	const whyFallback = $derived(
 		cur?.planned.source === 'last_time'
-			? "C'est ce que tu as fait la dernière fois."
+			? 'C’est ce que tu as fait la dernière fois.'
 			: 'Valeur choisie par toi.'
 	);
 
@@ -82,7 +84,17 @@
 		return `${planned.plannedReps ?? '?'}`;
 	});
 	const cue = $derived(planned ? tempoCue(planned.tempo) : null);
-	const last = $derived(lastTimeLine(ctrl.previous, cur?.setIndex ?? 0, equipment));
+	const last = $derived(lastTimeShort(ctrl.previous, cur?.setIndex ?? 0, equipment, ctrl.nowMs));
+	// Coach pill: only while the field still holds the coach's value and it differs from « avant ».
+	const delta = $derived(coachDelta(suggestion, equipment));
+	const loadPill = $derived(delta && suggestion?.field === 'load' && loadFromCoach ? delta : null);
+	const repsPill = $derived(
+		delta && suggestion?.field === 'reps' && repsSource === 'coach' ? delta : null
+	);
+	// Without a pill, the ◆ keeps « Pourquoi ? » one tap away for a coach value (13-3).
+	const showWhy = $derived(
+		!loadPill && !repsPill && (planned?.source === 'coach' || (planned?.rirTarget ?? null) !== null)
+	);
 
 	const advice = $derived(
 		cur
@@ -118,87 +130,99 @@
 
 {#if cur && planned}
 	<SessionHeader />
-	<div class="scroll" data-testid="set-hand">
-		<h1 class="title name">{cur.name}</h1>
-		<div class="data dust meta">
-			Série {cur.setIndex + 1}/{cur.setCount} · {range}&nbsp;reps
-			{#if planned.rirTarget !== null}
-				· réserve
-				<CoachValue onwhy={() => (whyOpen = true)}>{planned.rirTarget}</CoachValue>
-			{/if}
+	{#if ctrl.sideSwitching}
+		<!-- full-screen countdown between the two sides (vision v4, lot V1 item 7) -->
+		<div class="scroll sih-switch" data-testid="set-hand">
+			<SideSwitch />
 		</div>
-		{#if cue}
-			<div class="cue" data-testid="cue">
-				<span class="label coach">{cue}</span>
-				{#if planned.tempo.eccentricS > 0}
-					<span class="bar" aria-hidden="true">
-						<i style:animation-duration="{planned.tempo.eccentricS}s"></i>
-					</span>
-				{/if}
-			</div>
-		{/if}
-
-		{#if ctrl.unilateral}
-			<div class="ctx" data-testid="side-label">{sideLabel}</div>
-			{#if ctrl.leftDone && !ctrl.sideSwitching}
-				<div class="data dust">
-					Gauche : {ctrl.leftDone.reps ?? formatNumber(ctrl.leftDone.holdS ?? 0)}
+	{:else}
+		<div class="scroll" data-testid="set-hand">
+			<h1 class="sih-name">{cur.name}</h1>
+			<p class="sih-meta">
+				Série {cur.setIndex + 1}/{cur.setCount} · {range}&nbsp;reps{#if planned.rirTarget !== null}
+					· {planned.rirTarget}&nbsp;en&nbsp;réserve{/if}{#if showWhy}<button
+						type="button"
+						class="sih-why press-c"
+						aria-label="Pourquoi ?"
+						data-testid="coach-why"
+						onclick={() => (whyOpen = true)}
+					>
+						<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+							<path d="M12 2l10 10-10 10L2 12z" />
+						</svg>
+					</button>{/if}
+			</p>
+			{#if cue}
+				<div class="sih-cue" data-testid="cue">
+					<span>{cue}</span>
+					{#if planned.tempo.eccentricS > 0}
+						<span class="sih-bar" aria-hidden="true">
+							<i style:animation-duration="{planned.tempo.eccentricS}s"></i>
+						</span>
+					{/if}
 				</div>
 			{/if}
-		{/if}
 
-		{#if ctrl.sideSwitching}
-			<SideSwitch />
-		{:else}
+			{#if ctrl.unilateral}
+				<div class="sih-side" data-testid="side-label">{sideLabel}</div>
+				{#if ctrl.leftDone}
+					<div class="sih-small">
+						Gauche&nbsp;: {ctrl.leftDone.reps ?? formatNumber(ctrl.leftDone.holdS ?? 0)}
+					</div>
+				{/if}
+			{/if}
+
 			{#if hasLoad}
-				<div class="label lbl">Charge{loadTag ? ` · ${loadTag}` : ''}</div>
-				<div class="val">
+				<div class="sih-lbl">
+					<span class="label">Charge{loadTag ? ` · ${loadTag}` : ''}</span>
+					{#if loadPill}<CoachBadge text={loadPill} onclick={() => (whyOpen = true)} />{/if}
+				</div>
+				<div class="sih-val">
 					<LoadStepper
 						exercise={cur.exercise}
 						{equipment}
 						load={draft.load}
-						coach={loadFromCoach}
 						onchange={(load) => ctrl.setDraft({ load })}
 						haptic={() => ctrl.pulse('stepper')}
-						onwhy={() => (whyOpen = true)}
 					/>
 				</div>
 			{/if}
 
 			{#if planned.mode !== 'isometric'}
-				<div class="label lbl">Répétitions</div>
-				<div class="val counter" data-testid="counter">
+				<div class="sih-lbl">
+					<span class="label">Répétitions</span>
+					{#if repsPill}<CoachBadge text={repsPill} onclick={() => (whyOpen = true)} />{/if}
+				</div>
+				<div class="sih-val sih-counter" data-testid="counter">
 					<Stepper
 						label="Répétitions"
 						bind:value={() => draft.reps ?? 0, (v) => ctrl.setDraft({ reps: v })}
-						source={repsSource}
 						min={0}
 						max={99}
 						decLabel="Moins une répétition"
 						incLabel="Plus une répétition"
 						haptic={() => ctrl.pulse('stepper')}
-						onwhy={() => (whyOpen = true)}
 					/>
 				</div>
 			{/if}
 
 			{#if last}
-				<div class="last dust" data-testid="last-time">{last}</div>
+				<p class="sih-last" data-testid="last-time">{last}</p>
 			{/if}
-		{/if}
-	</div>
+		</div>
+	{/if}
 
 	<div class="dock">
 		<div class="dock-row">
 			{#if showLoading}
 				<Button variant="ghost" testid="loading-open" onclick={() => (loadingOpen = true)}>
-					Chargement{#if badge}<span class="badge">{badge}</span>{/if}
+					Régler{#if badge}<span class="sih-badge">{badge}</span>{/if}
 				</Button>
 			{/if}
 			<Button
 				variant="ghost"
 				testid="more"
-				label="Plus d'actions"
+				label="Plus d’actions"
 				onclick={() => (moreOpen = true)}
 			>
 				<Icon name="more" />
@@ -216,20 +240,21 @@
 		{/if}
 	</div>
 
-	<Sheet bind:open={loadingOpen} label="Chargement" title="Chargement">
+	<Sheet bind:open={loadingOpen} label="Régler la charge" title="Régler la charge">
 		<LoadingPanel
 			{equipment}
 			exercise={cur.exercise}
 			from={ctrl.lastSet?.result.load ?? null}
 			to={draft.load}
+			large
 		/>
 	</Sheet>
 
-	<Sheet bind:open={moreOpen} label="Plus d'actions">
+	<Sheet bind:open={moreOpen} label="Plus d’actions">
 		<div class="menu">
 			<Button variant="ghost" testid="posed-mode" onclick={posedMode}>Mode posé</Button>
 			<Button variant="ghost" testid="replace" onclick={replace}>Remplacer</Button>
-			<Button variant="ghost" testid="skip-exercise" onclick={skip}>Passer l'exercice</Button>
+			<Button variant="ghost" testid="skip-exercise" onclick={skip}>Passer l’exercice</Button>
 		</div>
 	</Sheet>
 
@@ -241,43 +266,71 @@
 		{equipment}
 		events={ctrl.events}
 		fallback={whyFallback}
+		inSession
 		onresolve={applyResolved}
 	/>
 {/if}
 
 <style>
-	.name {
+	/* Screen title of S04: 40 px, two lines at most (vision v4 §5.4) */
+	.sih-name {
 		margin-top: var(--s-3);
+		font: var(--t-h1);
+		font-size: var(--fs-title-s);
+		text-transform: uppercase;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
+		overflow-wrap: anywhere;
 		view-transition-name: exercise-title;
 	}
-	.meta {
+	.sih-meta {
 		margin-top: var(--s-2);
+		font: var(--t-small);
+		color: var(--dust);
 	}
-	.cue {
+	/* ◆ « Pourquoi ? »: 14 px glyph, --why-hit target overlapping the line instead of growing it */
+	.sih-why {
+		--hit: var(--why-hit, var(--hit-min));
+		--over: calc((var(--hit) - var(--s-5)) / -2);
+		display: inline-grid;
+		place-items: center;
+		vertical-align: middle;
+		width: var(--hit);
+		height: var(--hit);
+		margin: var(--over) var(--over) var(--over) calc(var(--over) + var(--s-1));
+		color: var(--coach);
+	}
+	.sih-why svg {
+		fill: currentColor;
+	}
+	.sih-why:focus-visible {
+		outline: 3px solid var(--coach);
+		outline-offset: -3px;
+	}
+	.sih-cue {
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
 		margin-top: var(--s-2);
+		font: var(--t-small);
 	}
-	.bar {
+	.sih-bar {
 		flex: 1;
-		height: var(--s-2);
+		height: var(--bar);
 		background: var(--timer-track);
 		overflow: hidden;
 	}
-	.bar i {
+	.sih-bar i {
 		display: block;
 		height: 100%;
-		background: var(--coach);
+		background: var(--timer);
 		transform-origin: left;
-		animation: drain linear infinite;
+		animation: sih-drain linear infinite;
 	}
-	@keyframes drain {
+	@keyframes sih-drain {
 		from {
 			transform: scaleX(1);
 		}
@@ -286,28 +339,44 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.bar i {
+		.sih-bar i {
 			animation: none;
 		}
 	}
-	.ctx {
+	.sih-side {
 		font: var(--t-ctx);
 		text-transform: uppercase;
 		margin-top: var(--s-4);
 	}
-	.lbl {
+	.sih-small {
+		font: var(--t-small);
+		color: var(--dust);
+	}
+	.sih-lbl {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
 		margin-top: var(--s-5);
 	}
-	.val {
+	.sih-val {
 		margin-top: var(--s-2);
 	}
-	.counter {
+	.sih-counter {
 		view-transition-name: counter;
 	}
-	.last {
-		font: var(--t-small);
-		text-align: center;
+	/* « Dernière fois » as a comparison line right under the ± (fills the old central gap) */
+	.sih-last {
 		margin-top: var(--s-3);
+		padding: var(--s-3) 0;
+		border-top: var(--b-1) solid var(--line);
+		border-bottom: var(--b-1) solid var(--line);
+		font: var(--t-small);
+		color: var(--dust);
+		text-align: center;
+	}
+	.sih-switch {
+		display: flex;
+		flex-direction: column;
 	}
 	.dock-row {
 		display: flex;
@@ -320,7 +389,7 @@
 		flex: none;
 		width: var(--stepper);
 	}
-	.badge {
+	.sih-badge {
 		font: var(--t-label);
 		color: var(--coach);
 		margin-left: var(--s-2);

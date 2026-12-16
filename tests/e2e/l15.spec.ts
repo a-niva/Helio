@@ -23,12 +23,12 @@ test('manifest servi et valide', async ({ page, request }) => {
 	expect(m.name).toBe('Helio');
 	expect(m.display).toBe('standalone');
 	expect(m.start_url).toBe('/');
-	expect(m.background_color).toBe('#11110F');
-	expect(m.theme_color).toBe('#11110F');
+	expect(m.background_color).toBe('#000000');
+	expect(m.theme_color).toBe('#000000');
 	const sizes = m.icons.map((i: { sizes: string; purpose: string }) => `${i.sizes}:${i.purpose}`);
 	expect(sizes).toEqual(expect.arrayContaining(['192x192:any', '512x512:any', '512x512:maskable']));
 	for (const icon of m.icons) expect((await request.get(icon.src)).ok()).toBe(true);
-	expect(m.shortcuts[0]).toMatchObject({ name: 'Démarrer la séance', url: '/aujourdhui' });
+	expect(m.shortcuts[0]).toMatchObject({ name: 'Aujourd’hui', url: '/aujourdhui' });
 });
 
 test('le service worker s’enregistre et précache l’application', async ({ page }) => {
@@ -69,6 +69,7 @@ test('séance complète au tap hors ligne', async ({ page, context }) => {
 	}
 	await expect(page).toHaveURL(/\/seance\/bilan$/);
 	await page.getByTestId('feel-ok').click();
+	await page.getByTestId('bilan-finish').click();
 	await expect(page).toHaveURL(/\/(onboarding|aujourdhui)$/, { timeout: 10_000 });
 	expect(await journal(page, 'SessionEnded')).toHaveLength(1);
 	// The shell still loads from the cache when offline.

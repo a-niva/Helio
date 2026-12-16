@@ -133,3 +133,49 @@ test('« Rien de tout ça » passe à l’étape suivante sans matériel', async
 	await page.getByTestId('continue').tap();
 	await expect(page.getByTestId('taken-equipment')).toHaveText('Poids du corps');
 });
+
+test('retour aux étapes 2 à 4 en gardant les réponses', async ({ page }) => {
+	await page.goto('/onboarding');
+	await expect(page.getByTestId('onboarding-back')).toHaveCount(0);
+	await page.getByTestId('goal-hypertrophy').tap();
+	await expect(page.getByTestId('onboarding-back')).toBeVisible();
+	await page.getByTestId('exp-intermediate').tap();
+	await page.getByTestId('eq-pullup-toggle').tap();
+	await page.getByTestId('continue').tap();
+	await expect(page.getByTestId('step-label')).toContainText('Étape 4 sur 4');
+	await page.getByTestId('onboarding-back').tap();
+	await expect(page.getByTestId('step-label')).toContainText('Étape 3 sur 4');
+	await expect(page.getByTestId('eq-pullup')).toHaveAttribute('data-on', 'true');
+	await page.getByTestId('onboarding-back').tap();
+	await page.getByTestId('onboarding-back').tap();
+	await expect(page.getByTestId('step-label')).toContainText('Étape 1 sur 4');
+});
+
+test('étape 4 : les 7 jours tiennent en une ligne à 360 px', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 780 });
+	await page.goto('/onboarding?etape=4');
+	const boxes = await Promise.all(
+		[0, 1, 2, 3, 4, 5, 6].map((i) => page.getByTestId(`day-${i}`).boundingBox())
+	);
+	const tops = new Set(boxes.map((b) => Math.round(b!.y)));
+	expect(tops.size).toBe(1);
+	expect(new Set(boxes.map((b) => Math.round(b!.width))).size).toBe(1);
+	for (const b of boxes) expect(b!.x + b!.width).toBeLessThanOrEqual(360);
+	const day = page.getByTestId('day-2');
+	const before = await day.getAttribute('aria-checked');
+	await day.tap();
+	await expect(day).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
+	await expect(day).toHaveAttribute('aria-label', 'mercredi');
+});
+
+test('avec un profil, /onboarding renvoie vers Aujourd’hui sauf avec etape=', async ({ page }) => {
+	await page.goto('/onboarding');
+	for (let i = 0; i < 4; i++) await page.getByTestId('skip').tap();
+	await expect(page).toHaveURL(/\/onboarding\/plan$/);
+	await page.getByTestId('start').tap();
+	await expect(page).toHaveURL(/\/aujourdhui$/);
+	await page.goto('/onboarding');
+	await expect(page).toHaveURL(/\/aujourdhui$/);
+	await page.goto('/onboarding?etape=2');
+	await expect(page.getByTestId('step-label')).toContainText('Étape 2 sur 4');
+});

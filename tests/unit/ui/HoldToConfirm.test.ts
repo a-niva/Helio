@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createHaptics } from '$lib/device/haptics';
 import HoldToConfirm from '$lib/ui/HoldToConfirm.svelte';
 
 beforeEach(() => vi.useFakeTimers());
@@ -39,13 +40,30 @@ describe('HoldToConfirm', () => {
 		expect(screen.queryByTestId('hold-ring')).toBeNull();
 	});
 
-	it('vibrates 20 ms by default', async () => {
+	it('vibrates 20 ms by default through the session haptics', async () => {
 		const vibrate = vi.fn();
 		Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
+		createHaptics({ enabled: true });
 		render(HoldToConfirm, {});
 		await fireEvent.pointerDown(zone());
 		vi.advanceTimersByTime(300);
 		expect(vibrate).toHaveBeenCalledWith(20);
+	});
+
+	it('stays silent when Vibrations is off or the caller opts out', async () => {
+		const vibrate = vi.fn();
+		Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
+		const h = createHaptics({ enabled: false });
+		render(HoldToConfirm, {});
+		await fireEvent.pointerDown(zone());
+		vi.advanceTimersByTime(300);
+		expect(vibrate).not.toHaveBeenCalled();
+		cleanup();
+		h.enabled = true;
+		render(HoldToConfirm, { haptic: false });
+		await fireEvent.pointerDown(zone());
+		vi.advanceTimersByTime(300);
+		expect(vibrate).not.toHaveBeenCalled();
 	});
 
 	it('ignores presses while disabledUntil is in the future', async () => {

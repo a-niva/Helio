@@ -3,7 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { appendMany } from '$lib/db';
-	import { Button, Chip } from '$lib/ui';
+	import { Button, Chip, Icon } from '$lib/ui';
+	import { goReplace } from '$lib/nav/back';
 	import {
 		DURATIONS,
 		EXPERIENCE_CHOICES,
@@ -35,6 +36,7 @@
 	let answers = $state(defaultAnswers());
 	let saving = $state(false);
 	let prefilled = false;
+	let checkedProfile = false;
 
 	const count = $derived(feasibleCount(draftToEquipment(answers.equipment)));
 
@@ -43,6 +45,15 @@
 		const asked = Number(page.url.searchParams.get('etape'));
 		if (asked >= 1 && asked <= STEP_COUNT) step = asked as Step;
 		return stop;
+	});
+
+	// A profile already exists and no step is asked: the onboarding is done.
+	$effect(() => {
+		if (!store.ready || checkedProfile) return;
+		checkedProfile = true;
+		if (store.profile && !page.url.searchParams.has('etape') && !saving) {
+			void goReplace('/aujourdhui');
+		}
 	});
 
 	// Coming back from "Ton plan" (Modifier): start from what was chosen.
@@ -62,6 +73,10 @@
 		const next = nextStep(step);
 		if (next) step = next;
 		else void finish();
+	}
+
+	function previous() {
+		if (step > 1) step = (step - 1) as Step;
 	}
 
 	async function finish() {
@@ -89,6 +104,17 @@
 
 <div class="l11" data-testid="onboarding" data-step={step}>
 	<header class="top">
+		{#if step > 1}
+			<button
+				type="button"
+				class="back"
+				aria-label="Retour"
+				data-testid="onboarding-back"
+				onclick={previous}
+			>
+				<Icon name="back" />
+			</button>
+		{/if}
 		<span class="t-label lbl" data-testid="step-label">
 			Étape {step} sur {STEP_COUNT}{step === 3 ? ' · matériel' : ''}
 		</span>
@@ -116,7 +142,7 @@
 					{/each}
 				</div>
 			{:else if step === 2}
-				<h1 class="t-h1">Tu t'entraînes depuis…</h1>
+				<h1 class="t-h1">Tu t’entraînes depuis…</h1>
 				<div class="cards">
 					{#each EXPERIENCE_CHOICES as c (c.value)}
 						<button
@@ -131,7 +157,7 @@
 					{/each}
 				</div>
 			{:else if step === 3}
-				<h1 class="t-h1">Qu'as-tu chez toi&nbsp;?</h1>
+				<h1 class="t-h1">Qu’as-tu chez toi&nbsp;?</h1>
 				<p class="dust">Helio ne te proposera que ce que tu peux faire.</p>
 				<EquipmentEditor bind:draft={answers.equipment} variant="cards" />
 				<p class="t-small" data-testid="feasible">
@@ -141,22 +167,23 @@
 			{:else}
 				<h1 class="t-h1">Ton rythme</h1>
 				<div class="t-label">Jours habituels</div>
-				<div class="chips" role="group" aria-label="Jours habituels">
+				<div class="days" role="group" aria-label="Jours habituels">
 					{#each WEEK_LETTERS as letter, i (i)}
-						<Chip
-							text
+						<button
+							type="button"
+							class="day"
 							role="checkbox"
-							label={WEEK_NAMES[i]}
-							selected={answers.days.includes(i as WeekDay)}
-							testid={`day-${i}`}
+							aria-checked={answers.days.includes(i as WeekDay)}
+							aria-label={WEEK_NAMES[i]}
+							data-testid={`day-${i}`}
 							onclick={() => (answers.days = toggleDay(answers.days, i as WeekDay))}
 						>
 							{letter}
-						</Chip>
+						</button>
 					{/each}
 				</div>
-				<div class="t-label">Durée d'une séance</div>
-				<div class="chips" role="radiogroup" aria-label="Durée d'une séance">
+				<div class="t-label">Durée d’une séance</div>
+				<div class="chips" role="radiogroup" aria-label="Durée d’une séance">
 					{#each DURATIONS as m (m)}
 						<Chip
 							text
@@ -236,6 +263,29 @@
 		padding: var(--s-3) var(--s-4);
 		border: 2px solid var(--line);
 		border-radius: var(--r-2);
+	}
+	.days {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		gap: var(--s-1);
+	}
+	.day {
+		min-width: 0;
+		height: var(--hit-min);
+		display: grid;
+		place-items: center;
+		border: 2px solid var(--line);
+		border-radius: var(--r-2);
+		font: 600 15px var(--f-txt);
+	}
+	.day[aria-checked='true'] {
+		background: var(--current);
+		border-color: var(--current);
+		color: var(--on-current);
+	}
+	.day:focus-visible {
+		outline: 3px solid var(--coach);
+		outline-offset: 2px;
 	}
 	.chips {
 		display: flex;

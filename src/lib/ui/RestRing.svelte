@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { formatDuration } from './format';
+	import GhostDigits from './GhostDigits.svelte';
 	import { usePosed } from './posture';
 
 	let {
@@ -13,7 +14,7 @@
 		total: number;
 		label?: string;
 		note?: string;
-		/** Posed posture: 8 px edge-of-screen bar + giant number. Defaults to the Posture context. */
+		/** Posed posture: giant number alone (the screen behind carries the HourglassFill). Defaults to the Posture context. */
 		posed?: boolean;
 	} = $props();
 
@@ -26,7 +27,20 @@
 	const ending = $derived(remaining >= 0 && remaining <= 10);
 	const fraction = $derived(total > 0 ? Math.min(1, Math.max(0, remaining / total)) : 0);
 	const time = $derived(over ? `+${formatDuration(-remaining)}` : formatDuration(remaining));
-	const sub = $derived(`sur ${formatDuration(total)}${note ? ` · ${note}` : ''}`);
+	const sub = $derived(
+		note ? `repos ${note} ${formatDuration(total)}` : `sur ${formatDuration(total)}`
+	);
+	// Giant posed timer: GhostDigits gives every glyph the cell of its ghost "8", measured in Big
+	// Shoulders 800 at 0.467 em (widest digits 0.48), ':' 0.24 and '+' 0.52. The cqi cap keeps the
+	// whole string within 96 % of the width: 50 cqi up to "9:59", 44 for "10:00", 35 for "+10:00".
+	const fit = $derived(
+		Math.min(
+			50,
+			Math.floor(
+				96 / [...time].reduce((w, c) => w + (c === ':' ? 0.24 : c === '+' ? 0.52 : 0.48), 0)
+			)
+		)
+	);
 </script>
 
 <div
@@ -39,23 +53,11 @@
 	data-posed={isPosed}
 >
 	{#if isPosed}
-		<svg class="edge" viewBox="0 0 390 800" preserveAspectRatio="none" aria-hidden="true">
-			<rect class="track" x="4" y="4" width="382" height="792" pathLength="1000" />
-			<rect
-				class="arc"
-				class:ok={ending}
-				x="4"
-				y="4"
-				width="382"
-				height="792"
-				pathLength="1000"
-				stroke-dasharray="1000"
-				stroke-dashoffset={1000 * (1 - fraction)}
-			/>
-		</svg>
 		<div class="center">
 			<span class="lbl">{label}</span>
-			<span class="time giant" class:ok={ending} class:over class:m-ending={ending}>{time}</span>
+			<span class="time giant" class:ok={ending} class:over style:--fit={`${fit}cqi`}>
+				<GhostDigits text={time} live={ending ? 'm-ending' : ''} />
+			</span>
 			<span class="sub">{sub}</span>
 		</div>
 	{:else}
@@ -130,52 +132,44 @@
 		color: var(--dust);
 		font-size: 64px;
 	}
+	/* « repos habituel 2:00 » is a phrase: Archivo, never mono (vision v4 §4) */
 	.sub {
-		font: var(--t-data);
+		font: var(--t-small);
 		color: var(--dust);
 	}
+	.posed .sub {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+	}
 
-	/* Posed: bar along the screen edge, number fills the centre zone */
+	/* Posed: the number alone fills the centre zone */
 	.ring.posed {
 		position: static;
 		width: auto;
 		height: auto;
 		display: block;
 	}
-	.edge {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		pointer-events: none;
-	}
-	.edge .track {
-		stroke: var(--timer-track);
-		stroke-width: 8;
-	}
-	.edge .arc {
-		stroke: var(--timer);
-		stroke-width: 8;
-		transition: stroke-dashoffset 1s linear;
-	}
-	.edge .arc.ok {
-		stroke: var(--ok);
-	}
 	.posed .center {
 		position: static;
 		inset: auto;
 	}
+	/* cqi cap from --fit (see the script): the ghost cells of "8:88" fit in 50 cqi with margin;
+	   longer strings get a smaller cap so they never clip. */
 	.time.giant {
-		font-size: 200px;
+		display: block;
+		font-size: min(200px, var(--fit, 50cqi));
 		line-height: 0.85;
 		margin-top: var(--s-2);
 	}
 	.time.giant.over {
-		font-size: 160px;
+		font-size: min(160px, var(--fit, 40cqi));
 	}
+
 	@media (prefers-reduced-motion: reduce) {
-		.disc .arc,
-		.edge .arc {
+		.disc .arc {
 			transition: none;
 		}
 	}

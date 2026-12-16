@@ -1,6 +1,6 @@
 ---
 name: audit-ux-helio
-description: Audit méthodique des maquettes (mockups/) et de la spec (spec/, SPEC.md) de Helio pour produire un plan d'amélioration UI/UX unique, concis et directement exécutable par un autre LLM. Utiliser pour tout audit ou refonte UX de Helio.
+description: Audit méthodique des maquettes (mockups/) et de la spec (spec/, SPEC.md) de Helio pour produire un plan d'amélioration UI/UX unique, concis et directement exécutable par un autre LLM. Utiliser pour un audit de la spec ou des maquettes ; pour juger ou refondre l'app rendue, utiliser refonte-visuelle-helio.
 ---
 
 # Audit UI/UX Helio — méthode

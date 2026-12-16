@@ -3,6 +3,7 @@ import { CONTRAST_PAIRS, contrastRatio } from '../../src/lib/ui/contrast';
 
 const SECTIONS = [
 	'ui-theme',
+	'ui-socle-v4',
 	'ui-button',
 	'ui-stepper',
 	'ui-chip',
@@ -37,6 +38,7 @@ async function open(page: Page, theme?: 'light' | 'dark') {
 	if (theme) {
 		await page.addInitScript((t) => localStorage.setItem('helio.theme', t), theme);
 	}
+	await page.addInitScript(() => localStorage.setItem('helio.dev', '1'));
 	await page.goto('/dev/ui');
 	await expect(page.getByTestId('compo-04')).toBeVisible();
 }
@@ -87,8 +89,10 @@ test.describe('/dev/ui', () => {
 						'floor',
 						'posed',
 						'slab',
+						'slab-2',
 						'dust',
 						'dust-on-slab',
+						'ghost',
 						'coach',
 						'caution',
 						'pr-text',
@@ -113,7 +117,7 @@ test.describe('/dev/ui', () => {
 				}
 			});
 
-			test(`3b-3 no text under 13 px (${theme})`, async ({ page }) => {
+			test(`3b-3 no text under 13 px, except the 12 px coach pill (${theme})`, async ({ page }) => {
 				await open(page, theme);
 				const small = await page.evaluate(() => {
 					const bad: string[] = [];
@@ -123,7 +127,9 @@ test.describe('/dev/ui', () => {
 						const el = n.parentElement;
 						if (!t || !el || el.closest('script,style')) continue;
 						const size = parseFloat(getComputedStyle(el).fontSize);
-						if (size < 13) bad.push(`${size}px "${t.slice(0, 30)}"`);
+						// vision v4 §5.4: the coach pill is mono 600 12 px on a filled --coach background
+						const pill = el.classList.contains('cbadge') && size === 12;
+						if (size < 13 && !pill) bad.push(`${size}px "${t.slice(0, 30)}"`);
 					}
 					return bad;
 				});
@@ -197,6 +203,122 @@ test.describe('/dev/ui', () => {
 		});
 	});
 
+	test.describe('Socle v4', () => {
+		test('SessionProgress fills by exercises done, mic shown only when abnormal', async ({
+			page
+		}) => {
+			await open(page);
+			const s = page.getByTestId('ui-socle-v4');
+			const headers = s.getByTestId('session-header');
+			const fills = s.locator('.sprog-fill');
+			const ratio = (i: number) =>
+				fills
+					.nth(i)
+					.evaluate((el) => el.getBoundingClientRect().width / el.parentElement!.clientWidth);
+			expect(await ratio(0)).toBe(0);
+			expect(await ratio(1)).toBeCloseTo(0.4, 2);
+			expect(await ratio(2)).toBeCloseTo(1, 2);
+			await expect(s.getByTestId('session-progress-label').nth(1)).toHaveText('Exo\u00a03/5');
+			await expect(headers.nth(1).getByTestId('voice-state')).toBeHidden();
+			await expect(headers.nth(3).getByTestId('voice-state')).toBeVisible();
+			await expect(headers.nth(3).getByTestId('voice-state')).toContainText('COUPÉ');
+			for (let i = 0; i < 4; i++) {
+				expect((await headers.nth(i).boundingBox())!.height).toBe(56);
+				expect((await headers.nth(i).getByTestId('pause').boundingBox())!.width).toBe(56);
+			}
+			await expect(s.locator('.sprog-rail').first()).toHaveCSS('height', '6px');
+		});
+
+		test('GhostDigits: each live glyph sits on its ghost cell, same font and box', async ({
+			page
+		}) => {
+			await open(page);
+			const rows = await page
+				.getByTestId('ui-ghost-digits')
+				.getByTestId('ghost-digits')
+				.evaluateAll((els) =>
+					els.map((el) => {
+						const ghostCells = [...el.querySelectorAll<HTMLElement>('.gd-ghost .gd-c')];
+						const liveCells = [...el.querySelectorAll<HTMLElement>('.gd-live .gd-c')];
+						const shift = ghostCells.length - liveCells.length;
+						const keys = ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight'] as const;
+						const g = getComputedStyle(ghostCells[0], '::before');
+						const l = getComputedStyle(liveCells[0].firstElementChild!);
+						let worst = 0;
+						liveCells.forEach((c, i) => {
+							const a = c.getBoundingClientRect();
+							const b = ghostCells[i + shift].getBoundingClientRect();
+							worst = Math.max(
+								worst,
+								Math.abs(a.left - b.left),
+								Math.abs(a.width - b.width),
+								Math.abs(a.top - b.top),
+								Math.abs(a.height - b.height)
+							);
+						});
+						return {
+							ghost: el.getAttribute('data-ghost'),
+							text: el.textContent,
+							same: keys.every((k) => g[k] === l[k]),
+							ghostColor: g.color !== l.color,
+							worst,
+							font: parseFloat(l.fontSize)
+						};
+					})
+				);
+			expect(rows.map((r) => [r.text, r.ghost])).toEqual([
+				['8', '88'],
+				['1:24', '8:88'],
+				['10:00', '88:88']
+			]);
+			for (const r of rows) {
+				expect(r.same).toBe(true);
+				expect(r.ghostColor).toBe(true);
+				expect(r.worst).toBeLessThan(0.5);
+				expect(r.font).toBeLessThanOrEqual(240);
+			}
+		});
+
+		test('CoachBadge: small pill, 44 px target, opens Pourquoi ?', async ({ page }) => {
+			await open(page);
+			const b = page.getByTestId('coach-badge').first();
+			await expect(b).toHaveAccessibleName('↑2 kg, Pourquoi ce changement\u00a0?');
+			await expect(b).toHaveCSS('font-size', '12px');
+			await b.scrollIntoViewIfNeeded();
+			const box = (await b.boundingBox())!;
+			expect(box.height).toBeLessThan(24);
+			const hit = await b.evaluate((el) => getComputedStyle(el, '::after').height);
+			expect(hit).toBe('44px');
+			// a tap 10 px above the pill still lands on it
+			await page.mouse.click(box.x + box.width / 2, box.y - 10);
+			await expect(page.getByTestId('badge-count')).toHaveText('1');
+		});
+
+		test('celebrate() replays the stamp, the record adds a red ring', async ({ page }) => {
+			await open(page);
+			const target = page.getByTestId('celebrate-target');
+			await page.getByTestId('celebrate-set').click();
+			await expect(target).toHaveClass(/m-celebrate/);
+			await expect(target).toHaveCSS('animation-name', 'm-stamp');
+			await expect(target).toHaveCSS('animation-duration', '0.28s');
+			await page.getByTestId('celebrate-record').click();
+			await expect(target).toHaveClass(/m-celebrate-record/);
+			await expect(target).toHaveCSS('animation-duration', '0.36s');
+			await expect(target.locator('.m-ripple-pr')).toHaveCount(1);
+			await expect(target.locator('.m-ripple-pr')).toHaveCount(0);
+		});
+
+		test('celebrate() under reduced motion: a --d-2 fade, no ring', async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: 'reduce' });
+			await open(page);
+			const target = page.getByTestId('celebrate-target');
+			await page.getByTestId('celebrate-record').click();
+			await expect(target).toHaveCSS('animation-name', 'm-fade');
+			await expect(target).toHaveCSS('animation-duration', '0.12s');
+			await expect(target.locator('.m-ripple')).toHaveCount(0);
+		});
+	});
+
 	test('3b-8 System follows prefers-color-scheme without reload', async ({ page }) => {
 		await page.emulateMedia({ colorScheme: 'dark' });
 		await open(page);
@@ -204,7 +326,7 @@ test.describe('/dev/ui', () => {
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 		await page.emulateMedia({ colorScheme: 'light' });
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-		await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F4F1EA');
+		await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F4F2EC');
 		await page.getByTestId('theme-dark').click();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 	});
@@ -264,9 +386,9 @@ test.describe('/dev/ui', () => {
 	test('Sheet: title, close button, and focus back to the opener', async ({ page }) => {
 		await open(page);
 		await page.getByTestId('sheet-open').click();
-		const dialog = page.getByRole('dialog', { name: 'Chargement' });
+		const dialog = page.getByRole('dialog', { name: 'Régler la charge' });
 		await expect(dialog).toBeVisible();
-		await expect(dialog.getByRole('heading', { name: 'Chargement' })).toBeVisible();
+		await expect(dialog.getByRole('heading', { name: 'Régler la charge' })).toBeVisible();
 		const close = dialog.getByTestId('sheet-close');
 		const b = (await close.boundingBox())!;
 		expect(b.width).toBeGreaterThanOrEqual(44);
@@ -291,12 +413,24 @@ test.describe('/dev/ui', () => {
 		await expect(page.getByTestId('chip-selected')).toHaveAttribute('data-state', 'selected');
 	});
 
-	test('posed counter is 240 px and rest ring numbers are tabular', async ({ page }) => {
+	test('posed counter is 240 px capped at 50 cqi and rest ring numbers are tabular', async ({
+		page
+	}) => {
 		await open(page);
 		const size = await page
 			.getByTestId('compo-05')
 			.getByTestId('counter')
 			.evaluate((el) => getComputedStyle(el).fontSize);
-		expect(size).toBe('240px');
+		// 390 px viewport: 50 cqi of the 358 px container, below the 240 px token
+		expect(size).toBe('179px');
 	});
+});
+
+test('/dev/* is a 404 unless helio.dev is set', async ({ page }) => {
+	await page.goto('/dev/ui');
+	await expect(page.getByTestId('compo-04')).toHaveCount(0);
+	await expect(page.getByText('Not found')).toBeVisible();
+	await page.evaluate(() => localStorage.setItem('helio.dev', '1'));
+	await page.goto('/dev/ui');
+	await expect(page.getByTestId('compo-04')).toBeVisible();
 });

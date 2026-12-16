@@ -1,12 +1,13 @@
 import { EXERCISES, exerciseById } from '$lib/catalog';
 import { coachEngine, createEnv } from '$lib/coach';
 import { MUSCLE_LABEL } from '$lib/coach/zones';
-import { currentSession } from '$lib/db';
+import { currentSession, effectiveSets } from '$lib/db';
 import type {
 	CoachContext,
 	Equipment,
 	ExerciseBlock,
 	HelioEvent,
+	Load,
 	Muscle,
 	NewEvent,
 	PlannedSet,
@@ -21,7 +22,7 @@ import type { WeekDay } from '$lib/domain/ext-l11';
 import { formatLoad } from '$lib/session/format';
 import { preferredDays } from '$lib/settings/change';
 import { fmt, STR } from '$lib/ui/strings.fr';
-import { formatNumber } from '$lib/ui/format';
+import { fmtKg, fmtRange, formatNumber } from '$lib/ui/format';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -95,8 +96,32 @@ export interface Check {
 
 export type TodayState =
 	| { kind: 'plan' }
-	| { kind: 'interrupted'; sessionId: string; label: string }
-	| { kind: 'rest'; text: string };
+	| { kind: 'interrupted'; sessionId: string; label: string; sub: string | null }
+	| { kind: 'rest'; text: string; /** "ven.", "demain" */ nextDay: string };
+
+/** Why a lighter week is proposed: end of cycle, rising fatigue, or unknown. */
+export interface DeloadProposal {
+	weekStart: number;
+	cause: 'cycle' | 'fatigue' | 'unknown';
+	weeks: number;
+}
+
+export function deloadCause(d: {
+	signal: 'drop' | 'overload' | null;
+	weeksSince: number;
+	threshold: number;
+}): DeloadProposal['cause'] {
+	if (d.signal !== null) return 'fatigue';
+	return d.weeksSince >= d.threshold ? 'cycle' : 'unknown';
+}
+
+export function deloadText(p: DeloadProposal): string {
+	if (p.cause === 'cycle')
+		return `Après ${p.weeks}\u00a0semaines, on allège\u00a0: moins de séries, effort plus doux.`;
+	if (p.cause === 'fatigue')
+		return 'Fatigue en hausse\u00a0: on allège cette semaine, moins de séries, effort plus doux.';
+	return 'Semaine plus légère proposée\u00a0: moins de séries, effort plus doux.';
+}
 
 export interface TodayView {
 	state: TodayState;
@@ -113,8 +138,12 @@ export interface TodayView {
 	checks: Check[];
 	recovery: { levels: Record<Muscle, 0 | 1 | 2>; sentence: string };
 	note: { text: string; suggestionId: string } | null;
+	/** The most notable change versus the last performance (coach zone of the card). */
+	change: MainChange | null;
+	/** « Jambes encore fatiguées », only when a muscle group is still tired. */
+	tiredLine: string | null;
 	/** A deload the user has to accept or refuse (setting « Proposés »). */
-	deloadProposal: { weekStart: number } | null;
+	deloadProposal: DeloadProposal | null;
 	/** A deload the app must record by itself (setting « Automatiques »). */
 	deloadAuto: { weekStart: number } | null;
 }
@@ -196,7 +225,7 @@ export function blockValue(b: ExerciseBlock, equipment: Equipment): string {
 	if (!s) return '';
 	if (s.mode === 'isometric') return `${formatNumber(s.holdS ?? 0)}\u00a0s`;
 	if (s.load.kind === 'none') return `×\u00a0${s.plannedReps ?? s.repsMax ?? 0}`;
-	return formatLoad(s.load, equipment).replace(/ kg$/, '\u00a0kg');
+	return formatLoad(s.load, equipment);
 }
 
 /** "4 × 10–15", "3 × 45 s", "3 × 10–12 · descente 3 s". */
@@ -205,10 +234,10 @@ export function blockScheme(b: ExerciseBlock): string {
 	if (!s) return '';
 	const n = b.sets.length;
 	let core: string;
-	if (s.mode === 'isometric') core = `${n} × ${formatNumber(s.holdS ?? 0)}\u00a0s`;
+	if (s.mode === 'isometric') core = `${n}\u00a0×\u00a0${formatNumber(s.holdS ?? 0)}\u00a0s`;
 	else if (s.repsMin !== null && s.repsMax !== null)
-		core = `${n} × ${s.repsMin === s.repsMax ? s.repsMin : `${s.repsMin}–${s.repsMax}`}`;
-	else core = `${n} × ${s.plannedReps ?? '?'}`;
+		core = `${n}\u00a0×\u00a0${fmtRange(s.repsMin, s.repsMax)}`;
+	else core = `${n}\u00a0×\u00a0${s.plannedReps ?? '?'}`;
 	const notes: string[] = [];
 	if (s.tempo.eccentricS > 0) notes.push(`descente ${s.tempo.eccentricS}\u00a0s`);
 	if (s.tempo.pauseS > 0) notes.push(`pause ${s.tempo.pauseS}\u00a0s`);
@@ -222,7 +251,7 @@ function rowOf(b: ExerciseBlock, equipment: Equipment, removed: boolean): TodayR
 	return {
 		blockId: b.blockId,
 		exerciseId: b.exerciseId,
-		name: ex?.name ?? b.exerciseId,
+		name: ex?.name ?? 'Exercice retiré',
 		scheme: blockScheme(b),
 		value: blockValue(b, equipment),
 		muscle: MUSCLE_LABEL[m],
@@ -285,17 +314,114 @@ export function pickNote(
 	return s ? { text: s.reason, suggestionId: s.id } : null;
 }
 
+/** One exercise, as last performed and as proposed today (null = unknown or not applicable). */
+export interface ChangeInput {
+	name: string;
+	prevKg: number | null;
+	nextKg: number | null;
+	prevReps: number | null;
+	nextReps: number | null;
+}
+
+export interface MainChange {
+	kind: 'load' | 'reps';
+	exerciseName: string;
+	/** "Plus lourd : Squat gobelet, +2 kg" */
+	text: string;
+}
+
+function loadKg(l: Load): number | null {
+	if (l.kind === 'implement') return l.kg;
+	if (l.kind === 'barbell') return l.totalKg;
+	if (l.kind === 'added') return l.kg;
+	return null;
+}
+
+/** Largest relative load increase, else the largest rep increase, else null. */
+export function mainChange(items: readonly ChangeInput[]): MainChange | null {
+	let load: { it: ChangeInput; rel: number; diff: number } | null = null;
+	let reps: { it: ChangeInput; rel: number; diff: number } | null = null;
+	for (const it of items) {
+		if (it.prevKg !== null && it.nextKg !== null && it.prevKg > 0 && it.nextKg > it.prevKg) {
+			const rel = (it.nextKg - it.prevKg) / it.prevKg;
+			if (!load || rel > load.rel) load = { it, rel, diff: it.nextKg - it.prevKg };
+		}
+		if (
+			it.prevReps !== null &&
+			it.nextReps !== null &&
+			it.prevReps > 0 &&
+			it.nextReps > it.prevReps
+		) {
+			const rel = (it.nextReps - it.prevReps) / it.prevReps;
+			if (!reps || rel > reps.rel) reps = { it, rel, diff: it.nextReps - it.prevReps };
+		}
+	}
+	if (load)
+		return {
+			kind: 'load',
+			exerciseName: load.it.name,
+			text: `Plus lourd\u00a0: ${load.it.name}, +${fmtKg(load.diff)}`
+		};
+	if (reps)
+		return {
+			kind: 'reps',
+			exerciseName: reps.it.name,
+			text: `Plus de reps\u00a0: ${reps.it.name}, +${reps.diff}\u00a0${reps.diff > 1 ? 'reps' : 'rep'}`
+		};
+	return null;
+}
+
+/** Compares each block's first planned set with the first set of the exercise's latest session. */
+export function changeInputs(plan: SessionPlan, events: readonly HelioEvent[]): ChangeInput[] {
+	const sets = effectiveSets(events);
+	return plan.blocks.map((b) => {
+		const mine = sets.filter((s) => s.exerciseId === b.exerciseId);
+		const lastSession = mine.length ? mine[mine.length - 1].sessionId : null;
+		const prev = mine.find((s) => s.sessionId === lastSession && s.setIndex === 0) ?? null;
+		const next = b.sets[0];
+		return {
+			name: exerciseById(b.exerciseId)?.name ?? 'Exercice retiré',
+			prevKg: prev ? loadKg(prev.result.load) : null,
+			nextKg: next ? loadKg(next.load) : null,
+			prevReps: prev?.result.reps ?? null,
+			nextReps: next?.plannedReps ?? null
+		};
+	});
+}
+
+const LEGS: readonly Muscle[] = ['quads', 'glutes_hams'];
+const UPPER: readonly Muscle[] = ['chest', 'back', 'shoulders', 'biceps', 'triceps'];
+
+/** A short line when a muscle group is still fatigued (level 2), else null. */
+export function tiredLine(
+	levels: Record<Muscle, 0 | 1 | 2>,
+	fatigue: Record<Muscle, number>
+): string | null {
+	const worst = MUSCLES.filter((m) => levels[m] === 2).sort((a, b) => fatigue[b] - fatigue[a])[0];
+	if (!worst) return null;
+	if (LEGS.includes(worst)) return 'Jambes encore fatiguées';
+	if (UPPER.includes(worst)) return 'Haut du corps encore fatigué';
+	return 'Abdos encore fatigués';
+}
+
 function interruptedState(events: readonly HelioEvent[]): TodayState | null {
 	const cur = currentSession(events);
 	if (!cur || cur.status !== 'running') return null;
 	const pos = cur.position;
-	if (!pos) return { kind: 'interrupted', sessionId: cur.sessionId, label: 'Reprendre la séance' };
+	if (!pos)
+		return {
+			kind: 'interrupted',
+			sessionId: cur.sessionId,
+			label: 'Reprendre la séance',
+			sub: null
+		};
 	const block = cur.blocks[pos.blockIndex].block;
 	return {
 		kind: 'interrupted',
 		sessionId: cur.sessionId,
-		label: fmt(STR['L-25'], {
-			exercise: exerciseById(block.exerciseId)?.name ?? block.exerciseId,
+		label: 'Reprendre la séance',
+		sub: fmt(STR['L-25'], {
+			exercise: exerciseById(block.exerciseId)?.name ?? 'Exercice retiré',
 			set: pos.setIndex + 1,
 			total: block.sets.length
 		})
@@ -361,8 +487,14 @@ export function buildToday(i: TodayInput): TodayView {
 		days.length &&
 		!days.includes(weekDayOf(i.now)) &&
 		!doneToday
-	)
-		state = { kind: 'rest', text: fmt(STR['L-24'].text, { day: nextPlannedDay(i.now, days) }) };
+	) {
+		const day = nextPlannedDay(i.now, days);
+		state = {
+			kind: 'rest',
+			text: fmt(STR['L-24'].text, { day }),
+			nextDay: DAY_NAMES.includes(day) ? `${day.slice(0, 3)}.` : day
+		};
+	}
 
 	return {
 		state,
@@ -377,7 +509,12 @@ export function buildToday(i: TodayInput): TodayView {
 		checks: parseChecks(plan.checks),
 		recovery: { levels, sentence },
 		note: pickNote(suggestions),
-		deloadProposal: pending && mode === 'proposed' ? { weekStart: dl.weekStart } : null,
+		change: mainChange(changeInputs(plan, i.events)),
+		tiredLine: tiredLine(levels, fatigue),
+		deloadProposal:
+			pending && mode === 'proposed'
+				? { weekStart: dl.weekStart, cause: deloadCause(dl), weeks: dl.weeksSince }
+				: null,
 		deloadAuto: pending && mode === 'auto' ? { weekStart: dl.weekStart } : null
 	};
 }

@@ -1,3 +1,5 @@
+import { fmtDateShort, fmtMonth } from '$lib/ui/format';
+
 /** Monday 00:00, local time. */
 export function weekStart(at: number): number {
 	const d = new Date(at);
@@ -13,11 +15,10 @@ export function addWeeks(start: number, n: number): number {
 }
 
 const NBSP = '\u00a0';
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** "Mar. 15" */
+/** "mar. 15 déc." */
 export function formatDay(at: number): string {
-	return cap(new Date(at).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }));
+	return fmtDateShort(at);
 }
 
 /** "12 déc." */
@@ -27,11 +28,9 @@ export function formatShortDate(at: number): string {
 		.replace(' ', NBSP);
 }
 
-/** "Décembre", with the year when it is not the current one. */
-export function formatMonth(at: number, now: number): string {
-	const d = new Date(at);
-	const month = cap(d.toLocaleDateString('fr-FR', { month: 'long' }));
-	return d.getFullYear() === new Date(now).getFullYear() ? month : `${month} ${d.getFullYear()}`;
+/** "décembre 2026" */
+export function formatMonth(at: number): string {
+	return fmtMonth(at);
 }
 
 export function plural(n: number, one: string, many: string): string {

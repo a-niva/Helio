@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fmt, STR } from '../../src/lib/ui/strings.fr';
-import { holdPress, journal, watch } from './seance-helpers';
+import { holdPress, journal, noOverflow, watch } from './seance-helpers';
 
 type Hooks = {
 	__helioFakeVoice?: {
@@ -41,7 +41,7 @@ async function boot(
 		await page.clock.install({ time: NOW });
 		await page.clock.pauseAt(new Date('2026-12-15T18:00:05'));
 	}
-	await page.goto(opts.full ? '/seance' : '/seance?plan=compact');
+	await page.goto(opts.full ? '/seance?plan=full' : '/seance?plan=compact');
 	await page.getByTestId('start-demo').click();
 }
 
@@ -61,7 +61,7 @@ async function posed(page: Page) {
 const counter = (page: Page) => page.getByTestId('counter');
 const zone = (page: Page) => page.getByTestId('set-posed');
 
-test('9-1 poser le téléphone : S05 avec compteur de 240 px et jauge', async ({ page }) => {
+test('9-1 poser le téléphone : S05 avec compteur de 240 px et colonne', async ({ page }) => {
 	const { errors } = watch(page);
 	await boot(page);
 	await expect(page.getByTestId('set-hand')).toBeVisible();
@@ -70,9 +70,11 @@ test('9-1 poser le téléphone : S05 avec compteur de 240 px et jauge', async ({
 	await page.evaluate(() => window.__helioFakePosture!.set('posed'));
 	await expect(zone(page)).toBeVisible({ timeout: 600 });
 	expect(Date.now() - t0).toBeLessThan(1000);
-	await expect(page.getByTestId('range-gauge')).toBeVisible();
+	await expect(page.getByTestId('rep-column')).toBeVisible();
+	await expect(page.getByTestId('rep-column')).toHaveAttribute('data-fill', '0.8'); // 12 prévu of 15
 	const size = await counter(page).evaluate((el) => getComputedStyle(el).fontSize);
-	expect(size).toBe('240px');
+	// 240 px, capped at 50 cqi of the 390 px viewport minus the 2 x 16 px padding (179 px)
+	expect(size).toBe('179px');
 	// reprendre le téléphone ramène à S04
 	await page.waitForTimeout(2100);
 	await page.evaluate(() => window.__helioFakePosture!.set('hand'));
@@ -121,9 +123,13 @@ test('9-6 à 9-8 comptage, nombre ignoré, dépassement, aucun son', async ({ pa
 	await say(page, 'un deux trois');
 	await say(page, 'un deux trois quatre cinq six huit');
 	await expect(counter(page)).toContainText('8');
-	const gauge = page.locator('[data-testid="range-gauge"] .fill');
-	const w = await gauge.evaluate((el) => (el as HTMLElement).style.width);
-	expect(parseFloat(w)).toBeCloseTo((8 / 18) * 100, 1);
+	// the column fills count / top of the range (8 of 15), drawn with a scaleY from the bottom
+	const column = page.getByTestId('rep-column');
+	expect(Number(await column.getAttribute('data-fill'))).toBeCloseTo(8 / 15, 2);
+	const fill = await column
+		.locator('.rcol-fill')
+		.evaluate((el) => (el as HTMLElement).style.transform);
+	expect(parseFloat(fill.replace('scaleY(', ''))).toBeCloseTo(8 / 15, 2);
 
 	// 9-7 : « cette » vaut 7, on attend 9
 	await say(page, 'un deux trois quatre cinq six huit cette');
@@ -135,11 +141,11 @@ test('9-6 à 9-8 comptage, nombre ignoré, dépassement, aucun son', async ({ pa
 		'un deux trois quatre cinq six huit neuf dix onze douze treize quatorze quinze seize'
 	);
 	await expect(counter(page)).toHaveAttribute('data-state', 'over');
-	await expect(page.getByTestId('range-gauge')).toHaveAttribute('data-over', 'true');
+	await expect(page.getByTestId('rep-column')).toHaveAttribute('data-over', 'true');
 	expect(await page.evaluate(() => window.__osc)).toBe(osc0);
 });
 
-test("compteur à jour dans la même image que l'intention (moins de 16 ms)", async ({ page }) => {
+test('compteur à jour dans la même image que l’intention (moins de 16 ms)', async ({ page }) => {
 	await boot(page);
 	await posed(page);
 	const ms = await page.evaluate(async () => {
@@ -181,6 +187,7 @@ test('9-9 à 9-11 stop, correction « non onze », go', async ({ page }) => {
 	await say(page, 'go', true);
 	await expect(zone(page)).toBeVisible();
 	await expect(counter(page)).toHaveAttribute('data-state', 'ghost');
+	await expect(counter(page)).toContainText('prévu');
 });
 
 test('séance de 4 séries à la voix : nombre manqué, correction, annulation', async ({ page }) => {
@@ -262,7 +269,8 @@ test('9-12 et 9-13 coupure et retour du réseau', async ({ page }) => {
 	await page.clock.runFor(1600);
 	await say(page, 'un deux trois');
 	await page.evaluate(() => window.__helioFakeVoice!.engine.fail('network'));
-	const banner = page.getByTestId('voice-banner');
+	// A banner on its way out (exit transition, frozen by the fake clock) is inert: ignore it.
+	const banner = page.locator('[data-testid="voice-banner"]:not([inert])');
 	await expect(banner).toContainText(STR['L-12']);
 	await expect(page.getByTestId('voice-footer')).toContainText(/voix coupée/i);
 	// l'appui maintenu valide toujours
@@ -365,3 +373,40 @@ test('E07-01 isométrique : « go », décompte, « stop » à la voix', async (
 	expect(sets).toHaveLength(1);
 	expect((sets[0].payload.result as { holdS: number }).holdS).toBeGreaterThanOrEqual(9);
 });
+
+/** R2: the giant digits stay inside the screen at 360 and 412 px (no horizontal clipping). */
+async function insideScreen(page: Page, selector: string) {
+	const r = await page
+		.locator(selector)
+		.first()
+		.evaluate((el) => {
+			const b = el.getBoundingClientRect();
+			return {
+				l: b.left,
+				r: b.right,
+				w: window.innerWidth,
+				sw: document.documentElement.scrollWidth
+			};
+		});
+	expect(r.l).toBeGreaterThanOrEqual(0);
+	expect(r.r).toBeLessThanOrEqual(r.w);
+	expect(r.sw).toBeLessThanOrEqual(r.w);
+}
+
+for (const width of [360, 412]) {
+	test(`R2-1 chiffres géants dans l’écran à ${width} px (S05, S07P)`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 740 });
+		await boot(page, { clock: true });
+		await posed(page);
+		await page.clock.runFor(1600);
+		await expect(counter(page)).toHaveText('12 prévu');
+		await insideScreen(page, '[data-testid="counter"] .n');
+		await say(page, 'un deux trois quatre cinq six sept huit');
+		await expect(counter(page)).toHaveText('8');
+		await insideScreen(page, '[data-testid="counter"] .n');
+		await say(page, 'un deux trois quatre cinq six sept huit stop', true);
+		await expect(page.getByTestId('rest-posed')).toBeVisible();
+		await insideScreen(page, '[data-testid="rest-timer"] .time');
+		await noOverflow(page, 'rest-posed');
+	});
+}

@@ -5,3 +5,4 @@ test-results
 playwright-report
 static/models/
 .env*
+refonte/captures/

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { flip } from 'svelte/animate';
+	import { pulseWith } from '$lib/device/haptics';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { append, effectiveSets } from '$lib/db';
+	import { effectiveSets } from '$lib/db';
 	import {
 		readSeen,
 		repriseDue,
@@ -12,28 +12,17 @@
 		weeklyRecap,
 		RECAP_TITLE
 	} from '$lib/engagement';
-	import type { Muscle, Readiness } from '$lib/domain';
-	import type { TodayRow } from '$lib/today';
+	import type { Readiness } from '$lib/domain';
 	import { asRoute } from '$lib/settings/nav';
-	import { getTodayStore } from '$lib/today';
-	import {
-		Banner,
-		Button,
-		Chip,
-		ExerciseRow,
-		Icon,
-		Sheet,
-		STR,
-		WhySheet,
-		prefersReducedMotion
-	} from '$lib/ui';
-	import RecoveryFigure from './RecoveryFigure.svelte';
+	import { deloadText, getTodayStore } from '$lib/today';
+	import { Banner, Button, Chip, Icon, Sheet, STR } from '$lib/ui';
 
 	const store = getTodayStore();
 	onMount(() => store.attach());
 
 	const view = $derived(store.view);
 	let menuOpen = $state(false);
+	const exCount = $derived(view?.plan.blocks.length ?? 0);
 
 	$effect(() => {
 		if (store.onboarding) void goto(resolve('/onboarding'), { replaceState: true });
@@ -57,25 +46,17 @@
 		{ id: 'normal', label: 'Normal' },
 		{ id: 'tired', label: 'Fatigué' }
 	];
-	const flipMs = prefersReducedMotion() ? 0 : 200;
 
 	async function start() {
 		if (await store.start()) await goto(resolve('/seance'));
 	}
 
-	async function finishInterrupted(sessionId: string) {
-		await append({ type: 'SessionEnded', payload: { sessionId, feeling: null } });
+	function finishInterrupted() {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus a query string
+		void goto(`${resolve('/seance/bilan')}?finir=1`);
 	}
 
-	let whyRow = $state<TodayRow | null>(null);
-	let whyOpen = $state(false);
-	const whySuggestion = $derived(
-		view?.suggestions.find((s) => s.id === whyRow?.suggestionId) ?? null
-	);
-	function why(r: TodayRow) {
-		whyRow = r;
-		whyOpen = true;
-	}
+	let deloadOpen = $state(false);
 
 	const MENU = [
 		{ href: '/reglages', label: 'Réglages' },
@@ -85,45 +66,84 @@
 	] as const;
 </script>
 
-<svelte:head><title>Helio — aujourd'hui</title></svelte:head>
+<svelte:head><title>Helio — aujourd’hui</title></svelte:head>
+
+{#snippet deloadBlock()}
+	{#if view?.deloadProposal}
+		<div class="tj-deload" data-testid="deload-block">
+			<button
+				type="button"
+				class="tj-line"
+				aria-expanded={deloadOpen}
+				data-testid="deload-toggle"
+				onclick={() => (deloadOpen = !deloadOpen)}
+			>
+				<span>Semaine plus légère proposée</span>
+				<span class="tj-link">Voir</span>
+			</button>
+			{#if deloadOpen}
+				<Banner variant="warning" testid="deload-proposal">
+					{deloadText(view.deloadProposal)}
+				</Banner>
+				<div class="tj-actions">
+					<Button
+						variant="ghost"
+						testid="deload-accept"
+						onclick={() => store.decideDeload('accepted')}
+					>
+						Alléger
+					</Button>
+					<Button
+						variant="text"
+						testid="deload-refuse"
+						onclick={() => {
+							pulseWith(store.settings.feedback.haptics, 'refused');
+							void store.decideDeload('refused');
+						}}
+					>
+						Pas cette semaine
+					</Button>
+				</div>
+			{/if}
+		</div>
+	{/if}
+{/snippet}
 
 {#if view}
 	<main class="scroll" data-testid="today">
 		<header class="head">
 			<div>
-				<div class="t-label">{view.dateLabel}</div>
-				<div class="t-data rhythm" data-testid="week-count">
-					{view.weekDone}&nbsp;/&nbsp;{view.weekTarget} séances
+				<div class="t-label" data-testid="week-count">
+					{view.dateLabel} · {view.weekDone}/{view.weekTarget}&nbsp;cette semaine
 				</div>
 				{#if rhythmText}
-					<div class="t-data rhythm" data-testid="rhythm-weeks">{rhythmText}</div>
+					<div class="t-small rhythm" data-testid="rhythm-weeks">{rhythmText}</div>
 				{/if}
 			</div>
-			<div class="head-right">
-				<div class="week" data-testid="week" aria-label="Semaine en cours">
-					{#each view.week as c (c.day)}
-						<b
-							class:done={c.done}
-							class:today={c.today}
-							class:plan={c.planned && !c.done}
-							data-testid="week-day"
-							aria-label={`${c.letter}${c.done ? ', séance faite' : c.planned ? ', prévu' : ''}${c.today ? ", aujourd'hui" : ''}`}
-						>
-							{c.letter}
-						</b>
-					{/each}
-				</div>
-				<button
-					type="button"
-					class="avatar"
-					aria-label="Menu"
-					data-testid="avatar"
-					onclick={() => (menuOpen = true)}
-				>
-					<Icon name="more" size={22} />
-				</button>
-			</div>
+			<button
+				type="button"
+				class="avatar press-c"
+				aria-label="Plus d’actions"
+				data-testid="avatar"
+				onclick={() => (menuOpen = true)}
+			>
+				<Icon name="more" size={22} />
+			</button>
 		</header>
+
+		<div class="week" data-testid="week" aria-label="Semaine en cours">
+			{#each view.week as c (c.day)}
+				<b
+					class:done={c.done}
+					class:today={c.today}
+					class:plan={c.planned && !c.done}
+					data-testid="week-day"
+					aria-label={`${c.letter}${c.done ? ', séance faite' : c.planned ? ', prévu' : ''}${c.today ? ', aujourd’hui' : ''}`}
+				>
+					{c.letter}
+				</b>
+			{/each}
+		</div>
 
 		{#if recap}
 			<section class="recap" data-testid="recap">
@@ -132,123 +152,108 @@
 			</section>
 		{/if}
 
-		{#if view.deloadProposal}
-			<div class="block">
-				<Banner variant="warning" testid="deload-proposal">
-					Semaine d’allègement proposée : −40&nbsp;% de volume, réserve +2.
-				</Banner>
-				<div class="row-actions">
-					<Button
-						variant="ghost"
-						testid="deload-accept"
-						onclick={() => store.decideDeload('accepted')}
-					>
-						Accepter
-					</Button>
-					<Button
-						variant="text"
-						testid="deload-refuse"
-						onclick={() => store.decideDeload('refused')}
-					>
-						Pas cette semaine
-					</Button>
-				</div>
-			</div>
-		{/if}
+		<div class="gap"></div>
 
 		{#if view.state.kind === 'rest'}
-			<section class="rest" data-testid="rest-day">
-				<h1 class="t-h1">Jour de récupération</h1>
-				<p>{view.state.text}</p>
-				<p class="dust small">{view.recovery.sentence}</p>
+			<section class="tj-rest" data-testid="rest-day">
+				<div class="t-label">Aujourd’hui</div>
+				<h1 class="tj-name">Repos aujourd’hui</h1>
+				<p class="tj-meta">Prochaine&nbsp;: {view.state.nextDay} · {view.plan.name}</p>
+				<p class="t-small dust">{view.recovery.sentence}</p>
 			</section>
+			<div class="tj-zone">
+				{@render deloadBlock()}
+				<Button variant="ghost" testid="train-anyway" onclick={() => (store.trainAnyway = true)}>
+					{STR['L-24'].action}
+				</Button>
+			</div>
 		{:else}
-			<section data-testid="session-card">
-				<div class="t-label">
-					{view.state.kind === 'interrupted' ? 'Séance en cours' : 'Séance proposée'} · ~{view.plan
-						.estimatedMin}&nbsp;min
-				</div>
-				<h1 class="t-h1 name" data-testid="session-name">{view.plan.name}</h1>
+			<section data-testid="session-card" class="tj-wrap">
+				{#if view.state.kind === 'interrupted'}
+					<button
+						type="button"
+						class="tj-card"
+						data-testid="resume"
+						aria-label={`Reprendre la séance : ${view.plan.name}${view.state.sub ? `, ${view.state.sub}` : ''}`}
+						onclick={() => goto(resolve('/seance'))}
+					>
+						<span class="tj-kicker">Séance en cours</span>
+						<span class="tj-name" data-testid="session-name">{view.plan.name}</span>
+						<span class="tj-meta">{view.state.sub ?? `${view.plan.estimatedMin}\u00a0min`}</span>
+						<span class="tj-go">
+							{view.state.label}
+							<Icon name="play" size={24} />
+						</span>
+					</button>
+				{:else}
+					<button
+						type="button"
+						class="tj-card"
+						data-testid="start"
+						disabled={store.starting}
+						aria-label={`Démarrer : ${view.plan.name}, ${view.plan.estimatedMin} min, ${exCount} ${exCount > 1 ? 'exercices' : 'exercice'}`}
+						onclick={start}
+					>
+						<span class="tj-kicker">Prochaine séance</span>
+						<span class="tj-name" data-testid="session-name">{view.plan.name}</span>
+						<span class="tj-meta">
+							{view.plan.estimatedMin}&nbsp;min · {exCount}&nbsp;{exCount > 1
+								? 'exercices'
+								: 'exercice'}
+						</span>
+						<span class="tj-go">
+							Démarrer
+							<Icon name="play" size={24} />
+						</span>
+					</button>
+				{/if}
 
-				<div class="recov" data-testid="recovery">
-					<RecoveryFigure levels={view.recovery.levels as Record<Muscle, 0 | 1 | 2>} />
-					<div>
-						<p class="small" data-testid="recovery-sentence">{view.recovery.sentence}</p>
-						<div class="legend" aria-hidden="true">
-							<span><i class="l0"></i>prêt</span>
-							<span><i class="l1"></i>récupère</span>
-							<span><i class="l2"></i>fatigué</span>
-						</div>
+				{#if view.state.kind === 'interrupted'}
+					<div class="tj-zone">
+						{@render deloadBlock()}
+						<Button variant="text" testid="finish-interrupted" onclick={finishInterrupted}>
+							Terminer la séance
+						</Button>
 					</div>
-				</div>
-
-				<div class="list" data-testid="exercise-list">
-					{#each view.rows.filter((r) => !r.removed) as r (r.blockId)}
-						<div animate:flip={{ duration: flipMs }}>
-							<ExerciseRow
-								name={r.name}
-								scheme={r.scheme}
-								value={r.value}
-								muscle={r.muscle}
-								muscleIndex={r.muscleIndex}
-								coach={r.coach}
-								onwhy={() => why(r)}
-							/>
+				{:else}
+					<div class="tj-zone" data-testid="coach-zone">
+						{#if view.change}
+							<p class="tj-line tj-change" data-testid="coach-change">{view.change.text}</p>
+						{/if}
+						{#if view.tiredLine}
+							<p class="tj-line" data-testid="tired-line">{view.tiredLine}</p>
+						{/if}
+						{@render deloadBlock()}
+						<div class="tj-form">
+							<div class="t-label">Ta forme aujourd’hui · facultatif</div>
+							<div class="forms" role="radiogroup" aria-label="Forme du jour">
+								{#each FORMS as f (f.id)}
+									<Chip
+										text
+										selected={store.readiness === f.id}
+										testid={`form-${f.id}`}
+										onclick={() => store.setReadiness(f.id)}
+									>
+										{f.label}
+									</Chip>
+								{/each}
+							</div>
 						</div>
-					{/each}
-				</div>
-
-				{#if view.note}
-					<p class="note" data-testid="coach-note">{view.note.text}</p>
+						<a
+							class="tj-line tj-prepare"
+							href={resolve(asRoute('/preparer'))}
+							data-testid="prepare"
+						>
+							<span>Voir et ajuster la séance</span>
+							<Icon name="forward" size={20} />
+						</a>
+					</div>
 				{/if}
 			</section>
 		{/if}
+
+		<div class="gap"></div>
 	</main>
-
-	<div class="dock">
-		{#if view.state.kind === 'interrupted'}
-			{@const sid = view.state.sessionId}
-			<Button size="xl" testid="resume" onclick={() => goto(resolve('/seance'))}>
-				{view.state.label}
-			</Button>
-			<Button variant="text" testid="finish-interrupted" onclick={() => finishInterrupted(sid)}>
-				Finir cette séance
-			</Button>
-		{:else if view.state.kind === 'rest'}
-			<Button variant="ghost" testid="train-anyway" onclick={() => (store.trainAnyway = true)}>
-				{STR['L-24'].action}
-			</Button>
-		{:else}
-			<div class="t-label">Ta forme aujourd'hui · facultatif</div>
-			<div class="forms" role="radiogroup" aria-label="Forme du jour">
-				{#each FORMS as f (f.id)}
-					<Chip
-						text
-						selected={store.readiness === f.id}
-						testid={`form-${f.id}`}
-						onclick={() => store.setReadiness(f.id)}
-					>
-						{f.label}
-					</Chip>
-				{/each}
-			</div>
-			<div class="go">
-				<a class="prepare" href={resolve(asRoute('/preparer'))} data-testid="prepare">Préparer</a>
-				<Button size="xl" testid="start" disabled={store.starting} onclick={start}>Démarrer</Button>
-			</div>
-		{/if}
-	</div>
-
-	<WhySheet
-		bind:open={whyOpen}
-		suggestion={whySuggestion}
-		exerciseId={whyRow?.exerciseId ?? null}
-		name={whyRow?.name ?? ''}
-		equipment={store.equipment}
-		events={store.events}
-		canResolve={false}
-		fallback="Valeur reprise de ta dernière séance."
-	/>
 
 	<Sheet bind:open={menuOpen} label="Menu">
 		<nav class="menu" data-testid="menu">
@@ -265,8 +270,13 @@
 	.scroll {
 		flex: 1;
 		min-height: 0;
+		display: flex;
+		flex-direction: column;
 		overflow-y: auto;
-		padding: 0 var(--pad) var(--s-3);
+		padding: 0 var(--pad) var(--s-4);
+	}
+	.gap {
+		flex: 1 0 var(--s-3);
 	}
 	.head {
 		display: flex;
@@ -274,11 +284,6 @@
 		align-items: flex-end;
 		gap: var(--s-3);
 		padding: var(--s-3) 0 var(--s-4);
-	}
-	.head-right {
-		display: flex;
-		align-items: flex-end;
-		gap: var(--s-2);
 	}
 	.head .t-label,
 	.rhythm {
@@ -288,12 +293,13 @@
 		margin-top: var(--s-1);
 	}
 	.week {
-		display: flex;
-		gap: 3px;
+		display: grid;
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		gap: var(--s-1);
+		padding-bottom: var(--s-4);
 	}
 	.week b {
-		width: 22px;
-		height: 36px;
+		height: 40px;
 		display: grid;
 		place-items: end center;
 		padding-bottom: var(--s-1);
@@ -329,80 +335,127 @@
 	.recap {
 		display: grid;
 		gap: var(--s-1);
-		margin-bottom: var(--s-5);
+		margin-bottom: var(--s-4);
 	}
 	.recap .coach {
 		color: var(--coach);
 	}
-	.block {
-		display: grid;
-		gap: var(--s-2);
-		margin-bottom: var(--s-5);
-	}
-	.row-actions {
-		display: flex;
-		gap: var(--s-2);
-	}
-	.name {
-		margin-top: var(--s-2);
-	}
-	.recov {
-		display: flex;
-		gap: var(--s-4);
-		align-items: center;
-		margin-top: var(--s-4);
-	}
-	.small {
-		font: var(--t-small);
-	}
 	.dust {
 		color: var(--dust);
 	}
-	.legend {
+
+	/* The card is the start button. */
+	.tj-wrap {
 		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-3);
-		margin-top: var(--s-2);
+		flex-direction: column;
+	}
+	.tj-card {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--s-2);
+		width: 100%;
+		min-height: clamp(200px, 28dvh, 280px);
+		padding: var(--s-5);
+		border: 0;
+		border-radius: 0;
+		background-color: var(--action);
+		color: var(--on-action);
+		text-align: left;
+		cursor: pointer;
+		transition: transform var(--d-1) var(--e-out);
+	}
+	.tj-card:not(:disabled):active {
+		transform: translateY(2px);
+	}
+	.tj-card:disabled {
+		opacity: 0.7;
+	}
+	.tj-kicker {
 		font: var(--t-label);
-		color: var(--dust);
+		letter-spacing: var(--t-label-tracking);
+		text-transform: uppercase;
 	}
-	.legend i {
-		display: inline-block;
-		width: 12px;
-		height: 12px;
-		margin-right: var(--s-1);
-		vertical-align: -2px;
+	.tj-name {
+		font: var(--t-h1);
+		text-transform: uppercase;
+		overflow-wrap: anywhere;
 	}
-	.legend .l0 {
-		background: var(--recov-0);
+	h1.tj-name {
+		margin: 0;
 	}
-	.legend .l1 {
-		background: var(--recov-1);
+	.tj-meta {
+		font: var(--t-body);
 	}
-	.legend .l2 {
-		background: var(--recov-2);
+	.tj-go {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-top: auto;
+		padding-top: var(--s-4);
+		font: var(--t-h2);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
 	}
-	.list {
-		margin-top: var(--s-4);
-	}
-	.note {
-		margin-top: var(--s-3);
-		border-left: 3px solid var(--coach);
-		padding-left: var(--s-3);
-		font: var(--t-small);
-		color: var(--coach);
-	}
-	.rest {
-		display: grid;
-		gap: var(--s-4);
-		padding-top: var(--s-6);
-	}
-	.dock {
-		flex: none;
+	.tj-rest {
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-2);
-		padding: var(--s-3) var(--pad);
+		padding: var(--s-5);
+		border: 2px solid var(--line);
+		border-radius: 0;
+	}
+	.tj-rest .tj-meta {
+		margin: 0;
+	}
+	.tj-zone {
+		display: flex;
+		flex-direction: column;
+		background: var(--slab);
+		border-bottom: 1px solid var(--line);
+	}
+	.tj-zone > :global(*) {
+		border-top: 1px solid var(--line);
+	}
+	.tj-zone > :global(:first-child) {
+		border-top: 0;
+	}
+	.tj-line {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--hit-session);
+		margin: 0;
+		padding: 0 var(--s-4);
+		font: var(--t-body);
+		color: var(--bone);
+		text-align: left;
+		text-decoration: none;
+		background-color: transparent;
+		border-radius: 0;
+	}
+	.tj-change {
+		font-weight: 600;
+		color: var(--coach);
+	}
+	.tj-link {
+		color: var(--dust);
+		text-decoration: underline;
+	}
+	.tj-deload {
+		display: flex;
+		flex-direction: column;
+	}
+	.tj-actions {
+		display: flex;
+		gap: var(--s-2);
+		padding: var(--s-2) var(--s-4) var(--s-3);
+	}
+	.tj-form {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-3) var(--s-4);
 	}
 	.forms {
 		display: flex;
@@ -410,28 +463,7 @@
 	}
 	.forms :global(.chip) {
 		flex: 1;
-		height: 48px;
-	}
-	.go {
-		display: flex;
-		gap: var(--s-2);
-	}
-	.go :global(.btn) {
-		flex: 1;
-	}
-	.prepare {
-		flex: none;
-		width: 128px;
-		min-height: var(--btn-xl);
-		display: grid;
-		place-items: center;
-		border: 2px solid var(--line);
-		border-radius: var(--r-2);
-		font: 800 20px var(--f-num);
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-		color: var(--bone);
-		text-decoration: none;
+		height: var(--hit-min);
 	}
 	.menu {
 		display: grid;

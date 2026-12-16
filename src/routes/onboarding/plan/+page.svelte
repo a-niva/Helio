@@ -34,7 +34,7 @@
 <div class="l11" data-testid="ton-plan">
 	{#if view && store.profile}
 		<main class="scroll m-slide">
-			<div class="t-label lead">C'est prêt</div>
+			<div class="t-label lead">C’est prêt</div>
 			<h1 class="t-h1" data-testid="plan-title">{STR['L-26'].title}</h1>
 			<p class="intro" data-testid="plan-body">
 				{fmt(STR['L-26'].body, {

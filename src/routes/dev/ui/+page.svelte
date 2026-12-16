@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import HourglassFill from '$lib/ui/HourglassFill.svelte';
+	import RepColumn from '$lib/ui/RepColumn.svelte';
 	import {
 		Banner,
 		Button,
 		Chip,
+		CoachBadge,
 		CoachValue,
 		ExerciseRow,
-		HazardBar,
+		GhostDigits,
 		HoldTimer,
 		HoldToConfirm,
 		Icon,
@@ -19,6 +22,7 @@
 		RestRing,
 		RirPills,
 		SessionHeader,
+		SessionProgress,
 		SessionRail,
 		SetList,
 		Sheet,
@@ -32,9 +36,10 @@
 		STR,
 		subscribeTheme,
 		withTransition,
+		celebrate,
+		type CelebrateKind,
 		type ChartPoint,
 		type IconName,
-		type RailStatus,
 		type SetRow,
 		type ThemeMode
 	} from '$lib/ui';
@@ -63,20 +68,15 @@
 	let lockUntil = $state(0);
 	let moved = $state(false);
 	let paused = $state(false);
+	let stampEl = $state<HTMLElement>();
+	let stampKind = $state<CelebrateKind>('set');
+	let badgeCount = $state(0);
 
-	const groups: RailStatus[][] = [
-		['done', 'done', 'done', 'done'],
-		['done', 'done', 'done', 'done'],
-		['done', 'current', 'todo'],
-		['todo', 'todo', 'todo'],
-		['todo', 'todo', 'todo']
-	];
-	const groupsPosed: RailStatus[][] = [
-		['done', 'current', 'todo', 'todo'],
-		['todo', 'todo', 'todo', 'todo'],
-		['todo', 'todo', 'todo'],
-		['skipped', 'skipped', 'todo']
-	];
+	function replay(kind: CelebrateKind) {
+		stampKind = kind;
+		if (stampEl) celebrate(stampEl, kind);
+	}
+
 	const icons: IconName[] = [
 		'pause',
 		'play',
@@ -98,8 +98,8 @@
 	];
 
 	const sets: SetRow[] = [
-		{ text: '24 kg × 12', note: 'rés. 3', status: 'done' },
-		{ text: '24 kg × 12', note: 'rés. 2', status: 'done' },
+		{ text: '24 kg × 12', note: '3 en réserve', status: 'done' },
+		{ text: '24 kg × 12', note: '2 en réserve', status: 'done' },
 		{ text: '', status: 'active' },
 		{ text: '24 kg × 11', status: 'todo' }
 	];
@@ -108,15 +108,15 @@
 		{ x: 0, y: 6, label: 'sept.' },
 		{ x: 1, y: 6.5 },
 		{ x: 2, y: 6.5 },
-		{ x: 3, y: 7.5, record: true },
+		{ x: 3, y: 7.5 },
 		{ x: 4, y: 8 },
 		{ x: 5, y: 8, label: 'oct.' },
-		{ x: 6, y: 8.5, record: true },
+		{ x: 6, y: 8.5 },
 		{ x: 7, y: 9 },
 		{ x: 8, y: 9.5, label: 'nov.' },
 		{ x: 9, y: 9.5 },
-		{ x: 10, y: 10, record: true },
-		{ x: 11, y: 10.5, label: 'déc.', record: true }
+		{ x: 10, y: 10 },
+		{ x: 11, y: 10.5, label: 'déc.' }
 	];
 
 	const longName = 'Développé couché incliné aux haltères prise neutre';
@@ -154,6 +154,56 @@
 					{name}
 				</Chip>
 			{/each}
+		</div>
+	</section>
+
+	<section data-testid="ui-socle-v4">
+		<h2>Socle v4 · SessionProgress</h2>
+		<div class="v4-stack">
+			<SessionHeader elapsed={0} done={0} total={5} voice="listening" />
+			<SessionHeader elapsed={0} done={2} total={5} current={3} voice="listening" />
+			<SessionHeader elapsed={0} done={5} total={5} voice="listening" />
+			<SessionHeader elapsed={0} done={2} total={5} current={3} voice="off" voiceAlert />
+			<div class="v4-pad"><SessionProgress done={1} total={9} current={2} /></div>
+		</div>
+
+		<h2>GhostDigits</h2>
+		<div class="v4-ghosts" data-testid="ui-ghost-digits">
+			<span class="v4-giant"><GhostDigits text="8" cells={2} /></span>
+			<span class="v4-giant"><GhostDigits text="1:24" /></span>
+			<span class="v4-giant"><GhostDigits text="10:00" /></span>
+		</div>
+
+		<h2>CoachBadge</h2>
+		<div class="row v4-badges">
+			<span class="t-h2">24&nbsp;kg</span>
+			<CoachBadge text="↑2 kg" onclick={() => (badgeCount += 1)} />
+			<span class="t-h2">× 12</span>
+			<CoachBadge text="+1 rep" onclick={() => (badgeCount += 1)} testid="coach-badge-rep" />
+			<CoachBadge text="↓" />
+		</div>
+		<p class="t-data dust">
+			Pourquoi ce changement&nbsp;? ouvert <span data-testid="badge-count">{badgeCount}</span> fois
+		</p>
+
+		<h2>celebrate()</h2>
+		<div class="v4-celebrate">
+			<span
+				bind:this={stampEl}
+				class="v4-stamp"
+				class:record={stampKind === 'record'}
+				data-testid="celebrate-target"
+			>
+				{stampKind === 'record' ? 'Record' : '✓ Série enregistrée'}
+			</span>
+			<div class="row">
+				<Button variant="ghost" testid="celebrate-set" onclick={() => replay('set')}>
+					Rejouer : série
+				</Button>
+				<Button variant="ghost" testid="celebrate-record" onclick={() => replay('record')}>
+					Rejouer : record
+				</Button>
+			</div>
 		</div>
 	</section>
 
@@ -235,10 +285,23 @@
 		<RangeGauge value={12} low={10} high={15} posed />
 	</section>
 
+	<section data-testid="ui-v1">
+		<h2>RepColumn · HourglassFill</h2>
+		<div class="row">
+			<div class="v1-col"><RepColumn value={12} min={8} max={12} planned /></div>
+			<div class="v1-col"><RepColumn value={6} min={8} max={12} /></div>
+			<div class="v1-col"><RepColumn value={14} min={8} max={12} /></div>
+		</div>
+		<div class="v1-hg">
+			<HourglassFill fraction={0.6} />
+			<span class="v1-hg-t">0:36 · 60 %</span>
+		</div>
+	</section>
+
 	<section data-testid="ui-rest">
 		<h2>RestRing</h2>
 		<div class="row">
-			<RestRing remaining={52} total={90} note="appris" posed={false} />
+			<RestRing remaining={52} total={90} note="habituel" posed={false} />
 			<RestRing remaining={8} total={90} posed={false} />
 			<RestRing remaining={-72} total={90} posed={false} />
 		</div>
@@ -287,7 +350,7 @@
 				Ouvrir à 50 %
 			</Button>
 		</div>
-		<Sheet bind:open={sheetOpen} label="Chargement" title="Chargement">
+		<Sheet bind:open={sheetOpen} label="Régler la charge" title="Régler la charge">
 			<p class="sheet-p">Haltère : passer de 20 à 24 kg, un disque de 2 kg de chaque côté.</p>
 			<Button onclick={() => (sheetOpen = false)}>OK</Button>
 		</Sheet>
@@ -309,7 +372,6 @@
 					<Toast
 						contained
 						message={fmt(STR['L-08'].text, { set: 3, reps: 12 })}
-						actionLabel={STR['L-08'].action}
 						onundo={() => (toastOn = false)}
 						onexpire={() => (toastOn = false)}
 					/>
@@ -322,7 +384,6 @@
 				variant="posed"
 				duration={600000}
 				message={fmt(STR['L-08'].text, { set: 2, reps: 12 })}
-				actionLabel={STR['L-08'].action}
 			/>
 		</div>
 	</section>
@@ -332,7 +393,7 @@
 		<div class="col">
 			<Banner>Le coach propose 24 kg pour cette série.</Banner>
 			<Banner variant="warning" testid="voice-banner">{STR['L-12']}</Banner>
-			<Banner variant="warning" actionLabel={STR['L-17'].action}>{STR['L-17'].text}</Banner>
+			<Banner variant="warning">{STR['L-17'].text}</Banner>
 		</div>
 	</section>
 
@@ -357,12 +418,14 @@
 		<div class="col">
 			<SessionHeader
 				elapsed={1126}
-				{groups}
+				done={2}
+				total={5}
+				current={3}
 				voice="listening"
 				onpause={() => (paused = !paused)}
 				{paused}
 			/>
-			<SessionHeader elapsed={1891} groups={groupsPosed} voice="off" posed />
+			<SessionHeader elapsed={1891} done={0} total={4} voice="off" voiceAlert posed />
 			<SessionRail groups={[['done', 'current', 'todo', 'skipped']]} />
 		</div>
 	</section>
@@ -456,8 +519,7 @@
 
 	<!-- S04 : série en main -->
 	<div class="phone" data-testid="compo-04">
-		<HazardBar />
-		<SessionHeader elapsed={1126} {groups} voice="listening" />
+		<SessionHeader elapsed={1126} done={2} total={5} current={3} voice="listening" />
 		<div class="scroll">
 			<h3 class="t-h1 title">Rowing un bras</h3>
 			<div class="t-data dust meta">
@@ -488,10 +550,10 @@
 		</div>
 		<div class="dock">
 			<div class="dock-row">
-				<Button variant="ghost">Chargement</Button>
+				<Button variant="ghost">Régler</Button>
 				<Button variant="ghost">Remplacer</Button>
 				<div class="more">
-					<Button variant="ghost" label="Plus d'actions"><Icon name="more" /></Button>
+					<Button variant="ghost" label="Plus d’actions"><Icon name="more" /></Button>
 				</div>
 			</div>
 			<Button size="xl">
@@ -505,7 +567,7 @@
 	<div class="phone posed-bg" data-testid="compo-05">
 		<PosedLayout>
 			{#snippet header()}
-				<SessionHeader elapsed={1891} groups={groupsPosed} voice="listening" posed />
+				<SessionHeader elapsed={1891} done={0} total={4} voice="listening" posed />
 			{/snippet}
 			{#snippet context()}
 				<span>Pompes</span><span>2<span class="dust">/4</span></span>
@@ -535,8 +597,7 @@
 
 	<!-- S06 : repos en main -->
 	<div class="phone" data-testid="compo-06">
-		<HazardBar />
-		<SessionHeader elapsed={1233} groups={groupsPosed} voice="listening" />
+		<SessionHeader elapsed={1233} done={0} total={4} voice="listening" />
 		<div class="scroll">
 			<div class="fix">
 				<span class="t-data grow">Série 3 · <b>12 reps</b></span>
@@ -544,14 +605,13 @@
 				<button type="button" class="sq" aria-label="Plus une"><Icon name="plus" /></button>
 			</div>
 			<div class="ring-wrap">
-				<RestRing remaining={rest} total={90} note="appris" posed={false} />
+				<RestRing remaining={rest} total={90} note="habituel" posed={false} />
 			</div>
 			<div class="t-data next-line">Ensuite · série 4 : <b class="coach">× 14</b></div>
 			<div class="t-label sec">{STR['L-11']} <span class="opt">· facultatif</span></div>
 			<div class="rir"><RirPills bind:value={rir} label="Réserve" suggested={2} /></div>
 			<div class="lrow">
-				<span class="t-small grow">Chargement · série 4</span>
-				<span class="t-label">{STR['L-15'].none}</span>
+				<span class="t-small grow">Charge · série 4</span>
 			</div>
 		</div>
 		<div class="dock dock-r">
@@ -565,7 +625,7 @@
 	<div class="phone posed-bg" data-testid="compo-07">
 		<PosedLayout>
 			{#snippet header()}
-				<SessionHeader elapsed={2272} groups={groupsPosed} voice="keyword" posed />
+				<SessionHeader elapsed={2272} done={1} total={4} current={2} voice="keyword" posed />
 			{/snippet}
 			{#snippet context()}
 				<span>Gainage</span><span>1<span class="dust">/3</span></span>
@@ -583,13 +643,13 @@
 	<div class="phone posed-bg" data-testid="compo-14">
 		<PosedLayout>
 			{#snippet header()}
-				<SessionHeader elapsed={1233} groups={groupsPosed} voice="listening" posed />
+				<SessionHeader elapsed={1233} done={0} total={4} voice="listening" posed />
 			{/snippet}
 			{#snippet context()}
 				<span>Pompes</span><span>3<span class="dust">/4</span></span>
 			{/snippet}
 			{#snippet main()}
-				<RestRing remaining={rest} total={90} note="appris" posed />
+				<RestRing remaining={rest} total={90} note="habituel" posed />
 				<div class="t-small coach next-posed">{fmt(STR['L-09'], { reps: 12 })}</div>
 			{/snippet}
 			{#snippet footer()}
@@ -600,6 +660,68 @@
 </main>
 
 <style>
+	.v1-col {
+		display: flex;
+		height: 180px;
+	}
+	.v1-hg {
+		position: relative;
+		height: 160px;
+		margin-top: var(--s-4);
+		border: var(--b-1) solid var(--line);
+		display: grid;
+		place-items: center;
+	}
+	.v1-hg-t {
+		position: relative;
+		font: var(--t-h2);
+	}
+	.v4-stack {
+		display: flex;
+		flex-direction: column;
+		margin: 0 calc(var(--pad) * -1) var(--s-5);
+	}
+	.v4-stack > :global(*) {
+		border-bottom: var(--b-1) solid var(--line);
+	}
+	.v4-pad {
+		display: flex;
+		padding: var(--s-4) var(--pad);
+	}
+	.v4-ghosts {
+		container-type: inline-size;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin-bottom: var(--s-5);
+	}
+	.v4-giant {
+		font: var(--t-giant);
+		font-size: min(240px, 50cqi);
+	}
+	.v4-badges {
+		align-items: center;
+		margin-bottom: var(--s-3);
+	}
+	.v4-celebrate {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--s-5);
+		padding: var(--s-5) 0;
+	}
+	.v4-stamp {
+		display: inline-block;
+		padding: var(--s-2) var(--s-3);
+		border: var(--b-2) solid var(--ok);
+		color: var(--ok);
+		font: var(--t-h2);
+		text-transform: uppercase;
+	}
+	.v4-stamp.record {
+		border-color: var(--pr);
+		color: var(--pr);
+	}
 	.page {
 		padding: var(--pad);
 		max-width: 430px;

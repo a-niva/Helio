@@ -13,17 +13,30 @@ export interface CoachTrust {
 	mostChanged: { exerciseId: string; name: string; count: number } | null;
 	/** Cumulative share of kept suggestions, for the mini-curve. */
 	running: number[];
+	/** Last resolved suggestions, most recent first (at most 5). */
+	recent: TrustItem[];
 	answer: string;
 }
 
+export interface TrustItem {
+	id: string;
+	at: number;
+	outcome: 'accepted' | 'modified' | 'refused';
+	name: string | null;
+	reason: string | null;
+}
+
 /** What happened to the suggestions shown: kept, modified, refused (SuggestionShown / SuggestionResolved). */
-export function coachTrust(events: readonly HelioEvent[]): CoachTrust {
+export function coachTrust(events: readonly HelioEvent[], since = -Infinity): CoachTrust {
 	const exOf = new Map<string, string | null>();
+	const reasonOf = new Map<string, string>();
 	const resolved = new Map<string, { at: number; outcome: 'accepted' | 'modified' | 'refused' }>();
 	for (const e of events) {
-		if (e.type === 'SuggestionShown')
+		if (e.type === 'SuggestionShown') {
 			exOf.set(e.payload.suggestion.id, e.payload.suggestion.exerciseId);
-		else if (e.type === 'SuggestionResolved')
+			if (typeof e.payload.suggestion.reason === 'string')
+				reasonOf.set(e.payload.suggestion.id, e.payload.suggestion.reason);
+		} else if (e.type === 'SuggestionResolved' && e.at >= since)
 			resolved.set(e.payload.suggestionId, { at: e.at, outcome: e.payload.outcome });
 	}
 	const list = [...resolved].sort((a, b) => a[1].at - b[1].at);
@@ -47,5 +60,18 @@ export function coachTrust(events: readonly HelioEvent[]): CoachTrust {
 		answer = `${keptPct}\u00a0% de ses suggestions gardées telles quelles.`;
 		if (top && top.count >= 2) answer += ` Le plus souvent corrigé\u00a0: ${top.name}.`;
 	}
-	return { ...n, total, keptPct, mostChanged: top, running, answer };
+	const recent: TrustItem[] = list
+		.slice(-5)
+		.reverse()
+		.map(([id, r]) => {
+			const ex = exOf.get(id);
+			return {
+				id,
+				at: r.at,
+				outcome: r.outcome,
+				name: ex ? (exerciseById(ex)?.name ?? ex) : null,
+				reason: reasonOf.get(id) ?? null
+			};
+		});
+	return { ...n, total, keptPct, mostChanged: top, running, recent, answer };
 }

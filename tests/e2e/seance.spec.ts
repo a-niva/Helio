@@ -12,7 +12,7 @@ test('séance de démonstration complète au tap', async ({ page }) => {
 	await page.clock.install({ time: new Date('2026-12-15T18:00:00') });
 	await page.clock.pauseAt(new Date('2026-12-15T18:00:05'));
 	await laterMic(page);
-	await page.goto('/seance');
+	await page.goto('/seance?plan=full');
 	await page.getByTestId('start-demo').click();
 	await expect(page.getByRole('heading', { name: 'Pompes' })).toBeVisible();
 	await shot(page, 's04-pompes');
@@ -71,6 +71,7 @@ test('séance de démonstration complète au tap', async ({ page }) => {
 	await expect(page.getByTestId('kpi')).toContainText('séries');
 	await shot(page, 's11-bilan');
 	await page.getByTestId('feel-ok').click();
+	await page.getByTestId('bilan-finish').click();
 	await page.clock.runFor(5200);
 	// The end of a session goes back to / : onboarding without a profile, Aujourd'hui otherwise.
 	await expect(page).toHaveURL(/\/(onboarding|aujourdhui)$/);
@@ -82,7 +83,7 @@ test('séance de démonstration complète au tap', async ({ page }) => {
 test('rechargement au milieu du repos : reprise au bon endroit', async ({ page }) => {
 	const { errors, dialogs } = watch(page);
 	await laterMic(page);
-	await page.goto('/seance');
+	await page.goto('/seance?plan=full');
 	await page.getByTestId('start-demo').click();
 	await doSet(page);
 	await done(page).click();
@@ -100,7 +101,7 @@ test('rechargement au milieu du repos : reprise au bon endroit', async ({ page }
 test('plan de séance : passer, reprendre, série bonus, y aller', async ({ page }) => {
 	const { errors } = watch(page);
 	await laterMic(page);
-	await page.goto('/seance');
+	await page.goto('/seance?plan=full');
 	await page.getByTestId('start-demo').click();
 	await page.getByTestId('pause').click();
 	await page.getByTestId('pause-plan').click();
@@ -116,4 +117,12 @@ test('plan de séance : passer, reprendre, série bonus, y aller', async ({ page
 		.catch(() => undefined);
 	await expect(page.getByTestId('hold-screen')).toContainText('Planche');
 	expect(errors).toEqual([]);
+});
+
+test('/seance sans séance active renvoie vers Aujourd’hui, sans écran de démo', async ({
+	page
+}) => {
+	await page.goto('/seance');
+	await expect(page).toHaveURL(/\/aujourdhui$|\/onboarding$/);
+	await expect(page.getByTestId('start-demo')).toHaveCount(0);
 });

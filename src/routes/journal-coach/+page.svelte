@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { fmtDateTime } from '$lib/ui/format';
 	import { onMount } from 'svelte';
 	import { exerciseById, EXAMPLE_EQUIPMENT } from '$lib/catalog';
 	import { coachJournal, type JournalEntry } from '$lib/coach-view';
-	import { append, currentEquipment, liveEvents } from '$lib/db';
+	import { append, currentEquipment, currentSettings, liveEvents } from '$lib/db';
+	import { pulseWith } from '$lib/device/haptics';
 	import type { HelioEvent } from '$lib/domain';
 	import TopBar from '$lib/settings/TopBar.svelte';
 	import '$lib/settings/l11.css';
@@ -26,19 +28,15 @@
 		coachJournal(
 			events,
 			currentEquipment(events) ?? EXAMPLE_EQUIPMENT,
-			(id) => exerciseById(id)?.name ?? id
+			(id) => exerciseById(id)?.name ?? 'Exercice retiré'
 		)
 	);
 
-	const when = new Intl.DateTimeFormat('fr-FR', {
-		day: 'numeric',
-		month: 'short',
-		hour: '2-digit',
-		minute: '2-digit'
-	});
-
 	async function undo(e: JournalEntry) {
-		if (e.undo) await append(e.undo.event);
+		if (!e.undo) return;
+		if (e.undo.event.type === 'SuggestionResolved' && e.undo.event.payload.outcome === 'refused')
+			pulseWith(currentSettings(events).feedback.haptics, 'refused');
+		await append(e.undo.event);
 	}
 </script>
 
@@ -57,7 +55,7 @@
 				{#each entries as e (e.key)}
 					<li class="jc-row" data-testid="journal-entry" data-status={e.status}>
 						<div class="jc-main">
-							<div class="jc-when">{when.format(e.at)}</div>
+							<div class="jc-when">{fmtDateTime(e.at)}</div>
 							<div class="jc-title">{e.title}</div>
 							<div class="jc-status" data-testid="journal-status">{e.label}</div>
 							{#if e.detail}<div class="jc-detail">{e.detail}</div>{/if}

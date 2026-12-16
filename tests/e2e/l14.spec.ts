@@ -55,9 +55,7 @@ test('14-2 12 jours sans séance : S21, charges à environ 90 % avec unités', a
 	expect(errors).toEqual([]);
 });
 
-test('S21 est montrée une fois par retour ; « Reprendre là où j’en étais » revient à S02', async ({
-	page
-}) => {
+test('S21 est montrée une fois par retour ; « Plus tard » revient à S02', async ({ page }) => {
 	await laterMic(page);
 	await seed(page, absent(Date.now(), 12), '/aujourdhui');
 	await expect(page).toHaveURL(/\/reprise$/);
@@ -69,7 +67,7 @@ test('S21 est montrée une fois par retour ; « Reprendre là où j’en étais 
 	await noForbiddenWord(page);
 });
 
-test('« On y va » démarre la séance de reprise', async ({ page }) => {
+test('« Démarrer » démarre la séance de reprise', async ({ page }) => {
 	await laterMic(page);
 	await seed(page, absent(Date.now(), 12), '/aujourdhui');
 	await expect(page).toHaveURL(/\/reprise$/);
@@ -115,4 +113,13 @@ test('pas de carte récap un autre jour que le lundi', async ({ page }) => {
 	await seed(page, seedEvents(tuesday), '/aujourdhui');
 	await expect(page.getByTestId('today')).toBeVisible();
 	await expect(page.getByTestId('recap')).toHaveCount(0);
+});
+
+test('S21 n’est marquée vue qu’au clic sur un bouton, pas à l’affichage', async ({ page }) => {
+	await laterMic(page);
+	await seed(page, absent(Date.now(), 12), '/aujourdhui');
+	await expect(page).toHaveURL(/\/reprise$/);
+	await page.goto('/aujourdhui');
+	await expect(page).toHaveURL(/\/reprise$/);
+	await expect(page.getByTestId('reprise')).toBeVisible();
 });

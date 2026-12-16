@@ -1,10 +1,17 @@
+<!--
+	Toast — undo banner (vision v4 §5.3 item 6): --slab-2 with --bone text, never a light bar.
+	`stamp` plays celebrate() on the message when it appears ('set' for a logged set, 'record' when
+	that set is a record); visual only, the haptics and sounds stay with the feedback layer.
+-->
 <script lang="ts">
+	import { celebrate, exitDrop, type CelebrateKind } from './motion';
 	let {
 		message,
 		actionLabel = 'Annuler',
 		duration = 5000,
 		contained = false,
 		variant = 'default',
+		stamp,
 		onundo,
 		onexpire
 	}: {
@@ -14,6 +21,8 @@
 		contained?: boolean;
 		/** posed: full width, 88 px, --t-h2 text, glued to the bottom edge. */
 		variant?: 'default' | 'posed';
+		/** Festive stamp on the message (vision v4 §6). */
+		stamp?: CelebrateKind;
 		onundo?: () => void;
 		onexpire?: () => void;
 	} = $props();
@@ -24,8 +33,21 @@
 	});
 </script>
 
-<div class="toast {variant} m-rise" class:contained role="status" data-testid="toast">
-	<span class="msg">{message}</span>
+<div
+	class="toast {variant} m-rise"
+	class:contained
+	role="status"
+	data-testid="toast"
+	data-exit-group="toast"
+	out:exitDrop|global
+>
+	{#if stamp}
+		<span class="msg stamp" data-stamp={stamp} use:celebrate={{ kind: stamp, settle: 'upright' }}>
+			{message}
+		</span>
+	{:else}
+		<span class="msg">{message}</span>
+	{/if}
 	<button type="button" data-testid="toast-undo" onclick={() => onundo?.()}>{actionLabel}</button>
 	<span class="bar" style:animation-duration="{duration}ms" data-testid="toast-bar"></span>
 </div>
@@ -36,11 +58,12 @@
 		left: var(--s-3);
 		right: var(--s-3);
 		/* Above the dock (action zone) */
-		bottom: calc(128px + env(safe-area-inset-bottom, 0px));
+		bottom: calc(var(--toast-bottom) + env(safe-area-inset-bottom, 0px));
 		min-height: var(--hit-session);
-		background: var(--bone);
-		color: var(--floor);
-		border-radius: var(--r-2);
+		background: var(--slab-2);
+		color: var(--bone);
+		border: var(--b-1) solid var(--line);
+		border-radius: var(--r-1);
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -56,6 +79,10 @@
 	.msg {
 		min-width: 0;
 	}
+	.msg.stamp {
+		display: inline-block;
+		transform-origin: left center;
+	}
 	button {
 		flex: none;
 		min-width: var(--hit-session);
@@ -66,10 +93,10 @@
 		text-transform: uppercase;
 		text-decoration: underline;
 		text-underline-offset: 6px;
-		color: var(--floor);
+		color: var(--bone);
 	}
 	button:focus-visible {
-		outline: 3px solid var(--floor);
+		outline: 3px solid var(--bone);
 		outline-offset: -3px;
 	}
 	.bar {
@@ -78,7 +105,7 @@
 		bottom: 0;
 		height: 4px;
 		width: 100%;
-		background: var(--floor);
+		background: var(--bone);
 		opacity: 0.5;
 		transform-origin: left;
 		animation: drain linear forwards;
@@ -88,11 +115,17 @@
 			transform: scaleX(0);
 		}
 	}
+	@media (prefers-reduced-motion: reduce) {
+		.bar {
+			animation: none;
+		}
+	}
 	.posed {
 		left: 0;
 		right: 0;
 		bottom: 0;
 		height: var(--btn-xl);
+		border-width: var(--b-1) 0 0;
 		border-radius: 0;
 		padding: 0 var(--pad);
 		font: var(--t-h2);

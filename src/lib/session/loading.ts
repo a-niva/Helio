@@ -1,5 +1,5 @@
 import type { Equipment, Exercise, Load } from '$lib/domain';
-import { formatNumber } from '$lib/ui/format';
+import { fmtKg, formatNumber } from '$lib/ui/format';
 import { bandLabel } from './format';
 
 const PLATES = [5, 2, 1, 0.5];
@@ -28,7 +28,7 @@ export interface LoadingAdvice {
 	dumbbell: { from: number; to: number; perSide: { n: number; kg: number }[] } | null;
 }
 
-const kg = (n: number) => `${formatNumber(n)} kg`;
+const kg = fmtKg;
 
 function isAdjustable(equipment: Equipment): boolean {
 	return equipment.items.some((i) => i.kind === 'dumbbell_adjustable');
@@ -49,10 +49,10 @@ export function loadingAdvice(
 	});
 	switch (to.kind) {
 		case 'none':
-			return none('Rien à changer', 'Poids du corps.');
+			return none('', 'Poids du corps.');
 		case 'band':
 			return from?.kind === 'band' && from.levelId === to.levelId
-				? none('Rien à changer')
+				? none('')
 				: {
 						same: false,
 						headline: `Prends l'${bandLabel(equipment, to.levelId)}`,
@@ -64,7 +64,7 @@ export function loadingAdvice(
 			const target = to.kind === 'barbell' ? to.totalKg : to.kg;
 			const prev =
 				from && from.kind === to.kind ? (from.kind === 'barbell' ? from.totalKg : from.kg) : null;
-			if (prev === target) return none('Rien à changer');
+			if (prev === target) return none('');
 			return {
 				same: false,
 				headline: prev === null ? `Prépare ${kg(target)}` : `${formatNumber(prev)} → ${kg(target)}`,
@@ -74,7 +74,7 @@ export function loadingAdvice(
 		}
 		case 'implement': {
 			const prev = from?.kind === 'implement' ? from.kg : null;
-			if (prev === to.kg) return none('Rien à changer');
+			if (prev === to.kg) return none('');
 			const adjustable =
 				isAdjustable(equipment) &&
 				(exercise?.loadKind === 'dumbbell_pair' || exercise?.loadKind === 'dumbbell_single');
@@ -89,7 +89,7 @@ export function loadingAdvice(
 				return {
 					same: false,
 					headline: `${formatNumber(prev)} → ${kg(to.kg)}`,
-					detail: `Prends l'haltère de ${kg(to.kg)}.`,
+					detail: `Prends l’haltère de ${kg(to.kg)}.`,
 					dumbbell: null
 				};
 			const perSideKg = Math.abs(to.kg - prev) / 2;
@@ -99,7 +99,7 @@ export function loadingAdvice(
 			return {
 				same: false,
 				headline: `${formatNumber(prev)} → ${kg(to.kg)}`,
-				detail: `${sign} ${parts} de chaque côté`,
+				detail: `${sign} ${parts} par côté`,
 				dumbbell: { from: prev, to: to.kg, perSide }
 			};
 		}
