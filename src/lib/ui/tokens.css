@@ -71,6 +71,11 @@
 	--b-1: 1px;
 	--b-2: 2px;
 	--bar: 6px;
+	--bar-2: 12px; /* isometric progress bar (S06) */
+	--b-3: 3px; /* min / max marks of the rep column */
+	/* Rep column of the posed counter (vision §5.2): 44 px rail, marks overflowing 10 px */
+	--rep-col: 44px;
+	--rep-col-over: 10px;
 	/* Coach pill (CoachBadge): 2 px x 6 px padding */
 	--pill-y: 2px;
 	--pill-x: 6px;
@@ -86,6 +91,7 @@
 	--t-value: 800 88px/0.9 var(--f-num);
 	--t-h1: 900 48px/0.92 var(--f-num);
 	--t-ctx: 800 40px/1 var(--f-num);
+	--t-timer: 800 150px/0.85 var(--f-num); /* rest timer in hand (vision §5.3) */
 	--t-h2: 800 28px/1 var(--f-num);
 	--t-body: 500 17px/1.45 var(--f-txt);
 	--t-small: 500 15px/1.4 var(--f-txt);

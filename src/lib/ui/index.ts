@@ -13,6 +13,7 @@ export { default as MicIndicator } from './MicIndicator.svelte';
 export { default as PosedLayout } from './PosedLayout.svelte';
 export { default as Posture } from './Posture.svelte';
 export { default as RangeGauge } from './RangeGauge.svelte';
+export { default as RepColumn } from './RepColumn.svelte';
 export { default as RecordStamp } from './RecordStamp.svelte';
 export { default as RestRing } from './RestRing.svelte';
 export { default as RirPills } from './RirPills.svelte';

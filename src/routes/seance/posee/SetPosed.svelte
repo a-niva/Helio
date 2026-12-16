@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { HoldToConfirm, Icon, PosedLayout, RangeGauge, VoiceCounter } from '$lib/ui';
+	import { HoldToConfirm, Icon, PosedLayout, RepColumn, VoiceCounter } from '$lib/ui';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
 	import SessionHeader from '../SessionHeader.svelte';
@@ -88,15 +88,18 @@
 							<span class="giant" data-testid="side-count">{ctrl.sideSwitchRemainingS}</span>
 						</div>
 					{:else}
-						<div class="vt-counter">
-							<VoiceCounter
-								value={shown}
-								state={counterState}
-								size="huge"
-								posedSize={hf.counterSize}
-							/>
+						<!-- 8C: the count on the left, its column on the right (vision v4 §5.2) -->
+						<div class="sp-board">
+							<div class="vt-counter">
+								<VoiceCounter
+									value={shown}
+									state={counterState}
+									size="huge"
+									posedSize={hf.counterSize}
+								/>
+							</div>
+							<RepColumn value={shown} min={low} max={high} planned={bridge.count === null} />
 						</div>
-						<RangeGauge value={bridge.count ?? 0} {low} {high} posed />
 						<div class="adj">
 							<button
 								type="button"
@@ -160,7 +163,16 @@
 		font: var(--t-ctx);
 		text-transform: uppercase;
 	}
+	.sp-board {
+		display: flex;
+		align-items: stretch;
+		justify-content: space-between;
+		gap: var(--s-3);
+		width: 100%;
+		min-width: 0;
+	}
 	.vt-counter {
+		flex: none;
 		view-transition-name: counter;
 	}
 	.adj {
