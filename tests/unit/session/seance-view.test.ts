@@ -5,7 +5,12 @@ import { createJournal, HelioDB, type EffectiveSet, type Journal } from '$lib/db
 import type { Load } from '$lib/domain';
 import { buildDemoPlan } from '$lib/session/demo-plan';
 import { createSessionController, type SessionController } from '$lib/session/controller.svelte';
-import { coachDelta, isRecordSet, lastTimeShort, nextChange } from '../../../src/routes/seance/seance-view';
+import {
+	coachDelta,
+	isRecordSet,
+	lastTimeShort,
+	nextChange
+} from '../../../src/routes/seance/seance-view';
 
 const NB = ' ';
 const pair = (kg: number): Load => ({ kind: 'implement', kg, count: 2 });
