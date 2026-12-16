@@ -147,8 +147,8 @@
 		flex: 1;
 	}
 	.sq {
-		width: 48px;
-		height: 48px;
+		width: var(--hit-session);
+		height: var(--hit-session);
 		display: grid;
 		place-items: center;
 		border: 2px solid var(--line);

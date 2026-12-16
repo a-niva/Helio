@@ -43,12 +43,15 @@
 		color: var(--bone);
 	}
 	.why {
-		width: var(--hit-min);
-		height: var(--hit-min);
+		/* 44 px by default; a session screen sets --why-hit to --hit-session (56 px) */
+		--hit: var(--why-hit, var(--hit-min));
+		--over: calc((var(--hit) - var(--s-5) + var(--s-1)) / -2);
+		width: var(--hit);
+		height: var(--hit);
 		display: grid;
 		place-items: center;
-		/* The 44 px target overlaps its surroundings instead of pushing the layout */
-		margin: calc(-1 * var(--s-3)) calc(-1 * var(--s-3)) calc(-1 * var(--s-3)) calc(-1 * var(--s-2));
+		/* The target overlaps its surroundings instead of pushing the layout */
+		margin: var(--over) var(--over) var(--over) calc(var(--over) + var(--s-1));
 		color: var(--coach);
 	}
 	.why svg {

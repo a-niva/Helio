@@ -41,8 +41,9 @@
 		font: var(--t-huge);
 		font-variant-numeric: tabular-nums;
 	}
+	/* k = 50 cqi, see VoiceCounter.svelte; the container is HoldScreen's .surface */
 	.time.posed {
-		font-size: 200px;
+		font-size: min(200px, 50cqi);
 		line-height: 0.85;
 	}
 	.time.reached {

@@ -56,8 +56,8 @@
 		opacity: 0.6;
 	}
 	.pause {
-		width: 48px;
-		height: 48px;
+		width: var(--hit-session);
+		height: var(--hit-session);
 		flex: none;
 		display: grid;
 		place-items: center;

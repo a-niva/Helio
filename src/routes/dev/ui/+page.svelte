@@ -108,15 +108,15 @@
 		{ x: 0, y: 6, label: 'sept.' },
 		{ x: 1, y: 6.5 },
 		{ x: 2, y: 6.5 },
-		{ x: 3, y: 7.5, record: true },
+		{ x: 3, y: 7.5 },
 		{ x: 4, y: 8 },
 		{ x: 5, y: 8, label: 'oct.' },
-		{ x: 6, y: 8.5, record: true },
+		{ x: 6, y: 8.5 },
 		{ x: 7, y: 9 },
 		{ x: 8, y: 9.5, label: 'nov.' },
 		{ x: 9, y: 9.5 },
-		{ x: 10, y: 10, record: true },
-		{ x: 11, y: 10.5, label: 'déc.', record: true }
+		{ x: 10, y: 10 },
+		{ x: 11, y: 10.5, label: 'déc.' }
 	];
 
 	const longName = 'Développé couché incliné aux haltères prise neutre';

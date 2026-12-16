@@ -49,7 +49,9 @@
 					{ctrl.sideSwitching ? STR['L-20'].switch : sideLabel}
 				</div>
 			{/if}
-			<div class="data dust">{cur.exercise?.cue} · cible {target}&nbsp;s</div>
+			<div class="data dust cue">
+				{cur.exercise?.cue ? `${cur.exercise.cue} · ` : ''}cible {target}&nbsp;s
+			</div>
 
 			<HoldToConfirm
 				testid="hold-zone"
@@ -95,8 +97,24 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: baseline;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	.head > .data {
+		flex: none;
+	}
+	.cue {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
 	}
 	.name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		font: var(--t-ctx);
 		text-transform: uppercase;
 		view-transition-name: exercise-title;
@@ -119,9 +137,11 @@
 		justify-content: center;
 		width: 100%;
 		min-height: 0;
+		container-type: inline-size;
 	}
 	.count {
 		font: var(--t-giant);
+		font-size: min(240px, 50cqi);
 		font-variant-numeric: tabular-nums;
 	}
 	.foot {

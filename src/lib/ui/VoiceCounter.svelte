@@ -31,7 +31,7 @@
 	role="status"
 	aria-live="off"
 	aria-label={`${value} répétitions${state === 'ghost' ? ' prévues' : ''}`}
-	style:font-size={px ? `${px}px` : undefined}
+	style:--px={px ? `${px}px` : undefined}
 >
 	{#key value}
 		<span class="n" class:pulse={state !== 'ghost'}>{value}</span>
@@ -43,8 +43,14 @@
 		font-variant-numeric: tabular-nums;
 		text-align: center;
 	}
+	/*
+	 * cqi fit. Measured with a Playwright page (Big Shoulders Display Variable, weight 800,
+	 * tabular-nums, 100 px): "10:00" is 191.4 px wide = 1.914 em, "120" = 1.186 em.
+	 * To fit 5 glyphs in the container width W, size <= W / 1.914 = 52.2 cqi; k = 50 keeps a ~4 % margin.
+	 */
 	.huge {
 		font: var(--t-giant);
+		font-size: min(var(--px, 240px), 50cqi);
 	}
 	.large {
 		font: var(--t-huge);

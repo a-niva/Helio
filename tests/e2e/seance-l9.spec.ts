@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fmt, STR } from '../../src/lib/ui/strings.fr';
-import { holdPress, journal, watch } from './seance-helpers';
+import { holdPress, journal, noOverflow, watch } from './seance-helpers';
 
 type Hooks = {
 	__helioFakeVoice?: {
@@ -72,7 +72,8 @@ test('9-1 poser le téléphone : S05 avec compteur de 240 px et jauge', async ({
 	expect(Date.now() - t0).toBeLessThan(1000);
 	await expect(page.getByTestId('range-gauge')).toBeVisible();
 	const size = await counter(page).evaluate((el) => getComputedStyle(el).fontSize);
-	expect(size).toBe('240px');
+	// 240 px, capped at 50 cqi of the 390 px viewport minus the 2 x 16 px padding (179 px)
+	expect(size).toBe('179px');
 	// reprendre le téléphone ramène à S04
 	await page.waitForTimeout(2100);
 	await page.evaluate(() => window.__helioFakePosture!.set('hand'));
@@ -97,7 +98,7 @@ test('9-2 à 9-5 appui maintenu : verrou de 1,5 s, 200 ms, 300 ms, et ±', async
 
 	// 9-5 : + ne valide rien
 	await page.getByTestId('posed-plus').click();
-	await expect(counter(page)).toContainText('13');
+	await expect(counter(page)).toContainText('1');
 	await expect(zone(page)).toBeVisible();
 	expect(await journal(page, 'SetLogged')).toHaveLength(0);
 
@@ -106,10 +107,8 @@ test('9-2 à 9-5 appui maintenu : verrou de 1,5 s, 200 ms, 300 ms, et ±', async
 	await expect(page.getByTestId('rest-posed')).toBeVisible();
 	const box = await page.getByTestId('toast').boundingBox();
 	expect(Math.round(box!.height)).toBe(88);
-	await expect(page.getByTestId('toast')).toContainText(
-		fmt(STR['L-08'].text, { set: 1, reps: 13 })
-	);
-	expect((await journal(page, 'SetLogged'))[0].payload.result).toMatchObject({ reps: 13 });
+	await expect(page.getByTestId('toast')).toContainText(fmt(STR['L-08'].text, { set: 1, reps: 1 }));
+	expect((await journal(page, 'SetLogged'))[0].payload.result).toMatchObject({ reps: 1 });
 });
 
 test('9-6 à 9-8 comptage, nombre ignoré, dépassement, aucun son', async ({ page }) => {
@@ -180,7 +179,8 @@ test('9-9 à 9-11 stop, correction « non onze », go', async ({ page }) => {
 	// 9-11 : go passe le repos
 	await say(page, 'go', true);
 	await expect(zone(page)).toBeVisible();
-	await expect(counter(page)).toHaveAttribute('data-state', 'ghost');
+	await expect(counter(page)).toHaveAttribute('data-state', 'counting');
+	await expect(counter(page)).toHaveText('0');
 });
 
 test('séance de 4 séries à la voix : nombre manqué, correction, annulation', async ({ page }) => {
@@ -366,3 +366,40 @@ test('E07-01 isométrique : « go », décompte, « stop » à la voix', async (
 	expect(sets).toHaveLength(1);
 	expect((sets[0].payload.result as { holdS: number }).holdS).toBeGreaterThanOrEqual(9);
 });
+
+/** R2: the giant digits stay inside the screen at 360 and 412 px (no horizontal clipping). */
+async function insideScreen(page: Page, selector: string) {
+	const r = await page
+		.locator(selector)
+		.first()
+		.evaluate((el) => {
+			const b = el.getBoundingClientRect();
+			return {
+				l: b.left,
+				r: b.right,
+				w: window.innerWidth,
+				sw: document.documentElement.scrollWidth
+			};
+		});
+	expect(r.l).toBeGreaterThanOrEqual(0);
+	expect(r.r).toBeLessThanOrEqual(r.w);
+	expect(r.sw).toBeLessThanOrEqual(r.w);
+}
+
+for (const width of [360, 412]) {
+	test(`R2-1 chiffres géants dans l'écran à ${width} px (S05, S07P)`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 740 });
+		await boot(page, { clock: true });
+		await posed(page);
+		await page.clock.runFor(1600);
+		await expect(counter(page)).toHaveText('0');
+		await insideScreen(page, '[data-testid="counter"] .n');
+		await say(page, 'un deux trois quatre cinq six sept huit');
+		await expect(counter(page)).toHaveText('8');
+		await insideScreen(page, '[data-testid="counter"] .n');
+		await say(page, 'un deux trois quatre cinq six sept huit stop', true);
+		await expect(page.getByTestId('rest-posed')).toBeVisible();
+		await insideScreen(page, '[data-testid="rest-timer"] .time');
+		await noOverflow(page, 'rest-posed');
+	});
+}

@@ -17,12 +17,19 @@
 	const cur = $derived(ctrl.current);
 	const planned = $derived(cur?.planned);
 	const bridge = $derived(hf.bridgeState);
-	const shown = $derived(bridge.count ?? ctrl.draft.reps ?? 0);
+	// Before the first counted rep the big number is 0, never the target (that one lives on the gauge)
+	const shown = $derived(bridge.count ?? 0);
 	const low = $derived(planned?.repsMin ?? planned?.plannedReps ?? 0);
 	const high = $derived(planned?.repsMax ?? planned?.plannedReps ?? 0);
 	const counterState = $derived(
-		bridge.count === null ? 'ghost' : high > 0 && bridge.count > high ? 'over' : 'counting'
+		bridge.count !== null && high > 0 && bridge.count > high ? 'over' : 'counting'
 	);
+
+	function step(delta: number) {
+		// the displayed 0 is the starting point, not the planned target the draft holds
+		if (bridge.count === null) ctrl.setDraft({ reps: 0 });
+		hf.bridge.adjust(delta);
+	}
 	const sideLabel = $derived(ctrl.side === 'left' ? STR['L-20'].left : STR['L-20'].right);
 
 	let lastEvent = $state(Date.now());
@@ -98,7 +105,7 @@
 								class="adjb"
 								data-testid="posed-minus"
 								aria-label="Moins une répétition"
-								onclick={() => hf.bridge.adjust(-1)}
+								onclick={() => step(-1)}
 							>
 								<Icon name="minus" size={32} />
 							</button>
@@ -108,7 +115,7 @@
 								class="adjb"
 								data-testid="posed-plus"
 								aria-label="Plus une répétition"
-								onclick={() => hf.bridge.adjust(1)}
+								onclick={() => step(1)}
 							>
 								<Icon name="plus" size={32} />
 							</button>
@@ -162,10 +169,18 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: var(--s-4);
+		gap: var(--s-3);
+		min-width: 0;
+		width: 100%;
 		margin-top: var(--s-3);
 	}
+	.adj .data {
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
 	.adjb {
+		flex: none;
 		width: 56px;
 		height: 56px;
 		display: grid;
@@ -182,6 +197,11 @@
 		font: var(--t-data);
 	}
 	.hint {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
 		font: var(--t-body);
 		color: var(--dust);
 		margin-top: var(--s-3);
@@ -194,6 +214,7 @@
 	}
 	.giant {
 		font: var(--t-giant);
+		font-size: min(240px, 50cqi); /* k = 50, measured in VoiceCounter.svelte */
 		font-variant-numeric: tabular-nums;
 	}
 	.veil {

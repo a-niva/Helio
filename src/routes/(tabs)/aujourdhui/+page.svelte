@@ -16,7 +16,7 @@
 	import type { Muscle, Readiness } from '$lib/domain';
 	import type { TodayRow } from '$lib/today';
 	import { asRoute } from '$lib/settings/nav';
-	import { getTodayStore } from '$lib/today';
+	import { deloadText, getTodayStore } from '$lib/today';
 	import {
 		Banner,
 		Button,
@@ -101,19 +101,6 @@
 				{/if}
 			</div>
 			<div class="head-right">
-				<div class="week" data-testid="week" aria-label="Semaine en cours">
-					{#each view.week as c (c.day)}
-						<b
-							class:done={c.done}
-							class:today={c.today}
-							class:plan={c.planned && !c.done}
-							data-testid="week-day"
-							aria-label={`${c.letter}${c.done ? ', séance faite' : c.planned ? ', prévu' : ''}${c.today ? ", aujourd'hui" : ''}`}
-						>
-							{c.letter}
-						</b>
-					{/each}
-				</div>
 				<button
 					type="button"
 					class="avatar press-c"
@@ -126,6 +113,20 @@
 			</div>
 		</header>
 
+		<div class="week" data-testid="week" aria-label="Semaine en cours">
+			{#each view.week as c (c.day)}
+				<b
+					class:done={c.done}
+					class:today={c.today}
+					class:plan={c.planned && !c.done}
+					data-testid="week-day"
+					aria-label={`${c.letter}${c.done ? ', séance faite' : c.planned ? ', prévu' : ''}${c.today ? ", aujourd'hui" : ''}`}
+				>
+					{c.letter}
+				</b>
+			{/each}
+		</div>
+
 		{#if recap}
 			<section class="recap" data-testid="recap">
 				<div class="t-label coach">{RECAP_TITLE}</div>
@@ -136,7 +137,7 @@
 		{#if view.deloadProposal}
 			<div class="block">
 				<Banner variant="warning" testid="deload-proposal">
-					Semaine d’allègement proposée : −40&nbsp;% de volume, réserve +2.
+					{deloadText(view.deloadProposal)}
 				</Banner>
 				<div class="row-actions">
 					<Button
@@ -144,7 +145,7 @@
 						testid="deload-accept"
 						onclick={() => store.decideDeload('accepted')}
 					>
-						Accepter
+						Alléger
 					</Button>
 					<Button
 						variant="text"
@@ -292,12 +293,13 @@
 		margin-top: var(--s-1);
 	}
 	.week {
-		display: flex;
-		gap: 3px;
+		display: grid;
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		gap: var(--s-1);
+		padding-bottom: var(--s-4);
 	}
 	.week b {
-		width: 22px;
-		height: 36px;
+		height: 40px;
 		display: grid;
 		place-items: end center;
 		padding-bottom: var(--s-1);

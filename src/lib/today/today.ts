@@ -98,6 +98,30 @@ export type TodayState =
 	| { kind: 'interrupted'; sessionId: string; label: string }
 	| { kind: 'rest'; text: string };
 
+/** Why a lighter week is proposed: end of cycle, rising fatigue, or unknown. */
+export interface DeloadProposal {
+	weekStart: number;
+	cause: 'cycle' | 'fatigue' | 'unknown';
+	weeks: number;
+}
+
+export function deloadCause(d: {
+	signal: 'drop' | 'overload' | null;
+	weeksSince: number;
+	threshold: number;
+}): DeloadProposal['cause'] {
+	if (d.signal !== null) return 'fatigue';
+	return d.weeksSince >= d.threshold ? 'cycle' : 'unknown';
+}
+
+export function deloadText(p: DeloadProposal): string {
+	if (p.cause === 'cycle')
+		return `Après ${p.weeks}\u00a0semaines, on allège\u00a0: moins de séries, effort plus doux.`;
+	if (p.cause === 'fatigue')
+		return 'Fatigue en hausse\u00a0: on allège cette semaine, moins de séries, effort plus doux.';
+	return 'Semaine plus légère proposée\u00a0: moins de séries, effort plus doux.';
+}
+
 export interface TodayView {
 	state: TodayState;
 	dateLabel: string;
@@ -114,7 +138,7 @@ export interface TodayView {
 	recovery: { levels: Record<Muscle, 0 | 1 | 2>; sentence: string };
 	note: { text: string; suggestionId: string } | null;
 	/** A deload the user has to accept or refuse (setting « Proposés »). */
-	deloadProposal: { weekStart: number } | null;
+	deloadProposal: DeloadProposal | null;
 	/** A deload the app must record by itself (setting « Automatiques »). */
 	deloadAuto: { weekStart: number } | null;
 }
@@ -222,7 +246,7 @@ function rowOf(b: ExerciseBlock, equipment: Equipment, removed: boolean): TodayR
 	return {
 		blockId: b.blockId,
 		exerciseId: b.exerciseId,
-		name: ex?.name ?? b.exerciseId,
+		name: ex?.name ?? 'Exercice retiré',
 		scheme: blockScheme(b),
 		value: blockValue(b, equipment),
 		muscle: MUSCLE_LABEL[m],
@@ -295,7 +319,7 @@ function interruptedState(events: readonly HelioEvent[]): TodayState | null {
 		kind: 'interrupted',
 		sessionId: cur.sessionId,
 		label: fmt(STR['L-25'], {
-			exercise: exerciseById(block.exerciseId)?.name ?? block.exerciseId,
+			exercise: exerciseById(block.exerciseId)?.name ?? 'Exercice retiré',
 			set: pos.setIndex + 1,
 			total: block.sets.length
 		})
@@ -377,7 +401,10 @@ export function buildToday(i: TodayInput): TodayView {
 		checks: parseChecks(plan.checks),
 		recovery: { levels, sentence },
 		note: pickNote(suggestions),
-		deloadProposal: pending && mode === 'proposed' ? { weekStart: dl.weekStart } : null,
+		deloadProposal:
+			pending && mode === 'proposed'
+				? { weekStart: dl.weekStart, cause: deloadCause(dl), weeks: dl.weeksSince }
+				: null,
 		deloadAuto: pending && mode === 'auto' ? { weekStart: dl.weekStart } : null
 	};
 }

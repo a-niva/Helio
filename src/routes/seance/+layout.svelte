@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { Button, HazardBar, Sheet, UndoToast } from '$lib/ui';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
@@ -47,7 +48,8 @@
 		{/if}
 	{/if}
 
-	{#if ctrl.notice}
+	<!-- the stale "set logged" toast stays off the bilan; only its own finish-undo notice shows there -->
+	{#if ctrl.notice && (ctrl.notice.kind === 'finish' || !page.url.pathname.endsWith('/bilan'))}
 		{#key ctrl.notice.id}
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 			<div class="toast-hit" onclick={toastClick}>
@@ -91,6 +93,7 @@
 
 <style>
 	.seance {
+		--why-hit: var(--hit-session);
 		display: flex;
 		flex-direction: column;
 		min-height: 100dvh;

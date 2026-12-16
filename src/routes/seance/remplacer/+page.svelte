@@ -183,7 +183,7 @@
 		padding: var(--s-7) var(--pad) 0;
 		font: var(--t-h1);
 		text-transform: uppercase;
-		opacity: 0.35;
+		color: var(--dust);
 	}
 	.rp-sub {
 		font: var(--t-small);

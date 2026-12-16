@@ -4,12 +4,12 @@
 		y: number;
 		/** Caption under the axis. */
 		label?: string;
-		/** Drawn as a diamond in --pr (shape, not colour alone). */
-		record?: boolean;
 	}
 </script>
 
 <script lang="ts">
+	import { bestPointIndex, niceAxis } from './chart';
+
 	let {
 		points,
 		label,
@@ -24,9 +24,11 @@
 	const axisBottom = $derived(height - bottom);
 
 	const ys = $derived(points.map((p) => p.y));
-	const lo = $derived(ys.length ? Math.floor(Math.min(...ys)) : 0);
-	const hi = $derived(ys.length ? Math.max(Math.ceil(Math.max(...ys)), lo + 1) : 1);
-	const ticks = $derived([hi, (lo + hi) / 2, lo]);
+	const axisY = $derived(ys.length ? niceAxis(Math.min(...ys), Math.max(...ys)) : niceAxis(0, 1));
+	const lo = $derived(axisY.min);
+	const hi = $derived(axisY.max);
+	const ticks = $derived(axisY.ticks);
+	const bestIdx = $derived(bestPointIndex(ys));
 	const xs = $derived(points.map((p) => p.x));
 	const xLo = $derived(xs.length ? Math.min(...xs) : 0);
 	const xHi = $derived(xs.length ? Math.max(...xs) : 1);
@@ -57,13 +59,13 @@
 	{/if}
 	{#each coords as c, i (i)}
 		{#if c.label}<text class="xl" x={c.cx} y={height - 2} text-anchor="middle">{c.label}</text>{/if}
-		{#if c.record}
+		{#if i === bestIdx}
 			<path
 				class="dot record"
 				d="M{c.cx} {c.cy - 7}L{c.cx + 7} {c.cy}L{c.cx} {c.cy + 7}L{c.cx - 7} {c.cy}Z"
 			/>
 		{:else}
-			<circle class="dot" cx={c.cx} cy={c.cy} r={c === last ? 6 : 3} />
+			<circle class="dot" cx={c.cx} cy={c.cy} r="4" />
 		{/if}
 	{/each}
 	{#if last}
@@ -96,7 +98,7 @@
 		stroke-linejoin: round;
 	}
 	.dot {
-		fill: var(--bone);
+		fill: var(--dust);
 		stroke: var(--floor);
 		stroke-width: 2;
 	}

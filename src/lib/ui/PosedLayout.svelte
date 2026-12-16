@@ -49,6 +49,7 @@
 		flex: 1;
 		min-height: 0;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: auto 1fr auto;
 		padding: var(--s-2) var(--pad) 0;
 	}
@@ -61,11 +62,15 @@
 		font: var(--t-ctx);
 		text-transform: uppercase;
 	}
+	/* Giant numbers size themselves with cqi against this container (see --posed-fit). */
 	.main {
 		display: grid;
-		place-content: center;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: center;
+		justify-items: center;
 		text-align: center;
 		min-height: 0;
+		container-type: inline-size;
 	}
 	.foot {
 		display: flex;

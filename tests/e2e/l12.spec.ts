@@ -41,7 +41,7 @@ test('Progrès : 4 questions, phrase-réponse avant le graphique, courbe, record
 	await page.getByTestId('pill-goblet-squat').tap();
 	await expect(page.getByTestId('q-progress-answer')).toContainText('force estimée');
 	await expect(page.getByTestId('chart-band')).toBeVisible();
-	expect(await page.getByTestId('chart-record').count()).toBeGreaterThan(0);
+	expect(await page.getByTestId('chart-record').count()).toBe(1);
 
 	// bodyweight exercise: best set in reps
 	await page.getByTestId('pill-push-up').tap();

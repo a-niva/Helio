@@ -38,3 +38,17 @@ test('10-3 Préparer : 30 min, retirer puis remettre, démarrer', async ({ page 
 	expect((await readEvents(page)).some((e) => e.type === 'SessionStarted')).toBe(true);
 	expect(errors).toEqual([]);
 });
+
+test('R2-10 Préparer : commandes impossibles masquées, plus de « Séance libre »', async ({
+	page
+}) => {
+	await onboard(page);
+	await page.goto('/preparer');
+	const items = page.getByTestId('prep-item');
+	await expect(items.first()).toBeVisible();
+	await expect(items.first().getByTestId('up')).toBeHidden();
+	await expect(items.first().getByTestId('down')).toBeVisible();
+	await expect(items.last().getByTestId('down')).toBeHidden();
+	await expect(page.getByTestId('free-session')).toHaveCount(0);
+	await expect(page.getByText('bientôt')).toHaveCount(0);
+});
