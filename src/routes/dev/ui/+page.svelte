@@ -4,8 +4,10 @@
 		Banner,
 		Button,
 		Chip,
+		CoachBadge,
 		CoachValue,
 		ExerciseRow,
+		GhostDigits,
 		HoldTimer,
 		HoldToConfirm,
 		Icon,
@@ -18,6 +20,7 @@
 		RestRing,
 		RirPills,
 		SessionHeader,
+		SessionProgress,
 		SessionRail,
 		SetList,
 		Sheet,
@@ -31,6 +34,8 @@
 		STR,
 		subscribeTheme,
 		withTransition,
+		celebrate,
+		type CelebrateKind,
 		type ChartPoint,
 		type IconName,
 		type SetRow,
@@ -61,6 +66,14 @@
 	let lockUntil = $state(0);
 	let moved = $state(false);
 	let paused = $state(false);
+	let stampEl = $state<HTMLElement>();
+	let stampKind = $state<CelebrateKind>('set');
+	let badgeCount = $state(0);
+
+	function replay(kind: CelebrateKind) {
+		stampKind = kind;
+		if (stampEl) celebrate(stampEl, kind);
+	}
 
 	const icons: IconName[] = [
 		'pause',
@@ -139,6 +152,56 @@
 					{name}
 				</Chip>
 			{/each}
+		</div>
+	</section>
+
+	<section data-testid="ui-socle-v4">
+		<h2>Socle v4 · SessionProgress</h2>
+		<div class="v4-stack">
+			<SessionHeader elapsed={0} done={0} total={5} voice="listening" />
+			<SessionHeader elapsed={0} done={2} total={5} current={3} voice="listening" />
+			<SessionHeader elapsed={0} done={5} total={5} voice="listening" />
+			<SessionHeader elapsed={0} done={2} total={5} current={3} voice="off" voiceAlert />
+			<div class="v4-pad"><SessionProgress done={1} total={9} current={2} /></div>
+		</div>
+
+		<h2>GhostDigits</h2>
+		<div class="v4-ghosts" data-testid="ui-ghost-digits">
+			<span class="v4-giant"><GhostDigits text="8" cells={2} /></span>
+			<span class="v4-giant"><GhostDigits text="1:24" /></span>
+			<span class="v4-giant"><GhostDigits text="10:00" /></span>
+		</div>
+
+		<h2>CoachBadge</h2>
+		<div class="row v4-badges">
+			<span class="t-h2">24&nbsp;kg</span>
+			<CoachBadge text="↑2 kg" onclick={() => (badgeCount += 1)} />
+			<span class="t-h2">× 12</span>
+			<CoachBadge text="+1 rep" onclick={() => (badgeCount += 1)} testid="coach-badge-rep" />
+			<CoachBadge text="↓" />
+		</div>
+		<p class="t-data dust">
+			Pourquoi ce changement&nbsp;? ouvert <span data-testid="badge-count">{badgeCount}</span> fois
+		</p>
+
+		<h2>celebrate()</h2>
+		<div class="v4-celebrate">
+			<span
+				bind:this={stampEl}
+				class="v4-stamp"
+				class:record={stampKind === 'record'}
+				data-testid="celebrate-target"
+			>
+				{stampKind === 'record' ? 'Record' : '✓ Série enregistrée'}
+			</span>
+			<div class="row">
+				<Button variant="ghost" testid="celebrate-set" onclick={() => replay('set')}>
+					Rejouer : série
+				</Button>
+				<Button variant="ghost" testid="celebrate-record" onclick={() => replay('record')}>
+					Rejouer : record
+				</Button>
+			</div>
 		</div>
 	</section>
 
@@ -585,6 +648,52 @@
 </main>
 
 <style>
+	.v4-stack {
+		display: flex;
+		flex-direction: column;
+		margin: 0 calc(var(--pad) * -1) var(--s-5);
+	}
+	.v4-stack > :global(*) {
+		border-bottom: var(--b-1) solid var(--line);
+	}
+	.v4-pad {
+		display: flex;
+		padding: var(--s-4) var(--pad);
+	}
+	.v4-ghosts {
+		container-type: inline-size;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin-bottom: var(--s-5);
+	}
+	.v4-giant {
+		font: var(--t-giant);
+		font-size: min(240px, 50cqi);
+	}
+	.v4-badges {
+		align-items: center;
+		margin-bottom: var(--s-3);
+	}
+	.v4-celebrate {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--s-5);
+		padding: var(--s-5) 0;
+	}
+	.v4-stamp {
+		display: inline-block;
+		padding: var(--s-2) var(--s-3);
+		border: var(--b-2) solid var(--ok);
+		color: var(--ok);
+		font: var(--t-h2);
+		text-transform: uppercase;
+	}
+	.v4-stamp.record {
+		border-color: var(--pr);
+		color: var(--pr);
+	}
 	.page {
 		padding: var(--pad);
 		max-width: 430px;
