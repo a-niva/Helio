@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
+	import { exitDrop } from './motion';
 
 	let {
 		variant = 'info',
@@ -22,6 +23,7 @@
 	class="banner {variant} m-rise"
 	role={variant === 'warning' ? 'alert' : 'status'}
 	data-testid={testid}
+	out:exitDrop|global
 >
 	<span class="ico"><Icon name={variant === 'warning' ? 'alert' : 'info'} /></span>
 	<div class="txt">{@render children()}</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { exitDrop } from './motion';
 	let {
 		message,
 		actionLabel = 'Annuler',
@@ -24,7 +25,13 @@
 	});
 </script>
 
-<div class="toast {variant} m-rise" class:contained role="status" data-testid="toast">
+<div
+	class="toast {variant} m-rise"
+	class:contained
+	role="status"
+	data-testid="toast"
+	out:exitDrop|global
+>
 	<span class="msg">{message}</span>
 	<button type="button" data-testid="toast-undo" onclick={() => onundo?.()}>{actionLabel}</button>
 	<span class="bar" style:animation-duration="{duration}ms" data-testid="toast-bar"></span>
@@ -86,6 +93,11 @@
 	@keyframes drain {
 		to {
 			transform: scaleX(0);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bar {
+			animation: none;
 		}
 	}
 	.posed {
