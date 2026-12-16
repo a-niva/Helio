@@ -10,9 +10,10 @@
 | 1 | R2 Affichage 360 px et bugs visuels | `rv/r2-affichage` | fusionné (+ correctif pilote : compteur posé « prévu ») | 16a3c1d |
 | 1 | R3 Retours et mouvement | `rv/r3-retours` | fusionné | b4b9ad4 |
 | 1b | R4 Lexique et formats | `rv/r4-lexique` | fusionné | voir git log |
-| 2 | V0 Socle v4 (jetons, en-tête, segments fantômes, pastille, mouvement) | `rv/v0-socle` | en cours (Opus) | — |
-| 2 | V3 Aujourd’hui (Sonnet) · V4 Données (Opus) | `rv/v3-jour`, `rv/v4-donnees` | en cours | — |
-| 2 | V1 Séance (Opus) · V2 Bilan (Sonnet) | — | à lancer après fusion de V0 | — |
+
+| 2 | V0 Socle · V3 Aujourd’hui | — | fusionnés (+ finitions pilote) | e01e4d4 |
+| 2 | V4 Données (Opus) | `rv/v4-donnees` | en cours | — |
+| 2 | V1 Séance (Opus) · V2 Bilan (Sonnet) | `rv/v1-seance`, `rv/v2-bilan` | en cours | — |
 
 ## Priorités et raisons
 
@@ -559,3 +560,20 @@ Ne touche à aucun texte visible, sauf pour les nouveaux composants : le lot R4 
 - e2e complets, et de nouveaux e2e pour le curseur (glisser, la bulle montre la valeur), le clavier, la période, le calendrier et le tap sur un jour ;
 - banc `--only S12,S13,S17` ;
 - regarder S12 et la vue détaillée progression en sombre, S17 en clair.
+
+### API du socle V0 (fusionné, à utiliser tel quel dans V1 et V2)
+
+- **`SessionProgress { done, total, current?, label? }`**, alimenté par `exerciseProgress(session)` de `$lib/session`.
+  - `SessionHeader` reçoit `{ elapsed, done, total, current?, voice?, voiceText?, voiceAlert?, posed?, paused?, onpause? }`. L'horloge n'est plus affichée.
+- **`GhostDigits { text, cells?, live?, children?, class? }`**, ainsi que `ghostText()`.
+  - Une cellule par caractère : chaque chiffre est posé sur son « 8 ».
+  - La taille vient de la police du parent.
+  - Le plafond `cqi` du minuteur posé est calculé dans `RestRing`.
+- **`CoachBadge { text, onclick?, label?, testid? }`** : sans `onclick`, c'est un simple `span`. La cible est `--why-hit` (56 px en séance).
+- **`celebrate(node, 'set' | 'record')`** :
+  - il renvoie `{ finished, update, destroy }` et s'utilise aussi en `use:celebrate={'set'}` ;
+  - classes : `.m-count-pop`, `.m-ripple`, `.m-ripple-pr`, `.m-stamp` ;
+  - il est seulement visuel : les vibrations et les sons restent ceux de R3.
+- **Nouveaux jetons :** `--ghost`, `--b-1`, `--b-2`, `--bar`, `--pill-y`, `--pill-x`, `--t-tag`, `--d-stamp`, `--d-ripple`, `--ripple-w`. `--hazard` a été supprimé.
+- **Reste à faire en V1 :** le bandeau d'annulation posé en clair, et la barre os du bord du minuteur posé, dans l'ancien style.
+- **À faire en V2 :** aligner `RecordStamp` sur −4° (aujourd'hui −5°).
