@@ -390,3 +390,170 @@ Ne touche à aucun texte visible, sauf pour les nouveaux composants : le lot R4 
 - check, lint, unitaires (dont les contrastes v4 et le calcul d'avancement), e2e complets ;
 - banc `--quick --only S04,S05,S07P,S02` ;
 - regarde S05 et S07P en sombre, et S04 en clair (3 images au plus).
+
+---
+
+## Lots d'écran V1 à V4 (après fusion de V0 et R4, en parallèle)
+
+**Règles communes aux lots V :**
+- `refonte/01-vision.md` est la référence, et prévaut sur `spec/` et `AUDIT-UX.md`.
+- Construire sur les composants de V0 (`SessionProgress`, `GhostDigits`, `CoachBadge`, `celebrate()`) : ne pas les dupliquer.
+- Garder les textes de R4 et les comportements de R1 à R3.
+- Pour chaque écran touché : capture avant et après dans les deux thèmes, 4 images regardées au plus.
+
+### §V1. Écrans de séance (Opus) — `rv/v1-seance`, ports 4187 et 4197
+
+**Fichiers possédés :**
+- tout `src/routes/seance/` sauf `bilan/` ;
+- `src/routes/seance/posee/` ;
+- `src/lib/ui/` : `RestRing.svelte`, `RangeGauge.svelte`, `RirPills.svelte`, le toast d'annulation, et le nouveau `RepColumn.svelte` / `HourglassFill.svelte`.
+
+1. **S04 en main** (`01-vision.md` §5.4) :
+   - nom d'exercice en 40 px, capitales, 2 lignes au plus avec points de suspension ;
+   - ligne d'infos en Archivo 15 `--dust` ;
+   - valeurs en os ;
+   - `CoachBadge` seulement si le coach a changé la valeur par rapport à la dernière fois. La donnée « avant » existe : `WhySheet` affiche « avant : 2 × 18 kg ». Calcule l'écart dans une fonction pure testée, et un tap sur la pastille ouvre Pourquoi ? ;
+   - « Dernière fois » devient la ligne « {Jour} : 18 kg × 11 », juste sous les commandes ±, ce qui supprime le vide central.
+2. **S05 posé** (`01-vision.md` §5.2) : nouveau `RepColumn`, une colonne verticale de 44 px placée à droite du chiffre, qui remplace `RangeGauge` en posture posée.
+   - remplissage `compte / max` en `--bone` ;
+   - traits de 3 px aux hauteurs min et max, qui débordent de 10 px, avec leur valeur en étiquette ;
+   - au-delà du max : remplissage `--ok` ;
+   - l'état « prévu » montre la colonne au niveau prévu, à 40 % d'opacité.
+
+   Le chiffre (`VoiceCounter` et `GhostDigits`) est à gauche ; « cible 8–12 » et les ± sont dessous. Les e2e R2-1 restent verts (rien ne déborde à 360 et 412 px).
+3. **S06 isométrique** : barre de progression de 12 px (rail `--slab-2`, remplissage os, trait de cible), consigne en Archivo 17.
+4. **S07 repos en main** : l'entre-deux décrit dans `01-vision.md` §5.3.
+   - **Fond :** nouveau `HourglassFill`, un fond absolu qui monte du bas, de hauteur temps écoulé / total, en `--slab-2`. Il avance en continu (transition linéaire de 1 s à chaque tic). En mouvement réduit, il avance par paliers de 10 %.
+   - **Minuteur :** 150 px, `GhostDigits`, dans le tiers supérieur. L'anneau disparaît en S07.
+   - **Contenus :** l'ordre et les contenus exacts sont ceux du §5.3. Le bandeau Annuler est en `--slab-2`, et toutes les actions du dock sont en contour.
+   - **10 dernières secondes :** le chiffre pulse (`m-count-pop` adouci, échelle 1,06) une fois par seconde.
+5. **S07P posé** : même fond, minuteur géant seul, une ligne « Ensuite », bandeau bas en `--slab-2`.
+6. **S23 transition et S08 charge** : même grille que S07.
+   - En S23, la zone « Ensuite » s'agrandit : nom du nouvel exercice en titre de section de 28 px, et schéma des disques existant.
+   - La feuille de charge (bouton « Régler » de S04) garde son contenu, avec le schéma en grand et le texte en Archivo.
+7. **Changement de côté** : décompte plein écran (`GhostDigits` géant), « GAUCHE → DROITE » en os, plus de bleu.
+8. **Mouvement :**
+   - à la validation d'une série, `celebrate(node, 'set')` sur la ligne « Série enregistrée » du bandeau ;
+   - si la série est un record, `celebrate(node, 'record')`.
+
+**Acceptation :**
+- e2e complets ;
+- banc `--only S04,S05,S06,S07,S07P,S23` ;
+- regarder S07 en sombre et en clair, S05 et S23 en sombre.
+
+### §V2. Bilan (Sonnet) — `rv/v2-bilan`, ports 4188 et 4198
+
+**Fichiers possédés :** `src/routes/seance/bilan/`, `src/lib/ui/RecordStamp.svelte`. La spec est `01-vision.md` §5.5 et §6.
+
+**Avec record :**
+- « BIEN JOUÉ » en titre d'écran, os ;
+- le nombre de records en chiffres géants `--pr` (`GhostDigits`), qui compte de 0 à N en 600 ms, puis `celebrate(node, 'record')` et le tampon ;
+- une ligne par record : nom en Archivo 600, valeur en chiffres de 28 px ;
+- « {durée} min · {séries} séries » en étiquette ;
+- puces de ressenti en contour ;
+- « Terminer » en jaune, dans le dock.
+
+**Sans record :** « SÉANCE COMPLÈTE », chiffre géant = séries en os, sans tampon ni rebond.
+
+**Commun aux deux :**
+- Le toast « Séance terminée » annulable (R2) passe en `--slab-2`.
+- Mouvement réduit : apparition directe, sans compteur animé.
+- Tests : un unitaire pour la fonction qui choisit la variante, et des e2e pour les deux variantes.
+
+### §V3. Aujourd'hui (Sonnet) — `rv/v3-jour`, ports 4189 et 4199
+
+**Fichiers possédés :** `src/routes/(tabs)/aujourdhui/`, `src/lib/today/` (vue et style). La spec est `01-vision.md` §5.6.
+
+1. **Mise en page, de haut en bas :**
+   1. étiquette « Mer. 16 déc. · 1/3 cette semaine » ;
+   2. bande des 7 jours (R2) ;
+   3. espace flexible ;
+   4. **la carte-bouton** ;
+   5. zone du coach ;
+   6. espace flexible ;
+   7. onglets.
+2. **Carte-bouton :** un seul élément `<button>`, fond `--action`, toute la carte démarre la séance.
+   - Contenu : étiquette « PROCHAINE SÉANCE », nom de séance en titre d'écran de 48 px, « 44 min · 9 exercices », et la ligne « DÉMARRER ▶ » en bas, en chiffres de 28 px.
+   - État pressé : surcouche R3 et léger enfoncement.
+   - `data-testid="start"` conservé.
+3. **Zone du coach**, une ligne sous la carte, fond `--slab`, filets :
+   - **Changement principal du jour :** par exemple « Plus lourd au squat : +2 kg », donné par une fonction pure testée dans `today.ts` qui choisit le changement le plus marquant de la séance proposée.
+   - **Proposition d'allègement :** « Semaine plus légère proposée · Voir », qui ouvre les actions Alléger et Pas cette semaine existantes.
+   - **Forme du jour :** puces compactes « En forme · Normal · Fatigué » (44 px).
+   - **Accès au détail :** « Voir et ajuster la séance › » mène à `/preparer`.
+   - **Fatigue :** les silhouettes de récupération disparaissent. En cas de fatigue, une ligne « Jambes encore fatiguées » apparaît à la place.
+4. **Variantes :**
+   - **Séance en cours :** carte « SÉANCE EN COURS » / « Reprendre la séance ▶ », et sous la carte « Terminer la séance ».
+   - **Jour de repos :** carte en contour 2 px, sans jaune : « Repos aujourd'hui », « Prochaine : ven. · Corps entier B ».
+   - **Premier jour sans historique :** carte normale.
+5. Mettre à jour les e2e d'Aujourd'hui, et ajouter un test par variante.
+
+### §V4. Données : Progrès, fiche exercice, historique (Opus) — `rv/v4-donnees`, ports 4190 et 4200
+
+**Priorité de l'utilisateur :** des data-visualisations propres, léchées, sobres mais claires, et riches quand on creuse. **Charge la skill `dataviz`** et applique-la. Les valeurs ci-dessous l'instancient avec les jetons v4.
+
+**Fichiers possédés :**
+- `src/routes/(tabs)/progres/` (y compris une nouvelle vue détaillée `progres/detail`, choisie par `?q=`) ;
+- `src/lib/progress/` ;
+- `src/routes/exercice/`, `src/routes/historique/` ;
+- les nouveaux `src/lib/ui/chart/` (`ChartPro`, mini-graphiques) ;
+- `src/lib/ui/LineChart.svelte` et `chart.ts` (R2).
+
+1. **`ChartPro`**, le graphique de série temporelle interactif réutilisable :
+   - **Format :** SVG de largeur réactive (`ResizeObserver`), 220 px de haut, une seule série et un seul axe.
+   - **Marques :**
+     - trait de 2 px `--bone`, aux joints et bouts arrondis ;
+     - aire `--bone` à 10 % ;
+     - points de 4 px de rayon avec un anneau de 2 px `--floor`, seulement si la période compte au plus 24 points ; sinon, seulement le dernier et le meilleur ;
+     - meilleur point en losange `--pr` de 10 px ;
+     - bande de variation habituelle en `color-mix(--coach 14 %)` si les données existent ;
+     - tendance sur 4 semaines en trait pointillé de 1,5 px `--dust`. C'est une marque, pas une grille.
+   - **Axes :**
+     - Y : 3 ou 4 graduations rondes (`niceAxis`) en mono 12 `--dust` tabulaire, grille horizontale de 1 px pleine en `--line` ;
+     - X : 3 dates (début, milieu, fin) au format court de R4 ;
+     - aucun cadre.
+   - **Étiquette directe :** seulement la dernière valeur, au bout de la courbe.
+   - **Interaction au doigt et à la souris :**
+     - un appui ou un glissement n'importe où sur la zone fait apparaître un curseur vertical de 1 px, qui s'aimante au point le plus proche ;
+     - le point grossit à 6 px de rayon ;
+     - une bulle (`--slab`, filet de 1 px, rayon 2 px) affiche d'abord la valeur (chiffres de 28 px), puis la date (mono 12 `--dust`), puis le détail (séries « 22 kg × 13 · 12 · 11 », réserve) ;
+     - la bulle reste dans les bords du graphique ;
+     - une vibration `tap` marque chaque nouveau point (au plus une toutes les 80 ms, selon le réglage) ;
+     - un tap sur un point mène à la séance du jour dans l'Historique.
+   - **Clavier :** focus visible ; ← et → passent d'un point à l'autre ; Début et Fin vont aux extrémités ; Entrée ouvre la séance ; Échap ferme. Une lecture `aria-live="polite"` accompagne le tout.
+   - **Données clairsemées :** avec moins de 2 points, afficher « Encore une séance pour voir une courbe. » et le point unique en chiffre.
+   - **Changement de période :** fondu enchaîné en `--d-3`, sans animation en mouvement réduit.
+   - **Vue en tableau :** une bascule « Voir en tableau », équivalente au graphique.
+   - **Tests :** des unitaires pour les calculs (aimantation au point le plus proche, choix des points affichés, tendance, échelle) dans des fonctions pures.
+2. **Progrès** (`01-vision.md` §5.7, choix 12B) :
+   - **En tête :** une ligne de puces de période, « 4 sem. · 3 mois · Tout ». Elles s'appliquent à **toutes** les cartes.
+   - **4 cartes-réponses** posées en zones à filets, chacune un lien vers sa vue détaillée. Chaque carte donne :
+     - une étiquette-question ;
+     - un chiffre-réponse en Big Shoulders 40 px (chiffres proportionnels) ;
+     - une phrase en Archivo 15 `--dust` ;
+     - un mini-graphique à l'échelle, de 56 px de haut.
+   - **Les 4 mini-graphiques :**
+     - **Progression :** courbe avec le dernier point et le meilleur marqués, et le minimum et le maximum en étiquette.
+     - **Équilibre :** barres horizontales par muscle, de 8 px d'épaisseur, en os, avec la cible en trait de 2 px. Un muscle sous la cible porte un repère `--caution` et son libellé, jamais la couleur seule.
+     - **Régularité :** 8 colonnes de semaines (24 px d'épaisseur au plus, écart de 2 px, sommet arrondi de 4 px), une ligne d'objectif de 2 px avec son étiquette, la semaine en cours en contour.
+     - **Justesse du coach :** barre segmentée fine de 8 px, gardé (os), modifié (`--coach`) et refusé (`--dust`), avec une légende (pastille et valeur) puisqu'il y a 3 parts.
+3. **Vues détaillées** (`/progres/detail?q=`) :
+   - **progression :** puces d'exercice défilantes, `ChartPro`, puis la liste des séances de la période, chacune ouvrant l'Historique ;
+   - **équilibre :** barres horizontales pleine largeur avec la plage cible en bande ; un tap sur une barre montre les exercices qui comptent ;
+   - **régularité :** colonnes par semaine, et un lien vers le calendrier ;
+   - **coach :** la barre segmentée en grand, les dernières suggestions, et un lien vers le journal.
+4. **Fiche exercice (S13)** :
+   - `ChartPro` de la meilleure série (charge × reps estimée, ou la métrique que `src/lib/progress` fournit déjà), avec les records en losange et les puces de période ;
+   - la liste des séances reste dessous ;
+   - « Barreau actuel » devient la formulation de R4.
+5. **Historique (S17)** en calendrier (`01-vision.md` §5.8) :
+   - **Grille :** 7 colonnes, semaine commençant le lundi, cases carrées avec un écart de 4 px. Séance en `--bone`, record en `--pr`, aujourd'hui en contour de 2 px, jour prévu en contour pointillé (jours du plan).
+   - **Navigation :** mois en titre de section, flèches de 56 px et balayage horizontal.
+   - **Détail d'un jour :** un tap montre sous la grille la séance du jour, avec le contenu de détail actuel (séries, Corriger, Supprimer) dans une zone.
+   - **Résumé du mois :** « {n} séances · {r} records · {s}/{t} semaines au rythme ».
+   - **Accessibilité :** chaque jour est un bouton, avec un `aria-label` du type « mardi 12 décembre, Corps entier A, record ».
+
+**Acceptation :**
+- e2e complets, et de nouveaux e2e pour le curseur (glisser, la bulle montre la valeur), le clavier, la période, le calendrier et le tap sur un jour ;
+- banc `--only S12,S13,S17` ;
+- regarder S12 et la vue détaillée progression en sombre, S17 en clair.
