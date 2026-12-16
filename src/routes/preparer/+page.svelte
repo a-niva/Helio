@@ -258,9 +258,6 @@
 				>
 					Régénérer
 				</button>
-				<button type="button" class="link" disabled data-testid="free-session">
-					Séance libre <span class="soon">bientôt</span>
-				</button>
 			</div>
 		{/if}
 	</main>
@@ -406,8 +403,9 @@
 		font: 600 13px var(--f-txt);
 		color: var(--dust);
 	}
+	/* keeps the row aligned while hiding a move that is impossible */
 	.act:disabled {
-		opacity: 0.35;
+		visibility: hidden;
 	}
 	.check {
 		align-items: center;
@@ -427,11 +425,5 @@
 		min-height: 44px;
 		font: 600 15px var(--f-txt);
 		color: var(--dust);
-	}
-	.link:disabled {
-		opacity: 0.5;
-	}
-	.soon {
-		font: 600 13px var(--f-txt);
 	}
 </style>
