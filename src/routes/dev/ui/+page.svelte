@@ -4,9 +4,10 @@
 		Banner,
 		Button,
 		Chip,
+		CoachBadge,
 		CoachValue,
 		ExerciseRow,
-		HazardBar,
+		GhostDigits,
 		HoldTimer,
 		HoldToConfirm,
 		Icon,
@@ -19,6 +20,7 @@
 		RestRing,
 		RirPills,
 		SessionHeader,
+		SessionProgress,
 		SessionRail,
 		SetList,
 		Sheet,
@@ -32,9 +34,10 @@
 		STR,
 		subscribeTheme,
 		withTransition,
+		celebrate,
+		type CelebrateKind,
 		type ChartPoint,
 		type IconName,
-		type RailStatus,
 		type SetRow,
 		type ThemeMode
 	} from '$lib/ui';
@@ -63,20 +66,15 @@
 	let lockUntil = $state(0);
 	let moved = $state(false);
 	let paused = $state(false);
+	let stampEl = $state<HTMLElement>();
+	let stampKind = $state<CelebrateKind>('set');
+	let badgeCount = $state(0);
 
-	const groups: RailStatus[][] = [
-		['done', 'done', 'done', 'done'],
-		['done', 'done', 'done', 'done'],
-		['done', 'current', 'todo'],
-		['todo', 'todo', 'todo'],
-		['todo', 'todo', 'todo']
-	];
-	const groupsPosed: RailStatus[][] = [
-		['done', 'current', 'todo', 'todo'],
-		['todo', 'todo', 'todo', 'todo'],
-		['todo', 'todo', 'todo'],
-		['skipped', 'skipped', 'todo']
-	];
+	function replay(kind: CelebrateKind) {
+		stampKind = kind;
+		if (stampEl) celebrate(stampEl, kind);
+	}
+
 	const icons: IconName[] = [
 		'pause',
 		'play',
@@ -154,6 +152,56 @@
 					{name}
 				</Chip>
 			{/each}
+		</div>
+	</section>
+
+	<section data-testid="ui-socle-v4">
+		<h2>Socle v4 · SessionProgress</h2>
+		<div class="v4-stack">
+			<SessionHeader elapsed={0} done={0} total={5} voice="listening" />
+			<SessionHeader elapsed={0} done={2} total={5} current={3} voice="listening" />
+			<SessionHeader elapsed={0} done={5} total={5} voice="listening" />
+			<SessionHeader elapsed={0} done={2} total={5} current={3} voice="off" voiceAlert />
+			<div class="v4-pad"><SessionProgress done={1} total={9} current={2} /></div>
+		</div>
+
+		<h2>GhostDigits</h2>
+		<div class="v4-ghosts" data-testid="ui-ghost-digits">
+			<span class="v4-giant"><GhostDigits text="8" cells={2} /></span>
+			<span class="v4-giant"><GhostDigits text="1:24" /></span>
+			<span class="v4-giant"><GhostDigits text="10:00" /></span>
+		</div>
+
+		<h2>CoachBadge</h2>
+		<div class="row v4-badges">
+			<span class="t-h2">24&nbsp;kg</span>
+			<CoachBadge text="↑2 kg" onclick={() => (badgeCount += 1)} />
+			<span class="t-h2">× 12</span>
+			<CoachBadge text="+1 rep" onclick={() => (badgeCount += 1)} testid="coach-badge-rep" />
+			<CoachBadge text="↓" />
+		</div>
+		<p class="t-data dust">
+			Pourquoi ce changement&nbsp;? ouvert <span data-testid="badge-count">{badgeCount}</span> fois
+		</p>
+
+		<h2>celebrate()</h2>
+		<div class="v4-celebrate">
+			<span
+				bind:this={stampEl}
+				class="v4-stamp"
+				class:record={stampKind === 'record'}
+				data-testid="celebrate-target"
+			>
+				{stampKind === 'record' ? 'Record' : '✓ Série enregistrée'}
+			</span>
+			<div class="row">
+				<Button variant="ghost" testid="celebrate-set" onclick={() => replay('set')}>
+					Rejouer : série
+				</Button>
+				<Button variant="ghost" testid="celebrate-record" onclick={() => replay('record')}>
+					Rejouer : record
+				</Button>
+			</div>
 		</div>
 	</section>
 
@@ -355,12 +403,14 @@
 		<div class="col">
 			<SessionHeader
 				elapsed={1126}
-				{groups}
+				done={2}
+				total={5}
+				current={3}
 				voice="listening"
 				onpause={() => (paused = !paused)}
 				{paused}
 			/>
-			<SessionHeader elapsed={1891} groups={groupsPosed} voice="off" posed />
+			<SessionHeader elapsed={1891} done={0} total={4} voice="off" voiceAlert posed />
 			<SessionRail groups={[['done', 'current', 'todo', 'skipped']]} />
 		</div>
 	</section>
@@ -454,8 +504,7 @@
 
 	<!-- S04 : série en main -->
 	<div class="phone" data-testid="compo-04">
-		<HazardBar />
-		<SessionHeader elapsed={1126} {groups} voice="listening" />
+		<SessionHeader elapsed={1126} done={2} total={5} current={3} voice="listening" />
 		<div class="scroll">
 			<h3 class="t-h1 title">Rowing un bras</h3>
 			<div class="t-data dust meta">
@@ -503,7 +552,7 @@
 	<div class="phone posed-bg" data-testid="compo-05">
 		<PosedLayout>
 			{#snippet header()}
-				<SessionHeader elapsed={1891} groups={groupsPosed} voice="listening" posed />
+				<SessionHeader elapsed={1891} done={0} total={4} voice="listening" posed />
 			{/snippet}
 			{#snippet context()}
 				<span>Pompes</span><span>2<span class="dust">/4</span></span>
@@ -533,8 +582,7 @@
 
 	<!-- S06 : repos en main -->
 	<div class="phone" data-testid="compo-06">
-		<HazardBar />
-		<SessionHeader elapsed={1233} groups={groupsPosed} voice="listening" />
+		<SessionHeader elapsed={1233} done={0} total={4} voice="listening" />
 		<div class="scroll">
 			<div class="fix">
 				<span class="t-data grow">Série 3 · <b>12 reps</b></span>
@@ -562,7 +610,7 @@
 	<div class="phone posed-bg" data-testid="compo-07">
 		<PosedLayout>
 			{#snippet header()}
-				<SessionHeader elapsed={2272} groups={groupsPosed} voice="keyword" posed />
+				<SessionHeader elapsed={2272} done={1} total={4} current={2} voice="keyword" posed />
 			{/snippet}
 			{#snippet context()}
 				<span>Gainage</span><span>1<span class="dust">/3</span></span>
@@ -580,7 +628,7 @@
 	<div class="phone posed-bg" data-testid="compo-14">
 		<PosedLayout>
 			{#snippet header()}
-				<SessionHeader elapsed={1233} groups={groupsPosed} voice="listening" posed />
+				<SessionHeader elapsed={1233} done={0} total={4} voice="listening" posed />
 			{/snippet}
 			{#snippet context()}
 				<span>Pompes</span><span>3<span class="dust">/4</span></span>
@@ -597,6 +645,52 @@
 </main>
 
 <style>
+	.v4-stack {
+		display: flex;
+		flex-direction: column;
+		margin: 0 calc(var(--pad) * -1) var(--s-5);
+	}
+	.v4-stack > :global(*) {
+		border-bottom: var(--b-1) solid var(--line);
+	}
+	.v4-pad {
+		display: flex;
+		padding: var(--s-4) var(--pad);
+	}
+	.v4-ghosts {
+		container-type: inline-size;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin-bottom: var(--s-5);
+	}
+	.v4-giant {
+		font: var(--t-giant);
+		font-size: min(240px, 50cqi);
+	}
+	.v4-badges {
+		align-items: center;
+		margin-bottom: var(--s-3);
+	}
+	.v4-celebrate {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--s-5);
+		padding: var(--s-5) 0;
+	}
+	.v4-stamp {
+		display: inline-block;
+		padding: var(--s-2) var(--s-3);
+		border: var(--b-2) solid var(--ok);
+		color: var(--ok);
+		font: var(--t-h2);
+		text-transform: uppercase;
+	}
+	.v4-stamp.record {
+		border-color: var(--pr);
+		color: var(--pr);
+	}
 	.page {
 		padding: var(--pad);
 		max-width: 430px;

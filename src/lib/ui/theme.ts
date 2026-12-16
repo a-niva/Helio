@@ -5,7 +5,7 @@ export type ResolvedTheme = 'dark' | 'light';
 
 export const THEME_STORAGE_KEY = 'helio.theme';
 /** Browser chrome color per theme; keep in sync with --floor in tokens.css. */
-export const THEME_COLOR: Record<ResolvedTheme, string> = { dark: '#11110F', light: '#F4F1EA' };
+export const THEME_COLOR: Record<ResolvedTheme, string> = { dark: '#000000', light: '#F4F2EC' };
 
 type Listener = (mode: ThemeMode, resolved: ResolvedTheme) => void;
 

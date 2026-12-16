@@ -69,7 +69,7 @@
 			label="Valider la série"
 			onconfirm={() => void ctrl.validate()}
 		>
-			<PosedLayout hazard={false}>
+			<PosedLayout>
 				{#snippet header()}
 					<SessionHeader posed />
 					<VoiceBanner />

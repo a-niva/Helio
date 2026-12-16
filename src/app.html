@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-		<meta name="theme-color" content="#11110F" />
+		<meta name="theme-color" content="#000000" />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
 		<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -20,7 +20,7 @@
 						(m === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
 					document.documentElement.dataset.theme = light ? 'light' : 'dark';
 					if (light)
-						document.querySelector('meta[name="theme-color"]').setAttribute('content', '#F4F1EA');
+						document.querySelector('meta[name="theme-color"]').setAttribute('content', '#F4F2EC');
 				} catch (e) {}
 			})();
 		</script>

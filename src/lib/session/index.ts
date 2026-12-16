@@ -38,3 +38,4 @@ export function getSessionController(): SessionController {
 	return instance;
 }
 export * from './view';
+export * from './header';

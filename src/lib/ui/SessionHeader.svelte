@@ -1,23 +1,36 @@
+<!--
+	SessionHeader — 56 px top of every session screen (vision v4 §5.1, choice 3B).
+	Pause (56 px) · SessionProgress (exercises done / total, "Exo n/N") · mic state, shown only
+	when `voiceAlert` is true (dark cockpit: the mic is cut or refused while the voice is wanted).
+	The elapsed time is not drawn; it is exposed as data-elapsed (whole seconds).
+-->
 <script lang="ts">
-	import { formatClock } from './format';
 	import Icon from './Icon.svelte';
 	import MicIndicator from './MicIndicator.svelte';
-	import SessionRail, { type RailStatus } from './SessionRail.svelte';
+	import SessionProgress from './SessionProgress.svelte';
 
 	let {
 		elapsed,
-		groups,
+		done,
+		total,
+		current,
 		voice = 'off',
 		voiceText,
+		voiceAlert = false,
 		posed = false,
 		paused = false,
 		onpause
 	}: {
 		/** Seconds since the session started (stops while paused). */
 		elapsed: number;
-		groups: RailStatus[][];
+		/** Exercises finished, total and 1-based current (exerciseProgress in $lib/session). */
+		done: number;
+		total: number;
+		current?: number;
 		voice?: 'off' | 'listening' | 'heard' | 'keyword' | 'unavailable';
 		voiceText?: string;
+		/** Show the mic state (abnormal only, see micAlert in $lib/session). */
+		voiceAlert?: boolean;
 		/** Posed posture: 60 % opacity, same positions. */
 		posed?: boolean;
 		paused?: boolean;
@@ -25,51 +38,54 @@
 	} = $props();
 </script>
 
-<header class="shead" class:posed data-testid="session-header">
+<header
+	class="shead"
+	class:posed
+	data-testid="session-header"
+	data-elapsed={Math.max(0, Math.floor(elapsed))}
+>
 	<button
 		type="button"
-		class="pause press-c"
+		class="shead-pause press-c"
 		aria-label={paused ? 'Reprendre' : 'Pause'}
 		data-testid="pause"
 		onclick={() => onpause?.()}
 	>
 		<Icon name={paused ? 'play' : 'pause'} />
 	</button>
-	<span class="clock" data-testid="session-clock">{formatClock(elapsed)}</span>
-	<SessionRail {groups} />
-	<span data-testid="voice-state" data-state={voice}>
-		<MicIndicator state={voice} text={voiceText} size="sm" />
+	<SessionProgress {done} {total} {current} />
+	<span class="shead-mic" data-testid="voice-state" data-state={voice} hidden={!voiceAlert}>
+		{#if voiceAlert}<MicIndicator state={voice} text={voiceText} size="sm" />{/if}
 	</span>
 </header>
 
 <style>
 	.shead {
-		height: 56px;
+		height: var(--hit-session);
 		flex: none;
 		display: flex;
 		align-items: center;
-		gap: var(--s-3);
+		gap: var(--s-4);
 		padding: 0 var(--pad);
 	}
 	/* The mic state stays at full opacity so its label keeps a 4.5:1 contrast (--dust). */
-	.shead.posed > :not([data-testid='voice-state']) {
+	.shead.posed > :not(.shead-mic) {
 		opacity: 0.6;
 	}
-	.pause {
+	.shead-pause {
 		width: var(--hit-session);
 		height: var(--hit-session);
 		flex: none;
 		display: grid;
 		place-items: center;
 		background: var(--slab-2);
-		border-radius: var(--r-2);
+		border-radius: var(--r-1);
 	}
-	.pause:focus-visible {
+	.shead-pause:focus-visible {
 		outline: 3px solid var(--coach);
 		outline-offset: 2px;
 	}
-	.clock {
-		font: var(--t-data);
-		font-variant-numeric: tabular-nums;
+	.shead-mic {
+		flex: none;
 	}
 </style>

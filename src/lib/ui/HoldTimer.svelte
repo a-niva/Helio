@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { formatDuration } from './format';
+	import GhostDigits from './GhostDigits.svelte';
 	import { usePosed } from './posture';
 
 	let { elapsed, target, previous }: { elapsed: number; target: number; previous?: string } =
@@ -11,7 +12,9 @@
 </script>
 
 <div class="hold" data-testid="hold-timer">
-	<div class="time m-to-ok" class:reached class:posed={posed()}>{formatDuration(elapsed)}</div>
+	<div class="time m-to-ok" class:reached class:posed={posed()}>
+		<GhostDigits text={formatDuration(elapsed)} />
+	</div>
 	<div
 		class="bar"
 		role="progressbar"

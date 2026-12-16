@@ -9,6 +9,7 @@ import ExerciseRow from '$lib/ui/ExerciseRow.svelte';
 import RangeGauge from '$lib/ui/RangeGauge.svelte';
 import RestRing from '$lib/ui/RestRing.svelte';
 import SessionHeader from '$lib/ui/SessionHeader.svelte';
+import SessionProgress from '$lib/ui/SessionProgress.svelte';
 import SessionRail from '$lib/ui/SessionRail.svelte';
 import VoiceCounter from '$lib/ui/VoiceCounter.svelte';
 import { formatClock, withUnit } from '$lib/ui/format';
@@ -35,24 +36,67 @@ describe('SessionRail', () => {
 });
 
 describe('SessionHeader', () => {
-	it('shows Pause, the session clock, the rail and the voice state', async () => {
+	it('shows Pause and the exercise progress; the clock is not drawn', async () => {
 		const onpause = vi.fn();
-		render(SessionHeader, {
-			elapsed: 754,
-			groups: [['done', 'current']],
-			voice: 'listening',
-			onpause
-		});
-		expect(screen.getByTestId('session-clock').textContent).toBe('12:34');
-		expect(screen.getByTestId('voice-state').textContent).toContain('ÉCOUTE');
+		render(SessionHeader, { elapsed: 754.6, done: 1, total: 9, current: 2, onpause });
+		const header = screen.getByTestId('session-header');
+		expect(header.dataset.elapsed).toBe('754');
+		expect(header.textContent).not.toContain('12:34');
+		expect(screen.getByTestId('session-progress-label').textContent).toBe('Exo\u00a02/9');
 		await fireEvent.click(screen.getByTestId('pause'));
 		expect(onpause).toHaveBeenCalledTimes(1);
-		expect(screen.getByTestId('session-header').classList.contains('posed')).toBe(false);
+		expect(header.classList.contains('posed')).toBe(false);
+	});
+
+	it('dark cockpit: the mic state shows only when abnormal', async () => {
+		const { rerender } = render(SessionHeader, {
+			elapsed: 0,
+			done: 0,
+			total: 3,
+			voice: 'listening'
+		});
+		const mic = screen.getByTestId('voice-state');
+		expect(mic.dataset.state).toBe('listening');
+		expect(mic.hidden).toBe(true);
+		expect(mic.textContent?.trim()).toBe('');
+		await rerender({ elapsed: 0, done: 0, total: 3, voice: 'off', voiceAlert: true });
+		expect(mic.hidden).toBe(false);
+		expect(mic.textContent).toContain('COUPÉ');
 	});
 
 	it('has a posed variant', () => {
-		render(SessionHeader, { elapsed: 0, groups: [['current']], posed: true });
+		render(SessionHeader, { elapsed: 0, done: 0, total: 1, posed: true });
 		expect(screen.getByTestId('session-header').classList.contains('posed')).toBe(true);
+	});
+});
+
+describe('SessionProgress', () => {
+	const fill = () =>
+		screen.getByTestId('session-progress').querySelector<HTMLElement>('.sprog-fill')!;
+
+	it('fills by exercises finished over total', () => {
+		render(SessionProgress, { done: 2, total: 5 });
+		const bar = screen.getByRole('progressbar');
+		expect(bar.getAttribute('aria-valuenow')).toBe('2');
+		expect(bar.getAttribute('aria-valuemax')).toBe('5');
+		expect(bar.getAttribute('aria-valuetext')).toBe('2 exercices terminés sur 5');
+		expect(fill().style.transform).toBe('scaleX(0.4)');
+		expect(screen.getByTestId('session-progress-label').textContent).toBe('Exo\u00a03/5');
+	});
+
+	it('0 % and 100 %, values clamped', async () => {
+		const { rerender } = render(SessionProgress, { done: 0, total: 4 });
+		expect(fill().style.transform).toBe('scaleX(0)');
+		expect(screen.getByTestId('session-progress-label').textContent).toBe('Exo\u00a01/4');
+		await rerender({ done: 7, total: 4 });
+		expect(fill().style.transform).toBe('scaleX(1)');
+		expect(screen.getByTestId('session-progress-label').textContent).toBe('Exo\u00a04/4');
+	});
+
+	it('no exercise: empty rail, no label', () => {
+		render(SessionProgress, { done: 0, total: 0 });
+		expect(fill().style.transform).toBe('scaleX(0)');
+		expect(screen.queryByTestId('session-progress-label')).toBeNull();
 	});
 });
 

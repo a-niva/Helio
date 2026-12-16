@@ -26,7 +26,7 @@
 			label="Passer le repos"
 			onconfirm={() => void ctrl.skipRest()}
 		>
-			<PosedLayout hazard={false}>
+			<PosedLayout>
 				{#snippet header()}
 					<SessionHeader posed />
 					<VoiceBanner />

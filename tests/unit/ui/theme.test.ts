@@ -13,7 +13,7 @@ beforeEach(async () => {
 	light = false;
 	listeners = [];
 	localStorage.clear();
-	document.head.innerHTML = '<meta name="theme-color" content="#11110F">';
+	document.head.innerHTML = '<meta name="theme-color" content="#000000">';
 	vi.stubGlobal('matchMedia', (q: string) => ({
 		get matches() {
 			return q.includes('prefers-color-scheme: light') ? light : false;

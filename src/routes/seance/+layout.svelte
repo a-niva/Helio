@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { Button, HazardBar, Sheet, UndoToast } from '$lib/ui';
+	import { Button, Sheet, UndoToast } from '$lib/ui';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
 	import CorrectionSheet from './CorrectionSheet.svelte';
@@ -39,7 +39,6 @@
 <svelte:head><title>Helio — séance</title></svelte:head>
 
 <div class="seance">
-	<HazardBar />
 	{#if ctrl.ready && hf.ready}
 		{#if hf.promptDue}
 			<MicPreprompt />
@@ -103,6 +102,8 @@
 		position: relative;
 		overflow: hidden;
 		background: var(--floor);
+		/* the header sits under the system status bar */
+		padding-top: env(safe-area-inset-top, 0px);
 	}
 	.seance :global(.scroll) {
 		flex: 1;

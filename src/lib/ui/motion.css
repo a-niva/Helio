@@ -1,5 +1,6 @@
-/* Motion catalog (AUDIT-UX.md 1.7 and 2.2). Durations/easings come from tokens.css.
-   Under prefers-reduced-motion every transform becomes a fade of --d-2, nothing pulses. */
+/* Motion catalog (AUDIT-UX.md 1.7 and 2.2, festive moments of vision v4 §6). Durations and
+   easings come from tokens.css. Under prefers-reduced-motion every transform becomes a fade of
+   --d-2, nothing pulses, bounces or ripples. */
 
 @keyframes m-pulse {
 	from {
@@ -36,26 +37,44 @@
 		opacity: 0;
 	}
 }
+/* Festive stamp (vision v4 §6): lands from 1.8 and -8deg onto 1 and -4deg */
 @keyframes m-stamp {
 	0% {
 		opacity: 0;
-		transform: scale(1.6) rotate(-14deg);
+		transform: scale(1.8) rotate(-8deg);
 	}
-	45% {
+	35% {
 		opacity: 1;
-		transform: scale(1) rotate(-5deg);
-	}
-	60% {
-		transform: scale(1) rotate(-5deg) translateX(2px);
-	}
-	72% {
-		transform: scale(1) rotate(-5deg) translateX(-2px);
-	}
-	84% {
-		transform: scale(1) rotate(-5deg) translateX(2px);
 	}
 	100% {
-		transform: scale(1) rotate(-5deg);
+		opacity: 1;
+		transform: scale(1) rotate(-4deg);
+	}
+}
+/* Counted rep (vision v4 §6): arrives at 1.4, bounces to 0.92 then 1.06, settles at 1 */
+@keyframes m-count-pop {
+	0% {
+		transform: scale(1.4);
+	}
+	45% {
+		transform: scale(0.92);
+	}
+	75% {
+		transform: scale(1.06);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+/* Ripple: a ring grows from 0.6 to 1.25 while fading out */
+@keyframes m-ripple {
+	from {
+		transform: scale(0.6);
+		opacity: 0.9;
+	}
+	to {
+		transform: scale(1.25);
+		opacity: 0;
 	}
 }
 @keyframes m-ending {
@@ -109,7 +128,36 @@
 }
 /* M-08: record stamp */
 .m-stamp {
-	animation: m-stamp var(--d-5) var(--e-spring) both;
+	animation: m-stamp var(--d-stamp) var(--e-spring) both;
+}
+/* Counted value: pop of the new number (VoiceCounter, giant size, counted values only) */
+.m-count-pop {
+	animation: m-count-pop var(--d-4) var(--e-spring) both;
+}
+/* Ripple ring: size and place it from the component (it scales around its centre) */
+.m-ripple {
+	pointer-events: none;
+	border: var(--ripple-w) solid var(--bone);
+	border-radius: 50%;
+	animation: m-ripple var(--d-ripple) var(--e-out) both;
+}
+.m-ripple-pr {
+	border-color: var(--pr);
+}
+/* celebrate(node, kind) in motion.ts: a logged set stamps, a record stamps longer with a red ripple */
+.m-celebrate {
+	animation: m-stamp var(--d-stamp) var(--e-spring) both;
+}
+.m-celebrate-record {
+	animation-duration: var(--d-ripple);
+}
+.m-celebrate-ripple {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 140%;
+	aspect-ratio: 1;
+	translate: -50% -50%;
 }
 /* M-09: sheet */
 .m-sheet {
@@ -149,6 +197,8 @@
 @media (prefers-reduced-motion: reduce) {
 	.m-pulse,
 	.m-stamp,
+	.m-count-pop,
+	.m-celebrate,
 	.m-sheet,
 	.m-rise,
 	.m-slide,
@@ -158,6 +208,10 @@
 	}
 	.m-ending {
 		animation: none;
+	}
+	/* no bounce, no ripple: the fade of --d-2 above is all that remains */
+	.m-ripple {
+		display: none;
 	}
 }
 

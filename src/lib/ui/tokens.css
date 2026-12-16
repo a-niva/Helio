@@ -1,5 +1,5 @@
-/* Helio design tokens v3 (AUDIT-UX.md 1.4-1.7).
-   Dark on :root, light under [data-theme="light"]. theme.ts sets data-theme
+/* Helio design tokens v4 "Tableau d'affichage" (refonte/01-vision.md §3).
+   Dark (pure black) on :root, light under [data-theme="light"]. theme.ts sets data-theme
    (Dark / Light / System). Colors live ONLY in this file. */
 @import './motion.css';
 
@@ -7,24 +7,25 @@
 	color-scheme: dark;
 
 	/* Backgrounds, surfaces, text */
-	--floor: #11110f;
-	--slab: #1b1a17;
-	--slab-2: #25231f;
-	--line: #34312b;
-	--bone: #f2ede3;
-	--dust: #a39d92;
+	--floor: #000000; /* pure black */
+	--slab: #0e0e0c; /* full zone (rare) */
+	--slab-2: #1b1a17; /* rails, hourglass fill, tonal buttons */
+	--line: #2c2a26; /* zone rules, outlines */
+	--bone: #f5f1e8; /* text and numbers */
+	--dust: #9d988e; /* secondary text, >= 4.5:1 on --floor */
 	--dust-on-slab: #b5afa4;
+	--ghost: #16140f; /* unlit segments behind the giant numbers */
 	--mute: #6e695f; /* rules and inactive icons only, never text */
 	--posed: #000000;
 
 	/* Roles */
-	--action: #ffc21a; /* primary CTA and hazard band, exclusively */
+	--action: #ffc21a; /* primary action, exclusively (one per screen) */
 	--on-action: #11110f;
 	--current: var(--bone); /* current set, day or rung */
 	--on-current: var(--floor);
 	--timer: var(--bone); /* rest ring, isometric bar */
 	--timer-track: var(--slab-2);
-	--coach: #7fb2ff; /* proposed by Helio */
+	--coach: #7fb2ff; /* coach pill (CoachBadge), proposed by Helio */
 	--caution: #e8a33d; /* non-serious warning, always with an icon */
 	--pr: #ff4b2b; /* record, caution; elements >= 24 px */
 	--pr-text: #ff7a5e; /* red for text < 24 px */
@@ -46,8 +47,7 @@
 	--m-7: #c98fa0; /* glutes */
 	--m-8: #8fb8b8; /* calves */
 
-	--scrim: rgb(7 7 6 / 0.74);
-	--hazard: repeating-linear-gradient(-45deg, var(--action) 0 9px, var(--floor) 9px 18px);
+	--scrim: rgb(0 0 0 / 0.74);
 	--edge: rgb(0 0 0 / 0.22); /* bottom edge of pressable surfaces */
 	--shadow-ink: rgb(0 0 0 / 0.4);
 
@@ -67,6 +67,14 @@
 	--r-2: 4px;
 	--r-sheet: 12px;
 
+	/* Strokes: 1 px zone rules, 2 px outlines of secondary buttons and chips; 6 px progress bar */
+	--b-1: 1px;
+	--b-2: 2px;
+	--bar: 6px;
+	/* Coach pill (CoachBadge): 2 px x 6 px padding */
+	--pill-y: 2px;
+	--pill-x: 6px;
+
 	/* Font families (self-hosted via fonts.css) */
 	--f-num: 'Big Shoulders Display Variable', 'Big Shoulders Display', 'Arial Narrow', sans-serif;
 	--f-txt: 'Archivo Variable', 'Archivo', 'Helvetica Neue', sans-serif;
@@ -84,6 +92,7 @@
 	--t-label: 600 13px/1.25 var(--f-mono);
 	--t-data: 500 15px/1.4 var(--f-mono);
 	--t-label-tracking: 0.1em;
+	--t-tag: 600 12px/1.25 var(--f-mono); /* coach pill only (vision §5.4) */
 
 	/* Motion */
 	--d-1: 80ms;
@@ -94,8 +103,12 @@
 	--e-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 	--e-inout: cubic-bezier(0.65, 0, 0.35, 1);
 	--e-spring: linear(0, 0.55 15%, 1.04 38%, 0.99 58%, 1);
+	/* Festive moments (vision §6): stamp of a logged set, ripple and record stamp */
+	--d-stamp: 280ms;
+	--d-ripple: 360ms;
+	--ripple-w: 6px;
 
-	--press: rgb(242 237 227 / 0.1);
+	--press: rgb(245 241 232 / 0.1);
 	--press-scale: 0.96;
 
 	/* Target sizes */
@@ -130,23 +143,24 @@
 
 [data-theme='light'] {
 	color-scheme: light;
-	--floor: #f4f1ea;
-	--slab: #e8e3d8;
-	--slab-2: #dcd6c9;
-	--line: #b9b2a4;
+	--floor: #f4f2ec;
+	--slab: #ffffff;
+	--slab-2: #e6e2d8;
+	--line: #cfcabe;
 	--bone: #11110f;
-	--dust: #4a463f;
+	--dust: #5b574f;
 	--dust-on-slab: #4a463f;
+	--ghost: #e4dfd3;
 	--mute: #8a847a;
 	--posed: #ffffff;
 
-	--action: #e0a800;
+	--action: #e0a400;
 	--on-action: #11110f;
-	--coach: #17469e;
+	--coach: #1f5fd0;
 	--caution: #6e4700;
-	--pr: #c92a10;
+	--pr: #d42a10;
 	--pr-text: #961c06;
-	--ok: #1f7a3e;
+	--ok: #23864a;
 
 	--scrim: rgb(17 17 15 / 0.5);
 	--edge: rgb(0 0 0 / 0.22);
