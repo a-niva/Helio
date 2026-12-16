@@ -8,9 +8,16 @@
 		equipment,
 		exercise,
 		from,
-		to
-	}: { equipment: Equipment; exercise: Exercise | undefined; from: Load | null; to: Load } =
-		$props();
+		to,
+		large = false
+	}: {
+		equipment: Equipment;
+		exercise: Exercise | undefined;
+		from: Load | null;
+		to: Load;
+		/** The « Régler » sheet: bigger diagram and body text (S08). */
+		large?: boolean;
+	} = $props();
 
 	const advice = $derived(loadingAdvice(equipment, exercise, from, to));
 	const d = $derived(advice.dumbbell);
@@ -31,7 +38,13 @@
 
 <div class="loading" data-testid="loading-panel">
 	{#if d}
-		<svg viewBox="0 0 358 84" width="100%" height="84" role="img" aria-label={`Haltère : ${text}`}>
+		<svg
+			viewBox="0 0 358 84"
+			width="100%"
+			height={large ? 132 : 84}
+			role="img"
+			aria-label={`Haltère : ${text}`}
+		>
 			<rect x="30" y="36" width="298" height="12" class="bar" />
 			<rect x="92" y="4" width="22" height="76" rx="3" class="disc" />
 			<rect x="116" y="12" width="14" height="60" rx="2" class="disc" />
@@ -64,12 +77,22 @@
 			</text>
 		</svg>
 	{/if}
-	<p class="line data" class:coach={!advice.same} class:dust={advice.same}>{text}</p>
+	<p class="lp-line" class:lp-large={large} class:lp-same={advice.same}>{text}</p>
 </div>
 
 <style>
-	.line {
+	/* A sentence: Archivo, never mono (vision v4 §4) */
+	.lp-line {
 		margin-top: var(--s-2);
+		font: var(--t-small);
+		color: var(--bone);
+	}
+	.lp-line.lp-large {
+		margin-top: var(--s-4);
+		font: var(--t-body);
+	}
+	.lp-line.lp-same {
+		color: var(--dust);
 	}
 	.bar {
 		fill: var(--dust);
