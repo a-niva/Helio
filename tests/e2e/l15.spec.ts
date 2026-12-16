@@ -28,7 +28,7 @@ test('manifest servi et valide', async ({ page, request }) => {
 	const sizes = m.icons.map((i: { sizes: string; purpose: string }) => `${i.sizes}:${i.purpose}`);
 	expect(sizes).toEqual(expect.arrayContaining(['192x192:any', '512x512:any', '512x512:maskable']));
 	for (const icon of m.icons) expect((await request.get(icon.src)).ok()).toBe(true);
-	expect(m.shortcuts[0]).toMatchObject({ name: 'Démarrer la séance', url: '/aujourdhui' });
+	expect(m.shortcuts[0]).toMatchObject({ name: 'Aujourd’hui', url: '/aujourdhui' });
 });
 
 test('le service worker s’enregistre et précache l’application', async ({ page }) => {
