@@ -10,8 +10,7 @@
 | 1 | R2 Affichage 360 px et bugs visuels | `rv/r2-affichage` | fusionné (+ correctif pilote : compteur posé « prévu ») | 16a3c1d |
 | 1 | R3 Retours et mouvement | `rv/r3-retours` | fusionné | b4b9ad4 |
 | 1b | R4 Lexique et formats | `rv/r4-lexique` | fusionné | voir git log |
-| 2 | V0 Socle · V3 Aujourd’hui · V2 Bilan | — | fusionnés (+ finitions pilote) | ea4fba9 |
-| 2 | V4 Données (Opus) | `rv/v4-donnees` | en cours (repris après limite d’usage) | — |
+| 2 | V0 Socle · V3 Aujourd’hui · V2 Bilan · V4 Données | — | fusionnés (+ finitions pilote) | 5d3bbec |
 | 2 | V1 Séance (Opus) | `rv/v1-seance` | en cours (repris après limite d’usage) | — |
 
 ## Priorités et raisons
