@@ -64,6 +64,7 @@
 	}
 
 	function finishInterrupted() {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus a query string
 		void goto(`${resolve('/seance/bilan')}?finir=1`);
 	}
 
