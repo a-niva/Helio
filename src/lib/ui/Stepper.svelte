@@ -133,7 +133,13 @@
 	>
 		−
 	</button>
-	<span class="big" class:coach data-source={coach ? 'coach' : 'user'} aria-live="polite">
+	<span
+		class="big"
+		class:coach
+		class:m-flash-coach={source === 'coach' && touched}
+		data-source={coach ? 'coach' : 'user'}
+		aria-live="polite"
+	>
 		{#if coach && onwhy}
 			<CoachValue {onwhy}>{formatNumber(value)}</CoachValue>
 		{:else}

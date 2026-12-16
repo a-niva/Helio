@@ -2,7 +2,8 @@
 	import { onMount } from 'svelte';
 	import { exerciseById, EXAMPLE_EQUIPMENT } from '$lib/catalog';
 	import { coachJournal, type JournalEntry } from '$lib/coach-view';
-	import { append, currentEquipment, liveEvents } from '$lib/db';
+	import { append, currentEquipment, currentSettings, liveEvents } from '$lib/db';
+	import { pulseWith } from '$lib/device/haptics';
 	import type { HelioEvent } from '$lib/domain';
 	import TopBar from '$lib/settings/TopBar.svelte';
 	import '$lib/settings/l11.css';
@@ -38,7 +39,10 @@
 	});
 
 	async function undo(e: JournalEntry) {
-		if (e.undo) await append(e.undo.event);
+		if (!e.undo) return;
+		if (e.undo.event.type === 'SuggestionResolved' && e.undo.event.payload.outcome === 'refused')
+			pulseWith(currentSettings(events).feedback.haptics, 'refused');
+		await append(e.undo.event);
 	}
 </script>
 

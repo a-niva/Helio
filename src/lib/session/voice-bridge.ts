@@ -7,6 +7,8 @@ export const POSE_LOCK_MS = 1500;
 export const KEYWORD_FLASH_MS = 1000;
 /** How many heard numbers the transcript keeps. */
 export const HEARD_NUMBERS = 3;
+/** Minimum gap between two « not understood » sounds. */
+export const NOT_UNDERSTOOD_MIN_MS = 3000;
 
 type SessionPhase = 'idle' | 'set' | 'rest' | 'hold_ready' | 'hold' | 'summary';
 
@@ -50,6 +52,8 @@ export interface BridgeDeps {
 	session: BridgeSession;
 	voice: BridgeVoice;
 	sounds?: { play(id: SoundId): void };
+	/** Clock for the « not understood » throttle. Default: Date.now. */
+	now?: () => number;
 	/** Timer used for the keyword label. Default: setTimeout. Returns a cancel function. */
 	schedule?: (fn: () => void, ms: number) => () => void;
 }
@@ -111,6 +115,8 @@ export interface VoiceBridge {
 	apply(s: PhaseSnapshot, force?: boolean): void;
 	sync(force?: boolean): void;
 	handleIntent(intent: VoiceIntent): void;
+	/** Speech that was neither a number nor a command: soft sound, at most once per 3 s. */
+	notUnderstood(): void;
 	/** `±` of the posed screen: adjusts the reps that "stop" or a long press will log. */
 	adjust(delta: number): void;
 	destroy(): void;
@@ -126,6 +132,9 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 			const id = setTimeout(fn, ms);
 			return () => clearTimeout(id);
 		});
+
+	const now = deps.now ?? Date.now;
+	let lastNotUnderstood = -Infinity;
 
 	let state: BridgeState = { count: null, numbers: [], countSeq: 0, filled: [], keyword: null };
 	const subs = new Set<(s: BridgeState) => void>();
@@ -295,6 +304,12 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 					return;
 				}
 			}
+		},
+		notUnderstood() {
+			const t = now();
+			if (t - lastNotUnderstood < NOT_UNDERSTOOD_MIN_MS) return;
+			lastNotUnderstood = t;
+			sounds?.play('not_understood');
 		},
 		adjust(delta) {
 			if (session.phase !== 'set') return;

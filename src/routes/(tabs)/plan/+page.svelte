@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { pulseWith } from '$lib/device/haptics';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { appendMany } from '$lib/db';
@@ -67,6 +68,7 @@
 	}
 
 	function keep() {
+		pulseWith(store.settings.feedback.haptics, 'refused');
 		kept = proposalKey;
 		try {
 			if (proposalKey) localStorage.setItem(KEPT_KEY, proposalKey);

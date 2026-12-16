@@ -363,7 +363,8 @@ export class HandsFree {
 				speaker: this.#speaker,
 				personal: settings.voice.personalMappings,
 				log: createVoiceLog({ enabled: settings.voice.log, persistKey: VOICE_LOG_KEY }),
-				onIntent: (intent) => this.#bridge.handleIntent(intent)
+				onIntent: (intent) => this.#bridge.handleIntent(intent),
+				onUnrecognized: () => this.#bridge.notUnderstood()
 			});
 			this.voice = controller;
 			await controller.start();
