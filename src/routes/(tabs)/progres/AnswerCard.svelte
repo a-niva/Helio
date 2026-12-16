@@ -71,11 +71,9 @@
 	.ac-figure {
 		font: 800 40px/1 var(--f-num);
 		font-variant-numeric: proportional-nums;
-		text-transform: uppercase;
 	}
 	.ac-figure small {
 		font: var(--t-small);
-		text-transform: none;
 		color: var(--dust);
 	}
 	.ac-answer {

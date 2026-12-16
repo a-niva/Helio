@@ -1088,19 +1088,26 @@ async function extraStates(page, s, base) {
 		});
 	}
 	if (s.sid === 'S12') {
-		await safe('S12 tableau', async () => {
-			await tapTid(page, 'q-progress-table');
+		await safe('S12 detail progression', async () => {
+			await page.goto('/progres/detail?q=progression');
+			await waitTid(page, 'progress-chart');
+			await cap(page, m('detail-progression'));
+			const plot = page.getByTestId('progress-chart-plot');
+			const box = await plot.boundingBox();
+			await page.mouse.move(box.x + box.width * 0.62, box.y + box.height / 2);
+			await sleep(300);
+			await cap(page, m('detail-lecture'));
+			await tapTid(page, 'progress-chart-toggle');
 			await cap(page, m('tableau'));
 		});
 		await safe('S12 equilibre', async () => {
-			await page.goto('/progres');
-			await waitTid(page, 'progres');
-			await tapTid(page, 'q-balance-toggle');
-			await cap(page, m('equilibre-ouvert'));
+			await page.goto('/progres/detail?q=equilibre');
+			await waitTid(page, 'balance-grid');
+			await cap(page, m('equilibre-detail'));
 		});
 		await safe('S12 autre exercice', async () => {
-			await page.goto('/progres');
-			await waitTid(page, 'progres');
+			await page.goto('/progres/detail?q=progression');
+			await waitTid(page, 'progres-detail');
 			await tapTid(page, 'pill-goblet-squat');
 			await cap(page, m('squat-charge'));
 		});
@@ -1133,7 +1140,7 @@ async function extraStates(page, s, base) {
 	}
 	if (s.sid === 'S17') {
 		await safe('S17 detail', async () => {
-			await tapTid(page, 'session-row');
+			await page.locator('[data-testid="cal-day"]:not([data-state="none"])').first().click();
 			await sleep(500);
 			await cap(page, m('detail'));
 		});

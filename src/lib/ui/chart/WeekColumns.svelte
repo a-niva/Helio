@@ -39,7 +39,8 @@
 	const plotW = $derived(W - LABEL_W);
 	const cw = $derived(columnWidth(n, plotW, GAP, 24));
 	const used = $derived(n * cw + Math.max(0, n - 1) * GAP);
-	const ymax = $derived(Math.max(goal, 1, ...columns.map((c) => c.value)));
+	// headroom above the goal line, so a week at the goal does not fill the whole height
+	const ymax = $derived(Math.max(goal * 1.4, 1, ...columns.map((c) => c.value)));
 	const py = (v: number) => H - (v / ymax) * (H - TOP);
 	const cx = (i: number) => i * (cw + GAP);
 	const goalY = $derived(Math.round(py(goal)) + 0.5);
