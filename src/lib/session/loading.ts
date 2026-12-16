@@ -1,5 +1,5 @@
 import type { Equipment, Exercise, Load } from '$lib/domain';
-import { formatNumber } from '$lib/ui/format';
+import { fmtKg, formatNumber } from '$lib/ui/format';
 import { bandLabel } from './format';
 
 const PLATES = [5, 2, 1, 0.5];
@@ -28,7 +28,7 @@ export interface LoadingAdvice {
 	dumbbell: { from: number; to: number; perSide: { n: number; kg: number }[] } | null;
 }
 
-const kg = (n: number) => `${formatNumber(n)} kg`;
+const kg = fmtKg;
 
 function isAdjustable(equipment: Equipment): boolean {
 	return equipment.items.some((i) => i.kind === 'dumbbell_adjustable');

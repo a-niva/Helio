@@ -188,6 +188,6 @@ describe('formatting', () => {
 			...b,
 			sets: b.sets.map((x) => ({ ...x, tempo: { eccentricS: 3, pauseS: 0 } }))
 		});
-		expect(s).toMatch(/^\d+ × .+ · descente 3\u00a0s$/);
+		expect(s).toMatch(/^\d+\u00a0×\u00a0.+ · descente 3\u00a0s$/);
 	});
 });

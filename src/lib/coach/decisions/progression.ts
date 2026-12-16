@@ -11,7 +11,7 @@ import { estimateHold, VARIANT_FACTOR } from '../estimators/capacity';
 import { P_STAR, transferPrior, type StrengthFilter } from '../estimators/model';
 import { weeksOf } from '../estimators/replay';
 import { type Env, type RepRange, isBodyweightEx } from '../env';
-import { confidenceOf, datumOfSession, fmtLoad, fmtPct } from '../explain';
+import { confidenceOf, datumOfSession, fmtLoad } from '../explain';
 import type { ExSession } from '../journal';
 import { ZONE_LABEL } from '../zones';
 import { clamp, round } from '../util';

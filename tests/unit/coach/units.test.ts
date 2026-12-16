@@ -744,9 +744,11 @@ describe('explanations', () => {
 	it('formats readable data', () => {
 		expect(fmtDate(Date.UTC(2026, 11, 12, 10))).toBe('12 déc.');
 		expect(fmtSets({ kind: 'implement', kg: 24, count: 1 }, [12, 12, 12])).toBe(
-			'24 kg × 12 · 12 · 12'
+			'24\u00a0kg\u00a0×\u00a012 · 12 · 12'
 		);
-		expect(fmtSets({ kind: 'implement', kg: 22.5, count: 1 }, [10])).toBe('22,5 kg × 10');
+		expect(fmtSets({ kind: 'implement', kg: 22.5, count: 1 }, [10])).toBe(
+			'22,5\u00a0kg\u00a0×\u00a010'
+		);
 	});
 	it('maps sessions and uncertainty to a 1 to 5 confidence', () => {
 		expect(confidenceOf(0, null)).toBe(1);

@@ -55,9 +55,7 @@ test('14-2 12 jours sans séance : S21, charges à environ 90 % avec unités', a
 	expect(errors).toEqual([]);
 });
 
-test('S21 est montrée une fois par retour ; « Plus tard » revient à S02', async ({
-	page
-}) => {
+test('S21 est montrée une fois par retour ; « Plus tard » revient à S02', async ({ page }) => {
 	await laterMic(page);
 	await seed(page, absent(Date.now(), 12), '/aujourdhui');
 	await expect(page).toHaveURL(/\/reprise$/);

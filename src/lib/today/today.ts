@@ -21,7 +21,7 @@ import type { WeekDay } from '$lib/domain/ext-l11';
 import { formatLoad } from '$lib/session/format';
 import { preferredDays } from '$lib/settings/change';
 import { fmt, STR } from '$lib/ui/strings.fr';
-import { formatNumber } from '$lib/ui/format';
+import { fmtRange, formatNumber } from '$lib/ui/format';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -220,7 +220,7 @@ export function blockValue(b: ExerciseBlock, equipment: Equipment): string {
 	if (!s) return '';
 	if (s.mode === 'isometric') return `${formatNumber(s.holdS ?? 0)}\u00a0s`;
 	if (s.load.kind === 'none') return `×\u00a0${s.plannedReps ?? s.repsMax ?? 0}`;
-	return formatLoad(s.load, equipment).replace(/ kg$/, '\u00a0kg');
+	return formatLoad(s.load, equipment);
 }
 
 /** "4 × 10–15", "3 × 45 s", "3 × 10–12 · descente 3 s". */
@@ -229,10 +229,10 @@ export function blockScheme(b: ExerciseBlock): string {
 	if (!s) return '';
 	const n = b.sets.length;
 	let core: string;
-	if (s.mode === 'isometric') core = `${n} × ${formatNumber(s.holdS ?? 0)}\u00a0s`;
+	if (s.mode === 'isometric') core = `${n}\u00a0×\u00a0${formatNumber(s.holdS ?? 0)}\u00a0s`;
 	else if (s.repsMin !== null && s.repsMax !== null)
-		core = `${n} × ${s.repsMin === s.repsMax ? s.repsMin : `${s.repsMin}–${s.repsMax}`}`;
-	else core = `${n} × ${s.plannedReps ?? '?'}`;
+		core = `${n}\u00a0×\u00a0${fmtRange(s.repsMin, s.repsMax)}`;
+	else core = `${n}\u00a0×\u00a0${s.plannedReps ?? '?'}`;
 	const notes: string[] = [];
 	if (s.tempo.eccentricS > 0) notes.push(`descente ${s.tempo.eccentricS}\u00a0s`);
 	if (s.tempo.pauseS > 0) notes.push(`pause ${s.tempo.pauseS}\u00a0s`);
@@ -313,7 +313,13 @@ function interruptedState(events: readonly HelioEvent[]): TodayState | null {
 	const cur = currentSession(events);
 	if (!cur || cur.status !== 'running') return null;
 	const pos = cur.position;
-	if (!pos) return { kind: 'interrupted', sessionId: cur.sessionId, label: 'Reprendre la séance', sub: null };
+	if (!pos)
+		return {
+			kind: 'interrupted',
+			sessionId: cur.sessionId,
+			label: 'Reprendre la séance',
+			sub: null
+		};
 	const block = cur.blocks[pos.blockIndex].block;
 	return {
 		kind: 'interrupted',

@@ -411,6 +411,6 @@ describe('view helpers', () => {
 		const rec = findRecords(second.events, second.session!, EXAMPLE_EQUIPMENT);
 		expect(rec).toHaveLength(1);
 		expect(rec[0].name).toBe('Pompes');
-		expect(rec[0].text).toBe('14 reps');
+		expect(rec[0].text).toBe('14\u00a0reps');
 	});
 });

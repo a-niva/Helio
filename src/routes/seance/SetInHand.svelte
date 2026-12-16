@@ -124,7 +124,9 @@
 			Série {cur.setIndex + 1}/{cur.setCount} · {range}&nbsp;reps
 			{#if planned.rirTarget !== null}
 				·
-				<CoachValue onwhy={() => (whyOpen = true)}>{planned.rirTarget}</CoachValue>&nbsp;en&nbsp;réserve
+				<CoachValue onwhy={() => (whyOpen = true)}>
+					{planned.rirTarget}
+				</CoachValue>&nbsp;en&nbsp;réserve
 			{/if}
 		</div>
 		{#if cue}

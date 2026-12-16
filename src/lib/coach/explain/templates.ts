@@ -18,7 +18,7 @@ export const TEMPLATES: Record<string, string> = {
 		'Trois hausses refusées : le pas est réduit de moitié. Montée à {to} après deux séances réussies.',
 	'load.big_step':
 		'Le palier suivant est trop grand : fourchette élargie jusqu’à {max} reps avant de monter.',
-	'load.return': 'Reprise en douceur : charges à 90 %, soit {load}.',
+	'load.return': 'Reprise en douceur : charges à 90\u00a0%, soit {load}.',
 	'load.caution': 'Zone {zone} signalée : charge réduite d’un cran et réserve +2 pendant 14 jours.',
 	'load.locked': 'Cet exercice n’est plus ajusté : mêmes valeurs que la dernière fois.',
 	'load.freeze': 'Charge de la semaine élevée : pas de hausse, on garde {load}.',
@@ -43,7 +43,7 @@ export const TEMPLATES: Record<string, string> = {
 		'Tu t’entraînes {real} fois par semaine depuis 3 semaines : passer le plan à {n} séances ?',
 	'reps.up': 'Dernière fois {last} reps : vise {reps} aujourd’hui avant de durcir l’exercice.',
 	'reps.cold': 'Départ prudent : {reps} reps par série, la réserve te sera demandée.',
-	'reps.return': 'Reprise en douceur : cibles à 90 %, soit {reps} reps.',
+	'reps.return': 'Reprise en douceur : cibles à 90\u00a0%, soit {reps} reps.',
 	'reps.caution':
 		'Zone {zone} signalée : exercice allégé d’un cran et réserve +2 pendant 14 jours.',
 	'reps.after_failure': 'Une série sous la fourchette : pas de progression, on revise {reps} reps.',
@@ -55,7 +55,7 @@ export const TEMPLATES: Record<string, string> = {
 	'hold.cold': 'Départ prudent : {hold} s par série, ajusté selon ta réserve.',
 	'hold.variant': 'Au-delà de 60 s, on passe à une variante plus difficile : {variant}.',
 	'hold.max': 'Maintien de 60 s atteint, pas de variante plus dure disponible : on garde 60 s.',
-	'hold.return': 'Reprise en douceur : maintien à 90 %, soit {hold} s.',
+	'hold.return': 'Reprise en douceur : maintien à 90\u00a0%, soit {hold} s.',
 	'hold.caution': 'Zone {zone} signalée : maintien réduit à {hold} s pendant 14 jours.',
 	'hold.after_failure': 'Une série écourtée : pas d’ajout, on revise {hold} s.',
 	'adjust.failure': 'Série sous la fourchette : la suivante passe à {load}.',
@@ -71,9 +71,9 @@ export const TEMPLATES: Record<string, string> = {
 	'plateau.range':
 		'Pas de progrès depuis 3 séances : essaie {min}–{max} reps pour relancer la progression.',
 	'deload.due':
-		'Environ {weeks} semaines d’effort : allègement proposé, volume −40 % et réserve +2.',
+		'Environ {weeks} semaines d’effort : allègement proposé, volume −40\u00a0% et réserve +2.',
 	'deload.signal.drop':
-		'Performances en baisse de plus de 7 % sur 2 séances : allègement anticipé proposé.',
+		'Performances en baisse de plus de 7\u00a0% sur 2 séances : allègement anticipé proposé.',
 	'deload.signal.overload':
 		'Semaine chargée et séances jugées dures : allègement proposé, volume gelé.',
 	'swap.start': 'Départ estimé depuis {from}, avec une marge de prudence : {value}.',

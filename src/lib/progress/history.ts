@@ -44,7 +44,7 @@ export function summarizeSets(
 		return rs.map((r) => `${formatNumber(r.holdS ?? 0)}${NBSP}s`).join(' · ');
 	const reps = rs.map((r) => r.reps ?? 0);
 	if (rs.every((r) => r.load.kind === 'none')) return `${reps.join(' · ')}${NBSP}reps`;
-	const loads = rs.map((r) => formatLoad(r.load, equipment).replace(/ /g, NBSP));
+	const loads = rs.map((r) => formatLoad(r.load, equipment));
 	if (loads.every((l) => l === loads[0])) return `${loads[0]}${NBSP}×${NBSP}${reps.join(' · ')}`;
 	return rs.map((r, i) => `${loads[i]}${NBSP}×${NBSP}${reps[i]}`).join(' · ');
 }

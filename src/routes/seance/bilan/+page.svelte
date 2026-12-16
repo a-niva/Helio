@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fmtDateLong } from '$lib/ui/format';
 	import { page } from '$app/state';
 	import { goReplace } from '$lib/nav/back';
 	import type { SessionFeeling } from '$lib/domain';
@@ -16,13 +17,7 @@
 	);
 	const records = $derived(session ? findRecords(ctrl.events, session, ctrl.equipment) : []);
 	const volume = $derived(session && showVolume(session.sets) ? summary?.volumeKg : null);
-	const date = $derived(
-		new Date(ctrl.nowMs).toLocaleDateString('fr-FR', {
-			weekday: 'long',
-			day: 'numeric',
-			month: 'short'
-		})
-	);
+	const date = $derived(fmtDateLong(ctrl.nowMs));
 	const incomplete = $derived(!!session?.position);
 
 	const FEELINGS: { id: SessionFeeling; text: string; testid: string }[] = [
