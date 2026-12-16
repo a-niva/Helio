@@ -28,6 +28,17 @@
 	const fraction = $derived(total > 0 ? Math.min(1, Math.max(0, remaining / total)) : 0);
 	const time = $derived(over ? `+${formatDuration(-remaining)}` : formatDuration(remaining));
 	const sub = $derived(`sur ${formatDuration(total)}${note ? ` · ${note}` : ''}`);
+	// Giant posed timer: GhostDigits gives every glyph the cell of its ghost "8", measured in Big
+	// Shoulders 800 at 0.467 em (widest digits 0.48), ':' 0.24 and '+' 0.52. The cqi cap keeps the
+	// whole string within 96 % of the width: 50 cqi up to "9:59", 44 for "10:00", 35 for "+10:00".
+	const fit = $derived(
+		Math.min(
+			50,
+			Math.floor(
+				96 / [...time].reduce((w, c) => w + (c === ':' ? 0.24 : c === '+' ? 0.52 : 0.48), 0)
+			)
+		)
+	);
 </script>
 
 <div
@@ -56,7 +67,7 @@
 		</svg>
 		<div class="center">
 			<span class="lbl">{label}</span>
-			<span class="time giant" class:ok={ending} class:over>
+			<span class="time giant" class:ok={ending} class:over style:--fit={`${fit}cqi`}>
 				<GhostDigits text={time} live={ending ? 'm-ending' : ''} />
 			</span>
 			<span class="sub">{sub}</span>
@@ -175,16 +186,16 @@
 		position: static;
 		inset: auto;
 	}
-	/* k = 50 cqi: "10:00" = 1.914 em in Big Shoulders 800 (measured), so 50 cqi leaves ~4 % margin;
-	   the "+m:ss" overtime form is 2.43 em wide, hence 40 cqi. */
+	/* cqi cap from --fit (see the script): the ghost cells of "8:88" fit in 50 cqi with margin;
+	   longer strings get a smaller cap so they never clip. */
 	.time.giant {
 		display: block;
-		font-size: min(200px, 50cqi);
+		font-size: min(200px, var(--fit, 50cqi));
 		line-height: 0.85;
 		margin-top: var(--s-2);
 	}
 	.time.giant.over {
-		font-size: min(160px, 40cqi);
+		font-size: min(160px, var(--fit, 40cqi));
 	}
 
 	@media (prefers-reduced-motion: reduce) {

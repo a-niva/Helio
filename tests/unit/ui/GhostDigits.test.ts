@@ -55,3 +55,20 @@ describe('GhostDigits', () => {
 		).toBe('8:88');
 	});
 });
+
+describe('giant posed rest timer fit', () => {
+	const fit = () =>
+		screen
+			.getByTestId('rest-timer')
+			.querySelector<HTMLElement>('.time')!
+			.style.getPropertyValue('--fit');
+
+	it('caps the size by the width of its ghost cells', async () => {
+		const { rerender } = render(RestRing, { remaining: 84, total: 120, posed: true });
+		expect(fit()).toBe('50cqi');
+		await rerender({ remaining: 600, total: 600, posed: true });
+		expect(fit()).toBe('44cqi');
+		await rerender({ remaining: -600, total: 120, posed: true });
+		expect(fit()).toBe('35cqi');
+	});
+});
