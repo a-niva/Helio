@@ -99,7 +99,7 @@ describe('keywords and weak words', () => {
 
 describe('parse', () => {
 	it('drops unknown words and normalizes input', () => {
-		expect(parse("Euh… QUATRE-VINGT-DIX, c'est bon", 0, lex)).toEqual([num(90)]);
+		expect(parse('Euh… QUATRE-VINGT-DIX, c’est bon', 0, lex)).toEqual([num(90)]);
 	});
 
 	it('reads the longest form first', () => {
@@ -139,7 +139,7 @@ describe('parse', () => {
 		const phrases = [
 			'un deux trois quatre cinq six sept huit neuf dix onze douze',
 			'quatre vingt dix neuf stop',
-			"oui c'est ça de la musique cent",
+			'oui c’est ça de la musique cent',
 			'1 2 3 4 5 6 7 8 9 10 11 12',
 			'123456789',
 			'soixante et onze non quatre vingt un annule',

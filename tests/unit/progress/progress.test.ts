@@ -198,7 +198,7 @@ describe('regularity', () => {
 		expect(r.streak).toBe(3);
 		expect(r.cells.at(-1)).toMatchObject({ current: true, state: 'none' });
 		expect(r.cells.filter((c) => c.state === 'none').length).toBe(3); // weeks 0, 4, 5
-		expect(r.answer).toBe("3\u00a0semaines au rythme d'affilée.");
+		expect(r.answer).toBe('3\u00a0semaines au rythme d’affilée.');
 	});
 
 	it('never blames: no streak gives a count of sessions', () => {

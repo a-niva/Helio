@@ -19,9 +19,9 @@
 	const title = $derived(
 		{
 			off: 'Micro coupé',
-			listening: "À l'écoute",
-			heard: "À l'écoute",
-			keyword: "À l'écoute",
+			listening: 'À l’écoute',
+			heard: 'À l’écoute',
+			keyword: 'À l’écoute',
 			unavailable: 'Voix coupée'
 		}[state]
 	);

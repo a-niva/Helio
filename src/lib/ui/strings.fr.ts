@@ -7,6 +7,7 @@ export const LEXICON_RULES = {
 	forbidden: [
 		'tu as manqué',
 		"tu n'as pas",
+		'tu n’as pas',
 		'dommage',
 		'oups',
 		'erreur',
@@ -27,7 +28,7 @@ export const STR = {
 	},
 	'L-04': 'Micro refusé\u00a0: tout reste possible au doigt.',
 	'L-05': 'Compte à voix haute, puis dis «\u00a0stop\u00a0».',
-	'L-06': "Maintiens l'écran pour valider",
+	'L-06': 'Maintiens l’écran pour valider',
 	'L-07': 'STOP · {reps}',
 	'L-08': {
 		text: 'Série {set} · {reps}\u00a0reps',
@@ -35,7 +36,7 @@ export const STR = {
 	},
 	'L-09': 'Pas {reps}\u00a0? Dis «\u00a0non\u00a0» puis le nombre.',
 	'L-10': 'Dis «\u00a0go\u00a0» ou maintiens pour enchaîner',
-	'L-11': "Il t'en restait combien\u00a0?",
+	'L-11': 'Il t’en restait combien\u00a0?',
 	'L-12': 'Voix coupée\u00a0: maintiens l’écran pour valider.',
 	'L-13': 'Voix revenue.',
 	'L-14': {
@@ -63,7 +64,7 @@ export const STR = {
 		finish: 'Terminer la séance'
 	},
 	'L-19': {
-		text: "{load}\u00a0kg, c'est ton max. Nouveau matériel\u00a0?",
+		text: '{load}\u00a0kg, c’est ton max. Nouveau matériel\u00a0?',
 		link: 'Mon matériel'
 	},
 	'L-20': {
@@ -76,7 +77,7 @@ export const STR = {
 		pause: 'Pause {s}\u00a0s en bas'
 	},
 	'L-22': {
-		question: "Comment c'était\u00a0?",
+		question: 'Comment c’était\u00a0?',
 		easy: 'Facile',
 		ok: 'Correct',
 		hard: 'Dur',
@@ -85,7 +86,7 @@ export const STR = {
 	'L-23': '{muscle}\u00a0: encore en récupération, prêt {day}.',
 	'L-24': {
 		text: 'Jour de récupération. Prochaine séance {day}.',
-		action: "M'entraîner quand même"
+		action: 'M’entraîner quand même'
 	},
 	'L-25': '{exercise} · série {set}/{total}',
 	'L-26': {

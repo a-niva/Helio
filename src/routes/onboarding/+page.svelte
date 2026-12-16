@@ -142,7 +142,7 @@
 					{/each}
 				</div>
 			{:else if step === 2}
-				<h1 class="t-h1">Tu t'entraînes depuis…</h1>
+				<h1 class="t-h1">Tu t’entraînes depuis…</h1>
 				<div class="cards">
 					{#each EXPERIENCE_CHOICES as c (c.value)}
 						<button
@@ -157,7 +157,7 @@
 					{/each}
 				</div>
 			{:else if step === 3}
-				<h1 class="t-h1">Qu'as-tu chez toi&nbsp;?</h1>
+				<h1 class="t-h1">Qu’as-tu chez toi&nbsp;?</h1>
 				<p class="dust">Helio ne te proposera que ce que tu peux faire.</p>
 				<EquipmentEditor bind:draft={answers.equipment} variant="cards" />
 				<p class="t-small" data-testid="feasible">
@@ -182,8 +182,8 @@
 						</button>
 					{/each}
 				</div>
-				<div class="t-label">Durée d'une séance</div>
-				<div class="chips" role="radiogroup" aria-label="Durée d'une séance">
+				<div class="t-label">Durée d’une séance</div>
+				<div class="chips" role="radiogroup" aria-label="Durée d’une séance">
 					{#each DURATIONS as m (m)}
 						<Chip
 							text

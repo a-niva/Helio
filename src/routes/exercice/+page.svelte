@@ -73,7 +73,7 @@
 		{#if !ex}
 			<div class="stack">
 				<Skeleton variant="list" rows={2} label="Exercice introuvable" />
-				<p class="body">Cet exercice n'est pas dans la bibliothèque.</p>
+				<p class="body">Cet exercice n’est pas dans la bibliothèque.</p>
 			</div>
 		{:else}
 			<section>

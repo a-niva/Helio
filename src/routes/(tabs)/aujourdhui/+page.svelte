@@ -87,7 +87,7 @@
 	] as const;
 </script>
 
-<svelte:head><title>Helio — aujourd'hui</title></svelte:head>
+<svelte:head><title>Helio — aujourd’hui</title></svelte:head>
 
 {#if view}
 	<main class="scroll" data-testid="today">
@@ -121,7 +121,7 @@
 					class:today={c.today}
 					class:plan={c.planned && !c.done}
 					data-testid="week-day"
-					aria-label={`${c.letter}${c.done ? ', séance faite' : c.planned ? ', prévu' : ''}${c.today ? ", aujourd'hui" : ''}`}
+					aria-label={`${c.letter}${c.done ? ', séance faite' : c.planned ? ', prévu' : ''}${c.today ? ', aujourd’hui' : ''}`}
 				>
 					{c.letter}
 				</b>
@@ -224,7 +224,7 @@
 				{STR['L-24'].action}
 			</Button>
 		{:else}
-			<div class="t-label">Ta forme aujourd'hui · facultatif</div>
+			<div class="t-label">Ta forme aujourd’hui · facultatif</div>
 			<div class="forms" role="radiogroup" aria-label="Forme du jour">
 				{#each FORMS as f (f.id)}
 					<Chip

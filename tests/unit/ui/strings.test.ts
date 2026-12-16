@@ -59,7 +59,7 @@ describe('fmt', () => {
 	it('fills placeholders', () => {
 		expect(fmt(STR['L-08'].text, { set: 3, reps: 12 })).toBe('Série 3 · 12\u00a0reps');
 		expect(fmt(STR['L-19'].text, { load: 24 })).toBe(
-			"24\u00a0kg, c'est ton max. Nouveau matériel\u00a0?"
+			'24\u00a0kg, c’est ton max. Nouveau matériel\u00a0?'
 		);
 	});
 

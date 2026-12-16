@@ -491,7 +491,7 @@
 				<Button variant="ghost">Régler</Button>
 				<Button variant="ghost">Remplacer</Button>
 				<div class="more">
-					<Button variant="ghost" label="Plus d'actions"><Icon name="more" /></Button>
+					<Button variant="ghost" label="Plus d’actions"><Icon name="more" /></Button>
 				</div>
 			</div>
 			<Button size="xl">

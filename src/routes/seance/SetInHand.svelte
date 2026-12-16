@@ -40,7 +40,7 @@
 	);
 	const whyFallback = $derived(
 		cur?.planned.source === 'last_time'
-			? "C'est ce que tu as fait la dernière fois."
+			? 'C’est ce que tu as fait la dernière fois.'
 			: 'Valeur choisie par toi.'
 	);
 
@@ -200,7 +200,7 @@
 			<Button
 				variant="ghost"
 				testid="more"
-				label="Plus d'actions"
+				label="Plus d’actions"
 				onclick={() => (moreOpen = true)}
 			>
 				<Icon name="more" />
@@ -227,11 +227,11 @@
 		/>
 	</Sheet>
 
-	<Sheet bind:open={moreOpen} label="Plus d'actions">
+	<Sheet bind:open={moreOpen} label="Plus d’actions">
 		<div class="menu">
 			<Button variant="ghost" testid="posed-mode" onclick={posedMode}>Mode posé</Button>
 			<Button variant="ghost" testid="replace" onclick={replace}>Remplacer</Button>
-			<Button variant="ghost" testid="skip-exercise" onclick={skip}>Passer l'exercice</Button>
+			<Button variant="ghost" testid="skip-exercise" onclick={skip}>Passer l’exercice</Button>
 		</div>
 	</Sheet>
 

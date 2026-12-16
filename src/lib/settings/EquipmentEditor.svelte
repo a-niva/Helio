@@ -70,7 +70,7 @@
 
 {#snippet dumbbellBody()}
 	<Segmented
-		label="Type d'haltères"
+		label="Type d’haltères"
 		testid="dumbbell-mode"
 		value={d.mode}
 		options={[

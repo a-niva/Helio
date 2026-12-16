@@ -519,7 +519,7 @@ export function planDetailed(
 	for (const m of loaded) {
 		const cut = lay.list.find((c) => c.item.ex.primary.includes(m));
 		checks.push(
-			`! ${MUSCLE_LABEL[m]} : encore sollicité${cut ? `, −1 série à l’exercice « ${cut.item.ex.name} »` : ''}`
+			`! ${MUSCLE_LABEL[m]} : encore sollicité${cut ? `, −1 série à l’exercice «\u00a0${cut.item.ex.name}\u00a0»` : ''}`
 		);
 	}
 	const est = Math.round(lay.min);

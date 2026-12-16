@@ -89,7 +89,7 @@ export function loadingAdvice(
 				return {
 					same: false,
 					headline: `${formatNumber(prev)} → ${kg(to.kg)}`,
-					detail: `Prends l'haltère de ${kg(to.kg)}.`,
+					detail: `Prends l’haltère de ${kg(to.kg)}.`,
 					dumbbell: null
 				};
 			const perSideKg = Math.abs(to.kg - prev) / 2;

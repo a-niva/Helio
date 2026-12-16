@@ -9,7 +9,7 @@
 	const TABS = [
 		{
 			href: '/aujourdhui',
-			label: "Aujourd'hui",
+			label: 'Aujourd’hui',
 			icon: 'M2 12h3M19 12h3M5 7v10M19 7v10M8 5v14M16 5v14M8 12h8'
 		},
 		{ href: '/progres', label: 'Progrès', icon: 'M3 20h18M4 16l5-5 4 3 7-8' },

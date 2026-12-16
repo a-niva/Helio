@@ -30,7 +30,7 @@ describe('loadingAdvice', () => {
 		};
 		const a = loadingAdvice(fixed, goblet, one(10), one(20));
 		expect(a.dumbbell).toBeNull();
-		expect(a.detail).toBe("Prends l'haltère de 20\u00a0kg.");
+		expect(a.detail).toBe('Prends l’haltère de 20\u00a0kg.');
 	});
 	it('from nothing in hand', () => {
 		expect(loadingAdvice(EXAMPLE_EQUIPMENT, goblet, null, one(20)).headline).toBe(
