@@ -134,6 +134,13 @@
 		font: var(--t-data);
 		color: var(--dust);
 	}
+	.posed .sub {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+	}
 
 	/* Posed: bar along the screen edge, number fills the centre zone */
 	.ring.posed {

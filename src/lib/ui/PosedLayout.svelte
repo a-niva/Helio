@@ -49,6 +49,7 @@
 		flex: 1;
 		min-height: 0;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: auto 1fr auto;
 		padding: var(--s-2) var(--pad) 0;
 	}

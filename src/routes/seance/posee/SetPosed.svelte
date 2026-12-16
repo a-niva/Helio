@@ -168,10 +168,18 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: var(--s-4);
+		gap: var(--s-3);
+		min-width: 0;
+		width: 100%;
 		margin-top: var(--s-3);
 	}
+	.adj .data {
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
 	.adjb {
+		flex: none;
 		width: 56px;
 		height: 56px;
 		display: grid;
@@ -188,6 +196,11 @@
 		font: var(--t-data);
 	}
 	.hint {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
 		font: var(--t-body);
 		color: var(--dust);
 		margin-top: var(--s-3);
