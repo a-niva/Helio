@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { SeriesPoint } from '$lib/progress';
 	import { formatNumber } from '$lib/ui/format';
+	import { bestPointIndex, niceAxis } from '$lib/ui/chart';
 
 	let { points, label, unit }: { points: SeriesPoint[]; label: string; unit: string } = $props();
 
@@ -12,9 +13,14 @@
 	const BOTTOM = 28;
 	const axis = H - BOTTOM;
 
-	const lo = $derived(Math.floor(Math.min(...points.map((p) => p.low))));
-	const hi = $derived(Math.max(Math.ceil(Math.max(...points.map((p) => p.high))), lo + 1));
-	const ticks = $derived([hi, (lo + hi) / 2, lo]);
+	const axisY = $derived(
+		niceAxis(Math.min(...points.map((p) => p.low)), Math.max(...points.map((p) => p.high)))
+	);
+	const lo = $derived(axisY.min);
+	const hi = $derived(axisY.max);
+	const ticks = $derived(axisY.ticks);
+	// the diamond marks the best point of the displayed series only
+	const bestIdx = $derived(bestPointIndex(points.map((p) => p.y)));
 	const t0 = $derived(points[0]?.at ?? 0);
 	const t1 = $derived(points[points.length - 1]?.at ?? 1);
 
@@ -41,8 +47,8 @@
 		<polygon class="band" points={band} data-testid="chart-band" />
 		<polyline class="line" points={line} />
 	{/if}
-	{#each points as p (p.sessionId)}
-		{#if p.record}
+	{#each points as p, i (p.sessionId)}
+		{#if i === bestIdx}
 			<path
 				class="record"
 				data-testid="chart-record"
@@ -50,7 +56,7 @@
 					8} {py(p.y)}Z"
 			/>
 		{:else}
-			<circle class="dot" cx={px(p.at)} cy={py(p.y)} r={p === last ? 5 : 3.5} />
+			<circle class="dot" cx={px(p.at)} cy={py(p.y)} r="4" />
 		{/if}
 	{/each}
 	<text class="tick" x={L} y={H - 4} text-anchor="start">{points[0].label}</text>
@@ -59,7 +65,8 @@
 	{/if}
 </svg>
 <p class="legend t-small dust">
-	<span class="mark" aria-hidden="true">◆</span> record · bande bleue : variation habituelle ({unit})
+	<span class="mark" aria-hidden="true">◆</span> record{#if points.length > 1}
+		· bande bleue : variation habituelle ({unit}){/if}
 </p>
 
 <style>
@@ -78,7 +85,7 @@
 		text-transform: uppercase;
 	}
 	.band {
-		fill: color-mix(in srgb, var(--coach) 22%, transparent);
+		fill: color-mix(in srgb, var(--coach) 14%, transparent);
 	}
 	.line {
 		fill: none;
@@ -87,7 +94,7 @@
 		stroke-linejoin: round;
 	}
 	.dot {
-		fill: currentColor;
+		fill: var(--dust);
 		stroke: var(--floor);
 		stroke-width: 2;
 	}
