@@ -165,13 +165,15 @@
 		position: static;
 		inset: auto;
 	}
+	/* k = 50 cqi: "10:00" = 1.914 em in Big Shoulders 800 (measured), so 50 cqi leaves ~4 % margin;
+	   the "+m:ss" overtime form is 2.43 em wide, hence 40 cqi. */
 	.time.giant {
-		font-size: 200px;
+		font-size: min(200px, 50cqi);
 		line-height: 0.85;
 		margin-top: var(--s-2);
 	}
 	.time.giant.over {
-		font-size: 160px;
+		font-size: min(160px, 40cqi);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.disc .arc,

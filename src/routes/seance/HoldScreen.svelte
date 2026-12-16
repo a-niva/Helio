@@ -118,9 +118,11 @@
 		justify-content: center;
 		width: 100%;
 		min-height: 0;
+		container-type: inline-size;
 	}
 	.count {
 		font: var(--t-giant);
+		font-size: min(240px, 50cqi);
 		font-variant-numeric: tabular-nums;
 	}
 	.foot {
