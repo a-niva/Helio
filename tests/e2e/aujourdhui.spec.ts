@@ -88,3 +88,17 @@ test('le menu mène aux réglages', async ({ page }) => {
 	await page.getByTestId('menu').getByText('Réglages').tap();
 	await expect(page).toHaveURL(/\/reglages$/);
 });
+
+test('R2-5 la bande de semaine tient en 7 colonnes à 360 px', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 740 });
+	await onboard(page);
+	const days = page.getByTestId('week-day');
+	await expect(days).toHaveCount(7);
+	const boxes = await days.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+	for (const b of boxes) {
+		expect(b.left).toBeGreaterThanOrEqual(0);
+		expect(b.right).toBeLessThanOrEqual(360);
+		expect(Math.round(b.height)).toBe(40);
+	}
+	expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1);
+});

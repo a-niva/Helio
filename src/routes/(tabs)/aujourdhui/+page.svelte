@@ -100,19 +100,6 @@
 				{/if}
 			</div>
 			<div class="head-right">
-				<div class="week" data-testid="week" aria-label="Semaine en cours">
-					{#each view.week as c (c.day)}
-						<b
-							class:done={c.done}
-							class:today={c.today}
-							class:plan={c.planned && !c.done}
-							data-testid="week-day"
-							aria-label={`${c.letter}${c.done ? ', séance faite' : c.planned ? ', prévu' : ''}${c.today ? ", aujourd'hui" : ''}`}
-						>
-							{c.letter}
-						</b>
-					{/each}
-				</div>
 				<button
 					type="button"
 					class="avatar"
@@ -124,6 +111,20 @@
 				</button>
 			</div>
 		</header>
+
+		<div class="week" data-testid="week" aria-label="Semaine en cours">
+			{#each view.week as c (c.day)}
+				<b
+					class:done={c.done}
+					class:today={c.today}
+					class:plan={c.planned && !c.done}
+					data-testid="week-day"
+					aria-label={`${c.letter}${c.done ? ', séance faite' : c.planned ? ', prévu' : ''}${c.today ? ", aujourd'hui" : ''}`}
+				>
+					{c.letter}
+				</b>
+			{/each}
+		</div>
 
 		{#if recap}
 			<section class="recap" data-testid="recap">
@@ -288,12 +289,13 @@
 		margin-top: var(--s-1);
 	}
 	.week {
-		display: flex;
-		gap: 3px;
+		display: grid;
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		gap: var(--s-1);
+		padding-bottom: var(--s-4);
 	}
 	.week b {
-		width: 22px;
-		height: 36px;
+		height: 40px;
 		display: grid;
 		place-items: end center;
 		padding-bottom: var(--s-1);
