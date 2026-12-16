@@ -88,3 +88,12 @@ test('le menu mène aux réglages', async ({ page }) => {
 	await page.getByTestId('menu').getByText('Réglages').tap();
 	await expect(page).toHaveURL(/\/reglages$/);
 });
+
+test('la flèche retour ramène à Aujourd’hui depuis le menu › Historique', async ({ page }) => {
+	await onboard(page);
+	await page.getByTestId('avatar').tap();
+	await page.getByTestId('menu').getByText('Historique').tap();
+	await expect(page).toHaveURL(/\/historique$/);
+	await page.getByTestId('back').tap();
+	await expect(page).toHaveURL(/\/aujourdhui$/);
+});
