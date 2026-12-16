@@ -51,7 +51,8 @@
 		gap: var(--s-3);
 		padding: 0 var(--pad);
 	}
-	.shead.posed {
+	/* The mic state stays at full opacity so its label keeps a 4.5:1 contrast (--dust). */
+	.shead.posed > :not([data-testid='voice-state']) {
 		opacity: 0.6;
 	}
 	.pause {

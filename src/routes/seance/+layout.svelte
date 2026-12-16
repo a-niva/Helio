@@ -163,4 +163,9 @@
 			opacity: 0;
 		}
 	}
+	@media (prefers-reduced-motion: reduce) {
+		.veil {
+			display: none;
+		}
+	}
 </style>
