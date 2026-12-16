@@ -9,7 +9,13 @@ export const HOUR = 3_600_000;
 
 export function createBuilder(prefix) {
 	let n = 0;
-	const ev = (type, at, payload) => ({ id: `${prefix}-${++n}`, at: Math.round(at), v: 1, type, payload });
+	const ev = (type, at, payload) => ({
+		id: `${prefix}-${++n}`,
+		at: Math.round(at),
+		v: 1,
+		type,
+		payload
+	});
 	return { ev, nextId: () => `${prefix}-${n + 1}` };
 }
 
@@ -80,9 +86,25 @@ export const EX = {
 function resultFor(exerciseId, value, side = 'both') {
 	const t = EX[exerciseId];
 	if (t.kind === 'iso')
-		return { mode: 'isometric', load: { kind: 'none' }, reps: null, holdS: value, rir: null, tempo: REST, side };
+		return {
+			mode: 'isometric',
+			load: { kind: 'none' },
+			reps: null,
+			holdS: value,
+			rir: null,
+			tempo: REST,
+			side
+		};
 	if (t.kind === 'bw')
-		return { mode: 'bodyweight_reps', load: { kind: 'none' }, reps: value.reps, holdS: null, rir: 2, tempo: REST, side };
+		return {
+			mode: 'bodyweight_reps',
+			load: { kind: 'none' },
+			reps: value.reps,
+			holdS: null,
+			rir: 2,
+			tempo: REST,
+			side
+		};
 	return {
 		mode: 'load_reps',
 		load: { kind: 'implement', kg: value.kg, count: t.kind === 'pair' ? 2 : 1 },
@@ -234,7 +256,12 @@ export function dayOffsets(count, perWeek, firstOffset) {
 }
 
 /** Sessions A/B alternating with progressive overload; `weeks` governs the ramp. */
-export function trainingBlock(b, now, offsets, { weeks, name = ['Full body A', 'Full body B', 'Full body C'] } = {}) {
+export function trainingBlock(
+	b,
+	now,
+	offsets,
+	{ weeks, name = ['Full body A', 'Full body B', 'Full body C'] } = {}
+) {
 	const out = [];
 	const A = ['goblet-squat', 'dumbbell-bench-press', 'one-arm-dumbbell-row', 'plank', 'push-up'];
 	const Bx = [
@@ -260,10 +287,16 @@ export function trainingBlock(b, now, offsets, { weeks, name = ['Full body A', '
 					const s = Math.round(t.start + progress * 30);
 					sets = [s, s - 3, s - 5];
 				} else if (t.kind === 'bw') {
-					const r = Math.round(t.start + progress * (exerciseId === 'pull-up' ? 5 : exerciseId === 'lateral-raise' ? 4 : 8));
+					const r = Math.round(
+						t.start +
+							progress * (exerciseId === 'pull-up' ? 5 : exerciseId === 'lateral-raise' ? 4 : 8)
+					);
 					sets = [{ reps: r }, { reps: r - 1 }, { reps: r - 2 }];
 				} else {
-					const kg = Math.min(24, 2 * Math.round((6 + progress * 12) / 2) + (t.kind === 'pair' ? 0 : 4));
+					const kg = Math.min(
+						24,
+						2 * Math.round((6 + progress * 12) / 2) + (t.kind === 'pair' ? 0 : 4)
+					);
 					const reps = t.start + (k % 3);
 					sets = [
 						{ kg, reps },
@@ -273,12 +306,19 @@ export function trainingBlock(b, now, offsets, { weeks, name = ['Full body A', '
 				}
 				return { exerciseId, sets };
 			});
-			out.push(...session(b, `${b.nextId()}-s`, at, name[k % 2], blocks, { feeling: k % 5 === 4 ? 'hard' : 'ok' }));
+			out.push(
+				...session(b, `${b.nextId()}-s`, at, name[k % 2], blocks, {
+					feeling: k % 5 === 4 ? 'hard' : 'ok'
+				})
+			);
 		});
 	return out;
 }
 
 /** The journal is read in insertion order (seq): keep it chronological. Stable sort. */
 export function chronological(events) {
-	return events.map((e, i) => [e, i]).sort((a, b) => a[0].at - b[0].at || a[1] - b[1]).map(([e]) => e);
+	return events
+		.map((e, i) => [e, i])
+		.sort((a, b) => a[0].at - b[0].at || a[1] - b[1])
+		.map(([e]) => e);
 }

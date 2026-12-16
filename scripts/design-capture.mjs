@@ -40,7 +40,13 @@ const argVal = (k) => {
 	const i = argv.indexOf(k);
 	return i >= 0 ? argv[i + 1] : null;
 };
-const ONLY = argVal('--only') ? new Set(argVal('--only').split(',').map((s) => s.trim().toUpperCase())) : null;
+const ONLY = argVal('--only')
+	? new Set(
+			argVal('--only')
+				.split(',')
+				.map((s) => s.trim().toUpperCase())
+		)
+	: null;
 const QUICK = argv.includes('--quick');
 const STAGES = new Set(
 	(argVal('--stages') ?? (QUICK ? 'p0' : 'p0,p1,p2')).split(',').map((s) => s.trim().toLowerCase())
@@ -90,7 +96,17 @@ fs.mkdirSync(COMP, { recursive: true });
 
 const MANIFEST_FILE = path.join(OUT, 'captures.json');
 const MES_FILE = path.join(OUT, 'mesures.json');
-let prior = { captures: [], mesures: {}, missing: [], texts: {}, motion: [], journeys: [], fluidite: {}, components: {}, variantNotes: [] };
+let prior = {
+	captures: [],
+	mesures: {},
+	missing: [],
+	texts: {},
+	motion: [],
+	journeys: [],
+	fluidite: {},
+	components: {},
+	variantNotes: []
+};
 try {
 	prior = { ...prior, ...JSON.parse(fs.readFileSync(MANIFEST_FILE, 'utf8')) };
 	Object.assign(mesures, ONLY ? JSON.parse(fs.readFileSync(MES_FILE, 'utf8')) : {});
@@ -147,9 +163,12 @@ async function openCtx({
 	const page = await ctx.newPage();
 	const where = `${tag || 'ctx'}:${dataset}:${theme}:${w}`;
 	page.on('console', (m) => {
-		if (m.type() === 'error') consoleLog.push({ where, kind: 'console.error', text: m.text().slice(0, 300) });
+		if (m.type() === 'error')
+			consoleLog.push({ where, kind: 'console.error', text: m.text().slice(0, 300) });
 	});
-	page.on('pageerror', (e) => consoleLog.push({ where, kind: 'pageerror', text: String(e.message).slice(0, 300) }));
+	page.on('pageerror', (e) =>
+		consoleLog.push({ where, kind: 'pageerror', text: String(e.message).slice(0, 300) })
+	);
 	if (dataset !== 'vide') {
 		await page.goto(seedPath);
 		await sleep(500);
@@ -191,14 +210,27 @@ async function waitTid(page, tid, timeout = 6000) {
 	try {
 		await page.getByTestId(tid).first().waitFor({ state: 'visible', timeout });
 	} catch {
-		throw new Error(`attente de [data-testid=${tid}] depassee (${timeout} ms) sur ${new URL(page.url()).pathname}`);
+		throw new Error(
+			`attente de [data-testid=${tid}] depassee (${timeout} ms) sur ${new URL(page.url()).pathname}`
+		);
 	}
 }
-const isVis = (page, tid) => page.getByTestId(tid).first().isVisible().catch(() => false);
+const isVis = (page, tid) =>
+	page
+		.getByTestId(tid)
+		.first()
+		.isVisible()
+		.catch(() => false);
 const tapTid = (page, tid, timeout = 5000) =>
-	page.getByTestId(tid).first().click({ timeout }).catch((e) => {
-		throw new Error(`tap sur [data-testid=${tid}] impossible sur ${new URL(page.url()).pathname}: ${String(e.message).split('\n')[0]}`);
-	});
+	page
+		.getByTestId(tid)
+		.first()
+		.click({ timeout })
+		.catch((e) => {
+			throw new Error(
+				`tap sur [data-testid=${tid}] impossible sur ${new URL(page.url()).pathname}: ${String(e.message).split('\n')[0]}`
+			);
+		});
 
 // ---------------------------------------------------------------- measures (runs in the page)
 function measureInPage(opts) {
@@ -218,14 +250,18 @@ function measureInPage(opts) {
 		if (el.id) s += '#' + el.id;
 		const tid = el.getAttribute('data-testid');
 		if (tid) s += `[data-testid=${tid}]`;
-		const cls = (typeof el.className === 'string' ? el.className : '').split(/\s+/).filter((c) => c && !/^svelte-/.test(c)).slice(0, 2);
+		const cls = (typeof el.className === 'string' ? el.className : '')
+			.split(/\s+/)
+			.filter((c) => c && !/^svelte-/.test(c))
+			.slice(0, 2);
 		if (cls.length) s += '.' + cls.join('.');
 		return s;
 	};
 	const rectOf = (el) => el.getBoundingClientRect();
 	const isVisible = (el) => {
 		const c = cs(el);
-		if (c.display === 'none' || c.visibility === 'hidden' || c.visibility === 'collapse') return false;
+		if (c.display === 'none' || c.visibility === 'hidden' || c.visibility === 'collapse')
+			return false;
 		if (parseFloat(c.opacity) === 0) return false;
 		const r = rectOf(el);
 		if (r.width < 1 || r.height < 1) return false;
@@ -248,14 +284,21 @@ function measureInPage(opts) {
 		}
 		return null;
 	};
-	const hex = (c) => '#' + c.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, '0')).join('') + (c[3] < 1 ? `/${c[3].toFixed(2)}` : '');
+	const hex = (c) =>
+		'#' +
+		c
+			.slice(0, 3)
+			.map((x) => Math.round(x).toString(16).padStart(2, '0'))
+			.join('') +
+		(c[3] < 1 ? `/${c[3].toFixed(2)}` : '');
 
 	// tokens resolved for the current theme
 	const names = new Set();
 	const walk = (rs) => {
 		for (const r of rs) {
 			if (r.style && r.selectorText && /:root|data-theme/.test(r.selectorText))
-				for (let i = 0; i < r.style.length; i++) if (r.style[i].startsWith('--')) names.add(r.style[i]);
+				for (let i = 0; i < r.style.length; i++)
+					if (r.style[i].startsWith('--')) names.add(r.style[i]);
 			if (r.cssRules) walk(r.cssRules);
 		}
 	};
@@ -281,12 +324,23 @@ function measureInPage(opts) {
 		}
 	}
 	holder.remove();
-	const isToken = (c) => c[3] === 0 || tokens.some((t) => Math.abs(t.p[0] - c[0]) <= 1.5 && Math.abs(t.p[1] - c[1]) <= 1.5 && Math.abs(t.p[2] - c[2]) <= 1.5);
+	const isToken = (c) =>
+		c[3] === 0 ||
+		tokens.some(
+			(t) =>
+				Math.abs(t.p[0] - c[0]) <= 1.5 &&
+				Math.abs(t.p[1] - c[1]) <= 1.5 &&
+				Math.abs(t.p[2] - c[2]) <= 1.5
+		);
 	const action = tokens.find((t) => t.n === '--action')?.p ?? null;
 
-	const all = [...document.body.querySelectorAll('*')].filter((el) => !SKIP.has(el.tagName) && !(el instanceof SVGElement && el.tagName.toLowerCase() !== 'svg'));
+	const all = [...document.body.querySelectorAll('*')].filter(
+		(el) =>
+			!SKIP.has(el.tagName) && !(el instanceof SVGElement && el.tagName.toLowerCase() !== 'svg')
+	);
 	const vEls = all.filter(isVisible);
-	const textNodesOf = (el) => [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
+	const textNodesOf = (el) =>
+		[...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
 
 	// 1. text styles
 	const styleMap = new Map();
@@ -296,7 +350,11 @@ function measureInPage(opts) {
 		const size = parseFloat(c.fontSize);
 		if (size >= 120) continue;
 		const key = `${c.fontFamily.split(',')[0].replace(/["']/g, '').trim()}|${c.fontSize}|${c.fontWeight}|${c.lineHeight}`;
-		const e = styleMap.get(key) ?? { n: 0, sample: sel(el), text: textNodesOf(el)[0].textContent.trim().slice(0, 24) };
+		const e = styleMap.get(key) ?? {
+			n: 0,
+			sample: sel(el),
+			text: textNodesOf(el)[0].textContent.trim().slice(0, 24)
+		};
 		e.n++;
 		styleMap.set(key, e);
 	}
@@ -305,7 +363,18 @@ function measureInPage(opts) {
 	// 2. spacing off the scale
 	const spacing = [];
 	const seenSp = new Set();
-	const props = ['marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'rowGap', 'columnGap'];
+	const props = [
+		'marginTop',
+		'marginRight',
+		'marginBottom',
+		'marginLeft',
+		'paddingTop',
+		'paddingRight',
+		'paddingBottom',
+		'paddingLeft',
+		'rowGap',
+		'columnGap'
+	];
 	for (const el of vEls) {
 		const c = cs(el);
 		for (const p of props) {
@@ -337,7 +406,8 @@ function measureInPage(opts) {
 		if (textNodesOf(el).length) addCol(el, 'color', c.color);
 		addCol(el, 'background-color', c.backgroundColor);
 		for (const side of ['Top', 'Right', 'Bottom', 'Left'])
-			if (parseFloat(c[`border${side}Width`]) > 0 && c[`border${side}Style`] !== 'none') addCol(el, `border-${side.toLowerCase()}-color`, c[`border${side}Color`]);
+			if (parseFloat(c[`border${side}Width`]) > 0 && c[`border${side}Style`] !== 'none')
+				addCol(el, `border-${side.toLowerCase()}-color`, c[`border${side}Color`]);
 	}
 
 	// 4. contrast
@@ -399,13 +469,22 @@ function measureInPage(opts) {
 			const k = sel(el) + tn[0].textContent.trim().slice(0, 12);
 			if (seenCt.has(k)) continue;
 			seenCt.add(k);
-			contrast.push({ sel: sel(el), text: tn[0].textContent.trim().slice(0, 24), ratio: Math.round(ratio * 100) / 100, size, need: need7 || need, fg: hex(fg), bg: hex(bg) });
+			contrast.push({
+				sel: sel(el),
+				text: tn[0].textContent.trim().slice(0, 24),
+				ratio: Math.round(ratio * 100) / 100,
+				size,
+				need: need7 || need,
+				fg: hex(fg),
+				bg: hex(bg)
+			});
 		}
 	}
 
 	// 5. touch targets
 	const minHit = opts.isSession ? 56 : 44;
-	const IA = 'button,a,[role=button],[role=switch],[role=radio],[role=checkbox],[role=tab],input:not([type=hidden]),select,textarea,summary,label';
+	const IA =
+		'button,a,[role=button],[role=switch],[role=radio],[role=checkbox],[role=tab],input:not([type=hidden]),select,textarea,summary,label';
 	const targets = [];
 	for (const el of document.body.querySelectorAll(IA)) {
 		if (el.tagName === 'LABEL' && !el.querySelector('input,select,textarea')) continue;
@@ -415,7 +494,12 @@ function measureInPage(opts) {
 		const r = rectOf(el);
 		if (r.width < 3 || r.height < 3) continue;
 		if (r.width < minHit - 0.5 || r.height < minHit - 0.5)
-			targets.push({ sel: sel(el), text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 20), w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 });
+			targets.push({
+				sel: sel(el),
+				text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 20),
+				w: Math.round(r.width * 10) / 10,
+				h: Math.round(r.height * 10) / 10
+			});
 	}
 
 	// 6. --action elements
@@ -423,7 +507,14 @@ function measureInPage(opts) {
 	if (action)
 		for (const el of vEls) {
 			const b = parseColor(cs(el).backgroundColor);
-			if (b && b[3] > 0.9 && Math.abs(b[0] - action[0]) <= 1.5 && Math.abs(b[1] - action[1]) <= 1.5 && Math.abs(b[2] - action[2]) <= 1.5) actionEls.push(sel(el));
+			if (
+				b &&
+				b[3] > 0.9 &&
+				Math.abs(b[0] - action[0]) <= 1.5 &&
+				Math.abs(b[1] - action[1]) <= 1.5 &&
+				Math.abs(b[2] - action[2]) <= 1.5
+			)
+				actionEls.push(sel(el));
 		}
 
 	// 7. small text
@@ -443,15 +534,38 @@ function measureInPage(opts) {
 		const hidY = c.overflowY === 'hidden' || c.overflowY === 'clip';
 		const hasText = (el.innerText || '').trim().length > 0;
 		if (!hasText) continue;
-		if ((hidX || c.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 1) truncated.push({ sel: sel(el), text: el.innerText.trim().slice(0, 30), sw: el.scrollWidth, cw: el.clientWidth });
-		else if (hidY && el.scrollHeight > el.clientHeight + 1 && c.display !== 'flex' && el.tagName !== 'BODY' && el.tagName !== 'HTML' && c.webkitLineClamp !== 'none')
-			truncated.push({ sel: sel(el), text: el.innerText.trim().slice(0, 30), sh: el.scrollHeight, ch: el.clientHeight });
+		if ((hidX || c.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 1)
+			truncated.push({
+				sel: sel(el),
+				text: el.innerText.trim().slice(0, 30),
+				sw: el.scrollWidth,
+				cw: el.clientWidth
+			});
+		else if (
+			hidY &&
+			el.scrollHeight > el.clientHeight + 1 &&
+			c.display !== 'flex' &&
+			el.tagName !== 'BODY' &&
+			el.tagName !== 'HTML' &&
+			c.webkitLineClamp !== 'none'
+		)
+			truncated.push({
+				sel: sel(el),
+				text: el.innerText.trim().slice(0, 30),
+				sh: el.scrollHeight,
+				ch: el.clientHeight
+			});
 	}
 
 	// 9. horizontal overflow
 	const docRoot = document.documentElement;
 	const overflowX = docRoot.scrollWidth > vw + 1;
-	const overflowers = overflowX ? vEls.filter((el) => rectOf(el).right > vw + 1).slice(0, 5).map((el) => `${sel(el)} right=${Math.round(rectOf(el).right)}`) : [];
+	const overflowers = overflowX
+		? vEls
+				.filter((el) => rectOf(el).right > vw + 1)
+				.slice(0, 5)
+				.map((el) => `${sel(el)} right=${Math.round(rectOf(el).right)}`)
+		: [];
 
 	// 10. nested boxes
 	const depthMap = new Map();
@@ -462,13 +576,18 @@ function measureInPage(opts) {
 		if (el === document.body) return false;
 		const r = rectOf(el);
 		if (r.width < 12 || r.height < 12) return false;
-		const border = ['Top', 'Right', 'Bottom', 'Left'].some((s) => parseFloat(c[`border${s}Width`]) > 0 && c[`border${s}Style`] !== 'none' && (parseColor(c[`border${s}Color`]) ?? [0, 0, 0, 0])[3] > 0);
+		const border = ['Top', 'Right', 'Bottom', 'Left'].some(
+			(s) =>
+				parseFloat(c[`border${s}Width`]) > 0 &&
+				c[`border${s}Style`] !== 'none' &&
+				(parseColor(c[`border${s}Color`]) ?? [0, 0, 0, 0])[3] > 0
+		);
 		const bg = (parseColor(c.backgroundColor) ?? [0, 0, 0, 0])[3] > 0;
 		return border || bg || (c.backgroundImage && c.backgroundImage !== 'none');
 	};
 	for (const el of all) {
 		const parent = el.parentElement;
-		const base = parent ? depthMap.get(parent) ?? 0 : 0;
+		const base = parent ? (depthMap.get(parent) ?? 0) : 0;
 		const d = base + (isVisible(el) && boxed(el) ? 1 : 0);
 		depthMap.set(el, d);
 		if (d > maxDepth) {
@@ -502,7 +621,9 @@ function measureInPage(opts) {
 				if (overlapSamples.length < 5) overlapSamples.push(`${sel(a.el)} x ${sel(b.el)}`);
 			}
 		}
-	const sizes = vEls.filter((el) => textNodesOf(el).length).map((el) => parseFloat(cs(el).fontSize));
+	const sizes = vEls
+		.filter((el) => textNodesOf(el).length)
+		.map((el) => parseFloat(cs(el).fontSize));
 
 	return {
 		url: location.pathname + location.search,
@@ -545,7 +666,8 @@ function flagsOf(m) {
 }
 
 // ---------------------------------------------------------------- capture primitives
-const fileName = (m) => `${m.sid}-${m.state}-${m.theme}-${m.w}-${m.dataset}${m.variant ? '-' + m.variant : ''}.png`;
+const fileName = (m) =>
+	`${m.sid}-${m.state}-${m.theme}-${m.w}-${m.dataset}${m.variant ? '-' + m.variant : ''}.png`;
 const isRef = (m) => m.theme === 'dark' && m.w === 360 && m.dataset === 'regulier' && !m.landscape;
 
 function record(m, file, extra = {}) {
@@ -573,9 +695,14 @@ async function scrollInfo(page) {
 		let best = { sh: doc.scrollHeight, ch: window.innerHeight, inner: false };
 		for (const el of document.querySelectorAll('*')) {
 			const c = getComputedStyle(el);
-			if ((c.overflowY === 'auto' || c.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 8 && el.clientHeight > 200) {
+			if (
+				(c.overflowY === 'auto' || c.overflowY === 'scroll') &&
+				el.scrollHeight > el.clientHeight + 8 &&
+				el.clientHeight > 200
+			) {
 				const extra = el.scrollHeight - el.clientHeight;
-				if (extra > best.sh - best.ch) best = { sh: window.innerHeight + extra, ch: window.innerHeight, inner: true };
+				if (extra > best.sh - best.ch)
+					best = { sh: window.innerHeight + extra, ch: window.innerHeight, inner: true };
 			}
 		}
 		return best;
@@ -605,7 +732,20 @@ async function pressCheck(page, tid, m, shot) {
 	const loc = page.getByTestId(tid).first();
 	const snap = (el) => {
 		const c = getComputedStyle(el);
-		return ['backgroundColor', 'color', 'borderTopColor', 'boxShadow', 'transform', 'filter', 'opacity', 'translate', 'scale', 'outlineColor'].map((p) => c[p]).join('|');
+		return [
+			'backgroundColor',
+			'color',
+			'borderTopColor',
+			'boxShadow',
+			'transform',
+			'filter',
+			'opacity',
+			'translate',
+			'scale',
+			'outlineColor'
+		]
+			.map((p) => c[p])
+			.join('|');
 	};
 	await loc.waitFor({ state: 'visible', timeout: 3000 });
 	const before = await loc.evaluate(snap);
@@ -617,7 +757,10 @@ async function pressCheck(page, tid, m, shot) {
 	if (shot) {
 		const f = fileName({ ...m, state: m.state + '-pressed', variant: '' });
 		await page.screenshot({ path: path.join(OUT, f) });
-		record({ ...m, state: m.state + '-pressed', variant: '' }, f, { url: page.url(), note: `appui maintenu sur ${tid}` });
+		record({ ...m, state: m.state + '-pressed', variant: '' }, f, {
+			url: page.url(),
+			note: `appui maintenu sur ${tid}`
+		});
 	}
 	await page.mouse.move(2, 2);
 	await page.mouse.up();
@@ -640,11 +783,19 @@ async function cap(page, m, opts = {}) {
 	let mes = null;
 	if (opts.measure !== false) {
 		try {
-			mes = await page.evaluate(measureInPage, { isSession: new URL(url).pathname.startsWith('/seance') });
+			mes = await page.evaluate(measureInPage, {
+				isSession: new URL(url).pathname.startsWith('/seance')
+			});
 			if (m.press) {
 				mes.pressed = [];
 				for (const tid of [].concat(m.press))
-					mes.pressed.push(await pressCheck(page, tid, m, opts.pressShot !== false).catch((e) => ({ testid: tid, distinct: true, error: String(e.message).split('\n')[0] })));
+					mes.pressed.push(
+						await pressCheck(page, tid, m, opts.pressShot !== false).catch((e) => ({
+							testid: tid,
+							distinct: true,
+							error: String(e.message).split('\n')[0]
+						}))
+					);
 			}
 			mesures[file] = mes;
 			flags = flagsOf(mes);
@@ -653,18 +804,22 @@ async function cap(page, m, opts = {}) {
 			flags = ['mesure indisponible'];
 		}
 	}
-	if (m.expect && !new URL(url).pathname.startsWith(m.expect)) note = `redirige vers ${new URL(url).pathname}`;
+	if (m.expect && !new URL(url).pathname.startsWith(m.expect))
+		note = `redirige vers ${new URL(url).pathname}`;
 	record(m, file, { url, flags, note });
-	const live = new URL(url).pathname.startsWith('/seance') && !new URL(url).pathname.includes('bilan');
+	const live =
+		new URL(url).pathname.startsWith('/seance') && !new URL(url).pathname.includes('bilan');
 	if (m.full !== false && opts.full !== false && !live) {
 		const ff = fileName({ ...m, variant: 'full' });
-		if (await fullShot(page, ff).catch(() => false)) record({ ...m, variant: 'full' }, ff, { url, note: 'page entiere' });
+		if (await fullShot(page, ff).catch(() => false))
+			record({ ...m, variant: 'full' }, ff, { url, note: 'page entiere' });
 	}
 	if (isRef(m) && !m.variant) {
 		if (STAGES.has('p1')) {
 			await safe(`${m.sid}-${m.state} textes`, () => collectTexts(page, m));
 			await safe(`${m.sid}-${m.state} composants`, () => collectComponents(page, m));
-			if (opts.variants !== false) await safe(`${m.sid}-${m.state} variantes`, () => variants(page, m, file, mes));
+			if (opts.variants !== false)
+				await safe(`${m.sid}-${m.state} variantes`, () => variants(page, m, file, mes));
 		}
 	}
 	return file;
@@ -674,7 +829,10 @@ async function cap(page, m, opts = {}) {
 let utilPage = null;
 async function getUtil() {
 	if (!utilPage) {
-		const c = await browser.newContext({ viewport: { width: 800, height: 600 }, deviceScaleFactor: 2 });
+		const c = await browser.newContext({
+			viewport: { width: 800, height: 600 },
+			deviceScaleFactor: 2
+		});
 		utilPage = await c.newPage();
 	}
 	return utilPage;
@@ -693,14 +851,19 @@ async function variants(page, m, refFile, baseMes) {
 		let note = '';
 		let flags = [];
 		if (measure) {
-			const mm = await page.evaluate(measureInPage, { isSession: new URL(page.url()).pathname.startsWith('/seance') });
+			const mm = await page.evaluate(measureInPage, {
+				isSession: new URL(page.url()).pathname.startsWith('/seance')
+			});
 			mesures[f] = mm;
 			const pieces = [];
 			if (mm.textOverlaps.count) pieces.push(`chevauchement de texte: ${mm.textOverlaps.count}`);
 			if (mm.truncated.length) pieces.push(`texte tronque: ${mm.truncated.length}`);
 			if (mm.overflowX.overflow) pieces.push('debordement horizontal');
 			const scaled = baseMes && baseMes.fontSizeSum ? mm.fontSizeSum / baseMes.fontSizeSum : null;
-			if (scaled !== null) pieces.push(`somme des tailles de police x${scaled.toFixed(2)}${scaled < 1.05 ? ' (le texte ne grossit pas: la police racine est ignoree)' : ''}`);
+			if (scaled !== null)
+				pieces.push(
+					`somme des tailles de police x${scaled.toFixed(2)}${scaled < 1.05 ? ' (le texte ne grossit pas: la police racine est ignoree)' : ''}`
+				);
 			note = pieces.join('; ') || 'rien ne se chevauche ni ne coupe';
 			variantNotes.push({ file: f, note });
 			flags = [];
@@ -713,8 +876,16 @@ async function variants(page, m, refFile, baseMes) {
 		await sleep(120);
 		return f;
 	};
-	await shoot('blur', () => (document.documentElement.style.filter = 'blur(6px)'), () => (document.documentElement.style.filter = ''));
-	await shoot('gray', () => (document.documentElement.style.filter = 'grayscale(1)'), () => (document.documentElement.style.filter = ''));
+	await shoot(
+		'blur',
+		() => (document.documentElement.style.filter = 'blur(6px)'),
+		() => (document.documentElement.style.filter = '')
+	);
+	await shoot(
+		'gray',
+		() => (document.documentElement.style.filter = 'grayscale(1)'),
+		() => (document.documentElement.style.filter = '')
+	);
 	await shoot(
 		'deutan',
 		(svg) => {
@@ -746,13 +917,25 @@ async function variants(page, m, refFile, baseMes) {
 		const f = fileName(vm);
 		const buf = fs.readFileSync(path.join(OUT, refFile));
 		const u = await getUtil();
-		await u.setContent(`<body style="margin:0;background:#888"><img id="i" style="width:${Math.round(m.w * 0.27)}px;filter:blur(0.6px);display:block" src="data:image/png;base64,${buf.toString('base64')}"></body>`);
+		await u.setContent(
+			`<body style="margin:0;background:#888"><img id="i" style="width:${Math.round(m.w * 0.27)}px;filter:blur(0.6px);display:block" src="data:image/png;base64,${buf.toString('base64')}"></body>`
+		);
 		await u.waitForFunction(() => document.getElementById('i').complete);
 		await u.locator('#i').screenshot({ path: path.join(OUT, f) });
 		record(vm, f, { url: page.url(), note: 'reduit a 27 % + flou 0,6 px (1,5 m)' });
 	}
-	await shoot('font130', () => (document.documentElement.style.fontSize = '130%'), () => (document.documentElement.style.fontSize = ''), true);
-	await shoot('font200', () => (document.documentElement.style.fontSize = '200%'), () => (document.documentElement.style.fontSize = ''), true);
+	await shoot(
+		'font130',
+		() => (document.documentElement.style.fontSize = '130%'),
+		() => (document.documentElement.style.fontSize = ''),
+		true
+	);
+	await shoot(
+		'font200',
+		() => (document.documentElement.style.fontSize = '200%'),
+		() => (document.documentElement.style.fontSize = ''),
+		true
+	);
 }
 
 // ---------------------------------------------------------------- texts and components (P1)
@@ -767,7 +950,8 @@ async function collectTexts(page, m) {
 			if (!t || !el || ['SCRIPT', 'STYLE'].includes(el.tagName)) continue;
 			const r = el.getBoundingClientRect();
 			const c = getComputedStyle(el);
-			if (r.width < 1 || r.height < 1 || c.visibility === 'hidden' || c.display === 'none') continue;
+			if (r.width < 1 || r.height < 1 || c.visibility === 'hidden' || c.display === 'none')
+				continue;
 			if (seen.has(t)) continue;
 			seen.add(t);
 			out.push(t);
@@ -789,8 +973,10 @@ async function collectTexts(page, m) {
 }
 
 const COMPONENT_KINDS = {
-	boutons: 'button:not([role=radio]):not([role=tab]):not([role=switch]), a[class*=btn], [data-testid=ui-button]',
-	'lignes de liste': '[data-testid=session-row],[data-testid=plan-row],[data-testid=alt-row],[data-testid=recent-row],[data-testid=ui-exercise-row],[data-testid=learned-row],[data-testid=journal-entry],[data-testid=prep-item],.row',
+	boutons:
+		'button:not([role=radio]):not([role=tab]):not([role=switch]), a[class*=btn], [data-testid=ui-button]',
+	'lignes de liste':
+		'[data-testid=session-row],[data-testid=plan-row],[data-testid=alt-row],[data-testid=recent-row],[data-testid=ui-exercise-row],[data-testid=learned-row],[data-testid=journal-entry],[data-testid=prep-item],.row',
 	'en-tetes': 'header, [data-testid=ui-header], [data-testid=session-header], [data-testid=tabs]',
 	'titres de section': 'h2, h3, [class*=section-title], [class*=list-label]',
 	'etats vides': '[data-testid$=empty], [data-testid=progres-empty]',
@@ -807,13 +993,17 @@ async function collectComponents(page, m) {
 			const el = loc.nth(i);
 			if (!(await el.isVisible().catch(() => false))) continue;
 			const box = await el.boundingBox().catch(() => null);
-			if (!box || box.width < 24 || box.height < 16 || box.width > 400 || box.height > 600) continue;
+			if (!box || box.width < 24 || box.height < 16 || box.width > 400 || box.height > 600)
+				continue;
 			const dir = path.join(COMP, kind.replace(/\W+/g, '_'));
 			fs.mkdirSync(dir, { recursive: true });
 			const f = path.join(dir, `${m.sid}-${m.state}-${taken}.png`);
 			try {
 				await el.screenshot({ path: f, timeout: 1500 });
-				(componentIndex[kind] ??= []).push({ file: path.relative(OUT, f), label: `${m.sid} ${m.state}` });
+				(componentIndex[kind] ??= []).push({
+					file: path.relative(OUT, f),
+					label: `${m.sid} ${m.state}`
+				});
 				taken++;
 			} catch {
 				/* element moved */
@@ -846,7 +1036,9 @@ async function gotoScreen(page, route, ready) {
 
 /** All static screens in one context (one dataset, theme, size). */
 async function staticPass({ dataset, theme, w, h, screens, extras = false }) {
-	const wanted = screens.filter((s) => wantSid(s.sid) && (!s.onlyDataset || s.onlyDataset === dataset));
+	const wanted = screens.filter(
+		(s) => wantSid(s.sid) && (!s.onlyDataset || s.onlyDataset === dataset)
+	);
 	if (!wanted.length) return;
 	const label = `static ${dataset} ${theme} ${w}`;
 	log(label);
@@ -861,7 +1053,15 @@ async function staticPass({ dataset, theme, w, h, screens, extras = false }) {
 		for (const s of wanted) {
 			await safe(`${s.sid} ${s.route} ${dataset} ${theme} ${w}`, async () => {
 				await gotoScreen(page, s.route, s.ready);
-				const m = { sid: s.sid, state: s.state ?? 'nominal', theme, w, dataset, press: theme === 'dark' || dataset === 'regulier' ? s.press : undefined, expect: s.route.split('?')[0] };
+				const m = {
+					sid: s.sid,
+					state: s.state ?? 'nominal',
+					theme,
+					w,
+					dataset,
+					press: theme === 'dark' || dataset === 'regulier' ? s.press : undefined,
+					expect: s.route.split('?')[0]
+				};
 				await cap(page, m);
 				if (extras) await extraStates(page, s, { theme, w, dataset });
 			});
@@ -939,13 +1139,17 @@ async function extraStates(page, s, base) {
 	}
 	if (s.sid === 'S19') {
 		await safe('S19 groupes ouverts', async () => {
-			await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+			await page.evaluate(() =>
+				document.querySelectorAll('details').forEach((d) => (d.open = true))
+			);
 			await cap(page, m('groupes-ouverts'));
 		});
 		await safe('S19 effacer', async () => {
 			await page.goto('/reglages');
 			await waitTid(page, 'reglages');
-			await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+			await page.evaluate(() =>
+				document.querySelectorAll('details').forEach((d) => (d.open = true))
+			);
 			await tapTid(page, 'erase');
 			await sleep(500);
 			await cap(page, m('feuille-effacer'));
@@ -965,13 +1169,24 @@ async function extraStates(page, s, base) {
 // ---------------------------------------------------------------- P0: session helpers
 async function startSession(page) {
 	await page.goto('/aujourdhui');
-	await Promise.race([waitTid(page, 'today', 6000), waitTid(page, 'reprise', 6000)]).catch(() => {});
+	await Promise.race([waitTid(page, 'today', 6000), waitTid(page, 'reprise', 6000)]).catch(
+		() => {}
+	);
 	if (page.url().includes('/reprise')) await tapTid(page, 'reprise-go');
 	else await tapTid(page, 'start');
-	await Promise.race([waitTid(page, 'set-hand', 9000), waitTid(page, 'mic-preprompt', 9000), waitTid(page, 'hold-screen', 9000)]);
+	await Promise.race([
+		waitTid(page, 'set-hand', 9000),
+		waitTid(page, 'mic-preprompt', 9000),
+		waitTid(page, 'hold-screen', 9000)
+	]);
 }
 async function closeSheet(page) {
-	if (await isVis(page, 'sheet-close')) await page.getByTestId('sheet-close').last().click({ timeout: 2500 }).catch(() => page.keyboard.press('Escape'));
+	if (await isVis(page, 'sheet-close'))
+		await page
+			.getByTestId('sheet-close')
+			.last()
+			.click({ timeout: 2500 })
+			.catch(() => page.keyboard.press('Escape'));
 	else await page.keyboard.press('Escape');
 	await sleep(450);
 }
@@ -990,7 +1205,8 @@ async function setPosture(page, p) {
 }
 async function runHold(page) {
 	const zone = page.getByTestId('hold-zone');
-	const lab = async () => (await zone.getAttribute('aria-label', { timeout: 1500 }).catch(() => '')) ?? '';
+	const lab = async () =>
+		(await zone.getAttribute('aria-label', { timeout: 1500 }).catch(() => '')) ?? '';
 	let l = await lab();
 	if (/Lancer/i.test(l)) {
 		await holdOn(page, zone);
@@ -998,7 +1214,11 @@ async function runHold(page) {
 		l = await lab();
 	}
 	if (/Annuler/i.test(l)) {
-		await page.waitForFunction(() => !document.querySelector('[data-testid=hold-countdown]'), null, { timeout: 10000 }).catch(() => {});
+		await page
+			.waitForFunction(() => !document.querySelector('[data-testid=hold-countdown]'), null, {
+				timeout: 10000
+			})
+			.catch(() => {});
 		await sleep(300);
 		l = await lab();
 	}
@@ -1021,7 +1241,8 @@ async function finishViaPause(page) {
 	await tapTid(page, 'pause-finish');
 	await waitTid(page, 'bilan', 8000);
 }
-const say = (page, text, final = false) => page.evaluate(([t, f]) => window.__helioFakeVoice.emit(t, f), [text, final]);
+const say = (page, text, final = false) =>
+	page.evaluate(([t, f]) => window.__helioFakeVoice.emit(t, f), [text, final]);
 
 /**
  * One real session, captured at each state. `want` limits the captured keys (landscape pass).
@@ -1034,7 +1255,14 @@ async function sessionWalk(page, base, want = null, opts = {}) {
 	await startSession(page);
 	await waitTid(page, 'set-hand');
 	if (need('S04'))
-		await safe('S04 main', () => cap(page, mm('S04', 'set-hand', { press: base.theme === 'dark' || base.dataset === 'regulier' ? 'set-done' : undefined })));
+		await safe('S04 main', () =>
+			cap(
+				page,
+				mm('S04', 'set-hand', {
+					press: base.theme === 'dark' || base.dataset === 'regulier' ? 'set-done' : undefined
+				})
+			)
+		);
 	if (need('S08'))
 		await safe('S08 chargement', async () => {
 			await tapTid(page, 'loading-open');
@@ -1085,14 +1313,24 @@ async function sessionWalk(page, base, want = null, opts = {}) {
 		await sleep(2200);
 		await setPosture(page, 'hand');
 		await waitTid(page, 'rest-hand', 6000);
-		if (need('S07')) await cap(page, mm('S07', 'rest-hand', { press: base.theme === 'dark' || base.dataset === 'regulier' ? 'rest-skip' : undefined }));
+		if (need('S07'))
+			await cap(
+				page,
+				mm('S07', 'rest-hand', {
+					press: base.theme === 'dark' || base.dataset === 'regulier' ? 'rest-skip' : undefined
+				})
+			);
 		await tapTid(page, 'rest-skip');
 		await waitTid(page, 'set-hand');
 	});
 	// walk until hold / unilateral / transition have been seen
 	const seen = new Set();
 	const wantAny = need('S06') || need('S23') || need('S04');
-	for (let guard = 0; wantAny && guard < 60 && !(seen.has('hold') && seen.has('uni') && seen.has('trans')); guard++) {
+	for (
+		let guard = 0;
+		wantAny && guard < 60 && !(seen.has('hold') && seen.has('uni') && seen.has('trans'));
+		guard++
+	) {
 		if (page.url().includes('/bilan')) break;
 		if (await isVis(page, 'transition-screen')) {
 			if (!seen.has('trans')) {
@@ -1111,8 +1349,15 @@ async function sessionWalk(page, base, want = null, opts = {}) {
 						await cap(page, mm('S06', 'hold-ready'));
 						await holdOn(page, page.getByTestId('hold-zone'), 420);
 						await sleep(700);
-						if (await isVis(page, 'hold-countdown')) await cap(page, mm('S06', 'hold-countdown'), { measure: false, full: false });
-						await page.waitForFunction(() => !document.querySelector('[data-testid=hold-countdown]'), null, { timeout: 9000 }).catch(() => {});
+						if (await isVis(page, 'hold-countdown'))
+							await cap(page, mm('S06', 'hold-countdown'), { measure: false, full: false });
+						await page
+							.waitForFunction(
+								() => !document.querySelector('[data-testid=hold-countdown]'),
+								null,
+								{ timeout: 9000 }
+							)
+							.catch(() => {});
 						await sleep(1600);
 						await cap(page, mm('S06', 'hold-running'));
 					});
@@ -1123,7 +1368,8 @@ async function sessionWalk(page, base, want = null, opts = {}) {
 		if (await isVis(page, 'side-switch')) {
 			if (!seen.has('uni')) {
 				seen.add('uni');
-				if (need('S04')) await safe('S04 unilateral', () => cap(page, mm('S04', 'unilateral-switch')));
+				if (need('S04'))
+					await safe('S04 unilateral', () => cap(page, mm('S04', 'unilateral-switch')));
 			}
 			if (await isVis(page, 'side-go')) await tapTid(page, 'side-go').catch(() => {});
 			else await sleep(1200);
@@ -1158,17 +1404,48 @@ async function miniSession(page, base, kind) {
 	await startSession(page);
 	await waitTid(page, 'set-hand');
 	const up = kind === 'record';
-	for (let i = 0; i < (up ? 5 : 2); i++) await page.getByTestId(up ? 'stepper-inc' : 'stepper-dec').first().click().catch(() => {});
+	for (let i = 0; i < (up ? 5 : 2); i++)
+		await page
+			.getByTestId(up ? 'stepper-inc' : 'stepper-dec')
+			.first()
+			.click()
+			.catch(() => {});
 	await tapTid(page, 'set-done');
 	await waitTid(page, 'rest-hand', 6000);
 	await sleep(400);
 	await finishViaPause(page);
-	await cap(page, { sid: 'S11', state: kind, ...base, press: kind === 'nominal' && base.dataset === 'regulier' ? 'finish-no-feel' : undefined });
+	await cap(page, {
+		sid: 'S11',
+		state: kind,
+		...base,
+		press: kind === 'nominal' && base.dataset === 'regulier' ? 'finish-no-feel' : undefined
+	});
 }
 
 // ---------------------------------------------------------------- P0: contexts
-async function sessionPass({ theme, w, h, dataset = 'regulier', want = null, landscape = false, tag = 'walk' }) {
-	const wantedSids = ['S04', 'S05', 'S06', 'S07', 'S07P', 'S08', 'S09', 'S10', 'S11', 'S14', 'S23', 'S26'];
+async function sessionPass({
+	theme,
+	w,
+	h,
+	dataset = 'regulier',
+	want = null,
+	landscape = false,
+	tag = 'walk'
+}) {
+	const wantedSids = [
+		'S04',
+		'S05',
+		'S06',
+		'S07',
+		'S07P',
+		'S08',
+		'S09',
+		'S10',
+		'S11',
+		'S14',
+		'S23',
+		'S26'
+	];
 	if (!wantedSids.some(wantSid)) return;
 	const label = `${tag} ${dataset} ${theme} ${w}x${h}`;
 	log(label);
@@ -1185,7 +1462,9 @@ async function miniPass({ theme = 'dark', w = 360, h = 780, dataset, kind }) {
 	if (!wantSid('S11')) return;
 	const label = `bilan ${kind} ${dataset} ${theme} ${w}`;
 	log(label);
-	const s = await openCtx({ dataset, theme, w, h, tag: 'bilan' }).catch((e) => miss(label, e.message));
+	const s = await openCtx({ dataset, theme, w, h, tag: 'bilan' }).catch((e) =>
+		miss(label, e.message)
+	);
 	if (!s) return;
 	try {
 		await safe(label, () => miniSession(s.page, { theme, w, dataset }, kind));
@@ -1198,7 +1477,9 @@ async function voicePass({ theme, w = 360, h = 780 }) {
 	if (!wantSid('S22') && !wantSid('S05')) return;
 	const label = `voix ${theme} ${w}`;
 	log(label);
-	const s = await openCtx({ dataset: 'regulier', theme, w, h, mic: 'granted', tag: 'voix' }).catch((e) => miss(label, e.message));
+	const s = await openCtx({ dataset: 'regulier', theme, w, h, mic: 'granted', tag: 'voix' }).catch(
+		(e) => miss(label, e.message)
+	);
 	if (!s) return;
 	const { page } = s;
 	const base = { theme, w, dataset: 'regulier' };
@@ -1206,7 +1487,11 @@ async function voicePass({ theme, w = 360, h = 780 }) {
 		await safe(label, async () => {
 			await startSession(page);
 			await waitTid(page, 'set-hand');
-			await page.waitForFunction(() => !!window.__helioFakeVoice && !!window.__helioFakePosture, null, { timeout: 9000 });
+			await page.waitForFunction(
+				() => !!window.__helioFakeVoice && !!window.__helioFakePosture,
+				null,
+				{ timeout: 9000 }
+			);
 			await sleep(800);
 			await cap(page, { sid: 'S22', state: 'listening', ...base });
 			await say(page, 'un deux trois');
@@ -1238,7 +1523,9 @@ async function micPrompt({ theme, w = 360, h = 780 }) {
 	if (!wantSid('S24')) return;
 	const label = `S24 ${theme} ${w}`;
 	log(label);
-	const s = await openCtx({ dataset: 'regulier', theme, w, h, mic: 'ask', tag: 'S24' }).catch((e) => miss(label, e.message));
+	const s = await openCtx({ dataset: 'regulier', theme, w, h, mic: 'ask', tag: 'S24' }).catch((e) =>
+		miss(label, e.message)
+	);
 	if (!s) return;
 	try {
 		await safe(label, async () => {
@@ -1261,14 +1548,23 @@ async function onboardingPass({ theme, w, h }) {
 	if (!wantSid('S01')) return;
 	const label = `S01 ${theme} ${w}`;
 	log(label);
-	const s = await openCtx({ dataset: 'vide', theme, w, h, tag: 'S01' }).catch((e) => miss(label, e.message));
+	const s = await openCtx({ dataset: 'vide', theme, w, h, tag: 'S01' }).catch((e) =>
+		miss(label, e.message)
+	);
 	if (!s) return;
 	try {
 		await safe(label, async () => {
 			for (let n = 1; n <= 4; n++) {
 				await s.page.goto(`/onboarding?etape=${n}`);
 				await waitTid(s.page, 'onboarding').catch(() => {});
-				await cap(s.page, { sid: 'S01', state: `etape${n}`, theme, w, dataset: 'vide', expect: '/onboarding' });
+				await cap(s.page, {
+					sid: 'S01',
+					state: `etape${n}`,
+					theme,
+					w,
+					dataset: 'vide',
+					expect: '/onboarding'
+				});
 			}
 		});
 	} finally {
@@ -1281,13 +1577,22 @@ async function pwaAssets() {
 	if (!wantSid('S00')) return;
 	log('S00');
 	await safe('S00 icones et manifeste', async () => {
-		const c = await browser.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, baseURL: BASE });
+		const c = await browser.newContext({
+			viewport: { width: 360, height: 780 },
+			deviceScaleFactor: 2,
+			baseURL: BASE
+		});
 		const p = await c.newPage();
 		const man = await (await p.request.get(BASE + '/manifest.webmanifest')).json();
-		const icons = fs.readdirSync(path.join(ROOT, 'static', 'icons')).filter((f) => f.endsWith('.png'));
+		const icons = fs
+			.readdirSync(path.join(ROOT, 'static', 'icons'))
+			.filter((f) => f.endsWith('.png'));
 		const html = `<!doctype html><meta charset=utf-8><body style="margin:0;padding:16px;font:14px sans-serif;background:#11110f;color:#f2ede3">
 <h3>static/icons</h3><div style="display:flex;flex-wrap:wrap;gap:12px">${icons
-			.map((f) => `<figure style="margin:0"><img src="${BASE}/icons/${f}" style="width:96px;height:96px;background:#444"><figcaption style="font-size:11px">${f}</figcaption></figure>`)
+			.map(
+				(f) =>
+					`<figure style="margin:0"><img src="${BASE}/icons/${f}" style="width:96px;height:96px;background:#444"><figcaption style="font-size:11px">${f}</figcaption></figure>`
+			)
 			.join('')}</div>
 <h3>manifest</h3><pre style="white-space:pre-wrap;font-size:11px">${JSON.stringify(man, null, 2).replace(/</g, '&lt;')}</pre></body>`;
 		const f = path.join(WORK, 's00.html');
@@ -1296,24 +1601,52 @@ async function pwaAssets() {
 		await p.waitForFunction(() => [...document.images].every((i) => i.complete));
 		const file = 'S00-icones-manifeste-dark-360-regulier.png';
 		await p.screenshot({ path: path.join(OUT, file), fullPage: true });
-		record({ sid: 'S00', state: 'icones-manifeste', theme: 'dark', w: 360, dataset: 'regulier' }, file, { url: BASE + '/manifest.webmanifest', note: `theme_color ${man.theme_color}, background ${man.background_color}, ${man.icons?.length ?? 0} icones declarees` });
+		record(
+			{ sid: 'S00', state: 'icones-manifeste', theme: 'dark', w: 360, dataset: 'regulier' },
+			file,
+			{
+				url: BASE + '/manifest.webmanifest',
+				note: `theme_color ${man.theme_color}, background ${man.background_color}, ${man.icons?.length ?? 0} icones declarees`
+			}
+		);
 		await c.close();
 	});
-	miss('S00 bandeau de mise a jour PWA', 'declenche seulement par un nouveau service worker en attente (build different) ; service workers bloques dans le banc, et src/ ne doit pas etre modifie');
+	miss(
+		'S00 bandeau de mise a jour PWA',
+		'declenche seulement par un nouveau service worker en attente (build different) ; service workers bloques dans le banc, et src/ ne doit pas etre modifie'
+	);
 }
 
 async function loadingStates() {
 	if (!(wantSid('S02') || wantSid('S12'))) return;
 	await safe('chargement', async () => {
 		const s = await openCtx({ dataset: 'regulier', theme: 'dark', cpu: 20, tag: 'loading' });
-		for (const [sid, route] of [['S02', '/aujourdhui'], ['S12', '/progres']]) {
+		for (const [sid, route] of [
+			['S02', '/aujourdhui'],
+			['S12', '/progres']
+		]) {
 			if (!wantSid(sid)) continue;
 			await s.page.goto(route, { waitUntil: 'commit' }).catch(() => {});
 			await sleep(60);
-			const hasSkeleton = await s.page.getByTestId('skeleton').first().isVisible().catch(() => false);
-			const file = fileName({ sid, state: 'chargement', theme: 'dark', w: 360, dataset: 'regulier' });
+			const hasSkeleton = await s.page
+				.getByTestId('skeleton')
+				.first()
+				.isVisible()
+				.catch(() => false);
+			const file = fileName({
+				sid,
+				state: 'chargement',
+				theme: 'dark',
+				w: 360,
+				dataset: 'regulier'
+			});
 			await s.page.screenshot({ path: path.join(OUT, file) });
-			record({ sid, state: 'chargement', theme: 'dark', w: 360, dataset: 'regulier' }, file, { url: s.page.url(), note: hasSkeleton ? 'squelette visible (CPU x20)' : 'pas de squelette visible au moment de la capture (CPU x20)' });
+			record({ sid, state: 'chargement', theme: 'dark', w: 360, dataset: 'regulier' }, file, {
+				url: s.page.url(),
+				note: hasSkeleton
+					? 'squelette visible (CPU x20)'
+					: 'pas de squelette visible au moment de la capture (CPU x20)'
+			});
 		}
 		await s.ctx.close();
 	});
@@ -1326,43 +1659,76 @@ async function renderHtml(name, html, outFile, width) {
 	const u = await getUtil();
 	await u.setViewportSize({ width, height: 800 });
 	await u.goto(pathToFileURL(f).href);
-	await u.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 30000 }).catch(() => {});
+	await u
+		.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 30000 })
+		.catch(() => {});
 	await u.screenshot({ path: path.join(OUT, outFile), fullPage: true });
 }
 const CSS = `body{margin:0;padding:16px;background:#1a1a1a;color:#eee;font:12px/1.3 -apple-system,Helvetica,sans-serif}h2{margin:20px 0 8px;font-size:15px;border-bottom:1px solid #444}
 .g{display:flex;flex-wrap:wrap;gap:10px}figure{margin:0}figcaption{margin-top:3px;font-size:11px;color:#bbb;max-width:var(--w)}img{display:block;border:1px solid #444}`;
-const cell = (src, label, w) => `<figure style="--w:${w}px"><img src="${src}" width="${w}"><figcaption>${label}</figcaption></figure>`;
+const cell = (src, label, w) =>
+	`<figure style="--w:${w}px"><img src="${src}" width="${w}"><figcaption>${label}</figcaption></figure>`;
 
 async function sheets() {
 	const entries = manifest.filter((e) => !e.variant && !e.state.includes('pressed'));
 	for (const theme of THEMES) {
 		const list = entries
-			.filter((e) => e.theme === theme && e.w === 360 && !e.size.startsWith('780') && (e.dataset === 'regulier' || e.dataset === 'vide'))
+			.filter(
+				(e) =>
+					e.theme === theme &&
+					e.w === 360 &&
+					!e.size.startsWith('780') &&
+					(e.dataset === 'regulier' || e.dataset === 'vide')
+			)
 			.sort((a, b) => a.sid.localeCompare(b.sid) || a.state.localeCompare(b.state));
 		if (!list.length) continue;
 		const html = `<!doctype html><meta charset=utf-8><style>${CSS}</style><body><h2>Tous les ecrans - theme ${theme} - 360x780 - jeu regulier (${list.length} captures)</h2><div class=g>${list.map((e) => cell('../' + e.file, `<b>${e.sid}</b> ${e.state}`, 150)).join('')}</div>`;
-		await safe(`planche ecrans ${theme}`, () => renderHtml(`planche-${theme}.html`, html, `planche-ecrans-${theme}.png`, 1600));
+		await safe(`planche ecrans ${theme}`, () =>
+			renderHtml(`planche-${theme}.html`, html, `planche-ecrans-${theme}.png`, 1600)
+		);
 	}
 	const DS = ['j1', 'regulier', 'veteran', 'retour'];
 	const sids = [...new Set(entries.filter((e) => DS.includes(e.dataset)).map((e) => e.sid))];
 	for (const sid of sids) {
-		const cells = DS.map((d) => entries.find((e) => e.sid === sid && e.dataset === d && e.theme === 'dark' && e.w === 360 && (e.state === 'nominal') && e.size === '360x780'));
+		const cells = DS.map((d) =>
+			entries.find(
+				(e) =>
+					e.sid === sid &&
+					e.dataset === d &&
+					e.theme === 'dark' &&
+					e.w === 360 &&
+					e.state === 'nominal' &&
+					e.size === '360x780'
+			)
+		);
 		if (cells.filter(Boolean).length < 2) continue;
 		const html = `<!doctype html><meta charset=utf-8><style>${CSS}</style><body><h2>${sid} - meme ecran dans les 4 jeux de donnees (sombre, 360)</h2><div class=g>${DS.map((d, i) => (cells[i] ? cell('../' + cells[i].file, `${d}${cells[i].note ? ' (' + cells[i].note + ')' : ''}`, 280) : `<figure><div style="width:280px;height:200px;border:1px dashed #666;display:flex;align-items:center;justify-content:center;color:#888">${d}: non capture</div></figure>`)).join('')}</div>`;
-		await safe(`planche donnees ${sid}`, () => renderHtml(`donnees-${sid}.html`, html, `planche-donnees-${sid}.png`, 1240));
+		await safe(`planche donnees ${sid}`, () =>
+			renderHtml(`donnees-${sid}.html`, html, `planche-donnees-${sid}.png`, 1240)
+		);
 	}
 	const kinds = Object.entries(componentIndex);
 	if (kinds.length) {
 		const html = `<!doctype html><meta charset=utf-8><style>${CSS} img{max-width:340px;height:auto;border:1px solid #555;background:#000}</style><body>${kinds
-			.map(([k, items]) => `<h2>${k} (${items.length})</h2><div class=g>${items.map((i) => `<figure><img src="../${i.file}" style="max-height:200px;width:auto"><figcaption>${i.label}</figcaption></figure>`).join('')}</div>`)
+			.map(
+				([k, items]) =>
+					`<h2>${k} (${items.length})</h2><div class=g>${items.map((i) => `<figure><img src="../${i.file}" style="max-height:200px;width:auto"><figcaption>${i.label}</figcaption></figure>`).join('')}</div>`
+			)
 			.join('')}`;
-		await safe('planche composants', () => renderHtml('composants.html', html, 'planche-composants.png', 1500));
+		await safe('planche composants', () =>
+			renderHtml('composants.html', html, 'planche-composants.png', 1500)
+		);
 	}
 }
 
 // ---------------------------------------------------------------- outputs
 function writeTexts() {
-	const lines = ['# Textes visibles par ecran (reference: 360, sombre, jeu regulier)', '', 'Source : innerText des noeuds visibles, plus aria-label/title/placeholder. Chaque texte une seule fois par ecran.', ''];
+	const lines = [
+		'# Textes visibles par ecran (reference: 360, sombre, jeu regulier)',
+		'',
+		'Source : innerText des noeuds visibles, plus aria-label/title/placeholder. Chaque texte une seule fois par ecran.',
+		''
+	];
 	for (const [k, v] of Object.entries(allTexts()).sort()) {
 		lines.push(`## ${k}`, '');
 		for (const t of v) lines.push(`- ${t}`);
@@ -1377,19 +1743,42 @@ function allTexts() {
 }
 
 function writeIndex() {
-	const rows = [...manifest].sort((a, b) => a.sid.localeCompare(b.sid) || a.state.localeCompare(b.state) || a.theme.localeCompare(b.theme) || a.file.localeCompare(b.file));
+	const rows = [...manifest].sort(
+		(a, b) =>
+			a.sid.localeCompare(b.sid) ||
+			a.state.localeCompare(b.state) ||
+			a.theme.localeCompare(b.theme) ||
+			a.file.localeCompare(b.file)
+	);
 	const esc = (s) => String(s).replace(/\|/g, '/');
 	const L = [];
 	L.push('# Index des captures Helio', '');
-	L.push(`Genere le ${new Date().toISOString()} - duree ${((Date.now() - T0) / 60000).toFixed(1)} min - ${rows.length} images (${rows.filter((r) => !r.variant).length} captures de base, ${rows.filter((r) => r.variant).length} variantes/pleines pages) - commande: \`node scripts/design-capture.mjs${ONLY ? ' --only ' + [...ONLY].join(',') : ''}${QUICK ? ' --quick' : ''}\``, '');
-	L.push('Vue de reference : 360x780, sombre, jeu `regulier`. Details de chaque mesure dans `mesures.json` (cle = nom du fichier). Seuils : grille.md section 2. Jeu `vide` = aucune donnee (premier lancement). Le jeu J1 correspond a l\'etat vide des ecrans de donnees.', '');
+	L.push(
+		`Genere le ${new Date().toISOString()} - duree ${((Date.now() - T0) / 60000).toFixed(1)} min - ${rows.length} images (${rows.filter((r) => !r.variant).length} captures de base, ${rows.filter((r) => r.variant).length} variantes/pleines pages) - commande: \`node scripts/design-capture.mjs${ONLY ? ' --only ' + [...ONLY].join(',') : ''}${QUICK ? ' --quick' : ''}\``,
+		''
+	);
+	L.push(
+		"Vue de reference : 360x780, sombre, jeu `regulier`. Details de chaque mesure dans `mesures.json` (cle = nom du fichier). Seuils : grille.md section 2. Jeu `vide` = aucune donnee (premier lancement). Le jeu J1 correspond a l'etat vide des ecrans de donnees.",
+		''
+	);
 	L.push('## Planches et fichiers', '');
-	for (const f of fs.readdirSync(OUT).filter((f) => /^(planche-|motion-|parcours-)/.test(f)).sort()) L.push(`- ${f}`);
+	for (const f of fs
+		.readdirSync(OUT)
+		.filter((f) => /^(planche-|motion-|parcours-)/.test(f))
+		.sort())
+		L.push(`- ${f}`);
 	L.push('- mesures.json, textes.md, captures.json', '');
-	L.push('## Captures', '', '| fichier | ecran | etat | theme | taille | jeu | mesures hors seuil / notes |', '|---|---|---|---|---|---|---|');
+	L.push(
+		'## Captures',
+		'',
+		'| fichier | ecran | etat | theme | taille | jeu | mesures hors seuil / notes |',
+		'|---|---|---|---|---|---|---|'
+	);
 	for (const r of rows) {
 		const bits = [...r.flags, r.note].filter(Boolean).join('; ');
-		L.push(`| ${r.file} | ${r.sid} | ${esc(r.state)}${r.variant ? ' (' + r.variant + ')' : ''} | ${r.theme} | ${r.size} | ${r.dataset} | ${esc(bits)} |`);
+		L.push(
+			`| ${r.file} | ${r.sid} | ${esc(r.state)}${r.variant ? ' (' + r.variant + ')' : ''} | ${r.theme} | ${r.size} | ${r.dataset} | ${esc(bits)} |`
+		);
 	}
 	L.push('', '## Non capture', '');
 	const seen = new Set();
@@ -1409,15 +1798,45 @@ function writeIndex() {
 		for (const f of motionFiles) L.push(`- ${f.file} : ${f.note}`);
 	}
 	if (Object.keys(fluidite).length) {
-		L.push('', '## Fluidite (CPU x4)', '', 'Detail dans `mesures.json` > `fluidite`.', '', '| mesure | fps | taches longues | decalage (CLS) | INP approx (ms) | seuil |', '|---|---|---|---|---|---|');
-		for (const [k, v] of Object.entries(fluidite.transitions ?? {})) L.push(`| ${k} | ${v.fps} | ${v.longTasks} (${v.longTaskMs} ms) | ${v.cls} | ${v.inp ?? ''} | fps>=50, 0 tache, INP<=200 |`);
-		if (fluidite.coldStart) L.push('', `Demarrage a froid /aujourdhui (CPU x4) : premier ecran utile ${fluidite.coldStart.firstUseful} ms, FCP ${fluidite.coldStart.fcp} ms, LCP ${fluidite.coldStart.lcp} ms (seuil 1500 ms).`);
+		L.push(
+			'',
+			'## Fluidite (CPU x4)',
+			'',
+			'Detail dans `mesures.json` > `fluidite`.',
+			'',
+			'| mesure | fps | taches longues | decalage (CLS) | INP approx (ms) | seuil |',
+			'|---|---|---|---|---|---|'
+		);
+		for (const [k, v] of Object.entries(fluidite.transitions ?? {}))
+			L.push(
+				`| ${k} | ${v.fps} | ${v.longTasks} (${v.longTaskMs} ms) | ${v.cls} | ${v.inp ?? ''} | fps>=50, 0 tache, INP<=200 |`
+			);
+		if (fluidite.coldStart)
+			L.push(
+				'',
+				`Demarrage a froid /aujourdhui (CPU x4) : premier ecran utile ${fluidite.coldStart.firstUseful} ms, FCP ${fluidite.coldStart.fcp} ms, LCP ${fluidite.coldStart.lcp} ms (seuil 1500 ms).`
+			);
 	}
 	if (journeySummaries.length) {
-		L.push('', '## Parcours', '', '| parcours | taps | duree (s) | ecrans traverses | image | remarque |', '|---|---|---|---|---|---|');
-		for (const j of journeySummaries) L.push(`| ${j.name} | ${j.taps} | ${j.seconds} | ${esc(j.screens.join(' > '))} | ${j.file ?? ''} | ${esc(j.note ?? '')} |`);
+		L.push(
+			'',
+			'## Parcours',
+			'',
+			'| parcours | taps | duree (s) | ecrans traverses | image | remarque |',
+			'|---|---|---|---|---|---|'
+		);
+		for (const j of journeySummaries)
+			L.push(
+				`| ${j.name} | ${j.taps} | ${j.seconds} | ${esc(j.screens.join(' > '))} | ${j.file ?? ''} | ${esc(j.note ?? '')} |`
+			);
 		if (fluidite.backAndroid) {
-			L.push('', '### Retour Android (page.goBack) depuis chaque ecran', '', '| depuis | arrive sur |', '|---|---|');
+			L.push(
+				'',
+				'### Retour Android (page.goBack) depuis chaque ecran',
+				'',
+				'| depuis | arrive sur |',
+				'|---|---|'
+			);
 			for (const b of fluidite.backAndroid) L.push(`| ${b.from} | ${b.to} |`);
 		}
 	}
@@ -1429,8 +1848,9 @@ function writeIndex() {
 	}
 	if (!grouped.size) L.push('- aucune erreur console ni exception de page');
 	for (const [k, n] of grouped) L.push(`- ${n}x ${esc(k)}`);
-	if (blockedHosts.size) L.push('', `Requetes externes bloquees par le banc : ${[...blockedHosts].join(', ')}`);
-	else L.push('', 'Aucune requete externe tentee par l\'app.');
+	if (blockedHosts.size)
+		L.push('', `Requetes externes bloquees par le banc : ${[...blockedHosts].join(', ')}`);
+	else L.push('', "Aucune requete externe tentee par l'app.");
 	fs.writeFileSync(path.join(OUT, 'index.md'), L.join('\n') + '\n');
 }
 function missingAll() {
@@ -1441,14 +1861,35 @@ function missingAll() {
 function persist() {
 	let entries = manifest;
 	if (ONLY) {
-		const keep = (prior.captures ?? []).filter((e) => !ONLY.has(e.sid) && !manifest.some((n) => n.file === e.file));
+		const keep = (prior.captures ?? []).filter(
+			(e) => !ONLY.has(e.sid) && !manifest.some((n) => n.file === e.file)
+		);
 		entries = [...keep, ...manifest];
 		manifest.length = 0;
 		manifest.push(...entries);
 	}
 	const texts = Object.fromEntries(Object.entries(allTexts()));
-	fs.writeFileSync(MES_FILE, JSON.stringify({ ...mesures, ...(Object.keys(fluidite).length ? { fluidite } : {}) }, null, 1));
-	fs.writeFileSync(MANIFEST_FILE, JSON.stringify({ captures: manifest, missing: missingAll(), texts, motion: motionFiles, journeys: journeySummaries, fluidite, components: componentIndex, variantNotes }, null, 1));
+	fs.writeFileSync(
+		MES_FILE,
+		JSON.stringify({ ...mesures, ...(Object.keys(fluidite).length ? { fluidite } : {}) }, null, 1)
+	);
+	fs.writeFileSync(
+		MANIFEST_FILE,
+		JSON.stringify(
+			{
+				captures: manifest,
+				missing: missingAll(),
+				texts,
+				motion: motionFiles,
+				journeys: journeySummaries,
+				fluidite,
+				components: componentIndex,
+				variantNotes
+			},
+			null,
+			1
+		)
+	);
 }
 
 // ---------------------------------------------------------------- P0 driver
@@ -1461,7 +1902,14 @@ async function afterReprise({ theme, w, h }) {
 			await waitTid(s.page, 'reprise');
 			await tapTid(s.page, 'reprise-back');
 			await waitTid(s.page, 'today');
-			await cap(s.page, { sid: 'S02', state: 'apres-reprise', theme, w, dataset: 'retour', expect: '/aujourdhui' });
+			await cap(s.page, {
+				sid: 'S02',
+				state: 'apres-reprise',
+				theme,
+				w,
+				dataset: 'retour',
+				expect: '/aujourdhui'
+			});
 		} finally {
 			await s.ctx.close();
 		}
@@ -1470,17 +1918,33 @@ async function afterReprise({ theme, w, h }) {
 
 async function stageP0() {
 	log('P0');
-	const sizes = QUICK ? [[360, 780]] : [[360, 780], [412, 915]];
+	const sizes = QUICK
+		? [[360, 780]]
+		: [
+				[360, 780],
+				[412, 915]
+			];
 	for (const theme of THEMES) {
 		for (const [w, h] of sizes) {
 			if (theme === 'light' && w === 412) continue;
-			await staticPass({ dataset: 'regulier', theme, w, h, screens: STATIC, extras: theme === 'dark' && w === 360 });
+			await staticPass({
+				dataset: 'regulier',
+				theme,
+				w,
+				h,
+				screens: STATIC,
+				extras: theme === 'dark' && w === 360
+			});
 			await onboardingPass({ theme, w, h });
 			await sessionPass({ theme, w, h });
 		}
 	}
 	for (const theme of THEMES) await voicePass({ theme });
-	for (const [theme, w, h] of [['dark', 360, 780], ['light', 360, 780], ['dark', 412, 915]]) {
+	for (const [theme, w, h] of [
+		['dark', 360, 780],
+		['light', 360, 780],
+		['dark', 412, 915]
+	]) {
 		if (QUICK && !(theme === 'dark' && w === 360)) continue;
 		await micPrompt({ theme, w, h });
 	}
@@ -1495,11 +1959,37 @@ async function stageP0() {
 		await miniPass({ dataset, kind: 'nominal' });
 	}
 	await afterReprise({ theme: 'dark', w: 360, h: 780 });
-	await staticPass({ dataset: 'retour', theme: 'light', w: 360, h: 780, screens: STATIC.filter((s) => s.onlyDataset === 'retour') });
-	await staticPass({ dataset: 'retour', theme: 'dark', w: 412, h: 915, screens: STATIC.filter((s) => s.onlyDataset === 'retour') });
+	await staticPass({
+		dataset: 'retour',
+		theme: 'light',
+		w: 360,
+		h: 780,
+		screens: STATIC.filter((s) => s.onlyDataset === 'retour')
+	});
+	await staticPass({
+		dataset: 'retour',
+		theme: 'dark',
+		w: 412,
+		h: 915,
+		screens: STATIC.filter((s) => s.onlyDataset === 'retour')
+	});
 	// the reference views of J1 / veteran for the session screens (data-dependent plans)
-	await sessionPass({ theme: 'dark', w: 360, h: 780, dataset: 'j1', want: new Set(['S04', 'S07', 'S23']), tag: 'walk-j1' });
-	await sessionPass({ theme: 'dark', w: 360, h: 780, dataset: 'veteran', want: new Set(['S04', 'S07', 'S23']), tag: 'walk-veteran' });
+	await sessionPass({
+		theme: 'dark',
+		w: 360,
+		h: 780,
+		dataset: 'j1',
+		want: new Set(['S04', 'S07', 'S23']),
+		tag: 'walk-j1'
+	});
+	await sessionPass({
+		theme: 'dark',
+		w: 360,
+		h: 780,
+		dataset: 'veteran',
+		want: new Set(['S04', 'S07', 'S23']),
+		tag: 'walk-veteran'
+	});
 }
 
 async function main() {
@@ -1521,14 +2011,19 @@ async function main() {
 		persist();
 		writeIndex();
 		await browser.close();
-		log(`done: ${manifest.length} images, ${missing.length} manques, ${consoleLog.length} erreurs console`);
+		log(
+			`done: ${manifest.length} images, ${missing.length} manques, ${consoleLog.length} erreurs console`
+		);
 	}
 }
 
 // ---------------------------------------------------------------- P1: motion strips
 async function stripImage(name, bufs, labels, note, cols = 8, frameW = 180) {
 	const html = `<!doctype html><meta charset=utf-8><style>${CSS} .g{gap:6px}img{width:${frameW}px;border:1px solid #666}figcaption{max-width:${frameW}px}</style><body style="padding:8px"><div class=g>${bufs
-		.map((b, i) => `<figure><img src="data:image/jpeg;base64,${b.toString('base64')}"><figcaption>${labels[i]}</figcaption></figure>`)
+		.map(
+			(b, i) =>
+				`<figure><img src="data:image/jpeg;base64,${b.toString('base64')}"><figcaption>${labels[i]}</figcaption></figure>`
+		)
 		.join('')}</div>`;
 	const file = `motion-${name}.png`;
 	await renderHtml(`motion-${name}.html`, html, file, cols * (frameW + 12) + 16);
@@ -1542,7 +2037,9 @@ async function motionStrip(page, cdp, name, note, act, { span = 4000, n = 8, rat
 	const bufs = [];
 	const labels = [];
 	const t0 = Date.now();
-	const running = Promise.resolve().then(act).catch((e) => miss(`motion ${name} action`, e.message));
+	const running = Promise.resolve()
+		.then(act)
+		.catch((e) => miss(`motion ${name} action`, e.message));
 	const iv = span / n;
 	for (let i = 0; i < n; i++) {
 		const wait = t0 + i * iv - Date.now();
@@ -1555,11 +2052,16 @@ async function motionStrip(page, cdp, name, note, act, { span = 4000, n = 8, rat
 	await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
 	await stripImage(name, bufs, labels, note);
 }
-const clickJs = (page, tid) => page.getByTestId(tid).first().evaluate((el) => el.click());
+const clickJs = (page, tid) =>
+	page
+		.getByTestId(tid)
+		.first()
+		.evaluate((el) => el.click());
 
 /** One forward step of a session: used to walk to a given state without caring what the plan contains. */
 async function advanceOne(page) {
-	if (await isVis(page, 'transition-screen')) return tapTid(page, 'rest-skip').then(() => sleep(400));
+	if (await isVis(page, 'transition-screen'))
+		return tapTid(page, 'rest-skip').then(() => sleep(400));
 	if (await isVis(page, 'hold-screen')) return runHold(page);
 	if (await isVis(page, 'side-switch')) {
 		if (await isVis(page, 'side-go')) await tapTid(page, 'side-go');
@@ -1573,7 +2075,9 @@ async function advanceOne(page) {
 
 async function motionSuite() {
 	log('P1 motion');
-	const s = await openCtx({ dataset: 'regulier', theme: 'dark', dsf: 1, tag: 'motion' }).catch((e) => miss('motion', e.message));
+	const s = await openCtx({ dataset: 'regulier', theme: 'dark', dsf: 1, tag: 'motion' }).catch(
+		(e) => miss('motion', e.message)
+	);
 	if (!s) return;
 	const { page } = s;
 	const cdp = await s.ctx.newCDPSession(page);
@@ -1583,16 +2087,48 @@ async function motionSuite() {
 			await startSession(page);
 			await waitTid(page, 'set-hand');
 			await sleep(600);
-			await safe('motion set-validee', () => motionStrip(page, cdp, 'serie-validee-vers-repos', 'Serie faite : ecran de saisie vers repos (animations x0,1)', () => clickJs(page, 'set-done')));
+			await safe('motion set-validee', () =>
+				motionStrip(
+					page,
+					cdp,
+					'serie-validee-vers-repos',
+					'Serie faite : ecran de saisie vers repos (animations x0,1)',
+					() => clickJs(page, 'set-done')
+				)
+			);
 			await waitTid(page, 'rest-hand');
 			await sleep(1500);
-			await safe('motion repos-suivante', () => motionStrip(page, cdp, 'repos-vers-serie-suivante', 'Passer le repos : repos vers serie suivante (x0,1)', () => clickJs(page, 'rest-skip')));
+			await safe('motion repos-suivante', () =>
+				motionStrip(
+					page,
+					cdp,
+					'repos-vers-serie-suivante',
+					'Passer le repos : repos vers serie suivante (x0,1)',
+					() => clickJs(page, 'rest-skip')
+				)
+			);
 			await waitTid(page, 'set-hand');
 			await sleep(1500);
 			await safe('motion feuille', async () => {
-				await motionStrip(page, cdp, 'feuille-ouverture', 'Ouverture de la feuille Plus (x0,1)', () => clickJs(page, 'more'));
+				await motionStrip(
+					page,
+					cdp,
+					'feuille-ouverture',
+					'Ouverture de la feuille Plus (x0,1)',
+					() => clickJs(page, 'more')
+				);
 				await sleep(1200);
-				await motionStrip(page, cdp, 'feuille-fermeture', 'Fermeture de la feuille Plus (x0,1)', () => page.getByTestId('sheet-close').last().evaluate((el) => el.click()));
+				await motionStrip(
+					page,
+					cdp,
+					'feuille-fermeture',
+					'Fermeture de la feuille Plus (x0,1)',
+					() =>
+						page
+							.getByTestId('sheet-close')
+							.last()
+							.evaluate((el) => el.click())
+				);
 				await sleep(1500);
 			});
 			await safe('motion maintien-pose', async () => {
@@ -1605,7 +2141,7 @@ async function motionSuite() {
 					page,
 					cdp,
 					'validation-par-maintien-posee',
-					'Maintien (300 ms) sur l\'ecran pose, temps reel (les minuteries JS ne sont pas ralenties)',
+					"Maintien (300 ms) sur l'ecran pose, temps reel (les minuteries JS ne sont pas ralenties)",
 					async () => {
 						await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 						await page.mouse.down();
@@ -1620,20 +2156,39 @@ async function motionSuite() {
 			});
 			await safe('motion transition-exercice', async () => {
 				for (let g = 0; g < 60; g++) {
-					const txt = (await page.getByTestId('set-hand').first().textContent({ timeout: 1000 }).catch(() => '')) ?? '';
+					const txt =
+						(await page
+							.getByTestId('set-hand')
+							.first()
+							.textContent({ timeout: 1000 })
+							.catch(() => '')) ?? '';
 					const m = txt.match(/Série\s+(\d+)\/(\d+)/);
 					if (m && m[1] === m[2]) break;
 					await advanceOne(page);
 				}
 				await sleep(800);
-				await motionStrip(page, cdp, 'transition-exercice-entree', 'Derniere serie d\'un exercice vers l\'ecran de transition S23 (x0,1)', () => clickJs(page, 'set-done'), { span: 4500 });
+				await motionStrip(
+					page,
+					cdp,
+					'transition-exercice-entree',
+					"Derniere serie d'un exercice vers l'ecran de transition S23 (x0,1)",
+					() => clickJs(page, 'set-done'),
+					{ span: 4500 }
+				);
 				for (let g = 0; g < 25 && !(await isVis(page, 'transition-screen')); g++) {
 					if (await isVis(page, 'rest-hand')) await tapTid(page, 'rest-skip');
 					else await sleep(300);
 				}
 				if (await isVis(page, 'transition-screen')) {
 					await sleep(1500);
-					await motionStrip(page, cdp, 'transition-exercice-sortie', 'Passer l\'ecran de transition S23 vers la premiere serie suivante (x0,1)', () => clickJs(page, 'rest-skip'), { span: 4500 });
+					await motionStrip(
+						page,
+						cdp,
+						'transition-exercice-sortie',
+						"Passer l'ecran de transition S23 vers la premiere serie suivante (x0,1)",
+						() => clickJs(page, 'rest-skip'),
+						{ span: 4500 }
+					);
 				}
 				await sleep(1500);
 			});
@@ -1642,7 +2197,14 @@ async function motionSuite() {
 				await tapTid(page, 'pause');
 				await waitTid(page, 'pause-sheet');
 				await sleep(1200);
-				await motionStrip(page, cdp, 'fin-de-seance-vers-bilan', 'Finir maintenant : seance vers bilan S11 (x0,1)', () => clickJs(page, 'pause-finish'), { span: 6000 });
+				await motionStrip(
+					page,
+					cdp,
+					'fin-de-seance-vers-bilan',
+					'Finir maintenant : seance vers bilan S11 (x0,1)',
+					() => clickJs(page, 'pause-finish'),
+					{ span: 6000 }
+				);
 			});
 		});
 	} finally {
@@ -1656,13 +2218,25 @@ async function motionSuite() {
 		try {
 			await startSession(r.page);
 			await waitTid(r.page, 'set-hand');
-			for (let i = 0; i < 5; i++) await r.page.getByTestId('stepper-inc').first().click({ timeout: 1500 }).catch(() => {});
+			for (let i = 0; i < 5; i++)
+				await r.page
+					.getByTestId('stepper-inc')
+					.first()
+					.click({ timeout: 1500 })
+					.catch(() => {});
 			await tapTid(r.page, 'set-done');
 			await waitTid(r.page, 'rest-hand');
 			await tapTid(r.page, 'pause');
 			await waitTid(r.page, 'pause-sheet');
 			await sleep(800);
-			await motionStrip(r.page, c2, 'record-tampon', 'Bilan avec un record : arrivee du tampon Record (x0,1)', () => clickJs(r.page, 'pause-finish'), { span: 6000 });
+			await motionStrip(
+				r.page,
+				c2,
+				'record-tampon',
+				'Bilan avec un record : arrivee du tampon Record (x0,1)',
+				() => clickJs(r.page, 'pause-finish'),
+				{ span: 6000 }
+			);
 		} finally {
 			await r.ctx.close();
 		}
@@ -1675,13 +2249,27 @@ async function motionSuite() {
 			await r.page.goto('/aujourdhui');
 			await waitTid(r.page, 'today');
 			await sleep(800);
-			await motionStrip(r.page, c2, 'changement-onglet', 'Onglet Aujourd\'hui vers Progres (x0,1)', () => clickJs(r.page, 'tab-progres'), { span: 4000 });
+			await motionStrip(
+				r.page,
+				c2,
+				'changement-onglet',
+				"Onglet Aujourd'hui vers Progres (x0,1)",
+				() => clickJs(r.page, 'tab-progres'),
+				{ span: 4000 }
+			);
 			await waitTid(r.page, 'progres');
 			await sleep(800);
 			await tapTid(r.page, 'link-historique');
 			await waitTid(r.page, 'historique');
 			await sleep(800);
-			await motionStrip(r.page, c2, 'retour-arriere', 'Retour arriere (goBack) de Historique vers Progres (x0,1)', () => r.page.goBack(), { span: 4000 });
+			await motionStrip(
+				r.page,
+				c2,
+				'retour-arriere',
+				'Retour arriere (goBack) de Historique vers Progres (x0,1)',
+				() => r.page.goBack(),
+				{ span: 4000 }
+			);
 		} finally {
 			await r.ctx.close();
 		}
@@ -1698,7 +2286,14 @@ async function stageP1() {
 
 // ---------------------------------------------------------------- P2: fluidity (CPU x4)
 const FX_INIT = () => {
-	const fx = (window.__fx = { frames: 0, t0: performance.now(), long: [], cls: 0, ev: [], on: true });
+	const fx = (window.__fx = {
+		frames: 0,
+		t0: performance.now(),
+		long: [],
+		cls: 0,
+		ev: [],
+		on: true
+	});
 	const loop = () => {
 		if (!fx.on) return;
 		fx.frames++;
@@ -1707,7 +2302,11 @@ const FX_INIT = () => {
 	requestAnimationFrame(loop);
 	const obs = (type, cb, extra = {}) => {
 		try {
-			new PerformanceObserver((l) => l.getEntries().forEach(cb)).observe({ type, buffered: false, ...extra });
+			new PerformanceObserver((l) => l.getEntries().forEach(cb)).observe({
+				type,
+				buffered: false,
+				...extra
+			});
 		} catch {
 			/* unsupported */
 		}
@@ -1731,7 +2330,13 @@ async function fxMeasure(page, name, act, windowMs = 900) {
 	await sleep(windowMs);
 	const r = await page.evaluate(() => {
 		const fx = window.__fx;
-		return { frames: fx.frames, ms: performance.now() - fx.t0, long: fx.long, cls: fx.cls, ev: fx.ev };
+		return {
+			frames: fx.frames,
+			ms: performance.now() - fx.t0,
+			long: fx.long,
+			cls: fx.cls,
+			ev: fx.ev
+		};
 	});
 	(fluidite.transitions ??= {})[name] = {
 		fps: Math.round((r.frames / r.ms) * 1000),
@@ -1747,7 +2352,13 @@ async function fxMeasure(page, name, act, windowMs = 900) {
 
 async function fluiditySuite() {
 	log('P2 fluidity');
-	const s = await openCtx({ dataset: 'regulier', theme: 'dark', dsf: 1, cpu: 4, tag: 'fluidite' }).catch((e) => miss('fluidite', e.message));
+	const s = await openCtx({
+		dataset: 'regulier',
+		theme: 'dark',
+		dsf: 1,
+		cpu: 4,
+		tag: 'fluidite'
+	}).catch((e) => miss('fluidite', e.message));
 	if (!s) return;
 	const { page } = s;
 	await page.addInitScript(FX_INIT);
@@ -1767,7 +2378,9 @@ async function fluiditySuite() {
 			await waitTid(page, 'set-hand');
 			await sleep(500);
 			await fxMeasure(page, 'ouverture feuille Plus', () => tapTid(page, 'more'));
-			await fxMeasure(page, 'fermeture feuille', () => page.getByTestId('sheet-close').last().click());
+			await fxMeasure(page, 'fermeture feuille', () =>
+				page.getByTestId('sheet-close').last().click()
+			);
 			await sleep(400);
 			await backToSet(page);
 			await setPosture(page, 'posed');
@@ -1784,7 +2397,12 @@ async function fluiditySuite() {
 			await setPosture(page, 'hand');
 			await sleep(600);
 			for (let g = 0; g < 60; g++) {
-				const txt = (await page.getByTestId('set-hand').first().textContent({ timeout: 1000 }).catch(() => '')) ?? '';
+				const txt =
+					(await page
+						.getByTestId('set-hand')
+						.first()
+						.textContent({ timeout: 1000 })
+						.catch(() => '')) ?? '';
 				const m = txt.match(/Série\s+(\d+)\/(\d+)/);
 				if (m && m[1] === m[2]) break;
 				await advanceOne(page);
@@ -1795,7 +2413,8 @@ async function fluiditySuite() {
 				if (await isVis(page, 'rest-hand')) await tapTid(page, 'rest-skip');
 				else await sleep(300);
 			}
-			if (await isVis(page, 'transition-screen')) await fxMeasure(page, 'sortie de transition S23', () => tapTid(page, 'rest-skip'));
+			if (await isVis(page, 'transition-screen'))
+				await fxMeasure(page, 'sortie de transition S23', () => tapTid(page, 'rest-skip'));
 			await backToSet(page);
 			await tapTid(page, 'pause');
 			await waitTid(page, 'pause-sheet');
@@ -1806,13 +2425,19 @@ async function fluiditySuite() {
 		await s.ctx.close();
 	}
 	await safe('fluidite navigation', async () => {
-		const n = await openCtx({ dataset: 'regulier', theme: 'dark', dsf: 1, cpu: 4, tag: 'fluidite-nav' });
+		const n = await openCtx({
+			dataset: 'regulier',
+			theme: 'dark',
+			dsf: 1,
+			cpu: 4,
+			tag: 'fluidite-nav'
+		});
 		await n.page.addInitScript(FX_INIT);
 		try {
 			await n.page.goto('/aujourdhui');
 			await waitTid(n.page, 'today');
 			await n.page.evaluate(FX_INIT);
-			await fxMeasure(n.page, 'changement d\'onglet (Progres)', () => tapTid(n.page, 'tab-progres'));
+			await fxMeasure(n.page, "changement d'onglet (Progres)", () => tapTid(n.page, 'tab-progres'));
 			await waitTid(n.page, 'progres');
 			await tapTid(n.page, 'link-historique');
 			await waitTid(n.page, 'historique');
@@ -1829,11 +2454,14 @@ async function fluiditySuite() {
 		const p = await c.ctx.newPage();
 		await p.addInitScript(() => {
 			new MutationObserver(() => {
-				if (!window.__ttf && document.querySelector('[data-testid=session-card]')) window.__ttf = performance.now();
+				if (!window.__ttf && document.querySelector('[data-testid=session-card]'))
+					window.__ttf = performance.now();
 			}).observe(document, { childList: true, subtree: true });
 			window.__lcp = 0;
 			try {
-				new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.__lcp = e.startTime))).observe({ type: 'largest-contentful-paint', buffered: true });
+				new PerformanceObserver((l) =>
+					l.getEntries().forEach((e) => (window.__lcp = e.startTime))
+				).observe({ type: 'largest-contentful-paint', buffered: true });
 			} catch {
 				/* unsupported */
 			}
@@ -1848,7 +2476,12 @@ async function fluiditySuite() {
 			lcp: window.__lcp,
 			fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null
 		}));
-		fluidite.coldStart = { firstUseful: Math.round(r.firstUseful ?? 0), lcp: Math.round(r.lcp), fcp: Math.round(r.fcp ?? 0), note: 'CPU x4, cache HTTP vide, service worker bloque (donc pire cas)' };
+		fluidite.coldStart = {
+			firstUseful: Math.round(r.firstUseful ?? 0),
+			lcp: Math.round(r.lcp),
+			fcp: Math.round(r.fcp ?? 0),
+			note: 'CPU x4, cache HTTP vide, service worker bloque (donc pire cas)'
+		};
 		log('cold start', JSON.stringify(fluidite.coldStart));
 		await c.ctx.close();
 	});
@@ -1857,7 +2490,9 @@ async function fluiditySuite() {
 // ---------------------------------------------------------------- P2: journeys
 async function journey({ name, dataset = 'regulier', mic = 'later', note = '' }, body) {
 	log('parcours', name);
-	const s = await openCtx({ dataset, theme: 'dark', dsf: 1, mic, tag: 'parcours' }).catch((e) => miss(`parcours ${name}`, e.message));
+	const s = await openCtx({ dataset, theme: 'dark', dsf: 1, mic, tag: 'parcours' }).catch((e) =>
+		miss(`parcours ${name}`, e.message)
+	);
 	if (!s) return;
 	const { page } = s;
 	const frames = [];
@@ -1890,11 +2525,22 @@ async function journey({ name, dataset = 'regulier', mic = 'later', note = '' },
 			const file = `parcours-${name}.png`;
 			await safe(`parcours ${name} image`, async () => {
 				const html = `<!doctype html><meta charset=utf-8><style>${CSS} .g{gap:6px}img{width:110px;border:1px solid #666}figcaption{max-width:110px;font-size:10px}</style><body style="padding:8px"><div class=g>${frames
-					.map((b, i) => `<figure><img src="data:image/jpeg;base64,${b.toString('base64')}"><figcaption>${labels[i]}</figcaption></figure>`)
+					.map(
+						(b, i) =>
+							`<figure><img src="data:image/jpeg;base64,${b.toString('base64')}"><figcaption>${labels[i]}</figcaption></figure>`
+					)
 					.join('')}</div>`;
 				await renderHtml(`parcours-${name}.html`, html, file, 10 * 122 + 16);
 			});
-			journeySummaries.push({ name, taps, voice, seconds: Math.round((Date.now() - t0) / 1000), screens, file, note: [note, voice ? `${voice} enonces vocaux (hors taps)` : ''].filter(Boolean).join('; ') });
+			journeySummaries.push({
+				name,
+				taps,
+				voice,
+				seconds: Math.round((Date.now() - t0) / 1000),
+				screens,
+				file,
+				note: [note, voice ? `${voice} enonces vocaux (hors taps)` : ''].filter(Boolean).join('; ')
+			});
 		}
 		await s.ctx.close();
 	}
@@ -1904,56 +2550,72 @@ async function sets(J, until, max = 60) {
 	for (let g = 0; g < max; g++) {
 		if (await until()) return;
 		const p = J.page;
-		if (await isVis(p, 'transition-screen')) await J.tap('passer la transition', () => tapTid(p, 'rest-skip'));
+		if (await isVis(p, 'transition-screen'))
+			await J.tap('passer la transition', () => tapTid(p, 'rest-skip'));
 		else if (await isVis(p, 'hold-screen')) await J.tap('maintenir (chrono)', () => runHold(p));
-		else if (await isVis(p, 'side-switch')) await J.tap('changer de cote', async () => ((await isVis(p, 'side-go')) ? tapTid(p, 'side-go') : sleep(1500)));
-		else if (await isVis(p, 'rest-hand')) await J.tap('passer le repos', () => tapTid(p, 'rest-skip'));
+		else if (await isVis(p, 'side-switch'))
+			await J.tap('changer de cote', async () =>
+				(await isVis(p, 'side-go')) ? tapTid(p, 'side-go') : sleep(1500)
+			);
+		else if (await isVis(p, 'rest-hand'))
+			await J.tap('passer le repos', () => tapTid(p, 'rest-skip'));
 		else if (await isVis(p, 'set-hand')) await J.tap('serie faite', () => tapTid(p, 'set-done'));
 		else await sleep(400);
 	}
 }
 
 async function journeys() {
-	await journey({ name: 'premier-lancement', dataset: 'vide', note: 'de l\'onboarding a la fin de la premiere seance (coach, 4 jours, 30 min)' }, async (J) => {
-		const p = J.page;
-		await J.nav('ouverture de l\'app', () => p.goto('/'));
-		await p.waitForURL(/onboarding/, { timeout: 8000 }).catch(() => {});
-		await J.tap('objectif', () => tapTid(p, 'goal-hypertrophy'));
-		await J.tap('experience', () => tapTid(p, 'exp-intermediate'));
-		await J.tap('materiel : halteres', () => tapTid(p, 'eq-dumbbells-toggle'));
-		await J.tap('materiel : barre', () => tapTid(p, 'eq-pullup-toggle'));
-		await J.tap('continuer', () => tapTid(p, 'continue'));
-		await J.tap('jour', () => tapTid(p, 'day-1'));
-		await J.tap('duree', () => tapTid(p, 'min-30'));
-		await J.tap('continuer', () => tapTid(p, 'continue'));
-		await waitTid(p, 'ton-plan');
-		await J.tap('C\'est parti', () => tapTid(p, 'start'));
-		await waitTid(p, 'today');
-		await J.tap('Demarrer', () => tapTid(p, 'start'));
-		await waitTid(p, 'set-hand');
-		await sets(J, async () => p.url().includes('/bilan'), 70);
-		if (!p.url().includes('/bilan')) {
-			await backToSet(p);
-			await J.tap('pause', () => tapTid(p, 'pause'));
-			await J.tap('finir maintenant', () => tapTid(p, 'pause-finish'));
+	await journey(
+		{
+			name: 'premier-lancement',
+			dataset: 'vide',
+			note: "de l'onboarding a la fin de la premiere seance (coach, 4 jours, 30 min)"
+		},
+		async (J) => {
+			const p = J.page;
+			await J.nav("ouverture de l'app", () => p.goto('/'));
+			await p.waitForURL(/onboarding/, { timeout: 8000 }).catch(() => {});
+			await J.tap('objectif', () => tapTid(p, 'goal-hypertrophy'));
+			await J.tap('experience', () => tapTid(p, 'exp-intermediate'));
+			await J.tap('materiel : halteres', () => tapTid(p, 'eq-dumbbells-toggle'));
+			await J.tap('materiel : barre', () => tapTid(p, 'eq-pullup-toggle'));
+			await J.tap('continuer', () => tapTid(p, 'continue'));
+			await J.tap('jour', () => tapTid(p, 'day-1'));
+			await J.tap('duree', () => tapTid(p, 'min-30'));
+			await J.tap('continuer', () => tapTid(p, 'continue'));
+			await waitTid(p, 'ton-plan');
+			await J.tap("C'est parti", () => tapTid(p, 'start'));
+			await waitTid(p, 'today');
+			await J.tap('Demarrer', () => tapTid(p, 'start'));
+			await waitTid(p, 'set-hand');
+			await sets(J, async () => p.url().includes('/bilan'), 70);
+			if (!p.url().includes('/bilan')) {
+				await backToSet(p);
+				await J.tap('pause', () => tapTid(p, 'pause'));
+				await J.tap('finir maintenant', () => tapTid(p, 'pause-finish'));
+			}
+			await waitTid(p, 'bilan');
+			await J.tap('ressenti : correct', () => tapTid(p, 'feel-ok'));
 		}
-		await waitTid(p, 'bilan');
-		await J.tap('ressenti : correct', () => tapTid(p, 'feel-ok'));
-	});
+	);
 	await journey({ name: 'seance-habituelle', note: 'deux premiers exercices' }, async (J) => {
 		const p = J.page;
-		await J.nav('Aujourd\'hui', () => p.goto('/aujourdhui'));
+		await J.nav("Aujourd'hui", () => p.goto('/aujourdhui'));
 		await waitTid(p, 'today');
 		await J.tap('Demarrer', () => tapTid(p, 'start'));
 		await waitTid(p, 'set-hand');
 		let transitions = 0;
-		await sets(J, async () => {
-			if (await isVis(p, 'transition-screen')) {
-				transitions++;
-				if (transitions >= 2) return true;
-			}
-			return false;
-		}, 40);
+		await sets(
+			J,
+			async () => {
+				if (await isVis(p, 'transition-screen')) {
+					transitions++;
+					if (transitions >= 2) return true;
+				}
+				return false;
+			},
+			40
+		);
 	});
 	await journey({ name: 'retour-apres-absence', dataset: 'retour' }, async (J) => {
 		const p = J.page;
@@ -1961,12 +2623,16 @@ async function journeys() {
 		await waitTid(p, 'reprise');
 		await J.tap('Reprendre', () => tapTid(p, 'reprise-go'));
 		await waitTid(p, 'set-hand');
-		await sets(J, async () => (await isVis(p, 'rest-hand')) || (await isVis(p, 'transition-screen')), 6);
+		await sets(
+			J,
+			async () => (await isVis(p, 'rest-hand')) || (await isVis(p, 'transition-screen')),
+			6
+		);
 		await sets(J, async () => false, 3);
 	});
 	await journey({ name: 'remplacer-exercice' }, async (J) => {
 		const p = J.page;
-		await J.nav('Aujourd\'hui', () => p.goto('/aujourdhui'));
+		await J.nav("Aujourd'hui", () => p.goto('/aujourdhui'));
 		await waitTid(p, 'today');
 		await J.tap('Demarrer', () => tapTid(p, 'start'));
 		await waitTid(p, 'set-hand');
@@ -1980,25 +2646,28 @@ async function journeys() {
 			if (!(await isVis(p, 'set-hand'))) await backToSet(p);
 		});
 	});
-	await journey({ name: 'corriger-erreur-voix', mic: 'granted', note: 'voix simulee (fake engine)' }, async (J) => {
-		const p = J.page;
-		await J.nav('Aujourd\'hui', () => p.goto('/aujourdhui'));
-		await waitTid(p, 'today');
-		await J.tap('Demarrer', () => tapTid(p, 'start'));
-		await waitTid(p, 'set-hand');
-		await p.waitForFunction(() => !!window.__helioFakeVoice && !!window.__helioFakePosture);
-		await J.nav('poser le telephone', () => setPosture(p, 'posed'));
-		await waitTid(p, 'set-posed');
-		const nums = 'un deux trois quatre cinq six sept huit neuf dix onze douze';
-		await J.tap('compte a voix haute', () => say(p, nums), 'voice');
-		await J.tap('« stop »', () => say(p, `${nums} stop`, true), 'voice');
-		await waitTid(p, 'rest-posed').catch(() => {});
-		await J.tap('« non onze »', () => say(p, 'non onze', true), 'voice');
-		await J.tap('« go »', () => say(p, 'go', true), 'voice');
-	});
+	await journey(
+		{ name: 'corriger-erreur-voix', mic: 'granted', note: 'voix simulee (fake engine)' },
+		async (J) => {
+			const p = J.page;
+			await J.nav("Aujourd'hui", () => p.goto('/aujourdhui'));
+			await waitTid(p, 'today');
+			await J.tap('Demarrer', () => tapTid(p, 'start'));
+			await waitTid(p, 'set-hand');
+			await p.waitForFunction(() => !!window.__helioFakeVoice && !!window.__helioFakePosture);
+			await J.nav('poser le telephone', () => setPosture(p, 'posed'));
+			await waitTid(p, 'set-posed');
+			const nums = 'un deux trois quatre cinq six sept huit neuf dix onze douze';
+			await J.tap('compte a voix haute', () => say(p, nums), 'voice');
+			await J.tap('« stop »', () => say(p, `${nums} stop`, true), 'voice');
+			await waitTid(p, 'rest-posed').catch(() => {});
+			await J.tap('« non onze »', () => say(p, 'non onze', true), 'voice');
+			await J.tap('« go »', () => say(p, 'go', true), 'voice');
+		}
+	);
 	await journey({ name: 'consulter-progres' }, async (J) => {
 		const p = J.page;
-		await J.nav('Aujourd\'hui', () => p.goto('/aujourdhui'));
+		await J.nav("Aujourd'hui", () => p.goto('/aujourdhui'));
 		await waitTid(p, 'today');
 		await J.tap('onglet Progres', () => tapTid(p, 'tab-progres'));
 		await waitTid(p, 'progres');
@@ -2009,7 +2678,7 @@ async function journeys() {
 	});
 	await journey({ name: 'changer-reglage' }, async (J) => {
 		const p = J.page;
-		await J.nav('Aujourd\'hui', () => p.goto('/aujourdhui'));
+		await J.nav("Aujourd'hui", () => p.goto('/aujourdhui'));
 		await waitTid(p, 'today');
 		await J.tap('avatar : Reglages', () => tapTid(p, 'avatar'));
 		await waitTid(p, 'reglages');
@@ -2024,7 +2693,9 @@ async function journeys() {
 
 async function backAndroid() {
 	log('retour Android');
-	const s = await openCtx({ dataset: 'regulier', theme: 'dark', dsf: 1, tag: 'back' }).catch((e) => miss('retour android', e.message));
+	const s = await openCtx({ dataset: 'regulier', theme: 'dark', dsf: 1, tag: 'back' }).catch((e) =>
+		miss('retour android', e.message)
+	);
 	if (!s) return;
 	const { page } = s;
 	const rows = [];
@@ -2035,14 +2706,75 @@ async function backAndroid() {
 	const cases = [
 		['/progres (onglet)', fromTab('tab-progres', 'progres')],
 		['/plan (onglet)', fromTab('tab-plan', 'plan')],
-		['/historique', async () => { await fromTab('tab-progres', 'progres')(); await tapTid(page, 'link-historique'); await waitTid(page, 'historique'); }],
-		['/bibliotheque', async () => { await fromTab('tab-progres', 'progres')(); await tapTid(page, 'link-bibliotheque'); await waitTid(page, 'bibliotheque'); }],
-		['/reglages (avatar)', async () => { await tapTid(page, 'avatar'); await waitTid(page, 'reglages'); }],
-		['/preparer', async () => { await tapTid(page, 'prepare'); await waitTid(page, 'preparer'); }],
-		['/test-voix', async () => { await tapTid(page, 'avatar'); await waitTid(page, 'reglages'); await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true))); await tapTid(page, 'link-voice-test'); await waitTid(page, 'test-voix'); }],
-		['/seance (apres Demarrer)', async () => { await tapTid(page, 'start'); await waitTid(page, 'set-hand'); }],
-		['/seance/remplacer', async () => { await tapTid(page, 'start'); await waitTid(page, 'set-hand'); await tapTid(page, 'more'); await tapTid(page, 'replace'); await waitTid(page, 'replace-sheet'); }],
-		['/seance/bilan', async () => { await tapTid(page, 'start'); await waitTid(page, 'set-hand'); await tapTid(page, 'set-done'); await waitTid(page, 'rest-hand'); await finishViaPause(page); }]
+		[
+			'/historique',
+			async () => {
+				await fromTab('tab-progres', 'progres')();
+				await tapTid(page, 'link-historique');
+				await waitTid(page, 'historique');
+			}
+		],
+		[
+			'/bibliotheque',
+			async () => {
+				await fromTab('tab-progres', 'progres')();
+				await tapTid(page, 'link-bibliotheque');
+				await waitTid(page, 'bibliotheque');
+			}
+		],
+		[
+			'/reglages (avatar)',
+			async () => {
+				await tapTid(page, 'avatar');
+				await waitTid(page, 'reglages');
+			}
+		],
+		[
+			'/preparer',
+			async () => {
+				await tapTid(page, 'prepare');
+				await waitTid(page, 'preparer');
+			}
+		],
+		[
+			'/test-voix',
+			async () => {
+				await tapTid(page, 'avatar');
+				await waitTid(page, 'reglages');
+				await page.evaluate(() =>
+					document.querySelectorAll('details').forEach((d) => (d.open = true))
+				);
+				await tapTid(page, 'link-voice-test');
+				await waitTid(page, 'test-voix');
+			}
+		],
+		[
+			'/seance (apres Demarrer)',
+			async () => {
+				await tapTid(page, 'start');
+				await waitTid(page, 'set-hand');
+			}
+		],
+		[
+			'/seance/remplacer',
+			async () => {
+				await tapTid(page, 'start');
+				await waitTid(page, 'set-hand');
+				await tapTid(page, 'more');
+				await tapTid(page, 'replace');
+				await waitTid(page, 'replace-sheet');
+			}
+		],
+		[
+			'/seance/bilan',
+			async () => {
+				await tapTid(page, 'start');
+				await waitTid(page, 'set-hand');
+				await tapTid(page, 'set-done');
+				await waitTid(page, 'rest-hand');
+				await finishViaPause(page);
+			}
+		]
 	];
 	try {
 		for (const [from, via] of cases) {
@@ -2073,10 +2805,24 @@ async function backAndroid() {
 
 async function stageP2() {
 	if (ONLY && ![...ONLY].some((x) => x.startsWith('MOTION') || x.startsWith('P2'))) {
-		await sessionPass({ theme: 'dark', w: 780, h: 360, want: new Set(['S05', 'S06', 'S07P']), landscape: true, tag: 'paysage' });
+		await sessionPass({
+			theme: 'dark',
+			w: 780,
+			h: 360,
+			want: new Set(['S05', 'S06', 'S07P']),
+			landscape: true,
+			tag: 'paysage'
+		});
 		return;
 	}
-	await sessionPass({ theme: 'dark', w: 780, h: 360, want: new Set(['S05', 'S06', 'S07P']), landscape: true, tag: 'paysage' });
+	await sessionPass({
+		theme: 'dark',
+		w: 780,
+		h: 360,
+		want: new Set(['S05', 'S06', 'S07P']),
+		landscape: true,
+		tag: 'paysage'
+	});
 	await fluiditySuite();
 	await journeys();
 	await backAndroid();
