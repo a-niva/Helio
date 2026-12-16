@@ -307,10 +307,10 @@
 		padding-top: var(--s-3);
 		border-top: var(--b-1) solid var(--line);
 	}
-	.rs-dock {
+	.dock.rs-dock {
 		flex-direction: row;
 	}
-	.rs-dock > :global(.btn) {
+	.dock.rs-dock > :global(.btn) {
 		flex: 1;
 	}
 	.rs-skip {
