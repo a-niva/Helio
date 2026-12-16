@@ -117,7 +117,10 @@
 		</div>
 
 		<p class="label bl-meta" data-testid="bilan-meta">
-			{#if view.variant === 'record'}{summary.durationMin}&nbsp;min · {summary.sets}&nbsp;séries{:else}{summary.durationMin}&nbsp;min{/if}
+			{#if view.variant === 'record'}{summary.durationMin}&nbsp;min · {summary.sets}&nbsp;{summary.sets >
+				1
+					? 'séries'
+					: 'série'}{:else}{summary.durationMin}&nbsp;min{/if}
 		</p>
 		{#if volume}
 			<p class="data dust bl-vol" data-testid="volume">
