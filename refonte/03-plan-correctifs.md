@@ -6,12 +6,12 @@
 
 | Vague | Lot | Branche | Statut | Fusion dans dev |
 |---|---|---|---|---|
-| 1 | R1 Navigation et robustesse | `rv/r1-nav` | en cours (Sonnet) | — |
-| 1 | R2 Affichage 360 px et bugs visuels | `rv/r2-affichage` | en cours (Sonnet) | — |
+| 1 | R1 Navigation et robustesse | `rv/r1-nav` | fusionné | 16a3c1d |
+| 1 | R2 Affichage 360 px et bugs visuels | `rv/r2-affichage` | fusionné (+ correctif pilote : compteur posé « prévu ») | 16a3c1d |
 | 1 | R3 Retours et mouvement | `rv/r3-retours` | fusionné | b4b9ad4 |
-| 1b | R4 Lexique et formats | `rv/r4-lexique` | spec prête, à lancer après fusion de R1 à R3 | — |
-| 2 | W2 Recomposition des écrans clés (entre-deux, bilan, Aujourd'hui, série en main, Progrès) | — | spec à écrire par le pilote, maquettes à valider | — |
-| 3 | W3 Identité (deux registres, bande de chantier, typographie) | — | attend les réponses de la porte G1 (`00-constat.md` §11) | — |
+| 1b | R4 Lexique et formats | `rv/r4-lexique` | en cours (Sonnet) | — |
+| 2 | V0 Socle v4 (jetons, en-tête, segments fantômes, pastille, mouvement) | `rv/v0-socle` | en cours (Opus) | — |
+| 2 | V1 Séance · V2 Bilan · V3 Aujourd'hui · V4 Données (Progrès, fiche, historique) | — | specs à écrire après V0, vision fixée dans `01-vision.md` | — |
 
 ## Priorités et raisons
 
@@ -337,6 +337,56 @@ Ne change **aucune logique**, aucune mise en page, aucun style. Les e2e et unita
 - Tests verts.
 - Banc relancé sur S02, S04, S07, S11 et S14 : regarde 2 captures au plus.
 
-## §W2 et §W3
+## Points à surveiller
+- e2e `seance.spec.ts` « plan de séance : passer, reprendre, série bonus, y aller » a échoué une fois en suite complète, puis passé seul. Probablement le temps de l'animation de sortie de la feuille (R3).
 
-Les specs seront écrites par le pilote après la vague 1. Pour W3, il faut d'abord les réponses de la porte G1.
+## §V0. Socle v4 (Opus) — branche `rv/v0-socle`, worktree `rv-v0`, ports e2e 4186 et bench 4196
+
+**Référence :** `refonte/01-vision.md`, en entier, et en particulier ses §2, §3, §5.1, §5.2 et §6. Les lots d'écran V1 à V4 construiront sur ce socle : ses composants doivent être **génériques, documentés en tête de fichier, et présents dans `/dev/ui`**.
+
+**Fichiers possédés :**
+- `src/lib/ui/tokens.css`, `motion.css`, `motion.ts`, `theme.ts` (la couleur de la barre système) ;
+- `src/lib/ui/index.ts` (ajouts seulement) ;
+- les nouveaux composants `src/lib/ui/SessionProgress.svelte`, `GhostDigits.svelte`, `CoachBadge.svelte` ;
+- `src/lib/ui/SessionHeader.svelte`, `src/routes/seance/SessionHeader.svelte`, `src/lib/ui/SessionRail.svelte`, `src/lib/ui/HazardBar.svelte` (suppression si plus utilisé) ;
+- `src/lib/ui/PosedLayout.svelte`, `src/lib/ui/VoiceCounter.svelte`, `src/lib/ui/RestRing.svelte`, `src/lib/ui/HoldTimer.svelte` ;
+- `src/routes/seance/+layout.svelte` (la bande de chantier seulement) ;
+- `src/routes/dev/ui/+page.svelte` ;
+- les tests associés.
+
+Ne touche à aucun texte visible, sauf pour les nouveaux composants : le lot R4 tourne en parallèle sur les textes.
+
+**Items :**
+
+1. **Jetons v4** (`01-vision.md` §3), dans les deux thèmes.
+   - Garde les alias existants, ajoute `--ghost`. Le sombre reste le thème par défaut.
+   - La couleur de la barre système en sombre devient `#000000` (`theme.ts` et sa constante).
+   - Vérifie avec `src/lib/ui/contrast.ts`, ou un test, que `--dust` atteint au moins 4,5 sur `--floor` dans les deux thèmes.
+2. **Bande de chantier supprimée** partout, en séance et posée. Supprime `HazardBar` si plus rien ne l'utilise. Adapte les e2e qui la cherchent.
+3. **`SessionProgress`**, qui remplace le rail de traits de l'en-tête de séance (`01-vision.md` §5.1) :
+   - barre de 6 px, rail `--slab-2`, remplissage `--bone` égal à exercices terminés / total, animée en `--d-3` ;
+   - à droite, l'étiquette mono « Exo {n}/{N} » ;
+   - Pause conserve 56 px.
+   - L'état du micro ne s'affiche que s'il est **anormal** : voix activée et micro coupé, refusé ou en erreur. Sinon il est masqué.
+   - Lis `src/lib/session/controller.svelte.ts` pour la source des exercices terminés. Calcule-les dans une fonction pure testée si ce n'est pas déjà exposé.
+4. **`GhostDigits`.** Il prend `text` (par exemple « 1:24 », « 8 », « 120 ») et rend le texte par-dessus son fantôme : même nombre de caractères, chaque chiffre remplacé par « 8 », les deux-points gardés, en `--ghost`, `aria-hidden`, avec exactement la même police et la même taille, superposé (grille avec les deux couches dans la même cellule).
+   - L'utiliser dans `VoiceCounter` (taille géante seulement), dans le minuteur posé (`RestRing` et le minuteur de `RestPosed` s'il est séparé) et dans `HoldTimer`.
+   - L'ajustement en `cqi` du lot R2 doit rester intact : les e2e R2-1 passent toujours.
+5. **`CoachBadge`** (`01-vision.md` §5.4, choix 5C) : pastille en ligne.
+   - **Props :** `text` (« ↑2 kg », « +1 rep », « ↓ »), `onclick`, `label` pour l'accessibilité (« Pourquoi ce changement ? »).
+   - **Style :** JetBrains Mono 600, 12 px, fond `--coach`, texte `--floor`, padding 2 px 6 px, rayon `--r-1`.
+   - **Cible :** zone tactile de 44 px (56 px dans `.seance`) par un pseudo-élément, le visuel reste petit.
+   - Il n'est pas encore branché dans les écrans (lots V1 à V4). Montre-le dans `/dev/ui`.
+6. **Mouvement festif** (`01-vision.md` §6), dans `motion.css` et `motion.ts` :
+   - `m-count-pop` : échelle 1,4 → 0,92 → 1,06 → 1, 320 ms, `--e-spring`.
+   - `m-ripple` : anneau os de 6 px, échelle 0,6 → 1,25, opacité 0,9 → 0, 360 ms. Une variante `--pr` sert au record.
+   - `m-stamp` mis à jour : échelle 1,8 et −8° vers échelle 1 et −4°, 280 ms.
+   - Branche `m-count-pop` et `m-ripple` sur `VoiceCounter` en taille géante, à chaque changement de valeur comptée, jamais en état « prévu ».
+   - Mouvement réduit : fondu `--d-2` seulement.
+   - Expose dans `motion.ts` une fonction `celebrate(node, kind: 'set' | 'record')` réutilisable par V1 et V2.
+7. **Catalogue `/dev/ui`** : une section « Socle v4 » montre `SessionProgress` (0 %, 40 %, 100 %, micro normal et anormal), `GhostDigits` (« 8 », « 1:24 », « 10:00 »), `CoachBadge`, et un bouton qui rejoue `celebrate`.
+
+**Acceptation :**
+- check, lint, unitaires (dont les contrastes v4 et le calcul d'avancement), e2e complets ;
+- banc `--quick --only S04,S05,S07P,S02` ;
+- regarde S05 et S07P en sombre, et S04 en clair (3 images au plus).
