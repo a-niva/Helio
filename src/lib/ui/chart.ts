@@ -1,4 +1,19 @@
-/** Pure helpers of the line charts (no DOM). */
+/** Pure helpers of the charts (no DOM). */
+
+/** One point of the interactive time series (ChartPro). */
+export interface ChartProPoint {
+	id: string;
+	at: number;
+	y: number;
+	/** Usual variation band, drawn when low < high somewhere. */
+	low?: number;
+	high?: number;
+	record?: boolean;
+	/** Short date shown on the axis and in the tooltip ("12 déc."). */
+	date: string;
+	/** Third line of the tooltip ("22 kg × 13 · 12 · 11 · 2 en réserve"). */
+	detail?: string;
+}
 
 const NICE = [1, 2, 5];
 
@@ -43,4 +58,161 @@ export function bestPointIndex(ys: readonly number[]): number {
 	let best = -1;
 	for (let i = 0; i < ys.length; i++) if (best < 0 || ys[i] > ys[best]) best = i;
 	return best;
+}
+
+const DAY_MS = 86_400_000;
+
+/** Index of the value of `xs` (ascending) closest to `x`; the earlier one on a tie, -1 when empty. */
+export function nearestIndex(xs: readonly number[], x: number): number {
+	if (xs.length === 0) return -1;
+	let lo = 0;
+	let hi = xs.length - 1;
+	while (hi - lo > 1) {
+		const mid = (lo + hi) >> 1;
+		if (xs[mid] <= x) lo = mid;
+		else hi = mid;
+	}
+	return Math.abs(xs[hi] - x) < Math.abs(xs[lo] - x) ? hi : lo;
+}
+
+/** Points that get a dot: all of them up to `max`, otherwise only the special ones (last, best). */
+export function markerIndices(n: number, special: readonly number[], max = 24): number[] {
+	if (n <= max) return Array.from({ length: n }, (_, i) => i);
+	return [...new Set(special.filter((i) => i >= 0 && i < n))].sort((a, b) => a - b);
+}
+
+export interface Trend {
+	x0: number;
+	y0: number;
+	x1: number;
+	y1: number;
+	/** Change per day. */
+	perDay: number;
+}
+
+/**
+ * Least-squares line over the last `windowDays` before the last point, null with fewer than two
+ * distinct dates in that window.
+ */
+export function linearTrend(
+	points: readonly { at: number; y: number }[],
+	windowDays = 28
+): Trend | null {
+	if (points.length < 2) return null;
+	const end = points[points.length - 1].at;
+	const win = points.filter((p) => p.at >= end - windowDays * DAY_MS);
+	if (win.length < 2 || win[0].at === end) return null;
+	const n = win.length;
+	const mx = win.reduce((s, p) => s + p.at, 0) / n;
+	const my = win.reduce((s, p) => s + p.y, 0) / n;
+	let num = 0;
+	let den = 0;
+	for (const p of win) {
+		num += (p.at - mx) * (p.y - my);
+		den += (p.at - mx) ** 2;
+	}
+	const slope = den === 0 ? 0 : num / den;
+	const at = (x: number) => my + slope * (x - mx);
+	const x0 = win[0].at;
+	return { x0, y0: at(x0), x1: end, y1: at(end), perDay: slope * DAY_MS };
+}
+
+export interface Segment {
+	/** 0..1 of the whole. */
+	share: number;
+	/** 0..1, cumulative share before this part. */
+	start: number;
+}
+
+/** Proportions of a part-to-whole bar; a zero part has no width. All zero when the total is zero. */
+export function segmentShares(values: readonly number[]): Segment[] {
+	const total = values.reduce((s, v) => s + Math.max(0, v), 0);
+	let start = 0;
+	return values.map((v) => {
+		const share = total > 0 ? Math.max(0, v) / total : 0;
+		const seg = { share, start };
+		start += share;
+		return seg;
+	});
+}
+
+/** Whole percentages that add up to 100 (largest remainder), all zero when the total is zero. */
+export function roundedPercents(values: readonly number[]): number[] {
+	const total = values.reduce((s, v) => s + Math.max(0, v), 0);
+	if (total === 0) return values.map(() => 0);
+	const raw = values.map((v) => (100 * Math.max(0, v)) / total);
+	const out = raw.map(Math.floor);
+	let left = 100 - out.reduce((s, v) => s + v, 0);
+	const order = raw.map((r, i) => [r - Math.floor(r), i] as const).sort((a, b) => b[0] - a[0]);
+	for (const [, i] of order) {
+		if (left <= 0) break;
+		out[i]++;
+		left--;
+	}
+	return out;
+}
+
+export interface TipBox {
+	left: number;
+	top: number;
+	side: 'left' | 'right' | 'above' | 'below';
+}
+
+/**
+ * Position of the tooltip of a scrubbed point: beside the point, on the roomier side, aligned to
+ * the top of the plot; it stays inside [0, width] × [0, height] and never covers the point.
+ */
+export function placeTip(o: {
+	x: number;
+	y: number;
+	tipW: number;
+	tipH: number;
+	width: number;
+	height: number;
+	gap?: number;
+	top?: number;
+}): TipBox {
+	const gap = o.gap ?? 12;
+	const clampX = (v: number) => Math.max(0, Math.min(v, o.width - o.tipW));
+	const clampY = (v: number) => Math.max(0, Math.min(v, o.height - o.tipH));
+	const side: 'left' | 'right' = o.x > o.width / 2 ? 'left' : 'right';
+	const want = side === 'left' ? o.x - gap - o.tipW : o.x + gap;
+	const left = clampX(want);
+	const top = clampY(o.top ?? 0);
+	const coversX = left < o.x + gap / 2 && left + o.tipW > o.x - gap / 2;
+	const coversY = top < o.y + gap / 2 && top + o.tipH > o.y - gap / 2;
+	if (!(coversX && coversY)) return { left, top, side };
+	const above = o.y - gap - o.tipH;
+	if (above >= 0) return { left: clampX(o.x - o.tipW / 2), top: above, side: 'above' };
+	return { left: clampX(o.x - o.tipW / 2), top: clampY(o.y + gap), side: 'below' };
+}
+
+/** Column thickness for `n` columns in `width` with a fixed gap, capped (bars never fill the slot). */
+export function columnWidth(n: number, width: number, gap = 2, max = 24): number {
+	if (n <= 0) return 0;
+	return Math.max(1, Math.min(max, (width - gap * (n - 1)) / n));
+}
+
+/** Keyboard move over n points: ←/→ by one, Home/End to the ends; null for other keys. */
+export function stepIndex(i: number, n: number, key: string): number | null {
+	if (n === 0) return null;
+	const cur = i < 0 ? (key === 'ArrowLeft' ? n : -1) : i;
+	if (key === 'ArrowRight') return Math.min(n - 1, cur + 1);
+	if (key === 'ArrowLeft') return Math.max(0, cur - 1);
+	if (key === 'Home') return 0;
+	if (key === 'End') return n - 1;
+	return null;
+}
+
+/** SVG path of a column with a rounded top (radius r) and a square base at `base`. */
+export function columnPath(x: number, w: number, top: number, base: number, r = 4): string {
+	const h = base - top;
+	if (h <= 0 || w <= 0) return '';
+	const rr = Math.min(r, w / 2, h);
+	return `M${x} ${base}V${top + rr}Q${x} ${top} ${x + rr} ${top}H${x + w - rr}Q${x + w} ${top} ${x + w} ${top + rr}V${base}Z`;
+}
+
+/** Diamond centred on (x, y), half-diagonal h. */
+export function diamondPath(x: number, y: number, h: number): string {
+	return `M${x} ${y - h}L${x + h} ${y}L${x} ${y + h}L${x - h} ${y}Z`;
 }

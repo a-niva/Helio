@@ -1,17 +1,23 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { appendMany } from '$lib/db';
 	import type { NewEvent } from '$lib/domain';
 	import { Button, Icon, Sheet, Skeleton, Stepper, Toast } from '$lib/ui';
 	import { getTodayStore } from '$lib/today';
 	import {
+		addMonths,
 		buildHistory,
-		formatDay,
-		formatMonth,
+		calendarMonth,
+		monthStart,
 		plural,
+		startOfDay,
+		type CalendarDay,
 		type HistoryExercise,
 		type HistorySession
 	} from '$lib/progress';
+	import { preferredDays } from '$lib/settings';
+	import { fmtDateLong } from '$lib/ui/format';
 	import TopBar from '$lib/settings/TopBar.svelte';
 	import '$lib/settings/l11.css';
 
@@ -25,19 +31,52 @@
 
 	const all = $derived(buildHistory(store.events, store.equipment));
 	const sessions = $derived(all.filter((s) => !hidden.includes(s.sessionId)));
-	const groups = $derived.by(() => {
-		const out: { month: string; items: HistorySession[] }[] = [];
-		for (const s of sessions) {
-			const month = formatMonth(s.startedAt);
-			const g = out.at(-1);
-			if (g && g.month === month) g.items.push(s);
-			else out.push({ month, items: [s] });
-		}
-		return out;
-	});
 
-	let openId = $state<string | null>(null);
-	const detail = $derived(sessions.find((s) => s.sessionId === openId) ?? null);
+	// Month shown and day picked: the session asked by ?s=, else the most recent one.
+	let pickedMonth = $state<number | null>(null);
+	let pickedDay = $state<number | null>(null);
+	const target = $derived.by(() => {
+		const id = page.url.searchParams.get('s');
+		return (id && all.find((s) => s.sessionId === id)) || all[0] || null;
+	});
+	const monthAt = $derived(pickedMonth ?? monthStart(target?.startedAt ?? store.now));
+	const day = $derived(
+		pickedDay ??
+			(target && monthStart(target.startedAt) === monthAt ? startOfDay(target.startedAt) : null)
+	);
+	const lastMonth = $derived(monthStart(store.now));
+	const month = $derived(
+		calendarMonth({
+			at: monthAt,
+			now: store.now,
+			sessions,
+			plannedDays: preferredDays(store.events),
+			goal: store.settings.engagement.weeklyGoal
+		})
+	);
+	const picked = $derived(month.weeks.flat().find((d) => d.inMonth && d.at === day) ?? null);
+	const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+	function go(delta: number) {
+		const next = addMonths(monthAt, delta);
+		if (next > lastMonth) return;
+		pickedMonth = next;
+		pickedDay = -1;
+	}
+	function pick(d: CalendarDay) {
+		pickedMonth = monthAt;
+		pickedDay = d.at;
+	}
+
+	// Horizontal swipe on the grid changes month; vertical moves keep scrolling the page.
+	let swipe: { x: number; y: number } | null = null;
+	function swipeEnd(e: PointerEvent) {
+		if (!swipe) return;
+		const dx = e.clientX - swipe.x;
+		const dy = e.clientY - swipe.y;
+		swipe = null;
+		if (Math.abs(dx) > 48 && Math.abs(dx) > 1.5 * Math.abs(dy)) go(dx < 0 ? 1 : -1);
+	}
 
 	// Correction sheet: one exercise of the open session, values kept as a draft until « Enregistrer ».
 	let editing = $state<HistoryExercise | null>(null);
@@ -88,7 +127,6 @@
 		if (removed) void commitRemoval(removed);
 		removed = s;
 		hidden = [...hidden, s.sessionId];
-		openId = null;
 	}
 
 	function undoRemoval() {
@@ -116,37 +154,94 @@
 				<Skeleton variant="list" rows={3} label="Aucune séance pour le moment" />
 				<p class="body">Tes séances apparaîtront ici.</p>
 			</div>
-		{:else}
-			{#each groups as g (g.month)}
-				<div class="group-label month">{g.month}</div>
-				{#each g.items as s (s.sessionId)}
+		{:else if store.ready}
+			<section class="cal" aria-label="Calendrier des séances">
+				<header class="cal-nav">
 					<button
 						type="button"
-						class="row sess"
-						aria-expanded={openId === s.sessionId}
-						data-testid="session-row"
-						onclick={() => (openId = openId === s.sessionId ? null : s.sessionId)}
+						class="cal-arrow"
+						aria-label="Mois précédent"
+						data-testid="cal-prev"
+						onclick={() => go(-1)}
 					>
-						<span class="grow">
-							<b>{s.name}</b>
-							<span class="sub t-data">
-								{formatDay(s.startedAt)} · {s.minutes}{NBSP}min · {s.setCount}{NBSP}{plural(
-									s.setCount,
-									'série',
-									'séries'
-								)}
-							</span>
-						</span>
-						{#if s.records > 0}
-							<span class="rec t-label" data-testid="session-records">
-								◆ {s.records}{NBSP}{plural(s.records, 'record', 'records')}
-							</span>
-						{/if}
-						<Icon name={openId === s.sessionId ? 'down' : 'forward'} />
+						<Icon name="back" />
 					</button>
-					{#if detail && detail.sessionId === s.sessionId}
-						<div class="detail" data-testid="session-detail">
-							{#each detail.exercises as ex (ex.exerciseId)}
+					<h2 class="cal-title" aria-live="polite" data-testid="cal-title">{month.title}</h2>
+					<button
+						type="button"
+						class="cal-arrow"
+						aria-label="Mois suivant"
+						data-testid="cal-next"
+						disabled={addMonths(monthAt, 1) > lastMonth}
+						onclick={() => go(1)}
+					>
+						<Icon name="forward" />
+					</button>
+				</header>
+				<div class="cal-head" aria-hidden="true">
+					{#each WEEKDAYS as w, i (i)}<span>{w}</span>{/each}
+				</div>
+				<div
+					class="cal-grid"
+					role="group"
+					aria-label={month.title}
+					data-testid="calendar"
+					onpointerdown={(e) => (swipe = { x: e.clientX, y: e.clientY })}
+					onpointerup={swipeEnd}
+					onpointercancel={() => (swipe = null)}
+				>
+					{#each month.weeks as week, wi (wi)}
+						<div class="cal-week">
+							{#each week as d (d.at)}
+								{#if d.inMonth}
+									<button
+										type="button"
+										class="cal-day {d.state}"
+										class:today={d.today}
+										class:planned={d.planned}
+										class:future={d.future}
+										aria-label={d.label}
+										aria-pressed={d.at === day}
+										data-state={d.state}
+										data-day={d.day}
+										data-testid="cal-day"
+										onclick={() => pick(d)}
+									>
+										<span class="cal-sq"><span class="cal-n">{d.day}</span></span>
+									</button>
+								{:else}
+									<span class="cal-out" aria-hidden="true"></span>
+								{/if}
+							{/each}
+						</div>
+					{/each}
+				</div>
+				<p class="cal-keys" aria-hidden="true">
+					<span><i class="cal-key done"></i>séance</span>
+					<span><i class="cal-key record"></i>record</span>
+					<span><i class="cal-key today"></i>aujourd’hui</span>
+					<span><i class="cal-key planned"></i>prévue</span>
+				</p>
+				<p class="cal-summary" data-testid="month-summary">{month.summary.text}</p>
+			</section>
+
+			{#if picked}
+				<section class="zone" data-testid="day-detail">
+					<h2 class="zone-title">{fmtDateLong(picked.at)}</h2>
+					{#each picked.sessions as s (s.sessionId)}
+						<div class="sess" data-testid="session-detail">
+							<div class="sess-head">
+								<b>{s.name}</b>
+								<span class="sub t-data">
+									{s.minutes}{NBSP}min · {s.setCount}{NBSP}{plural(s.setCount, 'série', 'séries')}
+								</span>
+								{#if s.records > 0}
+									<span class="rec" data-testid="session-records">
+										◆ {s.records}{NBSP}{plural(s.records, 'record', 'records')}
+									</span>
+								{/if}
+							</div>
+							{#each s.exercises as ex (ex.exerciseId)}
 								<div class="row">
 									<span class="grow">
 										<b>{ex.name}</b>
@@ -164,9 +259,13 @@
 								Supprimer cette séance
 							</Button>
 						</div>
-					{/if}
-				{/each}
-			{/each}
+					{:else}
+						<p class="body dust" data-testid="day-empty">
+							{picked.planned ? 'Séance prévue ce jour-là.' : 'Aucune séance ce jour-là.'}
+						</p>
+					{/each}
+				</section>
+			{/if}
 		{/if}
 	</div>
 </div>
@@ -199,29 +298,186 @@
 {/if}
 
 <style>
-	.month {
+	.cal {
+		display: grid;
+		gap: var(--s-3);
+		padding-top: var(--s-2);
+	}
+	.cal-nav {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+	}
+	.cal-arrow {
+		width: var(--hit-session);
+		height: var(--hit-session);
+		display: grid;
+		place-items: center;
+		border: 2px solid var(--line);
+		border-radius: var(--r-1);
+	}
+	.cal-arrow:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+	.cal-title {
+		font: var(--t-h2);
+		text-transform: uppercase;
+		text-align: center;
+	}
+	.cal-head,
+	.cal-week {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+	}
+	.cal-head span {
+		font: var(--t-label);
+		color: var(--dust);
+		text-align: center;
+	}
+	.cal-grid {
+		touch-action: pan-y;
+	}
+	.cal-day,
+	.cal-out {
+		aspect-ratio: 1;
+		padding: 2px;
+		display: block;
+	}
+	.cal-sq {
+		position: relative;
+		display: block;
+		width: 100%;
+		height: 100%;
+		background: var(--slab);
+		border-radius: var(--r-1);
+		transition: background-color var(--d-2);
+	}
+	.cal-n {
+		position: absolute;
+		top: 4px;
+		left: 5px;
+		font: var(--t-label);
+		font-variant-numeric: tabular-nums;
+		color: var(--dust);
+	}
+	.done .cal-sq {
+		background: var(--bone);
+	}
+	.record .cal-sq {
+		background: var(--pr);
+	}
+	.done .cal-n,
+	.record .cal-n {
+		color: var(--floor);
+	}
+	.future .cal-sq {
+		background: transparent;
+	}
+	.planned .cal-sq {
+		border: 2px dashed var(--dust);
+	}
+	.today .cal-sq {
+		box-shadow: inset 0 0 0 2px var(--bone);
+	}
+	.today .cal-n {
+		color: var(--bone);
+	}
+	.today.done .cal-sq,
+	.today.record .cal-sq {
+		box-shadow:
+			inset 0 0 0 2px var(--bone),
+			inset 0 0 0 4px var(--floor);
+	}
+	.today.done .cal-n,
+	.today.record .cal-n {
+		color: var(--floor);
+	}
+	.cal-day[aria-pressed='true'] .cal-sq {
+		outline: 2px solid var(--selected);
+		outline-offset: 1px;
+	}
+	.cal-day:focus-visible {
+		outline: 3px solid var(--coach);
+		outline-offset: -1px;
+	}
+	.cal-keys {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-4);
+		font: var(--t-small);
+		color: var(--dust);
+	}
+	.cal-keys span {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.cal-key {
+		width: 12px;
+		height: 12px;
+		border-radius: var(--r-1);
+	}
+	.cal-key.done {
+		background: var(--bone);
+	}
+	.cal-key.record {
+		background: var(--pr);
+	}
+	.cal-key.today {
+		box-shadow: inset 0 0 0 2px var(--bone);
+	}
+	.cal-key.planned {
+		border: 2px dashed var(--dust);
+	}
+	.cal-summary {
+		font: var(--t-data);
+		font-variant-numeric: tabular-nums;
+		padding: var(--s-3) 0;
+		border-top: 1px solid var(--line);
+		border-bottom: 1px solid var(--line);
+	}
+	.zone {
+		display: grid;
+		gap: var(--s-2);
 		margin-top: var(--s-4);
-		padding-bottom: var(--s-1);
+	}
+	.zone-title {
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
+		text-transform: uppercase;
+		color: var(--dust);
 	}
 	.sess {
-		width: 100%;
-		text-align: left;
+		display: grid;
+		padding: var(--s-3) 0 0 var(--s-3);
+		border-left: 2px solid var(--line);
 	}
-	.grow {
+	.sess-head {
 		display: grid;
 		gap: var(--s-1);
+		padding-bottom: var(--s-2);
+	}
+	.sess-head b {
+		font: var(--t-body);
+		font-weight: 600;
+	}
+	.grow {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		gap: var(--s-1);
+	}
+	.sess .row > :global(.btn) {
+		flex: none;
+		width: auto;
 	}
 	.rec {
 		color: var(--pr-text);
 		font: var(--t-label);
 		letter-spacing: var(--t-label-tracking);
 		text-transform: uppercase;
-	}
-	.detail {
-		display: grid;
-		padding-left: var(--s-3);
-		border-left: 2px solid var(--line);
-		margin-bottom: var(--s-3);
 	}
 	.empty {
 		margin-top: var(--s-6);
