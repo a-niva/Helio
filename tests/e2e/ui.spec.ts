@@ -291,12 +291,13 @@ test.describe('/dev/ui', () => {
 		await expect(page.getByTestId('chip-selected')).toHaveAttribute('data-state', 'selected');
 	});
 
-	test('posed counter is 240 px and rest ring numbers are tabular', async ({ page }) => {
+	test('posed counter is 240 px capped at 50 cqi and rest ring numbers are tabular', async ({ page }) => {
 		await open(page);
 		const size = await page
 			.getByTestId('compo-05')
 			.getByTestId('counter')
 			.evaluate((el) => getComputedStyle(el).fontSize);
-		expect(size).toBe('240px');
+		// 390 px viewport: 50 cqi of the 358 px container, below the 240 px token
+		expect(size).toBe('179px');
 	});
 });
