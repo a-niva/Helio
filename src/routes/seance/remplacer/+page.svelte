@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { goBack } from '$lib/nav/back';
 	import { EXERCISES } from '$lib/catalog';
 	import {
 		PAIN_ZONES,
@@ -47,11 +46,14 @@
 	const rows = $derived(cur ? swapRows(ctx, exerciseId, reason, remaining, ctrl.equipment) : []);
 
 	$effect(() => {
-		if (ctrl.ready && !cur) void back();
+		if (ctrl.ready && !cur) back();
 	});
 
+	let left = false;
 	function back() {
-		return goto(resolve('/seance'));
+		if (left) return;
+		left = true;
+		goBack('/seance');
 	}
 
 	function pickReason(r: SwapReason) {
@@ -78,7 +80,7 @@
 		busy = true;
 		await writeCautions();
 		await ctrl.swapExercise(row.exerciseId, row.sets, reason, row.suggestion, cur.block.blockId);
-		await back();
+		back();
 	}
 
 	async function skip() {
@@ -86,7 +88,7 @@
 		busy = true;
 		await writeCautions();
 		await ctrl.skipExercise(reason);
-		await back();
+		back();
 	}
 
 	async function postpone() {
@@ -94,7 +96,7 @@
 		busy = true;
 		await writeCautions();
 		await ctrl.postponeExercise();
-		await back();
+		back();
 	}
 </script>
 
@@ -102,7 +104,7 @@
 
 {#if cur}
 	<div class="rp-bg" aria-hidden="true">{cur.name}</div>
-	<Sheet bind:open label="Remplacer" title="Remplacer" onclose={() => void back()}>
+	<Sheet bind:open label="Remplacer" title="Remplacer" onclose={back}>
 		<div class="rp" data-testid="replace-sheet">
 			<p class="rp-sub">{cur.name}</p>
 
