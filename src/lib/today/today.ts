@@ -97,7 +97,7 @@ export interface Check {
 export type TodayState =
 	| { kind: 'plan' }
 	| { kind: 'interrupted'; sessionId: string; label: string; sub: string | null }
-	| { kind: 'rest'; text: string };
+	| { kind: 'rest'; text: string; /** "ven.", "demain" */ nextDay: string };
 
 /** Why a lighter week is proposed: end of cycle, rising fatigue, or unknown. */
 export interface DeloadProposal {
@@ -487,8 +487,14 @@ export function buildToday(i: TodayInput): TodayView {
 		days.length &&
 		!days.includes(weekDayOf(i.now)) &&
 		!doneToday
-	)
-		state = { kind: 'rest', text: fmt(STR['L-24'].text, { day: nextPlannedDay(i.now, days) }) };
+	) {
+		const day = nextPlannedDay(i.now, days);
+		state = {
+			kind: 'rest',
+			text: fmt(STR['L-24'].text, { day }),
+			nextDay: DAY_NAMES.includes(day) ? `${day.slice(0, 3)}.` : day
+		};
+	}
 
 	return {
 		state,
