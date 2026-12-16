@@ -35,7 +35,7 @@ L'interface reste nette hors séance et devient brutalement lisible en séance.
 | `--line` | `#2c2a26` | `#cfcabe` | Filets des zones, contours (6A) |
 | `--bone` | `#f5f1e8` | `#11110f` | Texte et chiffres |
 | `--dust` | `#9d988e` | `#5b574f` | Texte secondaire (au moins 4,5 sur `--floor`) |
-| `--ghost` | `#16140f` | `#e4dfd3` | Segments éteints derrière les grands chiffres |
+| `--ghost` | `#16140f` | `#ebe8df` | Segments éteints derrière les grands chiffres |
 | `--action` | `#ffc21a` | `#e0a400` | Action principale seulement (4A) |
 | `--coach` | `#7fb2ff` | `#1f5fd0` | Pastille du coach (5C) |
 | `--pr` | `#ff4b2b` | `#d42a10` | Records |

@@ -74,7 +74,7 @@ describe('token contrast (ported from check-contrast.mjs)', () => {
 				line: '#cfcabe',
 				bone: '#11110f',
 				dust: '#5b574f',
-				ghost: '#e4dfd3',
+				ghost: '#ebe8df',
 				action: '#e0a400',
 				coach: '#1f5fd0',
 				pr: '#d42a10',
