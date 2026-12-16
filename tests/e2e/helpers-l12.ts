@@ -44,7 +44,7 @@ function session(id: string, at: number, exerciseId: string, results: unknown[])
 			readiness: null,
 			plan: {
 				sessionId: id,
-				name: 'Full body A',
+				name: 'Corps entier A',
 				blocks: [
 					{
 						blockId: 'b1',

@@ -77,7 +77,7 @@ describe('history', () => {
 		];
 		const h = buildHistory(events, EQUIPMENT);
 		expect(h.map((s) => s.sessionId)).toEqual(['b', 'a']);
-		expect(h[0]).toMatchObject({ minutes: 40, setCount: 3, records: 1, name: 'Full body A' });
+		expect(h[0]).toMatchObject({ minutes: 40, setCount: 3, records: 1, name: 'Corps entier A' });
 		expect(h[0].exercises[0]).toMatchObject({ name: 'Pompes', record: true });
 		expect(h[1].records).toBe(0);
 	});

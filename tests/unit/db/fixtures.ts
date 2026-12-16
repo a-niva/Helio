@@ -59,7 +59,7 @@ export const sampleNewEvents = (): NewEvent[] => [
 			readiness: 'normal',
 			plan: {
 				sessionId: 's1',
-				name: 'Full body A',
+				name: 'Corps entier A',
 				blocks: [block('b1', 'goblet-squat')],
 				estimatedMin: 40,
 				checks: []

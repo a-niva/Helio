@@ -35,7 +35,7 @@ const fixture = () =>
 				readiness: null,
 				plan: {
 					sessionId: 's1',
-					name: 'Full body A',
+					name: 'Corps entier A',
 					blocks: [block('b1', 'squat'), block('b2', 'press')],
 					estimatedMin: 30,
 					checks: []

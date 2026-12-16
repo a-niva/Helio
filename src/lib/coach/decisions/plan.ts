@@ -558,7 +558,7 @@ export function planDetailed(
 	return {
 		plan: {
 			sessionId,
-			name: `Full body ${letter}`,
+			name: `Corps entier ${letter}`,
 			blocks,
 			estimatedMin: est,
 			checks

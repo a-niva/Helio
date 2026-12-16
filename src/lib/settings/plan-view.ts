@@ -12,7 +12,7 @@ export interface WeekRow {
 	sub: string;
 }
 
-/** Session names for the week: "Full body A" then "Full body B", alternating. */
+/** Session names for the week: "Corps entier A" then "Corps entier B", alternating. */
 export function sessionNames(base: string, count: number): string[] {
 	const m = /^(.*\s)([A-Z])$/.exec(base);
 	if (!m) return Array.from({ length: count }, () => base);
