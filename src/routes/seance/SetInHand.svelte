@@ -241,6 +241,7 @@
 		{equipment}
 		events={ctrl.events}
 		fallback={whyFallback}
+		inSession
 		onresolve={applyResolved}
 	/>
 {/if}

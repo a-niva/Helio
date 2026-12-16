@@ -25,6 +25,7 @@
 		equipment,
 		events,
 		canResolve = true,
+		inSession = false,
 		fallback = '',
 		fallbackValue = '',
 		onresolve
@@ -39,6 +40,8 @@
 		events: readonly HelioEvent[];
 		/** False before the session starts: the sheet explains, it does not resolve. */
 		canResolve?: boolean;
+		/** During an active session the sheet must not lead out of it: no link to the journal. */
+		inSession?: boolean;
 		fallback?: string;
 		fallbackValue?: string;
 		/** The host applies the final value to what is on screen (S04 draft). */
@@ -264,14 +267,16 @@
 		{/if}
 
 		<div class="why-rows">
-			<a
-				class="why-row"
-				href={resolve(asRoute('/journal-coach'))}
-				data-testid="why-journal"
-				onclick={() => (open = false)}
-			>
-				<span>Journal du coach</span><Icon name="forward" size={20} />
-			</a>
+			{#if !inSession}
+				<a
+					class="why-row"
+					href={resolve(asRoute('/journal-coach'))}
+					data-testid="why-journal"
+					onclick={() => (open = false)}
+				>
+					<span>Journal du coach</span><Icon name="forward" size={20} />
+				</a>
+			{/if}
 			{#if exId}
 				<button type="button" class="why-row" data-testid="why-lock" onclick={toggleLock}>
 					<span>{locked ? 'Rétablir les ajustements' : 'Ne plus ajuster cet exercice'}</span>

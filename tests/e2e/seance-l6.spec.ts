@@ -220,7 +220,10 @@ test('6-13 charge au maximum', async ({ page }) => {
 	await expect(plus).toHaveAttribute('aria-disabled', 'true');
 	await plus.click({ force: true });
 	await expect(page.getByTestId('stepper-hint')).toContainText("c'est ton max");
-	await expect(page.getByTestId('stepper-hint')).toContainText(STR['L-19'].link);
+	await expect(page.getByTestId('stepper-hint')).toContainText(
+		'Modifiable dans Réglages › Mon matériel.'
+	);
+	await expect(page.getByTestId('stepper-hint').locator('button, a')).toHaveCount(0);
 });
 
 test('6-14 chaque changement de phase passe par une transition', async ({ page }) => {
@@ -282,4 +285,14 @@ test('13 px : aucun texte sous 13 px dans les écrans de séance', async ({ page
 	expect(await small()).toEqual([]);
 	await done(page).click();
 	expect(await small()).toEqual([]);
+});
+
+test('pendant la séance, la feuille « pourquoi » n’a pas de lien vers le journal', async ({
+	page
+}) => {
+	await startCompact(page);
+	await page.getByTestId('coach-why').first().click();
+	await expect(page.getByTestId('why-sheet')).toBeVisible();
+	await expect(page.getByTestId('why-lock')).toBeVisible();
+	await expect(page.getByTestId('why-journal')).toHaveCount(0);
 });
