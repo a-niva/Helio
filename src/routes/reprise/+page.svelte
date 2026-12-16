@@ -12,6 +12,12 @@
 
 	/** Set once, when the screen is first shown for this return: it is never shown twice. */
 	let shown = $state(false);
+	let shownFor: number | null = null;
+
+	/** The screen counts as seen only once the user picks one of its two buttons. */
+	function markShown() {
+		if (shownFor !== null) markSeen(shownFor);
+	}
 
 	$effect(() => {
 		if (!store.ready || shown) return;
@@ -21,7 +27,7 @@
 		}
 		const { due, lastAt } = repriseDue(store.events, store.now, readSeen());
 		if (due && lastAt !== null) {
-			markSeen(lastAt);
+			shownFor = lastAt;
 			shown = true;
 		} else void goto(resolve('/aujourdhui'), { replaceState: true });
 	});
@@ -29,9 +35,13 @@
 	const view = $derived(store.view);
 
 	async function go() {
+		markShown();
 		if (await store.start()) await goto(resolve('/seance'));
 	}
-	const back = () => goto(resolve('/aujourdhui'), { replaceState: true });
+	const back = () => {
+		markShown();
+		return goto(resolve('/aujourdhui'), { replaceState: true });
+	};
 </script>
 
 <svelte:head><title>Helio — reprise</title></svelte:head>

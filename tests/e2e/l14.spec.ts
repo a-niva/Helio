@@ -116,3 +116,12 @@ test('pas de carte récap un autre jour que le lundi', async ({ page }) => {
 	await expect(page.getByTestId('today')).toBeVisible();
 	await expect(page.getByTestId('recap')).toHaveCount(0);
 });
+
+test('S21 n’est marquée vue qu’au clic sur un bouton, pas à l’affichage', async ({ page }) => {
+	await laterMic(page);
+	await seed(page, absent(Date.now(), 12), '/aujourdhui');
+	await expect(page).toHaveURL(/\/reprise$/);
+	await page.goto('/aujourdhui');
+	await expect(page).toHaveURL(/\/reprise$/);
+	await expect(page.getByTestId('reprise')).toBeVisible();
+});
