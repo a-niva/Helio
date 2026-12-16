@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import { append, effectiveSets } from '$lib/db';
 	import { createEnv } from '$lib/coach';
 	import { MUSCLE_LABEL } from '$lib/coach/zones';
@@ -13,10 +15,22 @@
 		bestSet,
 		buildHistory,
 		equipmentText,
+		exerciseSeries,
+		findRecords,
 		formatDay,
 		modeText,
+		periodSince,
+		recordSessionsOf,
+		seriesChartPoints,
+		seriesSince,
+		sessionDetails,
 		summarizeSets
 	} from '$lib/progress';
+	import { asRoute } from '$lib/settings/nav';
+	import type { ChartProPoint } from '$lib/ui/chart';
+	import ChartPro from '$lib/ui/chart/ChartPro.svelte';
+	import PeriodChips from '$lib/ui/chart/PeriodChips.svelte';
+	import { chartPeriod } from '$lib/ui/chart/period.svelte';
 	import { formatResult } from '$lib/session/format';
 	import SwitchRow from '$lib/settings/SwitchRow.svelte';
 	import TopBar from '$lib/settings/TopBar.svelte';
@@ -37,7 +51,8 @@
 			: []
 	);
 
-	const sets = $derived(effectiveSets(store.events).filter((s) => s.exerciseId === id));
+	const allSets = $derived(effectiveSets(store.events));
+	const sets = $derived(allSets.filter((s) => s.exerciseId === id));
 	const best = $derived(bestSet(sets, store.equipment));
 	const sessionCount = $derived(new Set(sets.map((s) => s.sessionId)).size);
 	const recent = $derived(
@@ -59,6 +74,31 @@
 		);
 		return { rung: env.j.exSessions(id).at(-1)?.rung ?? null, locked: env.locked(id) };
 	});
+
+	// Curve of the best set (estimated strength, best reps or hold), records as diamonds.
+	const fullSeries = $derived.by(() => {
+		if (!ex || sets.length === 0) return null;
+		const ctx = coachContext({
+			now: store.events.at(-1)?.at ?? 0,
+			events: store.events,
+			equipment: store.equipment,
+			settings: store.settings
+		});
+		return exerciseSeries(ctx, id, {
+			sets,
+			recordSessions: recordSessionsOf(findRecords(allSets, store.equipment), id),
+			maxPoints: 120
+		});
+	});
+	const details = $derived(sessionDetails(sets, store.equipment));
+	const series = $derived(
+		fullSeries ? seriesSince(fullSeries, periodSince(chartPeriod.value, store.now)) : null
+	);
+	const points = $derived(series ? seriesChartPoints(series, details) : []);
+	const CURVE = { strength: 'Force estimée', reps: 'Meilleure série', hold: 'Meilleur maintien' };
+	function openSession(p: ChartProPoint) {
+		void goto(resolve(asRoute(`/historique?s=${encodeURIComponent(p.id)}`)));
+	}
 
 	async function setLocked(locked: boolean) {
 		await append({ type: 'CoachOverride', payload: { exerciseId: id, locked } });
@@ -110,6 +150,23 @@
 					</div>
 				</div>
 			</section>
+
+			{#if fullSeries}
+				<section class="curve" data-testid="exercise-curve">
+					<div class="t-label">{CURVE[fullSeries.kind]} ({fullSeries.unit})</div>
+					<PeriodChips bind:value={chartPeriod.value} />
+					<ChartPro
+						{points}
+						unit={fullSeries.unit}
+						label={series?.answer ?? fullSeries.answer}
+						haptics={store.settings.feedback.haptics}
+						diamonds="records"
+						onopen={openSession}
+						fadeKey={chartPeriod.value}
+						testid="exercise-chart"
+					/>
+				</section>
+			{/if}
 
 			<section>
 				<div class="t-label">Consigne</div>
@@ -198,5 +255,9 @@
 	.empty {
 		display: grid;
 		gap: var(--s-4);
+	}
+	.curve {
+		display: grid;
+		gap: var(--s-3);
 	}
 </style>

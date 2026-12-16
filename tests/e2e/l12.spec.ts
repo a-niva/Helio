@@ -19,19 +19,34 @@ test('Progrès avec moins de 3 séances : Skeleton', async ({ page }) => {
 	await expect(page.getByTestId('skeleton')).toBeVisible();
 });
 
-test('Progrès : 4 questions, phrase-réponse avant le graphique, courbe, records ◆, tableau', async ({
+test('Progrès : 4 cartes-réponses (chiffre, phrase, mini-graphique) et vues détaillées', async ({
 	page
 }) => {
 	const errors = watch(page);
 	await seed(page, seedEvents());
 	await expect(page.getByTestId('progres')).toBeVisible();
+	await expect(page.getByTestId('period-3m')).toHaveAttribute('aria-checked', 'true');
 	for (const q of ['progress', 'balance', 'regular', 'coach']) {
 		await expect(page.getByTestId(`q-${q}`)).toBeVisible();
 		await expect(page.getByTestId(`q-${q}-answer`)).not.toBeEmpty();
-		const h = (await page.getByTestId(`q-${q}-toggle`).boundingBox())!.height;
+		await expect(page.getByTestId(`q-${q}-figure`)).not.toBeEmpty();
+		const h = (await page.getByTestId(`q-${q}`).boundingBox())!.height;
 		expect(h).toBeGreaterThanOrEqual(56);
 	}
-	// first question is open: the answer comes before the chart, in the DOM
+	// mini-charts at scale, 56 px high
+	for (const id of ['mini-line', 'mini-balance', 'weeks-grid']) {
+		const box = await page.getByTestId(id).boundingBox();
+		expect(Math.round(box!.height)).toBe(56);
+	}
+	await expect(page.getByTestId('q-coach-figure')).toContainText('60');
+	await expect(page.getByTestId('coach-bars')).toBeVisible();
+	await expectTargets(page);
+	await expectTextSizes(page);
+
+	// progression: the answer comes before the chart, in the DOM
+	await page.getByTestId('q-progress').tap();
+	await expect(page).toHaveURL(/\/progres\/detail\?q=progression$/);
+	await expect(page.getByTestId('progress-chart')).toBeVisible();
 	const answerFirst = await page.evaluate(() => {
 		const a = document.querySelector('[data-testid="q-progress-answer"]')!;
 		const c = document.querySelector('[data-testid="progress-chart"]')!;
@@ -55,25 +70,28 @@ test('Progrès : 4 questions, phrase-réponse avant le graphique, courbe, record
 	expect(await rec.evaluate((el) => el.tagName)).toBe('path');
 	expect(await page.locator('[data-testid="progress-chart"] circle').count()).toBeGreaterThan(0);
 
-	await page.getByTestId('q-progress-table').tap();
-	await expect(page.getByTestId('progress-table')).toBeVisible();
-	await page.getByTestId('q-progress-table').tap();
+	await page.getByTestId('progress-chart-toggle').tap();
+	await expect(page.getByTestId('progress-chart-table')).toBeVisible();
+	expect(await page.locator('[data-testid="progress-chart-table"] tbody tr').count()).toBe(8);
+	await page.getByTestId('progress-chart-toggle').tap();
 	await expect(page.getByTestId('progress-chart')).toBeVisible();
+	await expectTargets(page);
+	await expectTextSizes(page);
 
-	// folded: sentence + 64 × 24 mini-curve
-	await page.getByTestId('q-progress-toggle').tap();
-	await expect(page.getByTestId('progress-chart')).toHaveCount(0);
-	const spark = await page.locator('[data-testid="q-progress"] svg.spark').boundingBox();
-	expect(Math.round(spark!.width)).toBe(64);
-	expect(Math.round(spark!.height)).toBe(24);
-
-	await page.getByTestId('q-regular-toggle').tap();
-	await expect(page.getByTestId('weeks-grid')).toBeVisible();
-	await page.getByTestId('q-coach-toggle').tap();
+	await page.getByTestId('back').tap();
+	await expect(page).toHaveURL(/\/progres$/);
+	await page.getByTestId('q-regular').tap();
+	await expect(page.getByTestId('weeks-detail')).toBeVisible();
+	await page.getByTestId('back').tap();
+	await page.getByTestId('q-coach').tap();
 	await expect(page.getByTestId('q-coach-answer')).toContainText('60');
 	await expect(page.getByTestId('coach-bars')).toBeVisible();
-	await page.getByTestId('q-balance-toggle').tap();
-	await expect(page.getByTestId('q-balance')).toBeVisible();
+	await expect(page.getByTestId('recent-suggestion')).toHaveCount(5);
+	await page.getByTestId('back').tap();
+	await page.getByTestId('q-balance').tap();
+	await expect(page.getByTestId('balance-grid')).toBeVisible();
+	await page.getByTestId('balance-chest').tap();
+	await expect(page.getByTestId('balance-exercises')).toContainText('Pompes');
 
 	await expectTargets(page);
 	await expectTextSizes(page);
@@ -82,22 +100,34 @@ test('Progrès : 4 questions, phrase-réponse avant le graphique, courbe, record
 
 test('Progrès en thème clair : graphique visible', async ({ page }) => {
 	await page.emulateMedia({ colorScheme: 'light' });
-	await seed(page, seedEvents());
+	await seed(page, seedEvents(), '/progres/detail?q=progression');
 	await expect(page.getByTestId('progress-chart')).toBeVisible();
 	await expectTextSizes(page);
 });
 
-test('Historique : détail, correction (SetCorrected), suppression annulable', async ({ page }) => {
+test('Historique : calendrier, détail du jour, correction (SetCorrected), suppression annulable', async ({
+	page
+}) => {
 	const errors = watch(page);
 	await seed(page, seedEvents(), '/historique');
-	const rows = page.getByTestId('session-row');
-	await expect(rows).toHaveCount(16);
+	const days = page.locator('[data-testid="cal-day"]:not([data-state="none"])');
+	await expect(page.getByTestId('calendar')).toBeVisible();
+	// 16 sessions on 16 days, over the months shown
+	let total = 0;
+	for (let i = 0; i < 4; i++) {
+		total += await days.count();
+		await page.getByTestId('cal-prev').tap();
+	}
+	expect(total).toBe(16);
+	await page.goto('/historique');
+	await expect(page.getByTestId('calendar')).toBeVisible();
+	const inMonth = await days.count();
+	expect(inMonth).toBeGreaterThan(0);
+	// the most recent session is open below the grid
+	await expect(page.getByTestId('session-detail')).toBeVisible();
 	await expect(page.getByTestId('session-records').first()).toBeVisible();
 	await expectTargets(page);
 
-	await rows.first().tap();
-	await expect(page.getByTestId('session-detail')).toBeVisible();
-	await expectTargets(page);
 	const before = (await readEvents(page)).filter((e) => e.type === 'SetCorrected').length;
 	await page.getByTestId('correct').first().tap();
 	await expect(page.getByTestId('save-corrections')).toBeVisible();
@@ -113,21 +143,22 @@ test('Historique : détail, correction (SetCorrected), suppression annulable', a
 
 	// delete, then undo: nothing is written
 	await page.getByTestId('delete-session').tap();
-	await expect(rows).toHaveCount(15);
+	await expect(days).toHaveCount(inMonth - 1);
+	await expect(page.getByTestId('day-empty')).toBeVisible();
 	await page.getByTestId('toast-undo').tap();
-	await expect(rows).toHaveCount(16);
+	await expect(days).toHaveCount(inMonth);
+	await expect(page.getByTestId('session-detail')).toBeVisible();
 	expect((await readEvents(page)).filter((e) => e.type === 'SetUndone')).toHaveLength(0);
 
 	// delete for good: sets undone once the 5 s window closes
-	await rows.first().tap();
 	await page.getByTestId('delete-session').tap();
-	await expect(rows).toHaveCount(15);
+	await expect(days).toHaveCount(inMonth - 1);
 	await expect
 		.poll(async () => (await readEvents(page)).filter((e) => e.type === 'SetUndone').length, {
 			timeout: 10_000
 		})
 		.toBeGreaterThan(0);
-	await expect(rows).toHaveCount(15);
+	await expect(days).toHaveCount(inMonth - 1);
 	expect(errors).toEqual([]);
 });
 
@@ -172,6 +203,9 @@ test('Fiche exercice : meilleure série, séances, ◆, Ne plus ajuster → Coac
 	await expect(page.getByTestId('session-count')).toHaveText('8');
 	await expect(page.getByTestId('cue')).not.toBeEmpty();
 	expect(await page.getByTestId('recent-row').count()).toBe(5);
+	// curve of the best set, every record as a diamond
+	await expect(page.getByTestId('exercise-chart')).toBeVisible();
+	await expect(page.getByTestId('chart-record')).toHaveCount(3);
 	await expectTargets(page);
 	await expectTextSizes(page);
 
