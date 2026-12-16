@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import GhostDigits from './GhostDigits.svelte';
 	import { usePosed } from './posture';
 
 	let {
 		value,
-		state = 'counting',
+		state: mode = 'counting',
 		size,
 		posedSize = 240
 	}: {
@@ -22,31 +23,47 @@
 	const px = $derived(
 		eff === 'huge' ? (digits >= 3 ? Math.round(posedSize * 0.75) : posedSize) : undefined
 	);
+
+	// Festive pop + ripple (vision v4 §6) each time a counted value changes, never on the planned
+	// value ("prévu") and never on the first paint.
+	let pops = $state(0);
+	let prev = untrack(() => ({ value, mode }));
+	$effect.pre(() => {
+		const next = { value, mode };
+		untrack(() => {
+			if (next.mode !== 'ghost' && (next.value !== prev.value || prev.mode === 'ghost')) pops++;
+			prev = next;
+		});
+	});
+	const popping = $derived(pops > 0 && mode !== 'ghost');
 </script>
 
 <div
-	class="counter {eff} {state} m-to-ok"
+	class="counter {eff} {mode} m-to-ok"
 	data-testid="counter"
-	data-state={state}
+	data-state={mode}
 	data-size={eff}
 	role="status"
 	aria-live="off"
-	aria-label={`${value} répétitions${state === 'ghost' ? ' prévues' : ''}`}
+	aria-label={`${value} répétitions${mode === 'ghost' ? ' prévues' : ''}`}
 	style:--px={px ? `${px}px` : undefined}
 >
 	{#if eff === 'huge'}
 		<!-- scoreboard: the count sits on two unlit "88" cells -->
 		<GhostDigits text={String(value)} cells={2}>
-			{#key value}
-				<span class="n" class:pulse={state !== 'ghost'}>{value}</span>
-			{/key}
+			<span class="vc-live">
+				{#key pops}
+					<span class="n" class:m-count-pop={popping}>{value}</span>
+					{#if popping}<span class="vc-ripple m-ripple" aria-hidden="true"></span>{/if}
+				{/key}
+			</span>
 		</GhostDigits>
 	{:else}
 		{#key value}
-			<span class="n" class:pulse={state !== 'ghost'}>{value}</span>
+			<span class="n" class:pulse={mode !== 'ghost'}>{value}</span>
 		{/key}
 	{/if}
-	{#if state === 'ghost'}<span class="vc-planned">prévu</span>{/if}
+	{#if mode === 'ghost'}<span class="vc-planned">prévu</span>{/if}
 </div>
 
 <style>
@@ -87,6 +104,18 @@
 	}
 	.n {
 		display: inline-block;
+	}
+	/* The lit digits and their ripple share one cell, right-aligned on the ghost "88" */
+	.vc-live {
+		display: inline-grid;
+		place-items: center;
+	}
+	.vc-live > * {
+		grid-area: 1 / 1;
+	}
+	.vc-ripple {
+		width: 1.1em;
+		aspect-ratio: 1;
 	}
 	.pulse {
 		animation: m-pulse var(--d-2) var(--e-out);

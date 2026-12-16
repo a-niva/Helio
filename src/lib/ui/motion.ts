@@ -91,3 +91,90 @@ export function exitScrim(_node: Element): { duration: number; css: (t: number) 
 		css: (t) => `opacity:${t}`
 	};
 }
+
+export type CelebrateKind = 'set' | 'record';
+
+export interface Celebration {
+	/** Resolves when the stamp has landed (animationend, or the duration token as a fallback). */
+	finished: Promise<void>;
+	/** Plays again, possibly as another kind (Svelte action update). */
+	update(kind?: CelebrateKind): void;
+	/** Removes the classes and the ripple; restores the node's inline position. */
+	destroy(): void;
+}
+
+const CELEBRATE_CLASSES = ['m-celebrate', 'm-celebrate-record'];
+
+/**
+ * Festive moment of vision v4 §6 on any element (a check, "Série enregistrée", a RECORD stamp):
+ * - 'set': stamp from scale 1.8 and -8deg onto 1 and -4deg, --d-stamp (280 ms);
+ * - 'record': the same gesture in --d-ripple (360 ms) plus a red ring growing around the node.
+ * The node keeps its landed pose (-4deg) afterwards. Under reduced motion: a --d-2 fade, no ring.
+ * Visual only: pair it with the feedback layer (haptics and sound 'validate' / 'record').
+ * Call it imperatively (`celebrate(el, 'record')`) or as an action (`use:celebrate={'set'}`).
+ */
+export function celebrate(node: HTMLElement, kind: CelebrateKind = 'set'): Celebration {
+	let ripple: HTMLElement | null = null;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const inlinePosition = node.style.position;
+	let resolveDone: () => void = () => {};
+	let finished: Promise<void> = Promise.resolve();
+
+	function clearRipple() {
+		ripple?.remove();
+		ripple = null;
+	}
+
+	function play(k: CelebrateKind) {
+		clearTimeout(timer);
+		resolveDone();
+		clearRipple();
+		node.classList.remove(...CELEBRATE_CLASSES);
+		void node.offsetWidth; // restart the CSS animation
+		node.classList.add('m-celebrate');
+		if (k === 'record') {
+			node.classList.add('m-celebrate-record');
+			if (!prefersReducedMotion()) {
+				if (getComputedStyle(node).position === 'static') node.style.position = 'relative';
+				ripple = document.createElement('span');
+				ripple.className = 'm-ripple m-ripple-pr m-celebrate-ripple';
+				ripple.setAttribute('aria-hidden', 'true');
+				node.append(ripple);
+			}
+		}
+		const ms = prefersReducedMotion()
+			? durationToken('--d-2', 120)
+			: durationToken(k === 'record' ? '--d-ripple' : '--d-stamp', k === 'record' ? 360 : 280);
+		finished = new Promise<void>((resolve) => {
+			const done = () => {
+				node.removeEventListener('animationend', onEnd);
+				clearTimeout(timer);
+				clearRipple();
+				resolve();
+			};
+			const onEnd = (e: AnimationEvent) => {
+				if (e.target === node) done();
+			};
+			resolveDone = done;
+			node.addEventListener('animationend', onEnd);
+			// The ring outlives the stamp by nothing; the timer covers a missing animationend.
+			timer = setTimeout(done, ms + 50);
+		});
+		api.finished = finished;
+	}
+
+	const api: Celebration = {
+		finished,
+		update: (k = kind) => {
+			kind = k;
+			play(k);
+		},
+		destroy: () => {
+			resolveDone();
+			node.classList.remove(...CELEBRATE_CLASSES);
+			node.style.position = inlinePosition;
+		}
+	};
+	play(kind);
+	return api;
+}

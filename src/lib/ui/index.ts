@@ -38,3 +38,4 @@ export { default as WhySheet } from './sheets/why/WhySheet.svelte';
 export { default as SessionProgress } from './SessionProgress.svelte';
 export { default as GhostDigits, ghostText } from './GhostDigits.svelte';
 export { default as CoachBadge } from './CoachBadge.svelte';
+export { celebrate, type CelebrateKind, type Celebration } from './motion';

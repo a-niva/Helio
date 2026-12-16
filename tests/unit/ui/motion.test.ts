@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { durationToken, prefersReducedMotion, VT_NAMES, withTransition } from '$lib/ui/motion';
+import {
+	celebrate,
+	durationToken,
+	prefersReducedMotion,
+	VT_NAMES,
+	withTransition
+} from '$lib/ui/motion';
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -58,5 +64,64 @@ describe('motion helpers', () => {
 
 	it('falls back when a duration token is not defined', () => {
 		expect(durationToken('--d-3', 200)).toBe(200);
+	});
+});
+
+describe('celebrate', () => {
+	const mk = () => {
+		const el = document.createElement('div');
+		document.body.append(el);
+		return el;
+	};
+
+	it("'set' stamps the node and resolves once it has landed", async () => {
+		vi.useFakeTimers();
+		const el = mk();
+		const c = celebrate(el, 'set');
+		expect(el.classList.contains('m-celebrate')).toBe(true);
+		expect(el.classList.contains('m-celebrate-record')).toBe(false);
+		expect(el.querySelector('.m-ripple')).toBeNull();
+		let done = false;
+		void c.finished.then(() => (done = true));
+		await vi.advanceTimersByTimeAsync(400);
+		expect(done).toBe(true);
+		vi.useRealTimers();
+	});
+
+	it("'record' adds a red ring, removed when the stamp lands", async () => {
+		vi.useFakeTimers();
+		const el = mk();
+		const c = celebrate(el, 'record');
+		expect(el.classList.contains('m-celebrate-record')).toBe(true);
+		const ring = el.querySelector('.m-ripple');
+		expect(ring?.classList.contains('m-ripple-pr')).toBe(true);
+		expect(ring?.getAttribute('aria-hidden')).toBe('true');
+		expect(el.style.position).toBe('relative');
+		await vi.advanceTimersByTimeAsync(500);
+		await c.finished;
+		expect(el.querySelector('.m-ripple')).toBeNull();
+		c.destroy();
+		expect(el.classList.contains('m-celebrate')).toBe(false);
+		expect(el.style.position).toBe('');
+		vi.useRealTimers();
+	});
+
+	it('replays through update (Svelte action) and ends on animationend', async () => {
+		const el = mk();
+		const c = celebrate(el, 'set');
+		c.update('record');
+		expect(el.querySelectorAll('.m-ripple')).toHaveLength(1);
+		el.dispatchEvent(new Event('animationend'));
+		await c.finished;
+		expect(el.querySelector('.m-ripple')).toBeNull();
+		expect(el.classList.contains('m-celebrate')).toBe(true);
+	});
+
+	it('reduced motion: no ring, only the fade from motion.css', () => {
+		vi.stubGlobal('matchMedia', () => ({ matches: true }));
+		const el = mk();
+		celebrate(el, 'record');
+		expect(el.classList.contains('m-celebrate')).toBe(true);
+		expect(el.querySelector('.m-ripple')).toBeNull();
 	});
 });
