@@ -7,12 +7,12 @@
  */
 import { loadValueKg } from '$lib/catalog';
 import type { EffectiveSet, LastPerformance, SessionState } from '$lib/db';
-import type { Equipment, HelioEvent, Load, Suggestion } from '$lib/domain';
+import type { Equipment, HelioEvent, Load, PlannedSet, Suggestion } from '$lib/domain';
 import { formatNumber } from '$lib/ui/format';
 import { formatResult } from '$lib/session/format';
 import { findRecords } from '$lib/session/view';
 
-const NBSP = ' ';
+const NBSP = '\u00a0';
 const MINUS = '−';
 const DAY_MS = 86_400_000;
 
@@ -95,4 +95,20 @@ export function isRecordSet(
 		equipment
 	).find((r) => r.exerciseId === id);
 	return !before || before.text !== now.text;
+}
+
+/**
+ * Pill of the « Ensuite » line during a rest: what changes from the set just done to the next one
+ * of the same exercise (load first, then reps), e.g. "↓2 kg" after an in-session correction.
+ */
+export function nextChange(
+	done: Pick<PlannedSet, 'load' | 'plannedReps'> | undefined,
+	next: Pick<PlannedSet, 'load' | 'plannedReps'>,
+	equipment: Equipment
+): string | null {
+	if (!done) return null;
+	return (
+		coachDelta({ field: 'load', value: next.load, previous: done.load }, equipment) ??
+		coachDelta({ field: 'reps', value: next.plannedReps, previous: done.plannedReps }, equipment)
+	);
 }

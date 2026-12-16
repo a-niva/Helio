@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import HourglassFill from '$lib/ui/HourglassFill.svelte';
+	import RepColumn from '$lib/ui/RepColumn.svelte';
 	import {
 		Banner,
 		Button,
@@ -281,6 +283,19 @@
 		<RangeGauge value={12} low={10} high={15} />
 		<RangeGauge value={17} low={10} high={15} />
 		<RangeGauge value={12} low={10} high={15} posed />
+	</section>
+
+	<section data-testid="ui-v1">
+		<h2>RepColumn · HourglassFill</h2>
+		<div class="row">
+			<div class="v1-col"><RepColumn value={12} min={8} max={12} planned /></div>
+			<div class="v1-col"><RepColumn value={6} min={8} max={12} /></div>
+			<div class="v1-col"><RepColumn value={14} min={8} max={12} /></div>
+		</div>
+		<div class="v1-hg">
+			<HourglassFill fraction={0.6} />
+			<span class="v1-hg-t">0:36 · 60 %</span>
+		</div>
 	</section>
 
 	<section data-testid="ui-rest">
@@ -645,6 +660,22 @@
 </main>
 
 <style>
+	.v1-col {
+		display: flex;
+		height: 180px;
+	}
+	.v1-hg {
+		position: relative;
+		height: 160px;
+		margin-top: var(--s-4);
+		border: var(--b-1) solid var(--line);
+		display: grid;
+		place-items: center;
+	}
+	.v1-hg-t {
+		position: relative;
+		font: var(--t-h2);
+	}
 	.v4-stack {
 		display: flex;
 		flex-direction: column;

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import HourglassFill from '$lib/ui/HourglassFill.svelte';
 import RepColumn from '$lib/ui/RepColumn.svelte';
 
 afterEach(cleanup);
@@ -33,5 +34,32 @@ describe('RepColumn', () => {
 		const col = screen.getByTestId('rep-column');
 		expect(col.classList.contains('rcol-planned')).toBe(true);
 		expect(col.getAttribute('data-over')).toBe('false');
+	});
+});
+
+describe('HourglassFill', () => {
+	afterEach(() => vi.unstubAllGlobals());
+	const reduce = (on: boolean) =>
+		vi.stubGlobal('matchMedia', (q: string) => ({
+			matches: on && q.includes('reduce'),
+			addEventListener: () => {},
+			removeEventListener: () => {}
+		}));
+
+	it('rises with a scaleY from the bottom, clamped to 0..1', () => {
+		reduce(false);
+		const { rerender } = render(HourglassFill, { fraction: 0.37 });
+		const hg = screen.getByTestId('hourglass');
+		expect(hg.getAttribute('aria-hidden')).toBe('true');
+		expect((hg.firstElementChild as HTMLElement).style.transform).toBe('scaleY(0.37)');
+		void rerender({ fraction: 1.4 });
+	});
+
+	it('moves by 10 % steps under reduced motion', () => {
+		reduce(true);
+		render(HourglassFill, { fraction: 0.37 });
+		const hg = screen.getByTestId('hourglass');
+		expect(hg.getAttribute('data-fill')).toBe('0.3');
+		expect(hg.classList.contains('hgf-reduced')).toBe(true);
 	});
 });

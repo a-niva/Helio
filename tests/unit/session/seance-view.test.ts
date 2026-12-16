@@ -5,7 +5,7 @@ import { createJournal, HelioDB, type EffectiveSet, type Journal } from '$lib/db
 import type { Load } from '$lib/domain';
 import { buildDemoPlan } from '$lib/session/demo-plan';
 import { createSessionController, type SessionController } from '$lib/session/controller.svelte';
-import { coachDelta, isRecordSet, lastTimeShort } from '../../../src/routes/seance/seance-view';
+import { coachDelta, isRecordSet, lastTimeShort, nextChange } from '../../../src/routes/seance/seance-view';
 
 const NB = ' ';
 const pair = (kg: number): Load => ({ kind: 'implement', kg, count: 2 });
@@ -45,6 +45,17 @@ describe('coachDelta', () => {
 		expect(coachDelta({ field: 'sets', value: 4, previous: 3 }, eq)).toBeNull();
 		expect(coachDelta({ field: 'reps', value: 10, previous: pair(2) }, eq)).toBeNull();
 		expect(coachDelta(null, eq)).toBeNull();
+	});
+});
+
+describe('nextChange', () => {
+	it('load change first, then reps, nothing when the next set is the same', () => {
+		const eq = EXAMPLE_EQUIPMENT;
+		const a = { load: pair(16), plannedReps: 10 };
+		expect(nextChange(a, { load: pair(14), plannedReps: 10 }, eq)).toBe(`↓2${NB}kg`);
+		expect(nextChange(a, { load: pair(16), plannedReps: 9 }, eq)).toBe(`\u22121${NB}rep`);
+		expect(nextChange(a, a, eq)).toBeNull();
+		expect(nextChange(undefined, a, eq)).toBeNull();
 	});
 });
 

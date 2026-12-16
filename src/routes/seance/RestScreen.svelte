@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Button, Icon, RestRing, RirPills } from '$lib/ui';
+	import { Button, CoachBadge, GhostDigits, Icon, RirPills } from '$lib/ui';
+	import HourglassFill from '$lib/ui/HourglassFill.svelte';
+	import { formatDuration } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
 	import type { SetResultExt } from '$lib/domain/ext-l6';
 	import { formatPlanned, getSessionController, loadingAdvice } from '$lib/session';
@@ -8,6 +10,7 @@
 	import TransitionScreen from './TransitionScreen.svelte';
 	import RestPosed from './posee/RestPosed.svelte';
 	import { getHandsFree } from './posee/live.svelte';
+	import { nextChange } from './seance-view';
 
 	const ctrl = getSessionController();
 	const hf = getHandsFree();
@@ -33,6 +36,28 @@
 		cur ? loadingAdvice(equipment, cur.exercise, last?.result.load ?? null, cur.planned.load) : null
 	);
 
+	// Timer and hourglass (vision v4 §5.3)
+	const remaining = $derived(ctrl.restRemainingS);
+	const total = $derived(ctrl.restTotalS);
+	const over = $derived(remaining < 0);
+	const ending = $derived(remaining >= 0 && remaining <= 10);
+	const time = $derived(over ? `+${formatDuration(-remaining)}` : formatDuration(remaining));
+	const elapsed = $derived(total > 0 ? 1 - remaining / total : 0);
+	const sub = $derived(
+		ctrl.restNote
+			? `repos ${ctrl.restNote} ${formatDuration(total)}`
+			: `sur ${formatDuration(total)}`
+	);
+	// Same cqi cap as the posed timer (RestRing): the ghost cells of the string fit 96 % of the width.
+	const fit = $derived(
+		Math.floor(96 / [...time].reduce((w, c) => w + (c === ':' ? 0.24 : c === '+' ? 0.52 : 0.48), 0))
+	);
+	const change = $derived(
+		cur && !ctrl.inTransition && cur.planned.source === 'coach'
+			? nextChange(lastPlanned, cur.planned, equipment)
+			: null
+	);
+
 	function fix(delta: number) {
 		if (!last) return;
 		void (iso
@@ -44,14 +69,14 @@
 {#if cur && hf.posed}
 	<RestPosed />
 {:else if cur}
-	<SessionHeader />
-	{#if ctrl.inTransition}
-		<TransitionScreen />
-	{:else}
-		<div class="scroll" data-testid="rest-hand">
+	<div class="rs">
+		<HourglassFill fraction={elapsed} />
+		<SessionHeader />
+		<div class="scroll rs-body" data-testid={ctrl.inTransition ? 'transition-screen' : 'rest-hand'}>
+			<!-- 1. Correction of the set just logged -->
 			{#if canFix && last}
-				<div class="fix" data-testid="rest-fix">
-					<span class="data grow">
+				<div class="rs-fix" data-testid="rest-fix">
+					<span class="rs-grow">
 						Série {last.setIndex + 1} ·
 						<b data-testid="rest-fix-value">
 							{iso ? `${last.result.holdS ?? 0}\u00a0s` : `${last.result.reps ?? 0}\u00a0reps`}
@@ -59,7 +84,7 @@
 					</span>
 					<button
 						type="button"
-						class="sq"
+						class="rs-sq"
 						data-testid="rest-fix-minus"
 						aria-label={iso ? 'Moins une seconde' : 'Moins une répétition'}
 						onclick={() => fix(-1)}
@@ -68,7 +93,7 @@
 					</button>
 					<button
 						type="button"
-						class="sq"
+						class="rs-sq"
 						data-testid="rest-fix-plus"
 						aria-label={iso ? 'Plus une seconde' : 'Plus une répétition'}
 						onclick={() => fix(1)}
@@ -77,24 +102,51 @@
 					</button>
 				</div>
 			{:else}
-				<div class="fix gap"></div>
+				<div class="rs-fix" aria-hidden="true"></div>
 			{/if}
 
-			<div class="ring">
-				<RestRing remaining={ctrl.restRemainingS} total={ctrl.restTotalS} note={ctrl.restNote} />
-			</div>
-
-			<div class="next data" data-testid="rest-next">
-				Ensuite · série {cur.setIndex + 1}&nbsp;:
-				<b class="coach">{formatPlanned(cur.planned, equipment)}</b>
-				{#if cur.exercise?.unilateral}<span class="dust"> par côté</span>{/if}
-			</div>
-
-			{#if showRir}
-				<div class="label sect">
-					{STR['L-11']} <span class="opt">· facultatif</span>
+			<!-- 2. Giant timer on its ghost segments, in the top third -->
+			<div class="rs-clock">
+				<div
+					class="rs-timer"
+					class:rs-ok={ending}
+					class:rs-over={over}
+					style:--rs-fit={`${fit}cqi`}
+					role="timer"
+					aria-label={`Repos : ${time} restant sur ${formatDuration(total)}`}
+					data-testid="rest-timer"
+					data-ending={ending}
+				>
+					{#key remaining}<span class="rs-digits" class:rs-pulse={ending && remaining > 0}>
+							<GhostDigits text={time} />
+						</span>{/key}
 				</div>
-				<div class="rir">
+				<p class="rs-sub">{sub}</p>
+			</div>
+
+			<!-- 3. Next: a full-width line between two rules (enlarged for a new exercise, S23) -->
+			{#if ctrl.inTransition}
+				<TransitionScreen />
+			{:else}
+				<div class="rs-next" data-testid="rest-next">
+					<span class="label">Ensuite · série {cur.setIndex + 1}/{cur.setCount}</span>
+					<span class="rs-next-row">
+						<span class="rs-val">
+							{formatPlanned(cur.planned, equipment)}{#if cur.exercise?.unilateral}<span
+									class="rs-side"
+								>
+									par côté
+								</span>{/if}
+						</span>
+						{#if change}<CoachBadge text={change} />{/if}
+					</span>
+				</div>
+			{/if}
+
+			<!-- 4. Reserve -->
+			{#if showRir}
+				<p class="rs-q">{STR['L-11']} <span class="rs-opt">· facultatif</span></p>
+				<div class="rs-rir">
 					<RirPills
 						value={last?.result.rir ?? null}
 						suggested={lastPlanned?.rirTarget ?? null}
@@ -103,96 +155,165 @@
 				</div>
 			{/if}
 
-			{#if advice}
-				<div class="loading-row">
-					<span class="small grow">Charge · série {cur.setIndex + 1}</span>
-					{#if advice.same && advice.headline}<span class="label">{advice.headline}</span>{/if}
-				</div>
-				{#if !advice.same}
+			<!-- 5. Load: only when it changes (S23 shows it in its own zone) -->
+			{#if advice && !advice.same && !ctrl.inTransition}
+				<div class="rs-load">
+					<span class="label">Charge · série {cur.setIndex + 1}</span>
 					<LoadingPanel
 						{equipment}
 						exercise={cur.exercise}
 						from={last?.result.load ?? null}
 						to={cur.planned.load}
 					/>
-				{/if}
+				</div>
 			{/if}
 		</div>
 
-		<div class="dock row">
+		<!-- 7. Dock: all outlined, no yellow during the rest -->
+		<div class="dock rs-dock">
 			<Button variant="ghost" testid="rest-minus" onclick={() => void ctrl.extendRest(-15)}>
 				−15&nbsp;s
 			</Button>
 			<Button variant="ghost" testid="rest-plus" onclick={() => void ctrl.extendRest(30)}>
 				+30&nbsp;s
 			</Button>
-			<div class="skip">
-				<Button variant="solid" testid="rest-skip" onclick={() => void ctrl.skipRest()}>
+			<div class="rs-skip">
+				<Button variant="ghost" testid="rest-skip" onclick={() => void ctrl.skipRest()}>
 					Passer
 				</Button>
 			</div>
 		</div>
-	{/if}
+	</div>
 {/if}
 
 <style>
-	.fix {
+	/* The hourglass paints first; header, body and dock are positioned so they stay above it. */
+	.rs {
+		position: relative;
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.rs > :global(:not(.hgf)) {
+		position: relative;
+	}
+	.rs-body {
+		display: flex;
+		flex-direction: column;
+		container-type: inline-size;
+	}
+	.rs-fix {
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
 		min-height: var(--hit-session);
 		margin-top: var(--s-2);
+		font: var(--t-small);
 	}
-	.grow {
+	.rs-grow {
 		flex: 1;
 	}
-	.sq {
+	.rs-sq {
 		width: var(--hit-session);
 		height: var(--hit-session);
 		display: grid;
 		place-items: center;
-		border: 2px solid var(--line);
-		border-radius: var(--r-2);
+		border: var(--b-2) solid var(--line);
+		border-radius: var(--r-1);
 	}
-	.sq:focus-visible {
+	.rs-sq:focus-visible {
 		outline: 3px solid var(--coach);
 		outline-offset: 2px;
 	}
-	.ring {
-		width: 240px;
-		margin: var(--s-3) auto 0;
+	.rs-clock {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: var(--s-4) 0 var(--s-5);
+	}
+	.rs-timer {
+		font: var(--t-timer);
+		font-size: min(150px, var(--rs-fit, 40cqi));
+		font-variant-numeric: tabular-nums;
 		view-transition-name: timer;
 	}
-	.next {
-		text-align: center;
-		margin-top: var(--s-3);
+	.rs-timer.rs-ok {
+		color: var(--ok);
 	}
-	.sect {
-		margin-top: var(--s-5);
+	.rs-timer.rs-over {
+		color: var(--dust);
 	}
-	.opt {
-		text-transform: none;
+	.rs-digits {
+		display: inline-block;
 	}
-	.rir {
+	/* Last 10 s: one soft pop per second (m-count-pop toned down to 1.06) */
+	.rs-pulse {
+		animation: rs-tick var(--d-4) var(--e-out);
+	}
+	@keyframes rs-tick {
+		40% {
+			transform: scale(1.06);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.rs-pulse {
+			animation: none;
+		}
+	}
+	.rs-sub {
 		margin-top: var(--s-2);
+		font: var(--t-small);
+		color: var(--dust);
 	}
-	.loading-row {
+	.rs-next {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-1);
+		padding: var(--s-3) 0;
+		border-top: var(--b-1) solid var(--line);
+		border-bottom: var(--b-1) solid var(--line);
+	}
+	.rs-next-row {
 		display: flex;
 		align-items: center;
-		margin-top: var(--s-4);
-		min-height: var(--hit-session);
-		border-top: 1px solid var(--line);
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-3);
 	}
-	.small {
+	.rs-val {
+		font: var(--t-h2);
+		font-variant-numeric: tabular-nums;
+	}
+	.rs-side {
 		font: var(--t-small);
+		color: var(--dust);
 	}
-	.dock.row {
+	.rs-q {
+		margin-top: var(--s-5);
+		font: var(--t-small);
+		color: var(--dust);
+	}
+	.rs-opt {
+		color: var(--dust);
+	}
+	.rs-rir {
+		margin-top: var(--s-2);
+	}
+	.rs-load {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		margin-top: var(--s-5);
+		padding-top: var(--s-3);
+		border-top: var(--b-1) solid var(--line);
+	}
+	.rs-dock {
 		flex-direction: row;
 	}
-	.dock.row > :global(.btn) {
+	.rs-dock > :global(.btn) {
 		flex: 1;
 	}
-	.skip {
+	.rs-skip {
 		flex: 1.4;
 	}
 </style>
