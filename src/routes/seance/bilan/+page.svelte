@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { fmtDateLong } from '$lib/ui/format';
 	import { page } from '$app/state';
 	import { goReplace } from '$lib/nav/back';
@@ -85,12 +84,6 @@
 			}
 		};
 	}
-
-	// Lets the (layout-level) undo toast take --slab-2 on this screen only.
-	onMount(() => {
-		document.body.classList.add('bilan-on');
-		return () => document.body.classList.remove('bilan-on');
-	});
 </script>
 
 {#if session && summary && view}
@@ -231,19 +224,5 @@
 	.bl-back:focus-visible {
 		outline: 3px solid var(--bone);
 		outline-offset: 2px;
-	}
-	/* Undo toast of this screen: --slab-2 instead of bone. */
-	:global(body.bilan-on .toast) {
-		background: var(--slab-2);
-		color: var(--bone);
-	}
-	:global(body.bilan-on .toast button) {
-		color: var(--bone);
-	}
-	:global(body.bilan-on .toast button:focus-visible) {
-		outline-color: var(--bone);
-	}
-	:global(body.bilan-on .toast .bar) {
-		background: var(--bone);
 	}
 </style>
