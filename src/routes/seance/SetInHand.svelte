@@ -125,8 +125,8 @@
 			{#if planned.rirTarget !== null}
 				·
 				<CoachValue onwhy={() => (whyOpen = true)}>
-					{planned.rirTarget}
-				</CoachValue>&nbsp;en&nbsp;réserve
+					{planned.rirTarget}&nbsp;en&nbsp;réserve
+				</CoachValue>
 			{/if}
 		</div>
 		{#if cue}
