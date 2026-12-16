@@ -57,9 +57,7 @@
 		<div class="center">
 			<span class="lbl">{label}</span>
 			<span class="time giant" class:ok={ending} class:over>
-				<GhostDigits text={time}>
-					<span class="rr-live" class:m-ending={ending}>{time}</span>
-				</GhostDigits>
+				<GhostDigits text={time} live={ending ? 'm-ending' : ''} />
 			</span>
 			<span class="sub">{sub}</span>
 		</div>
@@ -188,10 +186,7 @@
 	.time.giant.over {
 		font-size: min(160px, 40cqi);
 	}
-	/* only the lit digits pulse in the last 10 s; the unlit segments stay put */
-	.rr-live {
-		display: inline-block;
-	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.disc .arc,
 		.edge .arc {

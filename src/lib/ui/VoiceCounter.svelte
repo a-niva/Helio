@@ -50,14 +50,11 @@
 >
 	{#if eff === 'huge'}
 		<!-- scoreboard: the count sits on two unlit "88" cells -->
-		<GhostDigits text={String(value)} cells={2}>
-			<span class="vc-live">
-				{#key pops}
-					<span class="n" class:m-count-pop={popping}>{value}</span>
-					{#if popping}<span class="vc-ripple m-ripple" aria-hidden="true"></span>{/if}
-				{/key}
-			</span>
-		</GhostDigits>
+		{#key pops}
+			<GhostDigits text={String(value)} cells={2} live={popping ? 'n m-count-pop' : 'n'}>
+				{#if popping}<span class="vc-ripple m-ripple" aria-hidden="true"></span>{/if}
+			</GhostDigits>
+		{/key}
 	{:else}
 		{#key value}
 			<span class="n" class:pulse={mode !== 'ghost'}>{value}</span>
@@ -105,17 +102,14 @@
 	.n {
 		display: inline-block;
 	}
-	/* The lit digits and their ripple share one cell, right-aligned on the ghost "88" */
-	.vc-live {
-		display: inline-grid;
-		place-items: center;
-	}
-	.vc-live > * {
-		grid-area: 1 / 1;
-	}
+	/* The ring is centred on the lit digits (inside the live layer of GhostDigits) */
 	.vc-ripple {
+		position: absolute;
+		left: 50%;
+		top: 50%;
 		width: 1.1em;
 		aspect-ratio: 1;
+		translate: -50% -50%;
 	}
 	.pulse {
 		animation: m-pulse var(--d-2) var(--e-out);
