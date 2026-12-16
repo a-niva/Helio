@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { goReplace } from '$lib/nav/back';
 	import type { SessionFeeling } from '$lib/domain';
 	import { Button, Chip, RecordStamp } from '$lib/ui';
 	import { STR } from '$lib/ui/strings.fr';
@@ -31,10 +31,19 @@
 		{ id: 'hard', text: STR['L-22'].hard, testid: 'feel-hard' }
 	];
 
+	let summaryAsked = false;
+
 	$effect(() => {
+		const phase = ctrl.phase;
 		if (!ctrl.ready || ctrl.finishPending) return;
-		if (ctrl.phase === 'summary') return;
-		void goto(resolve(ctrl.justFinished ? '/' : '/seance'), { replaceState: true });
+		// "Finir cette séance" from Aujourd'hui: ask for the summary of the interrupted session.
+		if (!summaryAsked && page.url.searchParams.has('finir') && ctrl.session) {
+			summaryAsked = true;
+			ctrl.finishFromAway();
+			return;
+		}
+		if (phase === 'summary') return;
+		void goReplace(ctrl.justFinished ? '/aujourdhui' : '/seance');
 	});
 
 	function finish(f: SessionFeeling | null) {
@@ -52,7 +61,7 @@
 		<div class="label top">Séance terminée · {date}</div>
 		<h1 class="title name">{session.plan.name}</h1>
 
-		<div class="kpi" data-testid="kpi">
+		<div class="kpi" class:two={records.length === 0} data-testid="kpi">
 			<div>
 				<div class="num">{summary.durationMin}</div>
 				<div class="label">min</div>
@@ -61,10 +70,12 @@
 				<div class="num">{summary.sets}</div>
 				<div class="label">séries</div>
 			</div>
-			<div>
-				<div class="num" class:pr={records.length > 0}>{records.length}</div>
-				<div class="label">{records.length > 1 ? 'records' : 'record'}</div>
-			</div>
+			{#if records.length > 0}
+				<div>
+					<div class="num pr">{records.length}</div>
+					<div class="label">{records.length > 1 ? 'records' : 'record'}</div>
+				</div>
+			{/if}
 		</div>
 		{#if volume}
 			<p class="data dust vol" data-testid="volume">
@@ -126,6 +137,9 @@
 		border-top: 1px solid var(--line);
 		border-bottom: 1px solid var(--line);
 		margin-top: var(--s-4);
+	}
+	.kpi.two {
+		grid-template-columns: repeat(2, 1fr);
 	}
 	.kpi > div {
 		padding: var(--s-3) 0;

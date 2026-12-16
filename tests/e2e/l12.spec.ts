@@ -194,3 +194,17 @@ test('Progrès → Historique et Bibliothèque par les liens', async ({ page }) 
 	await page.getByTestId('link-bibliotheque').tap();
 	await expect(page).toHaveURL(/\/bibliotheque$/);
 });
+
+test('la flèche retour ramène à Progrès depuis la Bibliothèque', async ({ page }) => {
+	await seed(page, seedEvents());
+	await page.getByTestId('link-bibliotheque').tap();
+	await expect(page).toHaveURL(/\/bibliotheque$/);
+	await page.getByTestId('back').tap();
+	await expect(page).toHaveURL(/\/progres$/);
+});
+
+test('ouverture directe de l’historique : la flèche mène à Progrès', async ({ page }) => {
+	await page.goto('/historique');
+	await page.getByTestId('back').tap();
+	await expect(page).toHaveURL(/\/progres$/);
+});

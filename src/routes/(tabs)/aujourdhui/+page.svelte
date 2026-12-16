@@ -4,7 +4,7 @@
 	import { flip } from 'svelte/animate';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { append, effectiveSets } from '$lib/db';
+	import { effectiveSets } from '$lib/db';
 	import {
 		readSeen,
 		repriseDue,
@@ -64,8 +64,9 @@
 		if (await store.start()) await goto(resolve('/seance'));
 	}
 
-	async function finishInterrupted(sessionId: string) {
-		await append({ type: 'SessionEnded', payload: { sessionId, feeling: null } });
+	function finishInterrupted() {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus a query string
+		void goto(`${resolve('/seance/bilan')}?finir=1`);
 	}
 
 	let whyRow = $state<TodayRow | null>(null);
@@ -212,11 +213,10 @@
 
 	<div class="dock">
 		{#if view.state.kind === 'interrupted'}
-			{@const sid = view.state.sessionId}
 			<Button size="xl" testid="resume" onclick={() => goto(resolve('/seance'))}>
 				{view.state.label}
 			</Button>
-			<Button variant="text" testid="finish-interrupted" onclick={() => finishInterrupted(sid)}>
+			<Button variant="text" testid="finish-interrupted" onclick={finishInterrupted}>
 				Finir cette séance
 			</Button>
 		{:else if view.state.kind === 'rest'}

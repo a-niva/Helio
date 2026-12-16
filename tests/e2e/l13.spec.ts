@@ -46,7 +46,7 @@ test('13-1 remplacer sans motif : 1 tap sur la 1re alternative, la série démar
 
 	const target = (await page.getByTestId('alt-row').first().locator('b').textContent())?.trim();
 	await page.getByTestId('alt-row').first().tap();
-	await expect(page).toHaveURL(/\/seance$/);
+	await expect(page).toHaveURL(/\/seance(\?plan=compact)?$/);
 	await expect(page.getByTestId('set-hand')).toBeVisible();
 	await expect(page.locator('h1').first()).toHaveText(target!);
 	expect(target).not.toBe(before);
@@ -55,6 +55,7 @@ test('13-1 remplacer sans motif : 1 tap sur la 1re alternative, la série démar
 	const swap = events.find((e) => e.type === 'ExerciseSwapped');
 	expect(swap?.payload).toMatchObject({ reason: null });
 	expect(events.some((e) => e.type === 'CautionReported')).toBe(false);
+	await expect(page.getByTestId('replace-sheet')).toHaveCount(0);
 	expect(errors).toEqual([]);
 });
 
@@ -84,7 +85,7 @@ test('13-2 Douleur → Épaule → alternative : CautionReported, 4 taps', async
 		'Épaule : exercices allégés pendant 2 semaines.'
 	);
 	await page.getByTestId('alt-row').first().tap();
-	await expect(page).toHaveURL(/\/seance$/);
+	await expect(page).toHaveURL(/\/seance(\?plan=compact)?$/);
 
 	const events = await readEvents(page);
 	const caution = events.filter((e) => e.type === 'CautionReported');
@@ -104,7 +105,7 @@ test('13-2b zones multiples, Passer et Reporter en fin', async ({ page }) => {
 	await page.getByTestId('pain-zone-hip').tap();
 	await expect(page.getByTestId('pain-effect')).toContainText('Hanche, Genou');
 	await page.getByTestId('postpone').tap();
-	await expect(page).toHaveURL(/\/seance$/);
+	await expect(page).toHaveURL(/\/seance(\?plan=compact)?$/);
 	let events = await readEvents(page);
 	expect(events.filter((e) => e.type === 'CautionReported')).toHaveLength(2);
 	expect(events.filter((e) => e.type === 'BlockAdded')).toHaveLength(1);
@@ -112,7 +113,7 @@ test('13-2b zones multiples, Passer et Reporter en fin', async ({ page }) => {
 	await page.getByTestId('more').tap();
 	await page.getByTestId('replace').tap();
 	await page.getByTestId('skip').tap();
-	await expect(page).toHaveURL(/\/seance$/);
+	await expect(page).toHaveURL(/\/seance(\?plan=compact)?$/);
 	events = await readEvents(page);
 	expect(events.filter((e) => e.type === 'ExerciseSkipped').length).toBeGreaterThanOrEqual(2);
 });
@@ -121,7 +122,7 @@ test('13-2c Fermer revient à la série sans rien écrire', async ({ page }) => 
 	await startCompact(page);
 	await openReplace(page);
 	await page.getByTestId('sheet-close').tap();
-	await expect(page).toHaveURL(/\/seance$/);
+	await expect(page).toHaveURL(/\/seance(\?plan=compact)?$/);
 	const events = await readEvents(page);
 	expect(events.some((e) => e.type === 'ExerciseSwapped' || e.type === 'ExerciseSkipped')).toBe(
 		false
@@ -158,7 +159,7 @@ test('13-3 le ◆ ouvre S14 en 1 tap depuis S02, S03 et S04', async ({ page }) =
 
 	// S04
 	await page.getByTestId('start').tap();
-	await expect(page).toHaveURL(/\/seance$/);
+	await expect(page).toHaveURL(/\/seance(\?plan=compact)?$/);
 	await expect(page.getByTestId('set-hand').or(page.getByTestId('hold-screen'))).toBeVisible();
 	await page.getByTestId('coach-why').first().tap();
 	await expect(page.getByTestId('why-sheet')).toBeVisible();
@@ -177,7 +178,7 @@ test('S14 : Choisir moi-même (steppers dans la feuille) écrit une valeur modif
 }) => {
 	await onboard(page);
 	await page.getByTestId('start').tap();
-	await expect(page).toHaveURL(/\/seance$/);
+	await expect(page).toHaveURL(/\/seance(\?plan=compact)?$/);
 	await expect(page.getByTestId('set-hand').or(page.getByTestId('hold-screen'))).toBeVisible();
 	await page.getByTestId('coach-why').first().tap();
 	const open = page.getByTestId('why-choose-open');
@@ -220,7 +221,7 @@ test('Ne plus ajuster → Journal du coach → Rétablir', async ({ page }) => {
 test('Journal du coach : suggestions et issues, annulables', async ({ page }) => {
 	await onboard(page);
 	await page.getByTestId('start').tap();
-	await expect(page).toHaveURL(/\/seance$/);
+	await expect(page).toHaveURL(/\/seance(\?plan=compact)?$/);
 	await expect(page.getByTestId('set-hand').or(page.getByTestId('hold-screen'))).toBeVisible();
 	await page.getByTestId('coach-why').first().tap();
 	await page.getByTestId('why-accept').tap();

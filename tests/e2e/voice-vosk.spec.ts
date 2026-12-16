@@ -37,6 +37,7 @@ async function open(wav: string): Promise<{ browser: Browser; page: Page }> {
 		viewport: { width: 390, height: 844 }
 	});
 	const page = await context.newPage();
+	await context.addInitScript(() => localStorage.setItem('helio.dev', '1'));
 	await page.goto(`${BASE}/dev/voix`);
 	await page.getByTestId('engine-select').selectOption('vosk');
 	if ((await page.getByTestId('model-state').getAttribute('data-status')) !== 'ready') {

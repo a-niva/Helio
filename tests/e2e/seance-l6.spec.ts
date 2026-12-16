@@ -97,12 +97,15 @@ test('6-8 et 6-9 pause, chrono gelé, abandon annulé', async ({ page }) => {
 	await expect(sheet).toContainText(STR['L-16'].resume);
 	await expect(sheet).toContainText(STR['L-16'].plan);
 	await expect(sheet).toContainText(STR['L-16'].finish);
-	await expect(sheet).toContainText(STR['L-16'].abandon);
+	await expect(sheet).toContainText('Maintenir pour abandonner');
 	const before = await page.getByTestId('session-clock').textContent();
 	await page.clock.runFor(5000);
 	await expect(page.getByTestId('session-clock')).toHaveText(before ?? '');
 
+	// A quick tap does not abandon: the button must be held.
 	await page.getByTestId('pause-abandon').click();
+	await expect(page.getByTestId('toast')).toHaveCount(0);
+	await page.getByTestId('pause-abandon').press('Enter');
 	await expect(page.getByTestId('toast')).toContainText(STR['L-17'].text);
 	await page.getByTestId('toast-undo').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
@@ -217,7 +220,10 @@ test('6-13 charge au maximum', async ({ page }) => {
 	await expect(plus).toHaveAttribute('aria-disabled', 'true');
 	await plus.click({ force: true });
 	await expect(page.getByTestId('stepper-hint')).toContainText("c'est ton max");
-	await expect(page.getByTestId('stepper-hint')).toContainText(STR['L-19'].link);
+	await expect(page.getByTestId('stepper-hint')).toContainText(
+		'Modifiable dans Réglages › Mon matériel.'
+	);
+	await expect(page.getByTestId('stepper-hint').locator('button, a')).toHaveCount(0);
 });
 
 test('6-14 chaque changement de phase passe par une transition', async ({ page }) => {
@@ -314,4 +320,14 @@ test('R2-9 cibles tactiles de 56 px en séance (Pause, Pourquoi ?, ±)', async (
 	await expect(page.getByTestId('rest-hand')).toBeVisible();
 	expect(await size('rest-fix-minus')).toBeGreaterThanOrEqual(56);
 	expect(await size('rest-fix-plus')).toBeGreaterThanOrEqual(56);
+});
+
+test('pendant la séance, la feuille « pourquoi » n’a pas de lien vers le journal', async ({
+	page
+}) => {
+	await startCompact(page);
+	await page.getByTestId('coach-why').first().click();
+	await expect(page.getByTestId('why-sheet')).toBeVisible();
+	await expect(page.getByTestId('why-lock')).toBeVisible();
+	await expect(page.getByTestId('why-journal')).toHaveCount(0);
 });

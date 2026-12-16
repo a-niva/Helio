@@ -37,6 +37,7 @@ async function open(page: Page, theme?: 'light' | 'dark') {
 	if (theme) {
 		await page.addInitScript((t) => localStorage.setItem('helio.theme', t), theme);
 	}
+	await page.addInitScript(() => localStorage.setItem('helio.dev', '1'));
 	await page.goto('/dev/ui');
 	await expect(page.getByTestId('compo-04')).toBeVisible();
 }
@@ -302,4 +303,13 @@ test.describe('/dev/ui', () => {
 		// 390 px viewport: 50 cqi of the 358 px container, below the 240 px token
 		expect(size).toBe('179px');
 	});
+});
+
+test('/dev/* is a 404 unless helio.dev is set', async ({ page }) => {
+	await page.goto('/dev/ui');
+	await expect(page.getByTestId('compo-04')).toHaveCount(0);
+	await expect(page.getByText('Not found')).toBeVisible();
+	await page.evaluate(() => localStorage.setItem('helio.dev', '1'));
+	await page.goto('/dev/ui');
+	await expect(page.getByTestId('compo-04')).toBeVisible();
 });
