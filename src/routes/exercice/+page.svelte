@@ -232,15 +232,16 @@
 		border-radius: 50%;
 		margin-right: var(--s-1);
 	}
+	/* The best set ("22 kg × 13") needs the widest column; values never break inside a number */
 	.facts {
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
+		grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 1fr);
 		gap: var(--s-3);
 	}
 	.val {
 		font: var(--t-h2);
 		font-variant-numeric: tabular-nums;
-		overflow-wrap: anywhere;
+		white-space: nowrap;
 	}
 	.body {
 		font: var(--t-body);
