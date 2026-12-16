@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { goReplace } from '$lib/nav/back';
 	import type { SessionFeeling } from '$lib/domain';
 	import { Button, Chip, RecordStamp } from '$lib/ui';
@@ -30,9 +31,18 @@
 		{ id: 'hard', text: STR['L-22'].hard, testid: 'feel-hard' }
 	];
 
+	let summaryAsked = false;
+
 	$effect(() => {
+		const phase = ctrl.phase;
 		if (!ctrl.ready || ctrl.finishPending) return;
-		if (ctrl.phase === 'summary') return;
+		// "Finir cette séance" from Aujourd'hui: ask for the summary of the interrupted session.
+		if (!summaryAsked && page.url.searchParams.has('finir') && ctrl.session) {
+			summaryAsked = true;
+			ctrl.finishFromAway();
+			return;
+		}
+		if (phase === 'summary') return;
 		void goReplace(ctrl.justFinished ? '/aujourdhui' : '/seance');
 	});
 

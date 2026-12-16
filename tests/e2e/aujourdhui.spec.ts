@@ -124,3 +124,17 @@ test('bilan : arrivée en remplacement, retour navigateur vers Aujourd’hui, sa
 	await page.goBack();
 	await expect(page).toHaveURL(/\/aujourdhui$/);
 });
+
+test('« Finir cette séance » passe par le bilan', async ({ page }) => {
+	await onboard(page);
+	await page.getByTestId('start').tap();
+	await expect(page).toHaveURL(/\/seance$/);
+	await page.goto('/aujourdhui');
+	await page.getByTestId('finish-interrupted').tap();
+	await expect(page).toHaveURL(/\/seance\/bilan/);
+	await expect(page.getByTestId('bilan')).toBeVisible();
+	await page.getByTestId('feel-ok').tap();
+	await expect(page).toHaveURL(/\/aujourdhui$/, { timeout: 10_000 });
+	const ended = (await readEvents(page)).filter((e) => e.type === 'SessionEnded');
+	expect(ended).toHaveLength(1);
+});
