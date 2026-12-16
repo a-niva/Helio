@@ -51,6 +51,20 @@
 		transform: scale(1) rotate(-4deg);
 	}
 }
+/* Same gesture for a message (undo banner): it settles upright, scale 1 and 0deg */
+@keyframes m-stamp-upright {
+	0% {
+		opacity: 0;
+		transform: scale(1.8) rotate(-8deg);
+	}
+	35% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
 /* Counted rep (vision v4 §6): arrives at 1.4, bounces to 0.92 then 1.06, settles at 1 */
 @keyframes m-count-pop {
 	0% {
@@ -151,6 +165,9 @@
 .m-celebrate-record {
 	animation-duration: var(--d-ripple);
 }
+.m-celebrate-upright {
+	animation-name: m-stamp-upright;
+}
 .m-celebrate-ripple {
 	position: absolute;
 	left: 50%;
@@ -199,6 +216,7 @@
 	.m-stamp,
 	.m-count-pop,
 	.m-celebrate,
+	.m-celebrate-upright,
 	.m-sheet,
 	.m-rise,
 	.m-slide,

@@ -42,7 +42,9 @@
 	out:exitDrop|global
 >
 	{#if stamp}
-		<span class="msg stamp" data-stamp={stamp} use:celebrate={stamp}>{message}</span>
+		<span class="msg stamp" data-stamp={stamp} use:celebrate={{ kind: stamp, settle: 'upright' }}>
+			{message}
+		</span>
 	{:else}
 		<span class="msg">{message}</span>
 	{/if}
