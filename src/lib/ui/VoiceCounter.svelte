@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GhostDigits from './GhostDigits.svelte';
 	import { usePosed } from './posture';
 
 	let {
@@ -33,10 +34,19 @@
 	aria-label={`${value} répétitions${state === 'ghost' ? ' prévues' : ''}`}
 	style:--px={px ? `${px}px` : undefined}
 >
-	{#key value}
-		<span class="n" class:pulse={state !== 'ghost'}>{value}</span>
-		{#if state === 'ghost'}<span class="vc-planned">prévu</span>{/if}
-	{/key}
+	{#if eff === 'huge'}
+		<!-- scoreboard: the count sits on two unlit "88" cells -->
+		<GhostDigits text={String(value)} cells={2}>
+			{#key value}
+				<span class="n" class:pulse={state !== 'ghost'}>{value}</span>
+			{/key}
+		</GhostDigits>
+	{:else}
+		{#key value}
+			<span class="n" class:pulse={state !== 'ghost'}>{value}</span>
+		{/key}
+	{/if}
+	{#if state === 'ghost'}<span class="vc-planned">prévu</span>{/if}
 </div>
 
 <style>
@@ -48,6 +58,7 @@
 	 * cqi fit. Measured with a Playwright page (Big Shoulders Display Variable, weight 800,
 	 * tabular-nums, 100 px): "10:00" is 191.4 px wide = 1.914 em, "120" = 1.186 em.
 	 * To fit 5 glyphs in the container width W, size <= W / 1.914 = 52.2 cqi; k = 50 keeps a ~4 % margin.
+	 * The two ghost cells ("88") are narrower than "10:00", so the same cap holds.
 	 */
 	.huge {
 		font: var(--t-giant);

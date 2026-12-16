@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { formatDuration } from './format';
+	import GhostDigits from './GhostDigits.svelte';
 	import { usePosed } from './posture';
 
 	let {
@@ -55,7 +56,11 @@
 		</svg>
 		<div class="center">
 			<span class="lbl">{label}</span>
-			<span class="time giant" class:ok={ending} class:over class:m-ending={ending}>{time}</span>
+			<span class="time giant" class:ok={ending} class:over>
+				<GhostDigits text={time}>
+					<span class="rr-live" class:m-ending={ending}>{time}</span>
+				</GhostDigits>
+			</span>
 			<span class="sub">{sub}</span>
 		</div>
 	{:else}
@@ -175,12 +180,17 @@
 	/* k = 50 cqi: "10:00" = 1.914 em in Big Shoulders 800 (measured), so 50 cqi leaves ~4 % margin;
 	   the "+m:ss" overtime form is 2.43 em wide, hence 40 cqi. */
 	.time.giant {
+		display: block;
 		font-size: min(200px, 50cqi);
 		line-height: 0.85;
 		margin-top: var(--s-2);
 	}
 	.time.giant.over {
 		font-size: min(160px, 40cqi);
+	}
+	/* only the lit digits pulse in the last 10 s; the unlit segments stay put */
+	.rr-live {
+		display: inline-block;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.disc .arc,

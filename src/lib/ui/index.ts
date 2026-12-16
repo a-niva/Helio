@@ -36,3 +36,4 @@ export type { ThemeMode } from './theme';
 export { prefersReducedMotion, VT_NAMES, withTransition } from './motion';
 export { default as WhySheet } from './sheets/why/WhySheet.svelte';
 export { default as SessionProgress } from './SessionProgress.svelte';
+export { default as GhostDigits, ghostText } from './GhostDigits.svelte';
