@@ -7,7 +7,7 @@
 	import { Button, Chip, GhostDigits, RecordStamp } from '$lib/ui';
 	import { celebrate, prefersReducedMotion, durationToken } from '$lib/ui/motion';
 	import { STR } from '$lib/ui/strings.fr';
-	import { findRecords, getSessionController, showVolume, summarize } from '$lib/session';
+	import { findRecords, getSessionController, summarize } from '$lib/session';
 	import { bilanView, countAt } from './view';
 
 	const ctrl = getSessionController();
@@ -22,7 +22,6 @@
 	);
 	const records = $derived(session ? findRecords(ctrl.events, session, ctrl.equipment) : []);
 	const view = $derived(summary ? bilanView(records, summary.sets) : null);
-	const volume = $derived(session && showVolume(session.sets) ? summary?.volumeKg : null);
 	const date = $derived(fmtDateLong(ctrl.nowMs));
 	const incomplete = $derived(!!session?.position);
 
@@ -122,11 +121,6 @@
 					? 'séries'
 					: 'série'}{:else}{summary.durationMin}&nbsp;min{/if}
 		</p>
-		{#if volume}
-			<p class="data dust bl-vol" data-testid="volume">
-				Volume : {volume.toLocaleString('fr-FR')}&nbsp;kg
-			</p>
-		{/if}
 
 		{#each view.records as r (r.exerciseId)}
 			<div class="bl-rec" data-testid="record">
@@ -175,8 +169,10 @@
 		gap: var(--s-4);
 		margin-top: var(--s-4);
 	}
+	/* Giant, but sized for one or two digits next to their label rather than full width */
 	.bl-big {
 		font: var(--t-giant);
+		font-size: 176px;
 		font-variant-numeric: tabular-nums;
 	}
 	.bl-pr {
@@ -193,9 +189,6 @@
 		padding-bottom: var(--s-3);
 	}
 	.bl-meta {
-		margin-top: var(--s-2);
-	}
-	.bl-vol {
 		margin-top: var(--s-2);
 	}
 	.bl-rec {
@@ -223,15 +216,20 @@
 		display: flex;
 		gap: var(--s-2);
 	}
+	/* Secondary action: outlined, like the other secondary buttons (vision 6A) */
 	.bl-back {
 		margin-top: var(--s-5);
-		min-height: var(--hit-min);
-		color: var(--coach);
-		font: var(--t-data);
-		text-decoration: underline;
+		min-height: var(--hit-session);
+		padding: 0 var(--s-4);
+		align-self: flex-start;
+		border: var(--b-2, 2px) solid var(--line);
+		border-radius: var(--r-1);
+		color: var(--bone);
+		font: var(--t-small);
+		font-weight: 600;
 	}
 	.bl-back:focus-visible {
-		outline: 3px solid var(--coach);
+		outline: 3px solid var(--bone);
 		outline-offset: 2px;
 	}
 	/* Undo toast of this screen: --slab-2 instead of bone. */
