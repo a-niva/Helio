@@ -110,3 +110,17 @@ test('abandon confirmé en vraie séance : retour à Aujourd’hui sans écran d
 	await expect(page).toHaveURL(/\/aujourdhui$/, { timeout: 10_000 });
 	await expect(page.getByTestId('start-demo')).toHaveCount(0);
 });
+
+test('bilan : arrivée en remplacement, retour navigateur vers Aujourd’hui, sans record à 0', async ({
+	page
+}) => {
+	await onboard(page);
+	await page.getByTestId('start').tap();
+	await expect(page).toHaveURL(/\/seance$/);
+	await page.getByTestId('pause').tap();
+	await page.getByTestId('pause-finish').tap();
+	await expect(page).toHaveURL(/\/seance\/bilan$/);
+	await expect(page.getByTestId('kpi')).not.toContainText('record');
+	await page.goBack();
+	await expect(page).toHaveURL(/\/aujourdhui$/);
+});

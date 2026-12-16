@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { goReplace } from '$lib/nav/back';
 	import { Button, HoldToConfirm, Sheet } from '$lib/ui';
 	import { formatDuration } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
@@ -21,7 +20,7 @@
 	function finish() {
 		ctrl.resume();
 		ctrl.requestSummary();
-		void goto(resolve('/seance/bilan'));
+		void goReplace('/seance/bilan');
 	}
 </script>
 
