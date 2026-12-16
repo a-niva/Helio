@@ -9,7 +9,7 @@
 | 1 | R1 Navigation et robustesse | `rv/r1-nav` | fusionné | 16a3c1d |
 | 1 | R2 Affichage 360 px et bugs visuels | `rv/r2-affichage` | fusionné (+ correctif pilote : compteur posé « prévu ») | 16a3c1d |
 | 1 | R3 Retours et mouvement | `rv/r3-retours` | fusionné | b4b9ad4 |
-| 1b | R4 Lexique et formats | `rv/r4-lexique` | en cours (Sonnet) | — |
+| 1b | R4 Lexique et formats | `rv/r4-lexique` | fusionné | voir git log |
 | 2 | V0 Socle v4 (jetons, en-tête, segments fantômes, pastille, mouvement) | `rv/v0-socle` | en cours (Opus) | — |
 | 2 | V1 Séance · V2 Bilan · V3 Aujourd'hui · V4 Données (Progrès, fiche, historique) | — | specs à écrire après V0, vision fixée dans `01-vision.md` | — |
 
@@ -456,6 +456,7 @@ Ne touche à aucun texte visible, sauf pour les nouveaux composants : le lot R4 
 **Sans record :** « SÉANCE COMPLÈTE », chiffre géant = séries en os, sans tampon ni rebond.
 
 **Commun aux deux :**
+- **Ressenti :** les puces (Facile, Correct, Dur) **sélectionnent** seulement, sans rien terminer, et on peut désélectionner. C'est « Terminer » qui enregistre le ressenti choisi, ou aucun, puis termine. Lis la logique actuelle, où une puce termine aussitôt, et adapte le contrôleur au minimum.
 - Le toast « Séance terminée » annulable (R2) passe en `--slab-2`.
 - Mouvement réduit : apparition directe, sans compteur animé.
 - Tests : un unitaire pour la fonction qui choisit la variante, et des e2e pour les deux variantes.
