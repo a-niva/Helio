@@ -26,7 +26,7 @@
 		coachJournal(
 			events,
 			currentEquipment(events) ?? EXAMPLE_EQUIPMENT,
-			(id) => exerciseById(id)?.name ?? id
+			(id) => exerciseById(id)?.name ?? 'Exercice retiré'
 		)
 	);
 

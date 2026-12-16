@@ -45,7 +45,7 @@
 		onresolve?: (outcome: ResolveOutcome, value: unknown) => void;
 	} = $props();
 
-	const nameOf = (id: string) => exerciseById(id)?.name ?? id;
+	const nameOf = (id: string) => exerciseById(id)?.name ?? 'Exercice retiré';
 	const view = $derived(suggestion ? buildWhy(suggestion, equipment, nameOf) : null);
 	const exId = $derived(exerciseId ?? suggestion?.exerciseId ?? null);
 	const locked = $derived.by(() => {

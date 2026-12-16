@@ -246,7 +246,7 @@ function rowOf(b: ExerciseBlock, equipment: Equipment, removed: boolean): TodayR
 	return {
 		blockId: b.blockId,
 		exerciseId: b.exerciseId,
-		name: ex?.name ?? b.exerciseId,
+		name: ex?.name ?? 'Exercice retiré',
 		scheme: blockScheme(b),
 		value: blockValue(b, equipment),
 		muscle: MUSCLE_LABEL[m],
@@ -319,7 +319,7 @@ function interruptedState(events: readonly HelioEvent[]): TodayState | null {
 		kind: 'interrupted',
 		sessionId: cur.sessionId,
 		label: fmt(STR['L-25'], {
-			exercise: exerciseById(block.exerciseId)?.name ?? block.exerciseId,
+			exercise: exerciseById(block.exerciseId)?.name ?? 'Exercice retiré',
 			set: pos.setIndex + 1,
 			total: block.sets.length
 		})
