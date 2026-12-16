@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Button, Sheet } from '$lib/ui';
+	import { Button, HoldToConfirm, Sheet } from '$lib/ui';
 	import { formatDuration } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
@@ -38,9 +38,14 @@
 			</Button>
 			<Button variant="ghost" testid="pause-plan" onclick={plan}>{STR['L-16'].plan}</Button>
 			<Button variant="ghost" testid="pause-finish" onclick={finish}>{STR['L-16'].finish}</Button>
-			<Button variant="danger" testid="pause-abandon" onclick={() => void ctrl.abandon()}>
-				{STR['L-16'].abandon}
-			</Button>
+			<HoldToConfirm
+				duration={800}
+				label="Maintenir pour abandonner"
+				testid="pause-abandon"
+				onconfirm={() => void ctrl.abandon()}
+			>
+				<div class="pause-abandon">Maintenir pour abandonner</div>
+			</HoldToConfirm>
 		</div>
 	</div>
 </Sheet>
@@ -49,6 +54,15 @@
 	.where {
 		font: var(--t-small);
 		margin-bottom: var(--s-5);
+	}
+	.pause-abandon {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: var(--hit-min);
+		border-radius: var(--r-2);
+		font: 600 15px var(--f-txt);
+		color: var(--pr-text);
 	}
 	.stack {
 		display: flex;

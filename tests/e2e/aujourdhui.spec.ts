@@ -97,3 +97,16 @@ test('la flèche retour ramène à Aujourd’hui depuis le menu › Historique',
 	await page.getByTestId('back').tap();
 	await expect(page).toHaveURL(/\/aujourdhui$/);
 });
+
+test('abandon confirmé en vraie séance : retour à Aujourd’hui sans écran de démo', async ({
+	page
+}) => {
+	await onboard(page);
+	await page.getByTestId('start').tap();
+	await expect(page).toHaveURL(/\/seance$/);
+	await page.getByTestId('pause').tap();
+	await page.getByTestId('pause-abandon').press('Enter');
+	await expect(page.getByTestId('toast')).toContainText('Séance abandonnée');
+	await expect(page).toHaveURL(/\/aujourdhui$/, { timeout: 10_000 });
+	await expect(page.getByTestId('start-demo')).toHaveCount(0);
+});

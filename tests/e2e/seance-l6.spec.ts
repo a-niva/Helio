@@ -97,12 +97,15 @@ test('6-8 et 6-9 pause, chrono gelé, abandon annulé', async ({ page }) => {
 	await expect(sheet).toContainText(STR['L-16'].resume);
 	await expect(sheet).toContainText(STR['L-16'].plan);
 	await expect(sheet).toContainText(STR['L-16'].finish);
-	await expect(sheet).toContainText(STR['L-16'].abandon);
+	await expect(sheet).toContainText('Maintenir pour abandonner');
 	const before = await page.getByTestId('session-clock').textContent();
 	await page.clock.runFor(5000);
 	await expect(page.getByTestId('session-clock')).toHaveText(before ?? '');
 
+	// A quick tap does not abandon: the button must be held.
 	await page.getByTestId('pause-abandon').click();
+	await expect(page.getByTestId('toast')).toHaveCount(0);
+	await page.getByTestId('pause-abandon').press('Enter');
 	await expect(page.getByTestId('toast')).toContainText(STR['L-17'].text);
 	await page.getByTestId('toast-undo').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
