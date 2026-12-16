@@ -21,6 +21,12 @@
 	const equipment = $derived(ctrl.equipment);
 	const take = $derived(equipmentToTake(cur?.exercise));
 	const cue = $derived(cur ? tempoCue(cur.planned.tempo) : null);
+	// « Prends : … » rides on the title row when both fit on one line; else it joins the diagram
+	// caption (or gets its own line without a diagram). A hidden one-line probe measures it.
+	let headW = $state(0);
+	let probeW = $state(0);
+	const takeText = $derived(fmt(STR['L-14'].take, { equipment: take }));
+	const takeInline = $derived(headW > 0 && probeW > 0 && probeW <= headW);
 	const advice = $derived(
 		cur ? loadingAdvice(equipment, cur.exercise, last?.result.load ?? null, cur.planned.load) : null
 	);
@@ -29,8 +35,18 @@
 {#if cur}
 	<section class="ts" aria-label="Exercice suivant">
 		<span class="label">Ensuite · série {cur.setIndex + 1}/{cur.setCount}</span>
-		<h2 class="ts-name" data-testid="next-name">{cur.name}</h2>
-		<p class="ts-take" data-testid="next-take">{fmt(STR['L-14'].take, { equipment: take })}</p>
+		<div class="ts-head" bind:clientWidth={headW}>
+			<h2 class="ts-name" data-testid="next-name">{cur.name}</h2>
+			{#if takeInline}<p class="ts-take" data-testid="next-take">{takeText}</p>{/if}
+			<span class="ts-probe-box" aria-hidden="true">
+				<span class="ts-probe" bind:clientWidth={probeW}>
+					<span class="ts-probe-name">{cur.name}</span><span class="ts-probe-take">{takeText}</span>
+				</span>
+			</span>
+		</div>
+		{#if !takeInline && !(advice && !advice.same)}
+			<p class="ts-take" data-testid="next-take">{takeText}</p>
+		{/if}
 		<div class="ts-target">
 			<span class="ts-val">{formatPlanned(cur.planned, equipment)}</span>
 			{#if cur.exercise?.unilateral}<span class="ts-small">par côté</span>{/if}
@@ -43,7 +59,12 @@
 					exercise={cur.exercise}
 					from={last?.result.load ?? null}
 					to={cur.planned.load}
-				/>
+					compact
+				>
+					{#if !takeInline}
+						· <span data-testid="next-take">{takeText}</span>
+					{/if}
+				</LoadingPanel>
 			</div>
 		{/if}
 	</section>
@@ -58,14 +79,45 @@
 		border-top: var(--b-1) solid var(--line);
 		border-bottom: var(--b-1) solid var(--line);
 	}
-	.ts-name {
+	.ts-head {
+		position: relative;
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-3);
 		margin-top: var(--s-1);
+	}
+	.ts-probe-box {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		visibility: hidden;
+		pointer-events: none;
+	}
+	.ts-probe {
+		position: absolute;
+		left: 0;
+		top: 0;
+		display: inline-flex;
+		align-items: baseline;
+		gap: var(--s-3);
+		white-space: nowrap;
+	}
+	.ts-probe-name {
+		font: var(--t-h2);
+		text-transform: uppercase;
+	}
+	.ts-probe-take {
+		font: var(--t-small);
+	}
+	.ts-name {
+		min-width: 0;
 		font: var(--t-h2);
 		text-transform: uppercase;
 		overflow-wrap: anywhere;
 		view-transition-name: exercise-title;
 	}
 	.ts-take {
+		flex: none;
 		font: var(--t-small);
 		color: var(--dust);
 	}
@@ -74,7 +126,7 @@
 		flex-wrap: wrap;
 		align-items: baseline;
 		gap: var(--s-1) var(--s-3);
-		margin-top: var(--s-2);
+		margin-top: var(--s-1);
 	}
 	.ts-val {
 		font: var(--t-h2);
@@ -85,6 +137,6 @@
 		color: var(--dust);
 	}
 	.ts-load {
-		margin-top: var(--s-3);
+		margin-top: var(--s-2);
 	}
 </style>

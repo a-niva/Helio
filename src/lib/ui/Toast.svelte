@@ -58,7 +58,7 @@
 		left: var(--s-3);
 		right: var(--s-3);
 		/* Above the dock (action zone) */
-		bottom: calc(128px + env(safe-area-inset-bottom, 0px));
+		bottom: calc(var(--toast-bottom) + env(safe-area-inset-bottom, 0px));
 		min-height: var(--hit-session);
 		background: var(--slab-2);
 		color: var(--bone);

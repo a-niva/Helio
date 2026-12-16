@@ -123,6 +123,8 @@
 	--stepper: 64px;
 	--btn: 72px;
 	--btn-xl: 88px;
+	/* Undo banner: offset from the bottom (above the session dock); screens reserve the band */
+	--toast-bottom: 128px;
 
 	/* Legacy aliases (L3 names still used by other lots; prefer the v3 names above) */
 	--plate: var(--action);

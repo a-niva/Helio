@@ -113,6 +113,29 @@ test('6-7 transition entre exercices', async ({ page }) => {
 	await expect(s.getByTestId('rest-timer')).not.toHaveText(total ?? '');
 });
 
+test('S23 tient en 360 × 780 : la réserve reste au-dessus du bandeau d’annulation', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 360, height: 780 });
+	await startCompact(page);
+	// squat (loaded, so the reserve is asked) → rowing: the fullest S23
+	await doSets(page, 5);
+	await doSet(page, { keepRest: true });
+	const s = page.getByTestId('transition-screen');
+	await expect(s).toBeVisible();
+	await expect(page.getByTestId('toast')).toBeVisible();
+	// one read of both boxes: the banner lives 5 s
+	const { chipsBottom, bannerTop } = await page.evaluate(() => {
+		const q = (id: string) =>
+			document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+		return { chipsBottom: q('rir-chips').bottom, bannerTop: q('toast').top };
+	});
+	expect(chipsBottom).toBeLessThanOrEqual(bannerTop);
+	// nothing scrolls inside the grid at this size, and the take line is still there
+	expect(await s.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+	await expect(s.getByTestId('next-take')).toContainText('Prends');
+});
+
 test('6-8 et 6-9 pause, chrono gelé, abandon annulé', async ({ page }) => {
 	await page.clock.install({ time: new Date('2026-12-15T18:00:00') });
 	await startCompact(page);

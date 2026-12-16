@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { Equipment, Exercise, Load } from '$lib/domain';
 	import { loadingAdvice } from '$lib/session';
 	import { formatNumber } from '$lib/ui/format';
@@ -9,7 +10,9 @@
 		exercise,
 		from,
 		to,
-		large = false
+		large = false,
+		compact = false,
+		children
 	}: {
 		equipment: Equipment;
 		exercise: Exercise | undefined;
@@ -17,6 +20,10 @@
 		to: Load;
 		/** The « Régler » sheet: bigger diagram and body text (S08). */
 		large?: boolean;
+		/** S23: the diagram at 72 px so the rest grid fits a 360 × 780 screen. */
+		compact?: boolean;
+		/** Appended to the caption line (S23 drops « Prends : … » there when the title row is full). */
+		children?: Snippet;
 	} = $props();
 
 	const advice = $derived(loadingAdvice(equipment, exercise, from, to));
@@ -41,7 +48,7 @@
 		<svg
 			viewBox="0 0 358 84"
 			width="100%"
-			height={large ? 132 : 84}
+			height={large ? 132 : compact ? 72 : 84}
 			role="img"
 			aria-label={`Haltère : ${text}`}
 		>
@@ -77,7 +84,9 @@
 			</text>
 		</svg>
 	{/if}
-	<p class="lp-line" class:lp-large={large} class:lp-same={advice.same}>{text}</p>
+	<p class="lp-line" class:lp-large={large} class:lp-same={advice.same}>
+		{text}{@render children?.()}
+	</p>
 </div>
 
 <style>

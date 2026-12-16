@@ -69,7 +69,7 @@
 {#if cur && hf.posed}
 	<RestPosed />
 {:else if cur}
-	<div class="rs">
+	<div class="rs" class:rs-transition={ctrl.inTransition}>
 		<HourglassFill fraction={elapsed} />
 		<SessionHeader />
 		<div class="scroll rs-body" data-testid={ctrl.inTransition ? 'transition-screen' : 'rest-hand'}>
@@ -168,6 +168,9 @@
 				</div>
 			{/if}
 		</div>
+
+		<!-- 6. The band of the undo banner (fixed at --toast-bottom): reserved, never covered content -->
+		<div class="rs-slot" aria-hidden="true"></div>
 
 		<!-- 7. Dock: all outlined, no yellow during the rest -->
 		<div class="dock rs-dock">
@@ -306,6 +309,24 @@
 		margin-top: var(--s-5);
 		padding-top: var(--s-3);
 		border-top: var(--b-1) solid var(--line);
+	}
+	/* toast top (--toast-bottom + its 56 px) minus the dock (s-3 + 56 px + s-5) */
+	.rs-slot {
+		flex: none;
+		height: calc(var(--toast-bottom) - var(--s-3) - var(--s-5));
+	}
+	/* S23 compresses to fit 360 × 780: a 120 px timer and tighter spacing (S07 keeps 150 px) */
+	.rs-transition .rs-clock {
+		padding: var(--s-1) 0 var(--s-3);
+	}
+	.rs-transition .rs-timer {
+		font-size: min(120px, var(--rs-fit, 40cqi));
+	}
+	.rs-transition .rs-sub {
+		margin-top: var(--s-1);
+	}
+	.rs-transition .rs-q {
+		margin-top: var(--s-3);
 	}
 	.dock.rs-dock {
 		flex-direction: row;
