@@ -15,7 +15,7 @@
 	import type { Muscle, Readiness } from '$lib/domain';
 	import type { TodayRow } from '$lib/today';
 	import { asRoute } from '$lib/settings/nav';
-	import { getTodayStore } from '$lib/today';
+	import { deloadText, getTodayStore } from '$lib/today';
 	import {
 		Banner,
 		Button,
@@ -136,7 +136,7 @@
 		{#if view.deloadProposal}
 			<div class="block">
 				<Banner variant="warning" testid="deload-proposal">
-					Semaine d’allègement proposée : −40&nbsp;% de volume, réserve +2.
+					{deloadText(view.deloadProposal)}
 				</Banner>
 				<div class="row-actions">
 					<Button
@@ -144,7 +144,7 @@
 						testid="deload-accept"
 						onclick={() => store.decideDeload('accepted')}
 					>
-						Accepter
+						Alléger
 					</Button>
 					<Button
 						variant="text"
