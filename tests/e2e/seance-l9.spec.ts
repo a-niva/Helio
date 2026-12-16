@@ -41,7 +41,7 @@ async function boot(
 		await page.clock.install({ time: NOW });
 		await page.clock.pauseAt(new Date('2026-12-15T18:00:05'));
 	}
-	await page.goto(opts.full ? '/seance' : '/seance?plan=compact');
+	await page.goto(opts.full ? '/seance?plan=full' : '/seance?plan=compact');
 	await page.getByTestId('start-demo').click();
 }
 

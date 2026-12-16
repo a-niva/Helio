@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { goReplace } from '$lib/nav/back';
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
 	import { Button } from '$lib/ui';
 	import { getSessionController } from '$lib/session';
 	import HoldScreen from './HoldScreen.svelte';
@@ -10,12 +9,18 @@
 
 	const ctrl = getSessionController();
 
+	const demo = $derived(
+		page.url.searchParams.has('plan') ||
+			(globalThis as unknown as Record<string, unknown>).__HELIO_E2E__ === true
+	);
+
 	$effect(() => {
-		if (ctrl.phase === 'summary') void goto(resolve('/seance/bilan'), { replaceState: true });
+		if (ctrl.phase === 'summary') void goReplace('/seance/bilan');
+		else if (ctrl.phase === 'idle' && ctrl.ready && !demo) void goReplace('/aujourdhui');
 	});
 </script>
 
-{#if ctrl.phase === 'idle'}
+{#if ctrl.phase === 'idle' && demo}
 	<div class="idle">
 		<h1 class="title">Aucune séance en cours</h1>
 		<p class="dust body">Lance la séance de démonstration pour essayer la boucle de série.</p>
