@@ -59,6 +59,7 @@
 	<div class="fill" data-testid="set-posed" onpointerdown={touch}>
 		<HoldToConfirm
 			exclude="button"
+			haptic={false}
 			disabledUntil={hf.lockedUntil}
 			label="Valider la série"
 			onconfirm={() => void ctrl.validate()}

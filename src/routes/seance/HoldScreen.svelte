@@ -53,6 +53,7 @@
 
 			<HoldToConfirm
 				testid="hold-zone"
+				haptic={false}
 				disabledUntil={hf.lockedUntil}
 				label={ctrl.sideSwitching
 					? STR['L-20'].switch

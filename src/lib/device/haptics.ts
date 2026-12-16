@@ -24,8 +24,23 @@ export const HAPTIC_PATTERNS: Record<ExtendedHapticPattern, number | number[]> =
 /** Minimum gap between two stepper pulses (including press-and-hold repeats). */
 export const STEPPER_MIN_INTERVAL_MS = 80;
 
+let current: ToggleableHaptics | undefined;
+let standalone: ToggleableHaptics | undefined;
+
+/** Pulses on the haptics of the running session (kept in line with the Vibrations setting). */
+export function pulseCurrent(p: ExtendedHapticPattern): void {
+	current?.pulse(p);
+}
+
+/** Pulses outside a session; the caller passes the Vibrations setting. */
+export function pulseWith(enabled: boolean, p: ExtendedHapticPattern): void {
+	standalone ??= createHaptics({ register: false });
+	standalone.enabled = enabled;
+	standalone.pulse(p);
+}
+
 export function createHaptics(
-	opts: { enabled?: boolean; now?: () => number } = {}
+	opts: { enabled?: boolean; now?: () => number; register?: boolean } = {}
 ): ToggleableHaptics {
 	const now =
 		opts.now ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
@@ -47,5 +62,6 @@ export function createHaptics(
 			}
 		}
 	};
+	if (opts.register ?? true) current = h;
 	return h;
 }
