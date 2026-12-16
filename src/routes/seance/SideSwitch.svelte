@@ -1,4 +1,9 @@
 <script lang="ts">
+	/**
+	 * Full-screen countdown between the two sides of a unilateral set (lot V1 item 7): the seconds
+	 * in giant digits on their ghost « 8 », « GAUCHE → DROITE » in bone above. A tap skips it.
+	 */
+	import { GhostDigits } from '$lib/ui';
 	import { formatNumber } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
@@ -9,41 +14,50 @@
 
 <button
 	type="button"
-	class="switch"
+	class="ssw"
 	data-testid="side-switch"
 	aria-label={STR['L-20'].switch}
 	onclick={() => ctrl.skipSideSwitch()}
 >
-	<span class="ctx coach">{STR['L-20'].switch}</span>
-	<span class="count" data-testid="side-count">{ctrl.sideSwitchRemainingS}</span>
-	<span class="data dust">
-		Gauche : {formatNumber(left?.reps ?? left?.holdS ?? ctrl.draft.reps ?? ctrl.draft.holdS ?? 0)}
+	<span class="ssw-dir">Gauche → droite</span>
+	<span class="ssw-count" data-testid="side-count">
+		<GhostDigits text={String(ctrl.sideSwitchRemainingS)} />
+	</span>
+	<span class="ssw-sub">
+		{STR['L-20'].switch} · Gauche&nbsp;: {formatNumber(
+			left?.reps ?? left?.holdS ?? ctrl.draft.reps ?? ctrl.draft.holdS ?? 0
+		)}
 	</span>
 </button>
 
 <style>
-	.switch {
+	.ssw {
+		flex: 1;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: var(--s-2);
+		gap: var(--s-3);
 		width: 100%;
 		min-height: 280px;
-		margin-top: var(--s-4);
-		border: 2px solid var(--line);
-		border-radius: var(--r-2);
+		container-type: inline-size;
 	}
-	.switch:focus-visible {
+	.ssw:focus-visible {
 		outline: 3px solid var(--coach);
-		outline-offset: 2px;
+		outline-offset: -3px;
 	}
-	.ctx {
+	.ssw-dir {
 		font: var(--t-ctx);
 		text-transform: uppercase;
+		color: var(--bone);
 	}
-	.count {
-		font: var(--t-huge);
+	.ssw-count {
+		font: var(--t-giant);
+		font-size: min(240px, 50cqi);
 		font-variant-numeric: tabular-nums;
+	}
+	.ssw-sub {
+		font: var(--t-small);
+		color: var(--dust);
 	}
 </style>

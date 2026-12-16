@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { HoldTimer, HoldToConfirm, Posture } from '$lib/ui';
+	import { GhostDigits, HoldTimer, HoldToConfirm, Posture } from '$lib/ui';
 	import { formatDuration } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
@@ -68,9 +68,14 @@
 			>
 				<div class="surface">
 					{#if ctrl.sideSwitching}
-						<span class="count" data-testid="side-switch">{ctrl.sideSwitchRemainingS}</span>
+						<span class="hs-dir">Gauche → droite</span>
+						<span class="count" data-testid="side-switch">
+							<GhostDigits text={String(ctrl.sideSwitchRemainingS)} />
+						</span>
 					{:else if ctrl.holdCountingDown}
-						<span class="count" data-testid="hold-countdown">{ctrl.holdCountdownS}</span>
+						<span class="count" data-testid="hold-countdown">
+							<GhostDigits text={String(ctrl.holdCountdownS)} />
+						</span>
 						<span class="data dust">prépare-toi</span>
 					{:else}
 						<HoldTimer elapsed={ctrl.holdElapsedS} {target} previous={previous || undefined} />
@@ -142,6 +147,10 @@
 		width: 100%;
 		min-height: 0;
 		container-type: inline-size;
+	}
+	.hs-dir {
+		font: var(--t-ctx);
+		text-transform: uppercase;
 	}
 	.count {
 		font: var(--t-giant);

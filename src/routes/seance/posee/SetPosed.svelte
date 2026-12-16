@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { HoldToConfirm, Icon, PosedLayout, RepColumn, VoiceCounter } from '$lib/ui';
+	import { GhostDigits, HoldToConfirm, Icon, PosedLayout, RepColumn, VoiceCounter } from '$lib/ui';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
 	import SessionHeader from '../SessionHeader.svelte';
@@ -84,8 +84,11 @@
 				{#snippet main()}
 					{#if ctrl.sideSwitching}
 						<div class="switch" data-testid="side-switch">
-							<span class="coach">{STR['L-20'].switch}</span>
-							<span class="giant" data-testid="side-count">{ctrl.sideSwitchRemainingS}</span>
+							<span class="sp-dir">Gauche → droite</span>
+							<span class="giant" data-testid="side-count">
+								<GhostDigits text={String(ctrl.sideSwitchRemainingS)} />
+							</span>
+							<span class="sp-sub">{STR['L-20'].switch}</span>
 						</div>
 					{:else}
 						<!-- 8C: the count on the left, its column on the right (vision v4 §5.2) -->
@@ -158,10 +161,14 @@
 	.dust {
 		color: var(--dust);
 	}
-	.coach {
-		color: var(--coach);
+	.sp-dir {
+		color: var(--bone);
 		font: var(--t-ctx);
 		text-transform: uppercase;
+	}
+	.sp-sub {
+		font: var(--t-small);
+		color: var(--dust);
 	}
 	.sp-board {
 		display: flex;
