@@ -9,6 +9,7 @@
 	import PlanSheet from './PlanSheet.svelte';
 	import MicPreprompt from './posee/MicPreprompt.svelte';
 	import { getHandsFree } from './posee/live.svelte';
+	import { isRecordSet } from './seance-view';
 
 	let { children } = $props();
 
@@ -26,6 +27,13 @@
 			ctrl.detach();
 			hf.destroy();
 		};
+	});
+
+	// Festive stamp on the « set logged » banner; a record gets the red one (vision v4 §6).
+	const stamp = $derived.by(() => {
+		if (ctrl.notice?.kind !== 'set') return undefined;
+		const s = ctrl.session;
+		return s && isRecordSet(ctrl.events, s, ctrl.lastSet, ctrl.equipment) ? 'record' : 'set';
 	});
 
 	function toastClick(e: MouseEvent) {
@@ -55,6 +63,7 @@
 				<UndoToast
 					message={ctrl.notice.message}
 					variant={hf.posed && ctrl.notice.kind === 'set' ? 'posed' : 'default'}
+					{stamp}
 					duration={5000}
 					onundo={() => void ctrl.undoNotice()}
 					onexpire={() => ctrl.dismissNotice(ctrl.notice?.id)}

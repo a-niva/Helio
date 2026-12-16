@@ -94,16 +94,22 @@ export function exitScrim(_node: Element): { duration: number; css: (t: number) 
 
 export type CelebrateKind = 'set' | 'record';
 
+/** `settle: 'upright'` lands at scale 1 and 0deg (a message); default 'tilted' keeps the stamp's -4deg. */
+export interface CelebrateOptions {
+	kind?: CelebrateKind;
+	settle?: 'tilted' | 'upright';
+}
+
 export interface Celebration {
 	/** Resolves when the stamp has landed (animationend, or the duration token as a fallback). */
 	finished: Promise<void>;
 	/** Plays again, possibly as another kind (Svelte action update). */
-	update(kind?: CelebrateKind): void;
+	update(kind?: CelebrateKind | CelebrateOptions): void;
 	/** Removes the classes and the ripple; restores the node's inline position. */
 	destroy(): void;
 }
 
-const CELEBRATE_CLASSES = ['m-celebrate', 'm-celebrate-record'];
+const CELEBRATE_CLASSES = ['m-celebrate', 'm-celebrate-record', 'm-celebrate-upright'];
 
 /**
  * Festive moment of vision v4 §6 on any element (a check, "Série enregistrée", a RECORD stamp):
@@ -112,8 +118,17 @@ const CELEBRATE_CLASSES = ['m-celebrate', 'm-celebrate-record'];
  * The node keeps its landed pose (-4deg) afterwards. Under reduced motion: a --d-2 fade, no ring.
  * Visual only: pair it with the feedback layer (haptics and sound 'validate' / 'record').
  * Call it imperatively (`celebrate(el, 'record')`) or as an action (`use:celebrate={'set'}`).
+ * Pass `{ kind, settle: 'upright' }` for text that must end straight (the undo banner message).
  */
-export function celebrate(node: HTMLElement, kind: CelebrateKind = 'set'): Celebration {
+export function celebrate(
+	node: HTMLElement,
+	arg: CelebrateKind | CelebrateOptions = 'set'
+): Celebration {
+	const norm = (a: CelebrateKind | CelebrateOptions) =>
+		typeof a === 'string'
+			? { kind: a, upright: false }
+			: { kind: a.kind ?? 'set', upright: a.settle === 'upright' };
+	let { kind, upright } = norm(arg);
 	let ripple: HTMLElement | null = null;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const inlinePosition = node.style.position;
@@ -132,6 +147,7 @@ export function celebrate(node: HTMLElement, kind: CelebrateKind = 'set'): Celeb
 		node.classList.remove(...CELEBRATE_CLASSES);
 		void node.offsetWidth; // restart the CSS animation
 		node.classList.add('m-celebrate');
+		if (upright) node.classList.add('m-celebrate-upright');
 		if (k === 'record') {
 			node.classList.add('m-celebrate-record');
 			if (!prefersReducedMotion()) {
@@ -166,8 +182,8 @@ export function celebrate(node: HTMLElement, kind: CelebrateKind = 'set'): Celeb
 	const api: Celebration = {
 		finished,
 		update: (k = kind) => {
-			kind = k;
-			play(k);
+			({ kind, upright } = typeof k === 'string' ? { kind: k, upright } : norm(k));
+			play(kind);
 		},
 		destroy: () => {
 			resolveDone();

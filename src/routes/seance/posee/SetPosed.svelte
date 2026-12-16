@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { HoldToConfirm, Icon, PosedLayout, RangeGauge, VoiceCounter } from '$lib/ui';
+	import { GhostDigits, HoldToConfirm, Icon, PosedLayout, RepColumn, VoiceCounter } from '$lib/ui';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
 	import SessionHeader from '../SessionHeader.svelte';
@@ -84,19 +84,25 @@
 				{#snippet main()}
 					{#if ctrl.sideSwitching}
 						<div class="switch" data-testid="side-switch">
-							<span class="coach">{STR['L-20'].switch}</span>
-							<span class="giant" data-testid="side-count">{ctrl.sideSwitchRemainingS}</span>
+							<span class="sp-dir">Gauche → droite</span>
+							<span class="giant" data-testid="side-count">
+								<GhostDigits text={String(ctrl.sideSwitchRemainingS)} />
+							</span>
+							<span class="sp-sub">{STR['L-20'].switch}</span>
 						</div>
 					{:else}
-						<div class="vt-counter">
-							<VoiceCounter
-								value={shown}
-								state={counterState}
-								size="huge"
-								posedSize={hf.counterSize}
-							/>
+						<!-- 8C: the count on the left, its column on the right (vision v4 §5.2) -->
+						<div class="sp-board">
+							<div class="vt-counter">
+								<VoiceCounter
+									value={shown}
+									state={counterState}
+									size="huge"
+									posedSize={hf.counterSize}
+								/>
+							</div>
+							<RepColumn value={shown} min={low} max={high} planned={bridge.count === null} />
 						</div>
-						<RangeGauge value={bridge.count ?? 0} {low} {high} posed />
 						<div class="adj">
 							<button
 								type="button"
@@ -155,12 +161,25 @@
 	.dust {
 		color: var(--dust);
 	}
-	.coach {
-		color: var(--coach);
+	.sp-dir {
+		color: var(--bone);
 		font: var(--t-ctx);
 		text-transform: uppercase;
 	}
+	.sp-sub {
+		font: var(--t-small);
+		color: var(--dust);
+	}
+	.sp-board {
+		display: flex;
+		align-items: stretch;
+		justify-content: space-between;
+		gap: var(--s-3);
+		width: 100%;
+		min-width: 0;
+	}
 	.vt-counter {
+		flex: none;
 		view-transition-name: counter;
 	}
 	.adj {

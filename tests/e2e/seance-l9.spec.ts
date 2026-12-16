@@ -61,7 +61,7 @@ async function posed(page: Page) {
 const counter = (page: Page) => page.getByTestId('counter');
 const zone = (page: Page) => page.getByTestId('set-posed');
 
-test('9-1 poser le téléphone : S05 avec compteur de 240 px et jauge', async ({ page }) => {
+test('9-1 poser le téléphone : S05 avec compteur de 240 px et colonne', async ({ page }) => {
 	const { errors } = watch(page);
 	await boot(page);
 	await expect(page.getByTestId('set-hand')).toBeVisible();
@@ -70,7 +70,8 @@ test('9-1 poser le téléphone : S05 avec compteur de 240 px et jauge', async ({
 	await page.evaluate(() => window.__helioFakePosture!.set('posed'));
 	await expect(zone(page)).toBeVisible({ timeout: 600 });
 	expect(Date.now() - t0).toBeLessThan(1000);
-	await expect(page.getByTestId('range-gauge')).toBeVisible();
+	await expect(page.getByTestId('rep-column')).toBeVisible();
+	await expect(page.getByTestId('rep-column')).toHaveAttribute('data-fill', '0.8'); // 12 prévu of 15
 	const size = await counter(page).evaluate((el) => getComputedStyle(el).fontSize);
 	// 240 px, capped at 50 cqi of the 390 px viewport minus the 2 x 16 px padding (179 px)
 	expect(size).toBe('179px');
@@ -122,9 +123,13 @@ test('9-6 à 9-8 comptage, nombre ignoré, dépassement, aucun son', async ({ pa
 	await say(page, 'un deux trois');
 	await say(page, 'un deux trois quatre cinq six huit');
 	await expect(counter(page)).toContainText('8');
-	const gauge = page.locator('[data-testid="range-gauge"] .fill');
-	const w = await gauge.evaluate((el) => (el as HTMLElement).style.width);
-	expect(parseFloat(w)).toBeCloseTo((8 / 18) * 100, 1);
+	// the column fills count / top of the range (8 of 15), drawn with a scaleY from the bottom
+	const column = page.getByTestId('rep-column');
+	expect(Number(await column.getAttribute('data-fill'))).toBeCloseTo(8 / 15, 2);
+	const fill = await column
+		.locator('.rcol-fill')
+		.evaluate((el) => (el as HTMLElement).style.transform);
+	expect(parseFloat(fill.replace('scaleY(', ''))).toBeCloseTo(8 / 15, 2);
 
 	// 9-7 : « cette » vaut 7, on attend 9
 	await say(page, 'un deux trois quatre cinq six huit cette');
@@ -136,7 +141,7 @@ test('9-6 à 9-8 comptage, nombre ignoré, dépassement, aucun son', async ({ pa
 		'un deux trois quatre cinq six huit neuf dix onze douze treize quatorze quinze seize'
 	);
 	await expect(counter(page)).toHaveAttribute('data-state', 'over');
-	await expect(page.getByTestId('range-gauge')).toHaveAttribute('data-over', 'true');
+	await expect(page.getByTestId('rep-column')).toHaveAttribute('data-over', 'true');
 	expect(await page.evaluate(() => window.__osc)).toBe(osc0);
 });
 

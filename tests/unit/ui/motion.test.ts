@@ -88,6 +88,19 @@ describe('celebrate', () => {
 		vi.useRealTimers();
 	});
 
+	it("settle 'upright' lands straight (message), the default keeps the stamp's tilt", () => {
+		const el = mk();
+		const c = celebrate(el, { kind: 'record', settle: 'upright' });
+		expect(el.classList.contains('m-celebrate-upright')).toBe(true);
+		expect(el.classList.contains('m-celebrate-record')).toBe(true);
+		c.update('set');
+		expect(el.classList.contains('m-celebrate-upright')).toBe(true);
+		c.destroy();
+		const stamp = mk();
+		celebrate(stamp, 'set');
+		expect(stamp.classList.contains('m-celebrate-upright')).toBe(false);
+	});
+
 	it("'record' adds a red ring, removed when the stamp lands", async () => {
 		vi.useFakeTimers();
 		const el = mk();

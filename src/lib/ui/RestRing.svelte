@@ -14,7 +14,7 @@
 		total: number;
 		label?: string;
 		note?: string;
-		/** Posed posture: 8 px edge-of-screen bar + giant number. Defaults to the Posture context. */
+		/** Posed posture: giant number alone (the screen behind carries the HourglassFill). Defaults to the Posture context. */
 		posed?: boolean;
 	} = $props();
 
@@ -53,20 +53,6 @@
 	data-posed={isPosed}
 >
 	{#if isPosed}
-		<svg class="edge" viewBox="0 0 390 800" preserveAspectRatio="none" aria-hidden="true">
-			<rect class="track" x="4" y="4" width="382" height="792" pathLength="1000" />
-			<rect
-				class="arc"
-				class:ok={ending}
-				x="4"
-				y="4"
-				width="382"
-				height="792"
-				pathLength="1000"
-				stroke-dasharray="1000"
-				stroke-dashoffset={1000 * (1 - fraction)}
-			/>
-		</svg>
 		<div class="center">
 			<span class="lbl">{label}</span>
 			<span class="time giant" class:ok={ending} class:over style:--fit={`${fit}cqi`}>
@@ -146,8 +132,9 @@
 		color: var(--dust);
 		font-size: 64px;
 	}
+	/* « repos habituel 2:00 » is a phrase: Archivo, never mono (vision v4 §4) */
 	.sub {
-		font: var(--t-data);
+		font: var(--t-small);
 		color: var(--dust);
 	}
 	.posed .sub {
@@ -158,31 +145,12 @@
 		overflow: hidden;
 	}
 
-	/* Posed: bar along the screen edge, number fills the centre zone */
+	/* Posed: the number alone fills the centre zone */
 	.ring.posed {
 		position: static;
 		width: auto;
 		height: auto;
 		display: block;
-	}
-	.edge {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		pointer-events: none;
-	}
-	.edge .track {
-		stroke: var(--timer-track);
-		stroke-width: 8;
-	}
-	.edge .arc {
-		stroke: var(--timer);
-		stroke-width: 8;
-		transition: stroke-dashoffset 1s linear;
-	}
-	.edge .arc.ok {
-		stroke: var(--ok);
 	}
 	.posed .center {
 		position: static;
@@ -201,8 +169,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.disc .arc,
-		.edge .arc {
+		.disc .arc {
 			transition: none;
 		}
 	}
