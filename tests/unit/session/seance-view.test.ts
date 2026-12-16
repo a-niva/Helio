@@ -63,7 +63,7 @@ describe('lastTimeShort', () => {
 		expect(lastTimeShort(prev, 0, EXAMPLE_EQUIPMENT, now)).toBe(
 			`Jeudi${NB}: 2${NB}×${NB}18${NB}kg${NB}×${NB}11`
 		);
-		expect(lastTimeShort(prev, 4, EXAMPLE_EQUIPMENT, now)).toMatch(/× 10$/);
+		expect(lastTimeShort(prev, 4, EXAMPLE_EQUIPMENT, now)).toMatch(new RegExp(`×${NB}10$`));
 	});
 
 	it('the date beyond 6 days, null without history', () => {
