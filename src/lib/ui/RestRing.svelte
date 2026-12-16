@@ -132,8 +132,9 @@
 		color: var(--dust);
 		font-size: 64px;
 	}
+	/* « repos habituel 2:00 » is a phrase: Archivo, never mono (vision v4 §4) */
 	.sub {
-		font: var(--t-data);
+		font: var(--t-small);
 		color: var(--dust);
 	}
 	.posed .sub {

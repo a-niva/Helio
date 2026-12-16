@@ -47,7 +47,7 @@
 						Ensuite · <b>{formatPlanned(cur.planned, ctrl.equipment)}</b>
 					</div>
 					{#if showCorrection}
-						<p class="data dust correction" data-testid="correction-hint">
+						<p class="dust correction" data-testid="correction-hint">
 							{fmt(STR['L-09'], { reps: lastReps })}
 						</p>
 					{/if}
@@ -107,7 +107,9 @@
 		line-clamp: 2;
 		overflow: hidden;
 	}
+	/* a sentence (L-09): Archivo */
 	.correction {
+		font: var(--t-body);
 		margin-top: var(--s-2);
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
