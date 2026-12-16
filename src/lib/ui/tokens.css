@@ -71,6 +71,9 @@
 	--b-1: 1px;
 	--b-2: 2px;
 	--bar: 6px;
+	/* Coach pill (CoachBadge): 2 px x 6 px padding */
+	--pill-y: 2px;
+	--pill-x: 6px;
 
 	/* Font families (self-hosted via fonts.css) */
 	--f-num: 'Big Shoulders Display Variable', 'Big Shoulders Display', 'Arial Narrow', sans-serif;
