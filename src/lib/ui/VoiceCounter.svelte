@@ -35,6 +35,7 @@
 >
 	{#key value}
 		<span class="n" class:pulse={state !== 'ghost'}>{value}</span>
+		{#if state === 'ghost'}<span class="vc-planned">prévu</span>{/if}
 	{/key}
 </div>
 
@@ -55,8 +56,17 @@
 	.large {
 		font: var(--t-huge);
 	}
+	/* Planned value: as legible as a counted one (read at 1.5 m), told apart by the caption */
 	.ghost {
+		color: var(--bone);
+	}
+	.vc-planned {
+		display: block;
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
+		text-transform: uppercase;
 		color: var(--dust);
+		text-align: center;
 	}
 	.counting {
 		color: var(--bone);

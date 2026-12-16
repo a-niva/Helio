@@ -17,17 +17,15 @@
 	const cur = $derived(ctrl.current);
 	const planned = $derived(cur?.planned);
 	const bridge = $derived(hf.bridgeState);
-	// Before the first counted rep the big number is 0, never the target (that one lives on the gauge)
-	const shown = $derived(bridge.count ?? 0);
+	// What is shown is what a hold would log: the planned reps (marked « prévu ») until the voice counts
+	const shown = $derived(bridge.count ?? ctrl.draft.reps ?? 0);
 	const low = $derived(planned?.repsMin ?? planned?.plannedReps ?? 0);
 	const high = $derived(planned?.repsMax ?? planned?.plannedReps ?? 0);
 	const counterState = $derived(
-		bridge.count !== null && high > 0 && bridge.count > high ? 'over' : 'counting'
+		bridge.count === null ? 'ghost' : high > 0 && bridge.count > high ? 'over' : 'counting'
 	);
 
 	function step(delta: number) {
-		// the displayed 0 is the starting point, not the planned target the draft holds
-		if (bridge.count === null) ctrl.setDraft({ reps: 0 });
 		hf.bridge.adjust(delta);
 	}
 	const sideLabel = $derived(ctrl.side === 'left' ? STR['L-20'].left : STR['L-20'].right);

@@ -98,7 +98,7 @@ test('9-2 à 9-5 appui maintenu : verrou de 1,5 s, 200 ms, 300 ms, et ±', async
 
 	// 9-5 : + ne valide rien
 	await page.getByTestId('posed-plus').click();
-	await expect(counter(page)).toContainText('1');
+	await expect(counter(page)).toContainText('13');
 	await expect(zone(page)).toBeVisible();
 	expect(await journal(page, 'SetLogged')).toHaveLength(0);
 
@@ -107,8 +107,10 @@ test('9-2 à 9-5 appui maintenu : verrou de 1,5 s, 200 ms, 300 ms, et ±', async
 	await expect(page.getByTestId('rest-posed')).toBeVisible();
 	const box = await page.getByTestId('toast').boundingBox();
 	expect(Math.round(box!.height)).toBe(88);
-	await expect(page.getByTestId('toast')).toContainText(fmt(STR['L-08'].text, { set: 1, reps: 1 }));
-	expect((await journal(page, 'SetLogged'))[0].payload.result).toMatchObject({ reps: 1 });
+	await expect(page.getByTestId('toast')).toContainText(
+		fmt(STR['L-08'].text, { set: 1, reps: 13 })
+	);
+	expect((await journal(page, 'SetLogged'))[0].payload.result).toMatchObject({ reps: 13 });
 });
 
 test('9-6 à 9-8 comptage, nombre ignoré, dépassement, aucun son', async ({ page }) => {
@@ -179,8 +181,8 @@ test('9-9 à 9-11 stop, correction « non onze », go', async ({ page }) => {
 	// 9-11 : go passe le repos
 	await say(page, 'go', true);
 	await expect(zone(page)).toBeVisible();
-	await expect(counter(page)).toHaveAttribute('data-state', 'counting');
-	await expect(counter(page)).toHaveText('0');
+	await expect(counter(page)).toHaveAttribute('data-state', 'ghost');
+	await expect(counter(page)).toContainText('prévu');
 });
 
 test('séance de 4 séries à la voix : nombre manqué, correction, annulation', async ({ page }) => {
@@ -392,7 +394,7 @@ for (const width of [360, 412]) {
 		await boot(page, { clock: true });
 		await posed(page);
 		await page.clock.runFor(1600);
-		await expect(counter(page)).toHaveText('0');
+		await expect(counter(page)).toHaveText('12 prévu');
 		await insideScreen(page, '[data-testid="counter"] .n');
 		await say(page, 'un deux trois quatre cinq six sept huit');
 		await expect(counter(page)).toHaveText('8');
