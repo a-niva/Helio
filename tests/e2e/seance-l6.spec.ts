@@ -211,7 +211,7 @@ test('6-11 série unilatérale : deux valeurs, une seule série', async ({ page 
 	expect(last.reps).toBe(11);
 });
 
-test('6-12 bilan en 1 tap, annulable 5 s', async ({ page }) => {
+test('6-12 bilan : Terminer enregistre le ressenti, annulable 5 s', async ({ page }) => {
 	await page.clock.install({ time: new Date('2026-12-15T18:00:00') });
 	await startCompact(page);
 	for (let i = 0; i < 9; i++) {
@@ -226,10 +226,11 @@ test('6-12 bilan en 1 tap, annulable 5 s', async ({ page }) => {
 	await expect(page).toHaveURL(/\/seance\/bilan$/);
 	await expect(page.getByTestId('kpi')).toContainText('9');
 	await page.getByTestId('feel-ok').click();
+	await page.getByTestId('bilan-finish').click();
 	await expect(page.getByTestId('toast')).toBeVisible();
 	await page.getByTestId('toast-undo').click();
 	await expect(page.getByTestId('feel-ok')).toBeVisible();
-	await page.getByTestId('feel-ok').click();
+	await page.getByTestId('bilan-finish').click();
 	await page.clock.runFor(5200);
 	// The end of a session goes back to / : onboarding without a profile, Aujourd'hui otherwise.
 	await expect(page).toHaveURL(/\/(onboarding|aujourdhui)$/);

@@ -69,6 +69,7 @@ test('séance complète au tap hors ligne', async ({ page, context }) => {
 	}
 	await expect(page).toHaveURL(/\/seance\/bilan$/);
 	await page.getByTestId('feel-ok').click();
+	await page.getByTestId('bilan-finish').click();
 	await expect(page).toHaveURL(/\/(onboarding|aujourdhui)$/, { timeout: 10_000 });
 	expect(await journal(page, 'SessionEnded')).toHaveLength(1);
 	// The shell still loads from the cache when offline.
