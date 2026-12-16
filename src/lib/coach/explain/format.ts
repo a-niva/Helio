@@ -58,7 +58,7 @@ export function datumOfSession(se: ExSession, isHold: boolean): ExplanationDatum
 	return {
 		label: fmtDate(se.at),
 		value: fmtSets(first.result.load, vals, isHold ? 's' : 'reps'),
-		note: rirs.length ? `rés. ${Math.min(...rirs)}` : null
+		note: rirs.length ? `${Math.min(...rirs)} en réserve` : null
 	};
 }
 

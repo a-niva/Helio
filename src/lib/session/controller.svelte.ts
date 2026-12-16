@@ -244,7 +244,7 @@ export class SessionController {
 			afterSetEventId: last.eventId,
 			startedAt: last.at + shift,
 			plannedS: Math.max(0, baseS + extra + bonus),
-			note: fixed ? 'fixe' : 'appris',
+			note: fixed ? 'fixe' : 'habituel',
 			transition
 		};
 	});

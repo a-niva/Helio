@@ -123,8 +123,8 @@
 		<div class="data dust meta">
 			Série {cur.setIndex + 1}/{cur.setCount} · {range}&nbsp;reps
 			{#if planned.rirTarget !== null}
-				· réserve
-				<CoachValue onwhy={() => (whyOpen = true)}>{planned.rirTarget}</CoachValue>
+				·
+				<CoachValue onwhy={() => (whyOpen = true)}>{planned.rirTarget}</CoachValue>&nbsp;en&nbsp;réserve
 			{/if}
 		</div>
 		{#if cue}
@@ -192,7 +192,7 @@
 		<div class="dock-row">
 			{#if showLoading}
 				<Button variant="ghost" testid="loading-open" onclick={() => (loadingOpen = true)}>
-					Chargement{#if badge}<span class="badge">{badge}</span>{/if}
+					Régler{#if badge}<span class="badge">{badge}</span>{/if}
 				</Button>
 			{/if}
 			<Button
@@ -216,7 +216,7 @@
 		{/if}
 	</div>
 
-	<Sheet bind:open={loadingOpen} label="Chargement" title="Chargement">
+	<Sheet bind:open={loadingOpen} label="Régler la charge" title="Régler la charge">
 		<LoadingPanel
 			{equipment}
 			exercise={cur.exercise}

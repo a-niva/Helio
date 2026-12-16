@@ -45,12 +45,12 @@ export function formatPlanned(s: PlannedSet, equipment: Equipment): string {
 	);
 }
 
-/** Target line: "4 × 10–15 · réserve 2", "3 × 45 s". */
+/** Target line: "4 × 10–15 · 2 en réserve", "3 × 45 s". */
 export function formatTarget(sets: PlannedSet[]): string {
 	const first = sets[0];
 	if (!first) return '';
 	const n = sets.length;
-	const rir = first.rirTarget !== null ? ` · réserve ${first.rirTarget}` : '';
+	const rir = first.rirTarget !== null ? ` · ${first.rirTarget} en réserve` : '';
 	if (first.mode === 'isometric') return `${n} × ${formatNumber(first.holdS ?? 0)} s${rir}`;
 	const range =
 		first.repsMin !== null && first.repsMax !== null

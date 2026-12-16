@@ -265,9 +265,9 @@ test.describe('/dev/ui', () => {
 	test('Sheet: title, close button, and focus back to the opener', async ({ page }) => {
 		await open(page);
 		await page.getByTestId('sheet-open').click();
-		const dialog = page.getByRole('dialog', { name: 'Chargement' });
+		const dialog = page.getByRole('dialog', { name: 'Régler la charge' });
 		await expect(dialog).toBeVisible();
-		await expect(dialog.getByRole('heading', { name: 'Chargement' })).toBeVisible();
+		await expect(dialog.getByRole('heading', { name: 'Régler la charge' })).toBeVisible();
 		const close = dialog.getByTestId('sheet-close');
 		const b = (await close.boundingBox())!;
 		expect(b.width).toBeGreaterThanOrEqual(44);

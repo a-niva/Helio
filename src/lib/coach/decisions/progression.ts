@@ -20,6 +20,19 @@ import { LADDER, idxOf, modalLoad, rungOf, statsOf, topOfRung } from './ladder-u
 import type { Seed, Target } from './types';
 
 const NO_LOAD: Load = { kind: 'none' };
+const RUNG_TEXT: Record<ProgressionRung, string> = {
+	load: 'charge',
+	reps: 'reps',
+	tempo: 'tempo',
+	pause: 'pause',
+	variant: 'variante',
+	unilateral: 'un côté'
+};
+
+function weeklyText(change: number): string {
+	const pct = Math.round(Math.abs(change) * 100);
+	return `${change < 0 ? 'en baisse' : 'en hausse'} d’environ ${pct}\u00a0% par semaine`;
+}
 const LADDER_TEMPO: Record<string, Tempo> = {
 	reps: FREE_TEMPO,
 	tempo: { eccentricS: 3, pauseS: 0 },
@@ -509,11 +522,11 @@ function loadedTarget(b: Base): Target {
 				statsOf(s, range).top &&
 				!statsOf(s, range).anyFailed
 		);
-	const pct = Math.round(100 * free.prob);
+	const tenths = Math.round(10 * free.prob);
 	const evidence: ExplanationDatum = {
 		label: 'Force estimée',
-		value: fmtLoad({ kind: 'implement', kg: round(free.terms.e1rm, 1), count: 1 }),
-		note: `${fmtPct(free.terms.weeklyChange)} par sem. · P = ${pct} %`
+		value: `${fmtLoad({ kind: 'implement', kg: round(free.terms.e1rm, 1), count: 1 })}, ${weeklyText(free.terms.weeklyChange)}`,
+		note: null
 	};
 	const withEvidence = (t: Target): Target => ({ ...t, data: [...t.data, evidence] });
 
@@ -556,7 +569,7 @@ function loadedTarget(b: Base): Target {
 				plannedReps: free.reps,
 				repsBySet: free.repsBySet,
 				reasonKey: 'load.up',
-				params: { from: fmtLoad(cur), to: fmtLoad(next), pct, reps: range.min },
+				params: { from: fmtLoad(cur), to: fmtLoad(next), tenths, reps: range.min },
 				atMax: env.port.isAtMax(ex, next)
 			})
 		);
@@ -571,7 +584,7 @@ function loadedTarget(b: Base): Target {
 				plannedReps: free.reps,
 				repsBySet: free.repsBySet,
 				reasonKey: st.anyFailed ? 'load.down' : 'load.lower',
-				params: { load: fmtLoad(load), pct, reps: range.min },
+				params: { load: fmtLoad(load), tenths, reps: range.min },
 				atMax: env.port.isAtMax(ex, load)
 			})
 		);
@@ -584,7 +597,7 @@ function loadedTarget(b: Base): Target {
 			repsBySet: free.repsBySet,
 			repsMax: range.max,
 			reasonKey: st.anyFailed ? 'load.after_failure' : 'load.hold',
-			params: { load: fmtLoad(cur), reps: free.reps, pct }
+			params: { load: fmtLoad(cur), reps: free.reps, tenths }
 		})
 	);
 }
@@ -742,7 +755,7 @@ export function ladderTarget(b: Base, load: Load, bodyweight: boolean): Target {
 	}
 	const key = (r: string) => `${bodyweight ? 'bw' : 'load.capped'}.${r}`;
 	const lastDatum = datas(env, ex, sessions, [
-		{ label: 'Barreau', value: LADDER.indexOf(rung) + 1 + ' / 5', note: rung }
+		{ label: 'Progression par', value: RUNG_TEXT[rung], note: null }
 	]);
 	const common = {
 		load,

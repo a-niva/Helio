@@ -246,7 +246,7 @@
 								>
 									<span class="grow">
 										Exporter le journal vocal
-										<span class="sub">Pour régler la voix (recette sur téléphone)</span>
+										<span class="sub">Pour régler la voix</span>
 									</span>
 									<span class="turn"><Icon name="forward" size={20} /></span>
 								</button>

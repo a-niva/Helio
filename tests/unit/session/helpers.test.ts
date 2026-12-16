@@ -50,7 +50,7 @@ describe('format', () => {
 			'2 × 12 kg'
 		);
 		const plan = buildDemoPlan(EXERCISES, EXAMPLE_EQUIPMENT, 0);
-		expect(formatTarget(plan.blocks[0].sets)).toBe('4 × 10–15 · réserve 2');
+		expect(formatTarget(plan.blocks[0].sets)).toBe('4 × 10–15 · 2 en réserve');
 		expect(formatTarget(plan.blocks[3].sets)).toBe('3 × 45 s');
 	});
 });

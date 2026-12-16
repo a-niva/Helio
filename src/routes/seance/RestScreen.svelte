@@ -105,8 +105,8 @@
 
 			{#if advice}
 				<div class="loading-row">
-					<span class="small grow">Chargement · série {cur.setIndex + 1}</span>
-					{#if advice.same}<span class="label">{advice.headline}</span>{/if}
+					<span class="small grow">Charge · série {cur.setIndex + 1}</span>
+					{#if advice.same && advice.headline}<span class="label">{advice.headline}</span>{/if}
 				</div>
 				{#if !advice.same}
 					<LoadingPanel

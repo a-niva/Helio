@@ -44,8 +44,7 @@ export const STR = {
 	},
 	'L-15': {
 		change: '{from} → {to}\u00a0kg\u00a0: ajoute {delta}\u00a0kg de chaque côté',
-		remove: '{from} → {to}\u00a0kg\u00a0: retire {delta}\u00a0kg de chaque côté',
-		none: 'Rien à changer'
+		remove: '{from} → {to}\u00a0kg\u00a0: retire {delta}\u00a0kg de chaque côté'
 	},
 	'L-16': {
 		title: 'En pause',

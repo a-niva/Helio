@@ -51,6 +51,9 @@
 
 	const nameOf = (id: string) => exerciseById(id)?.name ?? 'Exercice retiré';
 	const view = $derived(suggestion ? buildWhy(suggestion, equipment, nameOf) : null);
+	const reliability = $derived(
+		!view ? '' : view.confidence >= 4 ? 'élevée' : view.confidence === 3 ? 'moyenne' : 'faible'
+	);
 	const exId = $derived(exerciseId ?? suggestion?.exerciseId ?? null);
 	const locked = $derived.by(() => {
 		let v = false;
@@ -179,18 +182,18 @@
 				{/each}
 			</ul>
 
-			<div class="why-label why-gap">Confiance</div>
+			<div class="why-label why-gap">Fiabilité</div>
 			<div
 				class="why-conf"
 				role="img"
-				aria-label={`Confiance : ${view.confidence} sur 5`}
+				aria-label={`Fiabilité : ${reliability}`}
 				data-testid="why-confidence"
 				data-level={view.confidence}
 			>
 				{#each [1, 2, 3, 4, 5] as n (n)}
 					<i class:on={n <= view.confidence}></i>
 				{/each}
-				<span class="why-d-value">{view.confidence}/5</span>
+				<span class="why-d-value">{reliability}</span>
 			</div>
 
 			{#if canResolve}

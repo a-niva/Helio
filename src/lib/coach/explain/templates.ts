@@ -3,9 +3,9 @@ export type Params = Record<string, string | number>;
 /** French reason templates, one per `reasonKey`. Each renders to fewer than 25 words. */
 export const TEMPLATES: Record<string, string> = {
 	'load.up':
-		'Force estimée en hausse : {to} tient {reps} reps avec {pct} % de chances. On passe de {from} à {to}.',
+		'À {to}, tu devrais tenir {reps} reps {tenths} fois sur 10. On passe de {from} à {to}.',
 	'load.hold': 'On garde {load} : la charge suivante est encore juste. Vise {reps} reps par série.',
-	'load.lower': 'Pour garder {pct} % de chances de tenir {reps} reps, la charge passe à {load}.',
+	'load.lower': 'À {load}, tu devrais tenir {reps} reps {tenths} fois sur 10.',
 	'load.cold':
 		'Première fois ici : charge prudente de {load}, corrigée dès la série suivante selon ta réserve.',
 	'load.cold.seed':
@@ -48,7 +48,7 @@ export const TEMPLATES: Record<string, string> = {
 		'Zone {zone} signalée : exercice allégé d’un cran et réserve +2 pendant 14 jours.',
 	'reps.after_failure': 'Une série sous la fourchette : pas de progression, on revise {reps} reps.',
 	'reps.variant':
-		'Barreau suivant : {variant}. On repart à {reps} reps avec une réserve confortable.',
+		'Variante suivante : {variant}. On repart à {reps} reps avec une réserve confortable.',
 	'hold.up': 'Toutes les séries tenues : on ajoute 5 s, cible {hold} s.',
 	'hold.hold':
 		'Maintien à {hold} s : vise la cible sur toutes les séries avant d’ajouter du temps.',
