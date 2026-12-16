@@ -48,7 +48,6 @@
 	--m-8: #8fb8b8; /* calves */
 
 	--scrim: rgb(0 0 0 / 0.74);
-	--hazard: repeating-linear-gradient(-45deg, var(--action) 0 9px, var(--floor) 9px 18px);
 	--edge: rgb(0 0 0 / 0.22); /* bottom edge of pressable surfaces */
 	--shadow-ink: rgb(0 0 0 / 0.4);
 

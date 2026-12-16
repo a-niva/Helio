@@ -1,13 +1,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import HazardBar from './HazardBar.svelte';
 	import { providePosture } from './posture';
 
 	let {
 		context,
 		main,
 		footer,
-		hazard = true,
 		header
 	}: {
 		/** Top zone, 40 px: exercise name, set number. */
@@ -16,8 +14,6 @@
 		main: Snippet;
 		/** Bottom: voice state + one line. */
 		footer?: Snippet;
-		/** Hatched band on top; pass false when the page layout already draws one. */
-		hazard?: boolean;
 		/** Optional session header slot above the context. */
 		header?: Snippet;
 	} = $props();
@@ -26,7 +22,6 @@
 </script>
 
 <div class="posedl" data-testid="posed-layout">
-	{#if hazard}<HazardBar />{/if}
 	{@render header?.()}
 	<div class="grid">
 		<div class="ctx">{@render context?.()}</div>

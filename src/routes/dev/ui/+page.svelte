@@ -6,7 +6,6 @@
 		Chip,
 		CoachValue,
 		ExerciseRow,
-		HazardBar,
 		HoldTimer,
 		HoldToConfirm,
 		Icon,
@@ -456,7 +455,6 @@
 
 	<!-- S04 : série en main -->
 	<div class="phone" data-testid="compo-04">
-		<HazardBar />
 		<SessionHeader elapsed={1126} {groups} voice="listening" />
 		<div class="scroll">
 			<h3 class="t-h1 title">Rowing un bras</h3>
@@ -535,7 +533,6 @@
 
 	<!-- S06 : repos en main -->
 	<div class="phone" data-testid="compo-06">
-		<HazardBar />
 		<SessionHeader elapsed={1233} groups={groupsPosed} voice="listening" />
 		<div class="scroll">
 			<div class="fix">

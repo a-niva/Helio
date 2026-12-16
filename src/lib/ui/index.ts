@@ -3,7 +3,6 @@ export { default as Button } from './Button.svelte';
 export { default as Chip } from './Chip.svelte';
 export { default as CoachValue } from './CoachValue.svelte';
 export { default as ExerciseRow } from './ExerciseRow.svelte';
-export { default as HazardBar } from './HazardBar.svelte';
 export { default as HoldTimer } from './HoldTimer.svelte';
 export { default as HoldToConfirm } from './HoldToConfirm.svelte';
 export { default as Icon } from './Icon.svelte';
