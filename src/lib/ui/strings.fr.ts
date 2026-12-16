@@ -49,9 +49,9 @@ export const STR = {
 	},
 	'L-16': {
 		title: 'En pause',
-		resume: 'Reprendre',
+		resume: 'Reprendre la séance',
 		plan: 'Voir la séance',
-		finish: 'Finir maintenant',
+		finish: 'Terminer la séance',
 		abandon: 'Abandonner'
 	},
 	'L-17': {
@@ -60,8 +60,8 @@ export const STR = {
 	},
 	'L-18': {
 		text: 'Tu étais en pleine séance. On reprend\u00a0?',
-		resume: 'Reprendre',
-		finish: 'Finir là'
+		resume: 'Reprendre la séance',
+		finish: 'Terminer la séance'
 	},
 	'L-19': {
 		text: "{load}\u00a0kg, c'est ton max. Nouveau matériel\u00a0?",
@@ -81,18 +81,18 @@ export const STR = {
 		easy: 'Facile',
 		ok: 'Correct',
 		hard: 'Dur',
-		skip: 'Finir sans noter'
+		skip: 'Terminer'
 	},
 	'L-23': '{muscle}\u00a0: encore en récupération, prêt {day}.',
 	'L-24': {
 		text: 'Jour de récupération. Prochaine séance {day}.',
 		action: "M'entraîner quand même"
 	},
-	'L-25': 'Reprendre — {exercise}, série {set}/{total}',
+	'L-25': '{exercise} · série {set}/{total}',
 	'L-26': {
 		title: 'Ton plan est prêt',
 		body: '{n} séances par semaine, {min}\u00a0min, avec ton matériel.',
-		action: "C'est parti"
+		action: 'Démarrer'
 	},
 	'L-27': {
 		good: 'Fluide.',

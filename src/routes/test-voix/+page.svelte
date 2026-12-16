@@ -332,7 +332,7 @@
 	<div class="dock">
 		{#if phase === 'consigne'}
 			<Button variant="primary" size="xl" testid="begin" disabled={starting} onclick={begin}>
-				Commencer
+				Commencer le test
 			</Button>
 		{:else if phase === 'running'}
 			<Button variant="ghost" testid="stop-run" onclick={stopRun}>Arrêter</Button>

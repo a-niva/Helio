@@ -95,7 +95,7 @@ export interface Check {
 
 export type TodayState =
 	| { kind: 'plan' }
-	| { kind: 'interrupted'; sessionId: string; label: string }
+	| { kind: 'interrupted'; sessionId: string; label: string; sub: string | null }
 	| { kind: 'rest'; text: string };
 
 /** Why a lighter week is proposed: end of cycle, rising fatigue, or unknown. */
@@ -313,12 +313,13 @@ function interruptedState(events: readonly HelioEvent[]): TodayState | null {
 	const cur = currentSession(events);
 	if (!cur || cur.status !== 'running') return null;
 	const pos = cur.position;
-	if (!pos) return { kind: 'interrupted', sessionId: cur.sessionId, label: 'Reprendre la séance' };
+	if (!pos) return { kind: 'interrupted', sessionId: cur.sessionId, label: 'Reprendre la séance', sub: null };
 	const block = cur.blocks[pos.blockIndex].block;
 	return {
 		kind: 'interrupted',
 		sessionId: cur.sessionId,
-		label: fmt(STR['L-25'], {
+		label: 'Reprendre la séance',
+		sub: fmt(STR['L-25'], {
 			exercise: exerciseById(block.exerciseId)?.name ?? 'Exercice retiré',
 			set: pos.setIndex + 1,
 			total: block.sets.length

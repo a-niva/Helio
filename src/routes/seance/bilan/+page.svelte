@@ -36,7 +36,7 @@
 	$effect(() => {
 		const phase = ctrl.phase;
 		if (!ctrl.ready || ctrl.finishPending) return;
-		// "Finir cette séance" from Aujourd'hui: ask for the summary of the interrupted session.
+		// "Terminer la séance" from Aujourd'hui: ask for the summary of the interrupted session.
 		if (!summaryAsked && page.url.searchParams.has('finir') && ctrl.session) {
 			summaryAsked = true;
 			ctrl.finishFromAway();

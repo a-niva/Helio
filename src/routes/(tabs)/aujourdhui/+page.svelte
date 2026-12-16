@@ -105,7 +105,7 @@
 				<button
 					type="button"
 					class="avatar press-c"
-					aria-label="Menu"
+					aria-label="Plus d’actions"
 					data-testid="avatar"
 					onclick={() => (menuOpen = true)}
 				>
@@ -214,10 +214,10 @@
 	<div class="dock">
 		{#if view.state.kind === 'interrupted'}
 			<Button size="xl" testid="resume" onclick={() => goto(resolve('/seance'))}>
-				{view.state.label}
+				{view.state.label}{#if view.state.sub}<br /><small>{view.state.sub}</small>{/if}
 			</Button>
 			<Button variant="text" testid="finish-interrupted" onclick={finishInterrupted}>
-				Finir cette séance
+				Terminer la séance
 			</Button>
 		{:else if view.state.kind === 'rest'}
 			<Button variant="ghost" testid="train-anyway" onclick={() => (store.trainAnyway = true)}>

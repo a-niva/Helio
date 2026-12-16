@@ -76,7 +76,7 @@ test('démarrage en 1 tap, suggestions journalisées, puis reprise depuis Aujour
 
 	await page.goto('/aujourdhui');
 	const resume = page.getByTestId('resume');
-	await expect(resume).toContainText(`Reprendre — ${name}, série 1/`);
+	await expect(resume).toContainText(`${name} · série 1/`);
 	await resume.tap();
 	await expect(page).toHaveURL(/\/seance$/);
 	expect(errors).toEqual([]);
@@ -139,7 +139,7 @@ test('bilan : arrivée en remplacement, retour navigateur vers Aujourd’hui, sa
 	await expect(page).toHaveURL(/\/aujourdhui$/);
 });
 
-test('« Finir cette séance » passe par le bilan', async ({ page }) => {
+test('« Terminer la séance » passe par le bilan', async ({ page }) => {
 	await onboard(page);
 	await page.getByTestId('start').tap();
 	await expect(page).toHaveURL(/\/seance$/);
