@@ -127,7 +127,7 @@
 				{#if title}<h2 class="sheet-title">{title}</h2>{:else}<span></span>{/if}
 				<button
 					type="button"
-					class="close"
+					class="close press-c"
 					aria-label="Fermer"
 					data-testid="sheet-close"
 					onclick={close}

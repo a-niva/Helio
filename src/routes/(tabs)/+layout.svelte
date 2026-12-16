@@ -24,6 +24,7 @@
 			{@const on = page.url.pathname.startsWith(t.href)}
 			<a
 				href={resolve(asRoute(t.href))}
+				class="press-c"
 				class:on
 				aria-current={on ? 'page' : undefined}
 				data-testid={`tab-${t.href.slice(1)}`}

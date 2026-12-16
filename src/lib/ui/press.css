@@ -1,0 +1,37 @@
+/* Pressed states (R3). One global overlay, no scale, so full-width rows do not shrink.
+   The :is()/:not() specificity lets the overlay win over component background shorthands. */
+:where(button, a[href], [role='button'], summary, label:has(> input)) {
+	-webkit-tap-highlight-color: transparent;
+}
+
+:is(button, a[href], [role='button'], summary, label:has(> input)):not(:disabled):not(
+		[aria-disabled='true']
+	):active {
+	background-image: linear-gradient(var(--press), var(--press));
+}
+
+/* Compact controls only: icon buttons, steppers, chips, tab icons. */
+.press-c,
+.press-c > svg {
+	transition: transform var(--d-1) var(--e-out);
+}
+.press-c:not(:disabled):not([aria-disabled='true']):active {
+	transform: scale(var(--press-scale));
+}
+a.press-c:not([aria-disabled='true']):active {
+	transform: none;
+}
+a.press-c:not([aria-disabled='true']):active > svg {
+	transform: scale(var(--press-scale));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.press-c,
+	.press-c > svg {
+		transition: none;
+	}
+	.press-c:not(:disabled):not([aria-disabled='true']):active,
+	a.press-c:not([aria-disabled='true']):active > svg {
+		transform: none;
+	}
+}

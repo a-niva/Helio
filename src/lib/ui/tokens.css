@@ -95,6 +95,9 @@
 	--e-inout: cubic-bezier(0.65, 0, 0.35, 1);
 	--e-spring: linear(0, 0.55 15%, 1.04 38%, 0.99 58%, 1);
 
+	--press: rgb(242 237 227 / 0.1);
+	--press-scale: 0.96;
+
 	/* Target sizes */
 	--hit-min: 44px;
 	--hit-session: 56px;
@@ -148,6 +151,7 @@
 	--scrim: rgb(17 17 15 / 0.5);
 	--edge: rgb(0 0 0 / 0.22);
 	--shadow-ink: rgb(0 0 0 / 0.25);
+	--press: rgb(17 17 15 / 0.08);
 }
 
 /* 16 px gutter under 400 px of width, 20 px beyond (DS-05b) */

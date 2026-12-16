@@ -28,7 +28,7 @@
 <header class="shead" class:posed data-testid="session-header">
 	<button
 		type="button"
-		class="pause"
+		class="pause press-c"
 		aria-label={paused ? 'Reprendre' : 'Pause'}
 		data-testid="pause"
 		onclick={() => onpause?.()}

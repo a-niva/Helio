@@ -120,7 +120,7 @@
 <div class="stepper" role="group" aria-label={label}>
 	<button
 		type="button"
-		class="sq"
+		class="sq press-c"
 		aria-label={decLabel ?? `Moins : ${label}`}
 		disabled={nativeDecOff}
 		aria-disabled={atMin ? 'true' : undefined}
@@ -142,7 +142,7 @@
 	</span>
 	<button
 		type="button"
-		class="sq"
+		class="sq press-c"
 		aria-label={incLabel ?? `Plus : ${label}`}
 		disabled={nativeIncOff}
 		aria-disabled={atMax ? 'true' : undefined}
