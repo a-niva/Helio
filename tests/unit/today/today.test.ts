@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { HelioEvent, SessionPlan } from '$lib/domain';
-import { DEFAULT_SETTINGS } from '$lib/domain';
+import { DEFAULT_SETTINGS, MUSCLES } from '$lib/domain';
+import type { Muscle } from '$lib/domain';
 import { defaultAnswers, draftToEquipment, onboardingEvents, toProfile } from '$lib/settings';
 import {
 	applyEdits,
 	blockScheme,
 	buildToday,
 	dateLabel,
+	mainChange,
+	tiredLine,
+	type ChangeInput,
 	parseChecks,
 	readyWhen,
 	startEvents,
@@ -189,5 +193,63 @@ describe('formatting', () => {
 			sets: b.sets.map((x) => ({ ...x, tempo: { eccentricS: 3, pauseS: 0 } }))
 		});
 		expect(s).toMatch(/^\d+\u00a0×\u00a0.+ · descente 3\u00a0s$/);
+	});
+});
+
+describe('Aujourd’hui : changement principal et fatigue (V3)', () => {
+	const ex = (name: string, o: Partial<ChangeInput> = {}): ChangeInput => ({
+		name,
+		prevKg: null,
+		nextKg: null,
+		prevReps: null,
+		nextReps: null,
+		...o
+	});
+
+	it('picks the largest relative load increase', () => {
+		const c = mainChange([
+			ex('Squat gobelet', { prevKg: 16, nextKg: 18 }),
+			ex('Rowing', { prevKg: 10, nextKg: 12 }),
+			ex('Pompes', { prevReps: 10, nextReps: 15 })
+		]);
+		expect(c?.kind).toBe('load');
+		expect(c?.exerciseName).toBe('Rowing');
+		expect(c?.text).toBe('Plus lourd : Rowing, +2 kg');
+	});
+
+	it('falls back to reps, then to nothing', () => {
+		const r = mainChange([ex('Pompes', { prevReps: 10, nextReps: 11 })]);
+		expect(r?.text).toBe('Plus de reps : Pompes, +1 rep');
+		expect(
+			mainChange([ex('Pompes', { prevKg: 10, nextKg: 8, prevReps: 10, nextReps: 10 })])
+		).toBeNull();
+		expect(mainChange([ex('Nouveau', { nextKg: 10, nextReps: 8 })])).toBeNull();
+		expect(mainChange([])).toBeNull();
+	});
+
+	it('names the tired group only at level 2', () => {
+		const lv = (o: Partial<Record<Muscle, 0 | 1 | 2>>) =>
+			({
+				chest: 0,
+				back: 0,
+				shoulders: 0,
+				biceps: 0,
+				triceps: 0,
+				quads: 0,
+				glutes_hams: 0,
+				core: 0,
+				...o
+			}) as Record<Muscle, 0 | 1 | 2>;
+		const fat = Object.fromEntries(MUSCLES.map((m) => [m, 1])) as Record<Muscle, number>;
+		expect(tiredLine(lv({}), fat)).toBeNull();
+		expect(tiredLine(lv({ quads: 1 }), fat)).toBeNull();
+		expect(tiredLine(lv({ quads: 2 }), fat)).toBe('Jambes encore fatiguées');
+		expect(tiredLine(lv({ chest: 2 }), fat)).toBe('Haut du corps encore fatigué');
+	});
+
+	it('exposes the change and tired line on the view', () => {
+		const v = buildToday(setup().input);
+		expect(v.change).toBeNull(); // no history yet
+		expect(v.tiredLine).toBeNull();
 	});
 });
