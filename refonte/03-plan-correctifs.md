@@ -11,7 +11,8 @@
 | 1 | R3 Retours et mouvement | `rv/r3-retours` | fusionné | b4b9ad4 |
 | 1b | R4 Lexique et formats | `rv/r4-lexique` | fusionné | voir git log |
 | 2 | V0 Socle v4 (jetons, en-tête, segments fantômes, pastille, mouvement) | `rv/v0-socle` | en cours (Opus) | — |
-| 2 | V1 Séance · V2 Bilan · V3 Aujourd'hui · V4 Données (Progrès, fiche, historique) | — | specs à écrire après V0, vision fixée dans `01-vision.md` | — |
+| 2 | V3 Aujourd’hui (Sonnet) · V4 Données (Opus) | `rv/v3-jour`, `rv/v4-donnees` | en cours | — |
+| 2 | V1 Séance (Opus) · V2 Bilan (Sonnet) | — | à lancer après fusion de V0 | — |
 
 ## Priorités et raisons
 
