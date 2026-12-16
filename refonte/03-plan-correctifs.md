@@ -6,10 +6,10 @@
 
 | Vague | Lot | Branche | Statut | Fusion dans dev |
 |---|---|---|---|---|
-| 1 | R1 Navigation et robustesse | `rv/r1-nav` | à lancer | — |
-| 1 | R2 Affichage 360 px et bugs visuels | `rv/r2-affichage` | à lancer | — |
-| 1 | R3 Retours et mouvement | `rv/r3-retours` | à lancer | — |
-| 1b | R4 Lexique et formats | `rv/r4-lexique` | spec à finaliser après la vague 1 | — |
+| 1 | R1 Navigation et robustesse | `rv/r1-nav` | en cours (Sonnet) | — |
+| 1 | R2 Affichage 360 px et bugs visuels | `rv/r2-affichage` | en cours (Sonnet) | — |
+| 1 | R3 Retours et mouvement | `rv/r3-retours` | en cours (Sonnet) | — |
+| 1b | R4 Lexique et formats | `rv/r4-lexique` | spec prête, à lancer après fusion de R1 à R3 | — |
 | 2 | W2 Recomposition des écrans clés (entre-deux, bilan, Aujourd'hui, série en main, Progrès) | — | spec à écrire par le pilote, maquettes à valider | — |
 | 3 | W3 Identité (deux registres, bande de chantier, typographie) | — | attend les réponses de la porte G1 (`00-constat.md` §11) | — |
 
@@ -270,23 +270,72 @@ Constats concernés : `00-constat.md` §1.7, §1.8, §3.4, et `refonte/inventair
 
 ---
 
-## §R4. Lexique et formats (vague 1b, après fusion de R1 à R3) — spec provisoire, à confirmer par le pilote
+## §R4. Lexique et formats (Sonnet, vague 1b, après fusion de R1 à R3) — branche `rv/r4-lexique`, worktree `rv-r4`, ports e2e 4184 et bench 4194
 
-**Décisions déjà prises :**
-- « Full body A/B » devient « Corps entier A/B ».
-- On garde « reps » (usuel et court) dans l'affichage, et « répétitions » à l'oral. On garde « record » (c'est un mot français).
-- Démarrer une séance se dit partout **« Démarrer »** : S21 « On y va » et S25 « C'est parti » deviennent « Démarrer ». S20 devient « Commencer le test ».
-- Mettre fin à une séance se dit partout **« Terminer la séance »** : S26, S02 et L-18. Au bilan, le bouton est « Terminer » et « Finir sans noter » disparaît, puisque le ressenti est facultatif.
-- **Fin du jargon :**
-  - « appris » devient « ton repos habituel » ;
-  - « Barreau actuel » devient « Progression par » ;
-  - « P = 71 % » est supprimé ;
-  - « 71 % de chances de tenir 8 reps » devient « Tu devrais tenir 8 reps, 7 fois sur 10 » ;
-  - « Chargement » devient « Régler la charge » (titre) et « Régler » (bouton) ;
-  - « Rien à changer » est supprimé (rien ne s'affiche).
-- **Formats :** un seul formateur de date par usage (court « mar. 16 déc. », long « mardi 16 décembre »), une espace insécable avant les unités, le signe moins `−`, l'apostrophe `’`.
+Constats concernés : `00-constat.md` §3.5, et `refonte/inventaires/textes.md` §18 (ta liste de contrôle, avec fichier:ligne).
 
-À compléter après la vague 1, à partir de `refonte/inventaires/textes.md` §18.
+**Fichiers possédés :** tous les textes visibles. Cela couvre :
+- `src/lib/ui/strings.fr.ts` et `src/lib/ui/format.ts` ;
+- les modèles d'explication du coach : `src/lib/coach/explain/`, `src/lib/coach-view/` ;
+- les noms de séance : `src/lib/coach/decisions/plan.ts`, `demo-plan.ts` ;
+- les textes écrits en dur dans `src/routes/**` et `src/lib/**`.
+
+Ne change **aucune logique**, aucune mise en page, aucun style. Les e2e et unitaires qui vérifient des textes sont mis à jour.
+
+**Items :**
+
+1. **Noms de séance**, partout, sans changer les identifiants :
+   - « Full body A/B » devient « Corps entier A/B » ;
+   - « Upper » ou « Lower », s'ils existent, deviennent « Haut du corps » et « Bas du corps » ;
+   - « Push » ou « Pull » deviennent « Poussée » et « Tirage ».
+2. **Un verbe, une action :**
+
+| Action | Libellé unique | Remplace |
+|---|---|---|
+| Lancer une séance | « Démarrer » | « On y va » (S21), « C'est parti » (S25) |
+| Lancer le test de voix | « Commencer le test » | « Commencer » (S20) |
+| Mettre fin à une séance | « Terminer la séance » | « Finir maintenant » (S26), « Finir cette séance » (S02), « Finir là » (L-18) |
+| Quitter le bilan | « Terminer » (bouton principal) | « Finir sans noter » (supprimé : le ressenti est facultatif, « Terminer » enregistre ou non le ressenti choisi) |
+| Reprendre une séance en cours | « Reprendre la séance » | « Reprendre — {exo}, série n/m » devient deux lignes : « Reprendre la séance » / « {exo} · série n/m » |
+| Quitter l'écran Reprise sans séance | « Plus tard » | « Reprendre là où j'en étais » |
+| Bouton `⋯` | `aria-label` « Plus d'actions » | « Menu » |
+
+3. **Fin du jargon** (textes exacts) :
+
+| Avant | Après |
+|---|---|
+| « réserve 3 » (méta de série) | « 3 en réserve » |
+| « rés. 2 » (données du Pourquoi ?) | « 2 en réserve » |
+| « sur 2:00 · appris » | « repos habituel 2:00 » |
+| « Pour garder 71 % de chances de tenir 8 reps, la charge passe à 16 kg. » (et toute phrase en « % de chances ») | « À 16 kg, tu devrais tenir 8 reps 7 fois sur 10. » (arrondir à l'entier sur 10 le plus proche) |
+| « Force estimée 22,8 kg · +11,5 % par sem. · P = 71 % » | « Force estimée : 22,8 kg, en hausse d'environ 11 % par semaine » (sans P) |
+| « Confiance 5/5 » | « Fiabilité : élevée » (4–5), « moyenne » (3), « faible » (1–2) |
+| « Barreau actuel : Charge » | « Progression par : charge » (valeurs en minuscules) |
+| « Chargement » (bouton, titre) | « Régler » (bouton), « Régler la charge » (titre) |
+| « Rien à changer » | supprimé (rien ne s'affiche) |
+| « Pour régler la voix (recette sur téléphone) » | « Pour régler la voix » |
+
+4. **Textes de séance de 8 mots au plus** :
+   - L-02 : « Pose le téléphone, compte, dis « stop ». » ;
+   - L-04 : « Micro refusé : tout reste possible au doigt. » ;
+   - L-12 : « Voix coupée : maintiens l'écran pour valider. » ;
+   - pré-permission, petit texte : « Micro actif seulement en séance. Rien n'est enregistré. »
+
+   Tout autre texte de séance signalé dans `textes.md` §18.3 est réécrit sous 8 mots. Liste-les dans le rapport.
+5. **Formats**, dans `src/lib/ui/format.ts` (fonctions pures testées), utilisés partout :
+   - **Charges et nombres :** `fmtKg` (« 16 kg », virgule décimale) ; `fmtSets` (« 2 × 16 kg ») ; `fmtPercent` (« 40 % ») ; signe moins U+2212 pour les négatifs ; plages avec un tiret demi-cadratin (« 8–12 »).
+   - **Dates :** `fmtDateShort` (« mar. 16 déc. ») ; `fmtDateLong` (« mardi 16 décembre ») ; `fmtMonth` (« décembre 2026 ») ; `fmtDateTime` (« mar. 16 déc. · 14:05 »).
+   - **Typographie :** apostrophe `’` dans tous les textes visibles, STR compris ; guillemets « » avec espaces insécables.
+6. **Doublons :**
+   - « pour le moment » partout (« pour l'instant » disparaît) ;
+   - les entrées STR jamais utilisées (L-14.next, L-30, L-08.action, L-17.action) sont supprimées ;
+   - les flashs vocaux « GO » et « STOP » restent, ce sont les mots que l'on dit.
+7. **Unité `lb`** : retire l'option du réglage Unité tant qu'elle n'est appliquée nulle part. Garde le type intact (domaine figé).
+
+**Acceptation :**
+- `grep` ne trouve plus aucune des anciennes formulations des tableaux ci-dessus.
+- Tests verts.
+- Banc relancé sur S02, S04, S07, S11 et S14 : regarde 2 captures au plus.
 
 ## §W2 et §W3
 
