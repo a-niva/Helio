@@ -88,8 +88,10 @@ test.describe('/dev/ui', () => {
 						'floor',
 						'posed',
 						'slab',
+						'slab-2',
 						'dust',
 						'dust-on-slab',
+						'ghost',
 						'coach',
 						'caution',
 						'pr-text',
@@ -205,7 +207,7 @@ test.describe('/dev/ui', () => {
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 		await page.emulateMedia({ colorScheme: 'light' });
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-		await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F4F1EA');
+		await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F4F2EC');
 		await page.getByTestId('theme-dark').click();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 	});

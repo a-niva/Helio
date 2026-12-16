@@ -28,8 +28,8 @@ describe('token contrast (ported from check-contrast.mjs)', () => {
 		});
 	}
 
-	it('covers 14 pairs in both themes (28 checks)', () => {
-		expect(CONTRAST_PAIRS).toHaveLength(14);
+	it('covers 18 pairs in both themes (36 checks)', () => {
+		expect(CONTRAST_PAIRS).toHaveLength(18);
 	});
 
 	it('the light theme redefines every surface and role that differs from dark', () => {
@@ -42,11 +42,71 @@ describe('token contrast (ported from check-contrast.mjs)', () => {
 			'action',
 			'coach',
 			'caution',
-			'ok'
+			'ok',
+			'ghost',
+			'line',
+			'slab-2'
 		]) {
 			expect(toHex(themes.light[k]).toLowerCase()).not.toBe(toHex(themes.dark[k]).toLowerCase());
 		}
-		expect(themes.light.coach.toLowerCase()).toBe('#17469e');
+		expect(themes.light.coach.toLowerCase()).toBe('#1f5fd0');
+	});
+
+	describe('v4 palette (refonte/01-vision.md §3)', () => {
+		const V4 = {
+			dark: {
+				floor: '#000000',
+				slab: '#0e0e0c',
+				'slab-2': '#1b1a17',
+				line: '#2c2a26',
+				bone: '#f5f1e8',
+				dust: '#9d988e',
+				ghost: '#16140f',
+				action: '#ffc21a',
+				coach: '#7fb2ff',
+				pr: '#ff4b2b',
+				ok: '#5bc27a'
+			},
+			light: {
+				floor: '#f4f2ec',
+				slab: '#ffffff',
+				'slab-2': '#e6e2d8',
+				line: '#cfcabe',
+				bone: '#11110f',
+				dust: '#5b574f',
+				ghost: '#e4dfd3',
+				action: '#e0a400',
+				coach: '#1f5fd0',
+				pr: '#d42a10',
+				ok: '#23864a'
+			}
+		} as const;
+		const c = (vars: Record<string, string>, fg: string, bg: string) =>
+			contrastRatio(resolveToken(vars, vars[fg]), resolveToken(vars, vars[bg]));
+
+		for (const name of ['dark', 'light'] as const) {
+			const vars = themes[name];
+			it(`${name}: every v4 token has the value of the vision`, () => {
+				for (const [k, v] of Object.entries(V4[name])) expect(vars[k].toLowerCase()).toBe(v);
+			});
+			it(`${name}: --dust >= 4.5 and --bone >= 7 on --floor`, () => {
+				expect(c(vars, 'dust', 'floor')).toBeGreaterThanOrEqual(4.5);
+				expect(c(vars, 'bone', 'floor')).toBeGreaterThanOrEqual(7);
+			});
+			it(`${name}: --on-action >= 7 on --action`, () => {
+				expect(c(vars, 'on-action', 'action')).toBeGreaterThanOrEqual(7);
+			});
+			it(`${name}: the ghost segments show without competing with the digits`, () => {
+				const r = c(vars, 'ghost', 'floor');
+				expect(r).toBeGreaterThan(1.08);
+				expect(r).toBeLessThan(1.5);
+			});
+		}
+
+		it('dark is pure black and the posed floor matches it', () => {
+			expect(themes.dark.floor).toBe('#000000');
+			expect(themes.dark.posed).toBe('#000000');
+		});
 	});
 
 	it('defines the documented scales', () => {

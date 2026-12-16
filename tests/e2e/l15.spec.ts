@@ -23,8 +23,8 @@ test('manifest servi et valide', async ({ page, request }) => {
 	expect(m.name).toBe('Helio');
 	expect(m.display).toBe('standalone');
 	expect(m.start_url).toBe('/');
-	expect(m.background_color).toBe('#11110F');
-	expect(m.theme_color).toBe('#11110F');
+	expect(m.background_color).toBe('#000000');
+	expect(m.theme_color).toBe('#000000');
 	const sizes = m.icons.map((i: { sizes: string; purpose: string }) => `${i.sizes}:${i.purpose}`);
 	expect(sizes).toEqual(expect.arrayContaining(['192x192:any', '512x512:any', '512x512:maskable']));
 	for (const icon of m.icons) expect((await request.get(icon.src)).ok()).toBe(true);
