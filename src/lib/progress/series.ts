@@ -56,7 +56,7 @@ export function span(from: number, to: number): string {
 
 export function answerFor(s: Pick<ExerciseSeries, 'name' | 'kind' | 'unit' | 'points'>): string {
 	const { points: p, name, unit } = s;
-	if (p.length < 2) return `${name}\u00a0: une seule séance pour l’instant.`;
+	if (p.length < 2) return `${name}\u00a0: une seule séance pour le moment.`;
 	const a = p[0];
 	const b = p[p.length - 1];
 	const when = span(a.at, b.at);

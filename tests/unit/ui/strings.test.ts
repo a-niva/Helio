@@ -4,8 +4,8 @@ import { allTexts, fmt, LEXICON_RULES, STR } from '$lib/ui/strings.fr';
 describe('lexicon', () => {
 	const texts = allTexts();
 
-	it('has the 30 referenced entries', () => {
-		expect(Object.keys(STR)).toHaveLength(30);
+	it('has the 29 referenced entries', () => {
+		expect(Object.keys(STR)).toHaveLength(29);
 		expect(texts.length).toBeGreaterThan(30);
 	});
 
@@ -43,7 +43,6 @@ describe('lexicon', () => {
 		const buttons = [
 			STR['L-03'].accept,
 			STR['L-03'].later,
-			STR['L-08'].action,
 			STR['L-16'].resume,
 			STR['L-16'].finish,
 			STR['L-16'].abandon,

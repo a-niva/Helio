@@ -31,8 +31,7 @@ export const STR = {
 	'L-06': 'Maintiens l’écran pour valider',
 	'L-07': 'STOP · {reps}',
 	'L-08': {
-		text: 'Série {set} · {reps}\u00a0reps',
-		action: 'Annuler'
+		text: 'Série {set} · {reps}\u00a0reps'
 	},
 	'L-09': 'Pas {reps}\u00a0? Dis «\u00a0non\u00a0» puis le nombre.',
 	'L-10': 'Dis «\u00a0go\u00a0» ou maintiens pour enchaîner',
@@ -40,7 +39,6 @@ export const STR = {
 	'L-12': 'Voix coupée\u00a0: maintiens l’écran pour valider.',
 	'L-13': 'Voix revenue.',
 	'L-14': {
-		next: 'Ensuite\u00a0: {exercise}',
 		take: 'Prends\u00a0: {equipment}'
 	},
 	'L-15': {
@@ -55,8 +53,7 @@ export const STR = {
 		abandon: 'Abandonner'
 	},
 	'L-17': {
-		text: 'Séance abandonnée',
-		action: 'Annuler'
+		text: 'Séance abandonnée'
 	},
 	'L-18': {
 		text: 'Tu étais en pleine séance. On reprend\u00a0?',
@@ -106,10 +103,6 @@ export const STR = {
 	'L-29': {
 		question: 'Où as-tu mal\u00a0?',
 		effect: '{zone}\u00a0: exercices allégés pendant 2 semaines.'
-	},
-	'L-30': {
-		text: 'Espace presque plein. Exporte tes données pour ne rien perdre.',
-		action: 'Exporter'
 	}
 } as const;
 

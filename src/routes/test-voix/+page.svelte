@@ -299,7 +299,7 @@
 							</button>
 						</div>
 					{:else}
-						<p class="sub empty">Aucun mot appris pour l’instant.</p>
+						<p class="sub empty">Aucun mot appris pour le moment.</p>
 					{/each}
 				</div>
 

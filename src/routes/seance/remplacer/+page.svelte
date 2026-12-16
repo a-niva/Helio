@@ -165,7 +165,7 @@
 						<span class="rp-value" data-testid="alt-value">{row.value}</span>
 					</button>
 				{:else}
-					<p class="rp-note">Rien de faisable avec ton matériel pour l’instant.</p>
+					<p class="rp-note">Rien de faisable avec ton matériel pour le moment.</p>
 				{/each}
 			</div>
 

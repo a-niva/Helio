@@ -309,7 +309,6 @@
 					<Toast
 						contained
 						message={fmt(STR['L-08'].text, { set: 3, reps: 12 })}
-						actionLabel={STR['L-08'].action}
 						onundo={() => (toastOn = false)}
 						onexpire={() => (toastOn = false)}
 					/>
@@ -322,7 +321,6 @@
 				variant="posed"
 				duration={600000}
 				message={fmt(STR['L-08'].text, { set: 2, reps: 12 })}
-				actionLabel={STR['L-08'].action}
 			/>
 		</div>
 	</section>
@@ -332,7 +330,7 @@
 		<div class="col">
 			<Banner>Le coach propose 24 kg pour cette série.</Banner>
 			<Banner variant="warning" testid="voice-banner">{STR['L-12']}</Banner>
-			<Banner variant="warning" actionLabel={STR['L-17'].action}>{STR['L-17'].text}</Banner>
+			<Banner variant="warning">{STR['L-17'].text}</Banner>
 		</div>
 	</section>
 

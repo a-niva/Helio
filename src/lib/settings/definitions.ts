@@ -86,10 +86,7 @@ export const SETTING_GROUPS: GroupDef[] = [
 				kind: 'choice',
 				key: 'display.unit',
 				label: 'Unité',
-				options: [
-					{ value: 'kg', label: 'kg' },
-					{ value: 'lb', label: 'lb' }
-				]
+				options: [{ value: 'kg', label: 'kg' }]
 			}
 		]
 	},
