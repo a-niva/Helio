@@ -236,7 +236,7 @@
 									{s.minutes}{NBSP}min · {s.setCount}{NBSP}{plural(s.setCount, 'série', 'séries')}
 								</span>
 								{#if s.records > 0}
-									<span class="rec t-label" data-testid="session-records">
+									<span class="rec" data-testid="session-records">
 										◆ {s.records}{NBSP}{plural(s.records, 'record', 'records')}
 									</span>
 								{/if}
@@ -464,8 +464,14 @@
 		font-weight: 600;
 	}
 	.grow {
+		flex: 1;
+		min-width: 0;
 		display: grid;
 		gap: var(--s-1);
+	}
+	.sess .row > :global(.btn) {
+		flex: none;
+		width: auto;
 	}
 	.rec {
 		color: var(--pr-text);
