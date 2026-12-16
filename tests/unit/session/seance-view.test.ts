@@ -54,13 +54,18 @@ describe('coachDelta', () => {
 });
 
 describe('nextChange', () => {
-	it('load change first, then reps, nothing when the next set is the same', () => {
+	it('an in-session correction of the next set: load first, then reps', () => {
 		const eq = EXAMPLE_EQUIPMENT;
-		const a = { load: pair(16), plannedReps: 10 };
-		expect(nextChange(a, { load: pair(14), plannedReps: 10 }, eq)).toBe(`↓2${NB}kg`);
-		expect(nextChange(a, { load: pair(16), plannedReps: 9 }, eq)).toBe(`\u22121${NB}rep`);
-		expect(nextChange(a, a, eq)).toBeNull();
-		expect(nextChange(undefined, a, eq)).toBeNull();
+		const planned = { load: pair(16), plannedReps: 9 };
+		expect(nextChange(planned, { load: pair(14), plannedReps: 9 }, eq)).toBe(`↓2${NB}kg`);
+		expect(nextChange(planned, { load: pair(16), plannedReps: 8 }, eq)).toBe(`\u22121${NB}rep`);
+	});
+
+	it('no pill for the set as planned (a descending 10 → 9 scheme is not a change)', () => {
+		const eq = EXAMPLE_EQUIPMENT;
+		const set2 = { load: pair(16), plannedReps: 9 };
+		expect(nextChange(set2, set2, eq)).toBeNull();
+		expect(nextChange(undefined, set2, eq)).toBeNull();
 	});
 });
 

@@ -52,9 +52,10 @@
 	const fit = $derived(
 		Math.floor(96 / [...time].reduce((w, c) => w + (c === ':' ? 0.24 : c === '+' ? 0.52 : 0.48), 0))
 	);
+	// Coach pill only for an in-session correction of the next set (planned vs adjusted)
 	const change = $derived(
-		cur && !ctrl.inTransition && cur.planned.source === 'coach'
-			? nextChange(lastPlanned, cur.planned, equipment)
+		cur && !ctrl.inTransition
+			? nextChange(cur.block.sets[cur.setIndex], cur.planned, equipment)
 			: null
 	);
 

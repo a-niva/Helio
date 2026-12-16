@@ -98,17 +98,21 @@ export function isRecordSet(
 }
 
 /**
- * Pill of the « Ensuite » line during a rest: what changes from the set just done to the next one
- * of the same exercise (load first, then reps), e.g. "↓2 kg" after an in-session correction.
+ * Pill of the « Ensuite » line during a rest: what the coach changed in the next set during the
+ * session (an `adjustAfterSet` correction, e.g. "↓2 kg"), comparing the set as originally planned
+ * with the set as adjusted (load first, then reps). A planned scheme (10 then 9 reps) is no change.
  */
 export function nextChange(
-	done: Pick<PlannedSet, 'load' | 'plannedReps'> | undefined,
-	next: Pick<PlannedSet, 'load' | 'plannedReps'>,
+	planned: Pick<PlannedSet, 'load' | 'plannedReps'> | undefined,
+	adjusted: Pick<PlannedSet, 'load' | 'plannedReps'>,
 	equipment: Equipment
 ): string | null {
-	if (!done) return null;
+	if (!planned) return null;
 	return (
-		coachDelta({ field: 'load', value: next.load, previous: done.load }, equipment) ??
-		coachDelta({ field: 'reps', value: next.plannedReps, previous: done.plannedReps }, equipment)
+		coachDelta({ field: 'load', value: adjusted.load, previous: planned.load }, equipment) ??
+		coachDelta(
+			{ field: 'reps', value: adjusted.plannedReps, previous: planned.plannedReps },
+			equipment
+		)
 	);
 }
