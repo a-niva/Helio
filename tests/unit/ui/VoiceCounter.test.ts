@@ -10,7 +10,8 @@ describe('VoiceCounter', () => {
 		render(VoiceCounter, { value: 12, state: 'ghost', size: 'large' });
 		const el = screen.getByRole('status');
 		expect(el.dataset.state).toBe('ghost');
-		expect(el.textContent?.trim()).toBe('12');
+		expect(el.querySelector('.n')?.textContent).toBe('12');
+		expect(el.querySelector('.vc-planned')?.textContent).toBe('prévu');
 		expect(el.querySelector('.pulse')).toBeNull();
 	});
 

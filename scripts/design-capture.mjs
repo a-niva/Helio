@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-disable @typescript-eslint/no-unused-vars, no-useless-assignment -- dev tooling */
 /**
  * Helio visual capture bench (refonte visuelle, phase 1).
  *

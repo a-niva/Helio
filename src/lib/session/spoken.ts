@@ -19,7 +19,7 @@ function loadKg(load: PlannedSet['load']): number | null {
 
 /** The next-set announcement read aloud at the end of rest. Units are spelled out in full. */
 export function spokenNextSet(setIndex: number, planned: PlannedSet): string {
-	const head = `Série ${setIndex + 1} : `;
+	const head = `Série ${setIndex + 1}\u00a0: `;
 	if (planned.mode === 'isometric') {
 		const s = planned.holdS ?? 0;
 		return `${head}${spokenNumber(s)} ${s === 1 ? 'seconde' : 'secondes'}`;

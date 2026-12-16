@@ -162,13 +162,13 @@ describe('RestRing', () => {
 describe('VoiceCounter', () => {
 	it('uses 240 px when posed, 180 px for the Grande setting, shrinks for 3 digits', () => {
 		const { unmount } = render(VoiceCounter, { value: 12, size: 'huge' });
-		expect(screen.getByTestId('counter').style.fontSize).toBe('240px');
+		expect(screen.getByTestId('counter').style.getPropertyValue('--px')).toBe('240px');
 		unmount();
 		const b = render(VoiceCounter, { value: 12, size: 'huge', posedSize: 180 });
-		expect(screen.getByTestId('counter').style.fontSize).toBe('180px');
+		expect(screen.getByTestId('counter').style.getPropertyValue('--px')).toBe('180px');
 		b.unmount();
 		render(VoiceCounter, { value: 120, size: 'huge' });
-		expect(screen.getByTestId('counter').style.fontSize).toBe('180px');
+		expect(screen.getByTestId('counter').style.getPropertyValue('--px')).toBe('180px');
 	});
 });
 

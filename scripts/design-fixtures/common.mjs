@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars, no-useless-assignment -- dev tooling */
 /**
  * Shared builders for the fictitious Helio journals used by the design capture bench.
  * Every dataset is a function `(now) => RawEvent[]` returning raw journal rows

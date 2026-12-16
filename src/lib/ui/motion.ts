@@ -68,6 +68,7 @@ export function exitDrop(node: Element): {
 }
 
 /** Sheet exit: slides down by its own height in --d-3 (--e-inout). Fade only under reduced motion. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Svelte transition signature
 export function exitSheet(_node: Element): {
 	duration: number;
 	easing: (t: number) => number;
@@ -82,6 +83,7 @@ export function exitSheet(_node: Element): {
 }
 
 /** Scrim exit: fades in --d-3 (--d-2 under reduced motion). */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Svelte transition signature
 export function exitScrim(_node: Element): { duration: number; css: (t: number) => string } {
 	const reduced = prefersReducedMotion();
 	return {
