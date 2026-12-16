@@ -133,7 +133,9 @@ test('13-3 le ◆ ouvre S14 en 1 tap depuis S02, S03 et S04', async ({ page }) =
 	const errors = watch(page);
 	await onboard(page);
 
-	// S02
+	// S02 no longer lists the values (the card is the start button): the sheet opens from S03.
+	await page.getByTestId('prepare').tap();
+	await expect(page).toHaveURL(/\/preparer$/);
 	await page.getByTestId('coach-why').first().tap();
 	const sheet = page.getByTestId('why-sheet');
 	await expect(sheet).toBeVisible();
@@ -149,12 +151,6 @@ test('13-3 le ◆ ouvre S14 en 1 tap depuis S02, S03 et S04', async ({ page }) =
 	await page.getByTestId('sheet-close').tap();
 	await expect(sheet).toHaveCount(0);
 
-	// S03
-	await page.getByTestId('prepare').tap();
-	await expect(page).toHaveURL(/\/preparer$/);
-	await page.getByTestId('coach-why').first().tap();
-	await expect(page.getByTestId('why-sheet')).toBeVisible();
-	await page.getByTestId('sheet-close').tap();
 	await page.goBack();
 
 	// S04
@@ -197,6 +193,7 @@ test('S14 : Choisir moi-même (steppers dans la feuille) écrit une valeur modif
 test('Ne plus ajuster → Journal du coach → Rétablir', async ({ page }) => {
 	const errors = watch(page);
 	await onboard(page);
+	await page.getByTestId('prepare').tap();
 	await page.getByTestId('coach-why').first().tap();
 	await page.getByTestId('why-lock').tap();
 	let events = await readEvents(page);
@@ -344,9 +341,10 @@ test('13-4 charge maximale : l’échelle est affichée, barreau en cours en --c
 		{ ids, maxKg }
 	);
 
-	await page.goto('/aujourdhui');
-	await expect(page.getByTestId('today')).toBeVisible();
+	await page.goto('/preparer');
+	await expect(page.getByTestId('preparer')).toBeVisible();
 	const whys = page.getByTestId('coach-why');
+	await expect(whys.first()).toBeVisible();
 	const count = await whys.count();
 	let found = false;
 	for (let i = 0; i < count && !found; i++) {
