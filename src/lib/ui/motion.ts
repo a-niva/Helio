@@ -46,14 +46,21 @@ function easeOut(t: number): number {
 }
 
 /** Toast and banner exit: fades and drops by --s-2, in --d-2. Fade only under reduced motion. */
-export function exitDrop(_node: Element): {
+export function exitDrop(node: Element): {
 	duration: number;
 	easing: (t: number) => number;
 	css: (t: number, u: number) => string;
 } {
 	const reduced = prefersReducedMotion();
+	// A replacement is already on screen (keyed toast): leave at once instead of stacking two.
+	const group = node.getAttribute('data-exit-group');
+	const replaced =
+		!!group &&
+		Array.from(document.querySelectorAll(`[data-exit-group="${group}"]`)).some(
+			(el) => el !== node && !el.hasAttribute('inert')
+		);
 	return {
-		duration: durationToken('--d-2', 120),
+		duration: replaced ? 0 : durationToken('--d-2', 120),
 		easing: easeOut,
 		css: (t, u) =>
 			reduced ? `opacity:${t}` : `opacity:${t};transform:translateY(calc(var(--s-2) * ${u}))`

@@ -30,6 +30,7 @@
 	class:contained
 	role="status"
 	data-testid="toast"
+	data-exit-group="toast"
 	out:exitDrop|global
 >
 	<span class="msg">{message}</span>

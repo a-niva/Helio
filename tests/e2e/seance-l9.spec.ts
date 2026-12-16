@@ -262,7 +262,8 @@ test('9-12 et 9-13 coupure et retour du réseau', async ({ page }) => {
 	await page.clock.runFor(1600);
 	await say(page, 'un deux trois');
 	await page.evaluate(() => window.__helioFakeVoice!.engine.fail('network'));
-	const banner = page.getByTestId('voice-banner');
+	// A banner on its way out (exit transition, frozen by the fake clock) is inert: ignore it.
+	const banner = page.locator('[data-testid="voice-banner"]:not([inert])');
 	await expect(banner).toContainText(STR['L-12']);
 	await expect(page.getByTestId('voice-footer')).toContainText(/voix coupée/i);
 	// l'appui maintenu valide toujours

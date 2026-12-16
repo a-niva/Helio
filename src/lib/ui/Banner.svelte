@@ -23,7 +23,8 @@
 	class="banner {variant} m-rise"
 	role={variant === 'warning' ? 'alert' : 'status'}
 	data-testid={testid}
-	out:exitDrop|global
+	data-exit-group="banner"
+	out:exitDrop
 >
 	<span class="ico"><Icon name={variant === 'warning' ? 'alert' : 'info'} /></span>
 	<div class="txt">{@render children()}</div>
