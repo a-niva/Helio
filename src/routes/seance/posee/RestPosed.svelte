@@ -33,7 +33,7 @@
 				{/snippet}
 				{#snippet context()}
 					<span class="name">{cur.name}</span>
-					<span data-testid="posed-next-set">
+					<span class="set" data-testid="posed-next-set">
 						série {cur.setIndex + 1}<span class="dust">/{cur.setCount}</span>
 					</span>
 				{/snippet}
@@ -75,6 +75,10 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		view-transition-name: exercise-title;
+	}
+	.set {
+		flex: none;
+		white-space: nowrap;
 	}
 	.dust {
 		color: var(--dust);

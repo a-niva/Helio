@@ -36,6 +36,8 @@
 		].join(' ')
 	);
 	const last = $derived(points[points.length - 1]);
+	// the band is only drawn (and named in the legend) when the usual range has some width
+	const hasBand = $derived(points.length > 1 && points.some((p) => p.high > p.low));
 </script>
 
 <svg viewBox="0 0 {W} {H}" role="img" aria-label={label} data-testid="progress-chart">
@@ -43,8 +45,10 @@
 		<line class="grid" x1={L} x2={W - R} y1={py(t)} y2={py(t)} />
 		<text class="tick" x="0" y={py(t) + 4}>{formatNumber(t)}</text>
 	{/each}
-	{#if points.length > 1}
+	{#if hasBand}
 		<polygon class="band" points={band} data-testid="chart-band" />
+	{/if}
+	{#if points.length > 1}
 		<polyline class="line" points={line} />
 	{/if}
 	{#each points as p, i (p.sessionId)}
@@ -65,8 +69,8 @@
 	{/if}
 </svg>
 <p class="legend t-small dust">
-	<span class="mark" aria-hidden="true">◆</span> record{#if points.length > 1}
-		· bande bleue : variation habituelle ({unit}){/if}
+	<span class="mark" aria-hidden="true">◆</span> record{#if hasBand}&nbsp;· bande bleue&nbsp;:
+		variation habituelle ({unit}){/if}
 </p>
 
 <style>
