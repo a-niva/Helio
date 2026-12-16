@@ -291,7 +291,9 @@ test.describe('/dev/ui', () => {
 		await expect(page.getByTestId('chip-selected')).toHaveAttribute('data-state', 'selected');
 	});
 
-	test('posed counter is 240 px capped at 50 cqi and rest ring numbers are tabular', async ({ page }) => {
+	test('posed counter is 240 px capped at 50 cqi and rest ring numbers are tabular', async ({
+		page
+	}) => {
 		await open(page);
 		const size = await page
 			.getByTestId('compo-05')
