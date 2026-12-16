@@ -54,7 +54,7 @@
 	}
 	.bar {
 		width: 100%;
-		height: 14px;
+		height: var(--bar-2);
 		background: var(--timer-track);
 		margin-top: var(--s-5);
 		position: relative;
@@ -74,8 +74,8 @@
 		left: 100%;
 		top: calc(-1 * var(--s-2));
 		bottom: calc(-1 * var(--s-2));
-		width: 4px;
-		margin-left: -4px;
+		width: var(--b-3);
+		margin-left: calc(-1 * var(--b-3));
 		background: var(--bone);
 	}
 	.scale {

@@ -49,7 +49,7 @@
 					{ctrl.sideSwitching ? STR['L-20'].switch : sideLabel}
 				</div>
 			{/if}
-			<div class="data dust cue">
+			<div class="hs-cue">
 				{cur.exercise?.cue ? `${cur.exercise.cue} · ` : ''}cible {target}&nbsp;s
 			</div>
 
@@ -103,7 +103,11 @@
 	.head > .data {
 		flex: none;
 	}
-	.cue {
+	/* The instruction is a sentence: Archivo 17 (vision v4 §4) */
+	.hs-cue {
+		margin-top: var(--s-1);
+		font: var(--t-body);
+		color: var(--dust);
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
