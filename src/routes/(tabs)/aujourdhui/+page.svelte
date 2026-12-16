@@ -117,7 +117,7 @@
 					{view.dateLabel} · {view.weekDone}/{view.weekTarget}&nbsp;cette semaine
 				</div>
 				{#if rhythmText}
-					<div class="t-data rhythm" data-testid="rhythm-weeks">{rhythmText}</div>
+					<div class="t-small rhythm" data-testid="rhythm-weeks">{rhythmText}</div>
 				{/if}
 			</div>
 			<button
@@ -355,7 +355,7 @@
 		align-items: flex-start;
 		gap: var(--s-2);
 		width: 100%;
-		min-height: clamp(220px, 34dvh, 360px);
+		min-height: clamp(200px, 28dvh, 280px);
 		padding: var(--s-5);
 		border: 0;
 		border-radius: 0;

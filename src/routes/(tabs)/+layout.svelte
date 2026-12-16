@@ -75,7 +75,7 @@
 	}
 	.tabs a.on {
 		color: var(--bone);
-		box-shadow: inset 0 3px 0 var(--action);
+		box-shadow: inset 0 3px 0 var(--bone);
 	}
 	.tabs svg {
 		width: 24px;
