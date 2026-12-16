@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | 1 | R1 Navigation et robustesse | `rv/r1-nav` | en cours (Sonnet) | — |
 | 1 | R2 Affichage 360 px et bugs visuels | `rv/r2-affichage` | en cours (Sonnet) | — |
-| 1 | R3 Retours et mouvement | `rv/r3-retours` | en cours (Sonnet) | — |
+| 1 | R3 Retours et mouvement | `rv/r3-retours` | fusionné | b4b9ad4 |
 | 1b | R4 Lexique et formats | `rv/r4-lexique` | spec prête, à lancer après fusion de R1 à R3 | — |
 | 2 | W2 Recomposition des écrans clés (entre-deux, bilan, Aujourd'hui, série en main, Progrès) | — | spec à écrire par le pilote, maquettes à valider | — |
 | 3 | W3 Identité (deux registres, bande de chantier, typographie) | — | attend les réponses de la porte G1 (`00-constat.md` §11) | — |
