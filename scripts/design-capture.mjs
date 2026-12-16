@@ -29,7 +29,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DATASETS } from './design-fixtures/index.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BASE = 'http://localhost:4177';
+const BASE = process.env.BENCH_URL ?? 'http://localhost:4177';
 const OUT = path.join(ROOT, 'refonte', 'captures');
 const WORK = path.join(OUT, '_work');
 const COMP = path.join(OUT, '_components');
