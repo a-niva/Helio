@@ -280,3 +280,20 @@ test('13 px : aucun texte sous 13 px dans les écrans de séance', async ({ page
 	await done(page).click();
 	expect(await small()).toEqual([]);
 });
+
+test('R2-4 le toast de série ne reste pas affiché sur le bilan', async ({ page }) => {
+	await page.clock.install({ time: new Date('2026-12-15T18:00:00') });
+	await startCompact(page);
+	for (let i = 0; i < 9; i++) {
+		await done(page).click();
+		const side = page.getByTestId('side-go');
+		if (await side.isVisible().catch(() => false)) {
+			await side.click();
+			await done(page).click();
+		}
+		if (i < 8) await skip(page).click();
+	}
+	await expect(page).toHaveURL(/\/seance\/bilan$/);
+	await expect(page.getByTestId('kpi')).toBeVisible();
+	await expect(page.getByTestId('toast')).toHaveCount(0);
+});
