@@ -31,6 +31,14 @@ describe('lexicon', () => {
 		}
 	});
 
+	it('keeps session texts to 8 words', () => {
+		const ids = ['L-02', 'L-04', 'L-09', 'L-12'] as const;
+		for (const id of ids) {
+			const words = STR[id].split(/\s+/).filter((w) => /[\p{L}\p{N}{]/u.test(w));
+			expect(words.length, id).toBeLessThanOrEqual(LEXICON_RULES.maxWordsInSession);
+		}
+	});
+
 	it('keeps buttons short (1 to 3 words)', () => {
 		const buttons = [
 			STR['L-03'].accept,

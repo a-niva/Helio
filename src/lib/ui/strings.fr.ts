@@ -20,12 +20,12 @@ export const LEXICON_RULES = {
 
 export const STR = {
 	'L-01': 'Compte à voix haute\u00a0?',
-	'L-02': 'Pose le téléphone, compte tes reps, dis «\u00a0stop\u00a0». Helio note tout seul.',
+	'L-02': 'Pose le téléphone, compte, dis «\u00a0stop\u00a0».',
 	'L-03': {
 		accept: 'Activer le micro',
 		later: 'Plus tard, au doigt'
 	},
-	'L-04': 'Micro refusé. Tout reste possible au doigt. Réactiver\u00a0: Réglages › Voix.',
+	'L-04': 'Micro refusé\u00a0: tout reste possible au doigt.',
 	'L-05': 'Compte à voix haute, puis dis «\u00a0stop\u00a0».',
 	'L-06': "Maintiens l'écran pour valider",
 	'L-07': 'STOP · {reps}',
@@ -33,18 +33,18 @@ export const STR = {
 		text: 'Série {set} · {reps}\u00a0reps',
 		action: 'Annuler'
 	},
-	'L-09': 'Pas {reps}\u00a0? Dis «\u00a0non\u00a0» et le bon nombre.',
+	'L-09': 'Pas {reps}\u00a0? Dis «\u00a0non\u00a0» puis le nombre.',
 	'L-10': 'Dis «\u00a0go\u00a0» ou maintiens pour enchaîner',
 	'L-11': "Il t'en restait combien\u00a0?",
-	'L-12': "Voix coupée\u00a0: pas de réseau. Maintiens l'écran pour valider.",
+	'L-12': 'Voix coupée\u00a0: maintiens l’écran pour valider.',
 	'L-13': 'Voix revenue.',
 	'L-14': {
 		next: 'Ensuite\u00a0: {exercise}',
 		take: 'Prends\u00a0: {equipment}'
 	},
 	'L-15': {
-		change: '{from} → {to}\u00a0kg\u00a0: ajoute {delta}\u00a0kg de chaque côté',
-		remove: '{from} → {to}\u00a0kg\u00a0: retire {delta}\u00a0kg de chaque côté'
+		change: '{from} → {to}\u00a0kg\u00a0: ajoute {delta}\u00a0kg par côté',
+		remove: '{from} → {to}\u00a0kg\u00a0: retire {delta}\u00a0kg par côté'
 	},
 	'L-16': {
 		title: 'En pause',
@@ -96,7 +96,7 @@ export const STR = {
 	'L-27': {
 		good: 'Fluide.',
 		learned: 'Bien. 1 mot appris\u00a0: «\u00a0{word}\u00a0» = {n}.',
-		hard: 'Difficile ici. Rapproche le téléphone ou baisse la musique.'
+		hard: 'Difficile ici. Rapproche le téléphone.'
 	},
 	'L-28': {
 		text: 'Retiré pour tenir en {min}\u00a0min',

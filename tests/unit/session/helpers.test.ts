@@ -15,10 +15,10 @@ describe('loadingAdvice', () => {
 	it('adjustable dumbbells: plates per side', () => {
 		const a = loadingAdvice(EXAMPLE_EQUIPMENT, goblet, one(20), one(24));
 		expect(a.headline).toBe('20 → 24 kg');
-		expect(a.detail).toBe('+ 1 × 2 kg de chaque côté');
+		expect(a.detail).toBe('+ 1 × 2 kg par côté');
 		expect(a.same).toBe(false);
 		expect(loadingAdvice(EXAMPLE_EQUIPMENT, goblet, one(24), one(20)).detail).toBe(
-			'− 1 × 2 kg de chaque côté'
+			'− 1 × 2 kg par côté'
 		);
 	});
 	it('says nothing to change when equal', () => {

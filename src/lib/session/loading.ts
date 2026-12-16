@@ -99,7 +99,7 @@ export function loadingAdvice(
 			return {
 				same: false,
 				headline: `${formatNumber(prev)} → ${kg(to.kg)}`,
-				detail: `${sign} ${parts} de chaque côté`,
+				detail: `${sign} ${parts} par côté`,
 				dumbbell: { from: prev, to: to.kg, perSide }
 			};
 		}
