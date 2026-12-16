@@ -24,7 +24,7 @@
 		font: 900 30px/1 var(--f-num);
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
-		transform: rotate(-5deg);
+		transform: rotate(-4deg);
 		box-shadow:
 			inset 0 0 0 2px var(--floor),
 			inset 0 0 0 4px var(--pr);
