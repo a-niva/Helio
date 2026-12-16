@@ -79,6 +79,7 @@ function rig() {
 			}
 		},
 		sounds: { play: (id) => void sounds.push(id) },
+		now: () => t,
 		schedule: (fn, ms) => {
 			const entry = { at: t + ms, fn };
 			timers.push(entry);
@@ -422,5 +423,20 @@ describe('blocked states', () => {
 		r.bridge.handleIntent({ type: 'count', n: 1, filled: [] });
 		expect(seen).toHaveBeenCalledTimes(1);
 		expect(seen.mock.calls[0][0].count).toBe(1);
+	});
+});
+
+describe('not understood sound', () => {
+	it('plays at most once every 3 s', () => {
+		const r = rig();
+		r.bridge.notUnderstood();
+		r.advance(1000);
+		r.bridge.notUnderstood();
+		r.advance(1900);
+		r.bridge.notUnderstood();
+		expect(r.sounds.filter((s) => s === 'not_understood')).toHaveLength(1);
+		r.advance(200);
+		r.bridge.notUnderstood();
+		expect(r.sounds.filter((s) => s === 'not_understood')).toHaveLength(2);
 	});
 });

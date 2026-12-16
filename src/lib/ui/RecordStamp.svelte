@@ -1,5 +1,16 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { pulseCurrent } from '$lib/device/haptics';
+	import { playCurrent } from '$lib/device/sounds';
+
 	let { label = 'Record', animate = true }: { label?: string; animate?: boolean } = $props();
+
+	// Once, when the stamp lands (a static stamp stays silent).
+	onMount(() => {
+		if (!animate) return;
+		pulseCurrent('record');
+		playCurrent('record');
+	});
 </script>
 
 <span class="stamp" class:m-stamp={animate} data-testid="record-stamp">{label}</span>

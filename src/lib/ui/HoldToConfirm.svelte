@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { onDestroy } from 'svelte';
+	import { pulseCurrent } from '$lib/device/haptics';
 
 	let {
 		duration = 300,
@@ -21,8 +22,8 @@
 		/** Accessible name; Enter, Space and screen-reader activation confirm immediately. */
 		label?: string;
 		testid?: string;
-		/** Defaults to a 20 ms vibration. */
-		haptic?: () => void;
+		/** Defaults to the hold_end pulse (honours Vibrations); false when the caller already pulses. */
+		haptic?: (() => void) | false;
 		onconfirm?: () => void;
 		children?: Snippet;
 	} = $props();
@@ -38,15 +39,13 @@
 	const locked = () => Date.now() < disabledUntil;
 
 	function confirm() {
-		(haptic ?? defaultHaptic)();
+		if (haptic !== false) (haptic ?? defaultHaptic)();
 		onconfirm?.();
 		root?.dispatchEvent(new CustomEvent('confirm', { bubbles: true }));
 	}
 
 	function defaultHaptic() {
-		if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-			navigator.vibrate(20);
-		}
+		pulseCurrent('hold_end');
 	}
 
 	function cancel() {

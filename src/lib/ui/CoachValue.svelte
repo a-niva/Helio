@@ -20,7 +20,7 @@
 	{#if !modified}
 		<button
 			type="button"
-			class="why"
+			class="why press-c"
 			aria-label={whyLabel}
 			data-testid="coach-why"
 			onclick={() => onwhy?.()}

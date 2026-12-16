@@ -44,6 +44,8 @@ export interface VoiceControllerOptions {
 	speaker: SpeakerLike;
 	now?: () => number;
 	onIntent: (intent: VoiceIntent, info: IntentInfo) => void;
+	/** A final utterance that produced neither a count nor an intent. */
+	onUnrecognized?: (text: string) => void;
 	personal?: readonly PersonalMapping[];
 	log?: VoiceLog;
 	/** Pause after this long without speech outside a set. Default 3 min. */
@@ -206,6 +208,7 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 			if (KEYWORD_INTENTS.has(intent.type)) keyword = true;
 			opts.onIntent(intent, { text, latencyMs: latency });
 		}
+		if (final && text.trim() && !r.intents.length && !r.counted.length) opts.onUnrecognized?.(text);
 		if (r.intents.length) utteranceStart = null;
 		if (final) {
 			utteranceStart = null;

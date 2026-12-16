@@ -95,6 +95,11 @@
 			0 0 0 calc(12px + 12px * var(--lvl, 0)) var(--coach-halo-3);
 		transition: box-shadow var(--d-1) linear;
 	}
+	@media (prefers-reduced-motion: reduce) {
+		.ring.active {
+			transition: none;
+		}
+	}
 	svg {
 		width: 26px;
 		height: 26px;

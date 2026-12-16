@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Button, Chip, ExerciseRow, Icon, STR, WhySheet, fmt } from '$lib/ui';
+	import { pulseWith } from '$lib/device/haptics';
 	import { getTodayStore, type TodayRow } from '$lib/today';
 	import { asRoute } from '$lib/settings/nav';
 	import TopBar from '$lib/settings/TopBar.svelte';
@@ -32,8 +33,7 @@
 	});
 
 	function vibrate() {
-		if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function')
-			navigator.vibrate(8);
+		pulseWith(store.settings.feedback.haptics, 'slider');
 	}
 
 	function setMinutes(v: number) {

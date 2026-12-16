@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
+	import { exitScrim, exitSheet } from './motion';
 
 	let {
 		open = $bindable(false),
@@ -35,12 +36,12 @@
 
 	function close() {
 		open = false;
-		dy = 0;
 		onclose?.();
 	}
 
 	$effect(() => {
 		if (!open) return;
+		dy = 0;
 		opener = document.activeElement;
 		panel?.focus();
 		return () => {
@@ -101,10 +102,17 @@
 
 {#if open}
 	<div class="root" class:contained>
-		<button class="scrim m-scrim" type="button" tabindex="-1" aria-hidden="true" onclick={close}
+		<button
+			class="scrim m-scrim"
+			type="button"
+			tabindex="-1"
+			aria-hidden="true"
+			onclick={close}
+			out:exitScrim
 		></button>
 		<div
 			class="sheet m-sheet {detent}"
+			out:exitSheet
 			class:dragging
 			role="dialog"
 			aria-modal="true"
@@ -127,7 +135,7 @@
 				{#if title}<h2 class="sheet-title">{title}</h2>{:else}<span></span>{/if}
 				<button
 					type="button"
-					class="close"
+					class="close press-c"
 					aria-label="Fermer"
 					data-testid="sheet-close"
 					onclick={close}

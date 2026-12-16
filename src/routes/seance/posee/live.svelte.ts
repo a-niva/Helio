@@ -9,6 +9,7 @@ import {
 } from '$lib/device';
 import type { Posture, PostureSource } from '$lib/domain';
 import { getSessionController } from '$lib/session';
+import { spokenNextSet } from '$lib/session/spoken';
 import {
 	createVoiceBridge,
 	lockUntil,
@@ -363,7 +364,8 @@ export class HandsFree {
 				speaker: this.#speaker,
 				personal: settings.voice.personalMappings,
 				log: createVoiceLog({ enabled: settings.voice.log, persistKey: VOICE_LOG_KEY }),
-				onIntent: (intent) => this.#bridge.handleIntent(intent)
+				onIntent: (intent) => this.#bridge.handleIntent(intent),
+				onUnrecognized: () => this.#bridge.notUnderstood()
 			});
 			this.voice = controller;
 			await controller.start();
@@ -399,12 +401,7 @@ export class HandsFree {
 		const cur = ctrl.current;
 		if (signal === 0 || !cur || !ctrl.settings.voice.enabled) return;
 		if (ctrl.settings.voice.nextSetAnnouncement !== 'voice') return;
-		const p = cur.planned;
-		const amount =
-			p.mode === 'isometric'
-				? `${p.holdS ?? 0} secondes`
-				: String(p.plannedReps ?? p.repsMax ?? '');
-		void this.#speaker.say(`Série ${cur.setIndex + 1}\u00a0: ${amount}`);
+		void this.#speaker.say(spokenNextSet(cur.setIndex, cur.planned));
 	}
 }
 

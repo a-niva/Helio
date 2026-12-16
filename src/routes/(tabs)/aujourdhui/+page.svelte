@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { pulseWith } from '$lib/device/haptics';
 	import { flip } from 'svelte/animate';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -115,7 +116,7 @@
 				</div>
 				<button
 					type="button"
-					class="avatar"
+					class="avatar press-c"
 					aria-label="Menu"
 					data-testid="avatar"
 					onclick={() => (menuOpen = true)}
@@ -148,7 +149,10 @@
 					<Button
 						variant="text"
 						testid="deload-refuse"
-						onclick={() => store.decideDeload('refused')}
+						onclick={() => {
+							pulseWith(store.settings.feedback.haptics, 'refused');
+							void store.decideDeload('refused');
+						}}
 					>
 						Pas cette semaine
 					</Button>

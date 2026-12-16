@@ -9,7 +9,8 @@
 		resolveEvents,
 		type ResolveOutcome
 	} from '$lib/coach-view/why';
-	import { appendMany } from '$lib/db';
+	import { appendMany, currentSettings } from '$lib/db';
+	import { pulseWith } from '$lib/device/haptics';
 	import type { Equipment, HelioEvent, Load, Suggestion } from '$lib/domain';
 	import { asRoute } from '$lib/settings/nav';
 	import Button from '../../Button.svelte';
@@ -113,6 +114,7 @@
 
 	async function resolveWith(outcome: ResolveOutcome, value: unknown) {
 		if (!suggestion) return;
+		if (outcome === 'refused') pulseWith(currentSettings(events).feedback.haptics, 'refused');
 		await appendMany(
 			resolveEvents(
 				$state.snapshot(suggestion),

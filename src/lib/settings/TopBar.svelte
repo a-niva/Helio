@@ -7,7 +7,7 @@
 </script>
 
 <header class="top">
-	<a class="back" href={resolve(asRoute(backHref))} aria-label="Retour" data-testid="back">
+	<a class="back press-c" href={resolve(asRoute(backHref))} aria-label="Retour" data-testid="back">
 		<Icon name="back" />
 	</a>
 	<h1 class="title t-h2" data-testid={testid}>{title}</h1>
