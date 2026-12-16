@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fmtDateTime } from '$lib/ui/format';
 	import { onMount } from 'svelte';
 	import { exerciseById, EXAMPLE_EQUIPMENT } from '$lib/catalog';
 	import { coachJournal, type JournalEntry } from '$lib/coach-view';
@@ -31,13 +32,6 @@
 		)
 	);
 
-	const when = new Intl.DateTimeFormat('fr-FR', {
-		day: 'numeric',
-		month: 'short',
-		hour: '2-digit',
-		minute: '2-digit'
-	});
-
 	async function undo(e: JournalEntry) {
 		if (!e.undo) return;
 		if (e.undo.event.type === 'SuggestionResolved' && e.undo.event.payload.outcome === 'refused')
@@ -61,7 +55,7 @@
 				{#each entries as e (e.key)}
 					<li class="jc-row" data-testid="journal-entry" data-status={e.status}>
 						<div class="jc-main">
-							<div class="jc-when">{when.format(e.at)}</div>
+							<div class="jc-when">{fmtDateTime(e.at)}</div>
 							<div class="jc-title">{e.title}</div>
 							<div class="jc-status" data-testid="journal-status">{e.label}</div>
 							{#if e.detail}<div class="jc-detail">{e.detail}</div>{/if}

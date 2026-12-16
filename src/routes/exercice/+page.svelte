@@ -73,7 +73,7 @@
 		{#if !ex}
 			<div class="stack">
 				<Skeleton variant="list" rows={2} label="Exercice introuvable" />
-				<p class="body">Cet exercice n'est pas dans la bibliothèque.</p>
+				<p class="body">Cet exercice n’est pas dans la bibliothèque.</p>
 			</div>
 		{:else}
 			<section>
@@ -104,9 +104,9 @@
 					<div class="val" data-testid="session-count">{sessionCount}</div>
 				</div>
 				<div>
-					<div class="t-label">Barreau actuel</div>
+					<div class="t-label">Progression par</div>
 					<div class="val" data-testid="rung">
-						{coach?.rung ? RUNG_LABEL[coach.rung] : '—'}
+						{coach?.rung ? RUNG_LABEL[coach.rung].toLowerCase() : '—'}
 					</div>
 				</div>
 			</section>

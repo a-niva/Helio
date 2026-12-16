@@ -77,7 +77,7 @@ describe('history', () => {
 		];
 		const h = buildHistory(events, EQUIPMENT);
 		expect(h.map((s) => s.sessionId)).toEqual(['b', 'a']);
-		expect(h[0]).toMatchObject({ minutes: 40, setCount: 3, records: 1, name: 'Full body A' });
+		expect(h[0]).toMatchObject({ minutes: 40, setCount: 3, records: 1, name: 'Corps entier A' });
 		expect(h[0].exercises[0]).toMatchObject({ name: 'Pompes', record: true });
 		expect(h[1].records).toBe(0);
 	});
@@ -198,7 +198,7 @@ describe('regularity', () => {
 		expect(r.streak).toBe(3);
 		expect(r.cells.at(-1)).toMatchObject({ current: true, state: 'none' });
 		expect(r.cells.filter((c) => c.state === 'none').length).toBe(3); // weeks 0, 4, 5
-		expect(r.answer).toBe("3\u00a0semaines au rythme d'affilée.");
+		expect(r.answer).toBe('3\u00a0semaines au rythme d’affilée.');
 	});
 
 	it('never blames: no streak gives a count of sessions', () => {

@@ -14,11 +14,11 @@ const one = (kg: number) => ({ kind: 'implement' as const, kg, count: 1 as const
 describe('loadingAdvice', () => {
 	it('adjustable dumbbells: plates per side', () => {
 		const a = loadingAdvice(EXAMPLE_EQUIPMENT, goblet, one(20), one(24));
-		expect(a.headline).toBe('20 → 24 kg');
-		expect(a.detail).toBe('+ 1 × 2 kg de chaque côté');
+		expect(a.headline).toBe('20 → 24\u00a0kg');
+		expect(a.detail).toBe('+ 1 × 2 kg par côté');
 		expect(a.same).toBe(false);
 		expect(loadingAdvice(EXAMPLE_EQUIPMENT, goblet, one(24), one(20)).detail).toBe(
-			'− 1 × 2 kg de chaque côté'
+			'− 1 × 2 kg par côté'
 		);
 	});
 	it('says nothing to change when equal', () => {
@@ -30,10 +30,12 @@ describe('loadingAdvice', () => {
 		};
 		const a = loadingAdvice(fixed, goblet, one(10), one(20));
 		expect(a.dumbbell).toBeNull();
-		expect(a.detail).toBe("Prends l'haltère de 20 kg.");
+		expect(a.detail).toBe('Prends l’haltère de 20\u00a0kg.');
 	});
 	it('from nothing in hand', () => {
-		expect(loadingAdvice(EXAMPLE_EQUIPMENT, goblet, null, one(20)).headline).toBe('Prends 20 kg');
+		expect(loadingAdvice(EXAMPLE_EQUIPMENT, goblet, null, one(20)).headline).toBe(
+			'Prends 20\u00a0kg'
+		);
 	});
 	it('breaks plates down', () => {
 		expect(plateBreakdown(3)).toEqual([
@@ -45,13 +47,13 @@ describe('loadingAdvice', () => {
 
 describe('format', () => {
 	it('formats loads and targets', () => {
-		expect(formatLoad(one(20), EXAMPLE_EQUIPMENT)).toBe('20 kg');
+		expect(formatLoad(one(20), EXAMPLE_EQUIPMENT)).toBe('20\u00a0kg');
 		expect(formatLoad({ kind: 'implement', kg: 12, count: 2 }, EXAMPLE_EQUIPMENT)).toBe(
-			'2 × 12 kg'
+			'2\u00a0×\u00a012\u00a0kg'
 		);
 		const plan = buildDemoPlan(EXERCISES, EXAMPLE_EQUIPMENT, 0);
-		expect(formatTarget(plan.blocks[0].sets)).toBe('4 × 10–15 · réserve 2');
-		expect(formatTarget(plan.blocks[3].sets)).toBe('3 × 45 s');
+		expect(formatTarget(plan.blocks[0].sets)).toBe('4\u00a0×\u00a010–15 · 2 en réserve');
+		expect(formatTarget(plan.blocks[3].sets)).toBe('3\u00a0×\u00a045\u00a0s');
 	});
 });
 

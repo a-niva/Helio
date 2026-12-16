@@ -28,7 +28,7 @@
 	const groups = $derived.by(() => {
 		const out: { month: string; items: HistorySession[] }[] = [];
 		for (const s of sessions) {
-			const month = formatMonth(s.startedAt, store.now);
+			const month = formatMonth(s.startedAt);
 			const g = out.at(-1);
 			if (g && g.month === month) g.items.push(s);
 			else out.push({ month, items: [s] });

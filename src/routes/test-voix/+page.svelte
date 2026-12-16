@@ -219,7 +219,7 @@
 						fill="none"
 					/>
 				</svg>
-				<h1 class="t-h1 lead">Pose le téléphone là où tu le mets d'habitude</h1>
+				<h1 class="t-h1 lead">Pose le téléphone là où tu le mets d’habitude</h1>
 				<p class="body">
 					Puis compte de 1 à 20 à ton rythme, et dis «&nbsp;stop&nbsp;». 30 secondes suffisent.
 				</p>
@@ -228,7 +228,7 @@
 						{#if model.status === 'downloading'}
 							<p>Téléchargement du modèle… {Math.round(model.progress * 100)}&nbsp;%</p>
 						{:else}
-							<p class="dust">Le modèle de voix hors ligne n'est pas encore sur ce téléphone.</p>
+							<p class="dust">Le modèle de voix hors ligne n’est pas encore sur ce téléphone.</p>
 							{#if model.status === 'error'}<p class="dust">{model.message}</p>{/if}
 							<Button
 								variant="ghost"
@@ -243,7 +243,7 @@
 			</div>
 		{:else if phase === 'running'}
 			<div class="running" data-testid="state-running">
-				<div class="t-label">Compte jusqu'à {TEST_TARGET}</div>
+				<div class="t-label">Compte jusqu’à {TEST_TARGET}</div>
 				<div class="giant" data-testid="counter" aria-live="polite">{ctl?.count ?? 0}</div>
 				{@render grid()}
 			</div>
@@ -299,7 +299,7 @@
 							</button>
 						</div>
 					{:else}
-						<p class="sub empty">Aucun mot appris pour l'instant.</p>
+						<p class="sub empty">Aucun mot appris pour le moment.</p>
 					{/each}
 				</div>
 
@@ -332,7 +332,7 @@
 	<div class="dock">
 		{#if phase === 'consigne'}
 			<Button variant="primary" size="xl" testid="begin" disabled={starting} onclick={begin}>
-				Commencer
+				Commencer le test
 			</Button>
 		{:else if phase === 'running'}
 			<Button variant="ghost" testid="stop-run" onclick={stopRun}>Arrêter</Button>

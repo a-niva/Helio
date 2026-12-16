@@ -219,7 +219,7 @@ test('6-13 charge au maximum', async ({ page }) => {
 	await plus.click();
 	await expect(plus).toHaveAttribute('aria-disabled', 'true');
 	await plus.click({ force: true });
-	await expect(page.getByTestId('stepper-hint')).toContainText("c'est ton max");
+	await expect(page.getByTestId('stepper-hint')).toContainText('c’est ton max');
 	await expect(page.getByTestId('stepper-hint')).toContainText(
 		'Modifiable dans Réglages › Mon matériel.'
 	);

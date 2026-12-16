@@ -98,8 +98,8 @@
 	];
 
 	const sets: SetRow[] = [
-		{ text: '24 kg × 12', note: 'rés. 3', status: 'done' },
-		{ text: '24 kg × 12', note: 'rés. 2', status: 'done' },
+		{ text: '24 kg × 12', note: '3 en réserve', status: 'done' },
+		{ text: '24 kg × 12', note: '2 en réserve', status: 'done' },
 		{ text: '', status: 'active' },
 		{ text: '24 kg × 11', status: 'todo' }
 	];
@@ -238,7 +238,7 @@
 	<section data-testid="ui-rest">
 		<h2>RestRing</h2>
 		<div class="row">
-			<RestRing remaining={52} total={90} note="appris" posed={false} />
+			<RestRing remaining={52} total={90} note="habituel" posed={false} />
 			<RestRing remaining={8} total={90} posed={false} />
 			<RestRing remaining={-72} total={90} posed={false} />
 		</div>
@@ -287,7 +287,7 @@
 				Ouvrir à 50 %
 			</Button>
 		</div>
-		<Sheet bind:open={sheetOpen} label="Chargement" title="Chargement">
+		<Sheet bind:open={sheetOpen} label="Régler la charge" title="Régler la charge">
 			<p class="sheet-p">Haltère : passer de 20 à 24 kg, un disque de 2 kg de chaque côté.</p>
 			<Button onclick={() => (sheetOpen = false)}>OK</Button>
 		</Sheet>
@@ -309,7 +309,6 @@
 					<Toast
 						contained
 						message={fmt(STR['L-08'].text, { set: 3, reps: 12 })}
-						actionLabel={STR['L-08'].action}
 						onundo={() => (toastOn = false)}
 						onexpire={() => (toastOn = false)}
 					/>
@@ -322,7 +321,6 @@
 				variant="posed"
 				duration={600000}
 				message={fmt(STR['L-08'].text, { set: 2, reps: 12 })}
-				actionLabel={STR['L-08'].action}
 			/>
 		</div>
 	</section>
@@ -332,7 +330,7 @@
 		<div class="col">
 			<Banner>Le coach propose 24 kg pour cette série.</Banner>
 			<Banner variant="warning" testid="voice-banner">{STR['L-12']}</Banner>
-			<Banner variant="warning" actionLabel={STR['L-17'].action}>{STR['L-17'].text}</Banner>
+			<Banner variant="warning">{STR['L-17'].text}</Banner>
 		</div>
 	</section>
 
@@ -488,10 +486,10 @@
 		</div>
 		<div class="dock">
 			<div class="dock-row">
-				<Button variant="ghost">Chargement</Button>
+				<Button variant="ghost">Régler</Button>
 				<Button variant="ghost">Remplacer</Button>
 				<div class="more">
-					<Button variant="ghost" label="Plus d'actions"><Icon name="more" /></Button>
+					<Button variant="ghost" label="Plus d’actions"><Icon name="more" /></Button>
 				</div>
 			</div>
 			<Button size="xl">
@@ -544,14 +542,13 @@
 				<button type="button" class="sq" aria-label="Plus une"><Icon name="plus" /></button>
 			</div>
 			<div class="ring-wrap">
-				<RestRing remaining={rest} total={90} note="appris" posed={false} />
+				<RestRing remaining={rest} total={90} note="habituel" posed={false} />
 			</div>
 			<div class="t-data next-line">Ensuite · série 4 : <b class="coach">× 14</b></div>
 			<div class="t-label sec">{STR['L-11']} <span class="opt">· facultatif</span></div>
 			<div class="rir"><RirPills bind:value={rir} label="Réserve" suggested={2} /></div>
 			<div class="lrow">
-				<span class="t-small grow">Chargement · série 4</span>
-				<span class="t-label">{STR['L-15'].none}</span>
+				<span class="t-small grow">Charge · série 4</span>
 			</div>
 		</div>
 		<div class="dock dock-r">
@@ -589,7 +586,7 @@
 				<span>Pompes</span><span>3<span class="dust">/4</span></span>
 			{/snippet}
 			{#snippet main()}
-				<RestRing remaining={rest} total={90} note="appris" posed />
+				<RestRing remaining={rest} total={90} note="habituel" posed />
 				<div class="t-small coach next-posed">{fmt(STR['L-09'], { reps: 12 })}</div>
 			{/snippet}
 			{#snippet footer()}

@@ -87,7 +87,7 @@
 	] as const;
 </script>
 
-<svelte:head><title>Helio — aujourd'hui</title></svelte:head>
+<svelte:head><title>Helio — aujourd’hui</title></svelte:head>
 
 {#if view}
 	<main class="scroll" data-testid="today">
@@ -105,7 +105,7 @@
 				<button
 					type="button"
 					class="avatar press-c"
-					aria-label="Menu"
+					aria-label="Plus d’actions"
 					data-testid="avatar"
 					onclick={() => (menuOpen = true)}
 				>
@@ -121,7 +121,7 @@
 					class:today={c.today}
 					class:plan={c.planned && !c.done}
 					data-testid="week-day"
-					aria-label={`${c.letter}${c.done ? ', séance faite' : c.planned ? ', prévu' : ''}${c.today ? ", aujourd'hui" : ''}`}
+					aria-label={`${c.letter}${c.done ? ', séance faite' : c.planned ? ', prévu' : ''}${c.today ? ', aujourd’hui' : ''}`}
 				>
 					{c.letter}
 				</b>
@@ -214,17 +214,17 @@
 	<div class="dock">
 		{#if view.state.kind === 'interrupted'}
 			<Button size="xl" testid="resume" onclick={() => goto(resolve('/seance'))}>
-				{view.state.label}
+				{view.state.label}{#if view.state.sub}<br /><small>{view.state.sub}</small>{/if}
 			</Button>
 			<Button variant="text" testid="finish-interrupted" onclick={finishInterrupted}>
-				Finir cette séance
+				Terminer la séance
 			</Button>
 		{:else if view.state.kind === 'rest'}
 			<Button variant="ghost" testid="train-anyway" onclick={() => (store.trainAnyway = true)}>
 				{STR['L-24'].action}
 			</Button>
 		{:else}
-			<div class="t-label">Ta forme aujourd'hui · facultatif</div>
+			<div class="t-label">Ta forme aujourd’hui · facultatif</div>
 			<div class="forms" role="radiogroup" aria-label="Forme du jour">
 				{#each FORMS as f (f.id)}
 					<Chip

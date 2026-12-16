@@ -51,7 +51,7 @@ export interface ExerciseBlock {
 
 export interface SessionPlan {
 	sessionId: string;
-	name: string; // e.g. "Full body A"
+	name: string; // e.g. "Corps entier A"
 	blocks: ExerciseBlock[];
 	estimatedMin: number;
 	/** Plain-sentence checks shown on Préparer (never a score). */

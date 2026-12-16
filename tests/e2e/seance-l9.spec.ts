@@ -140,7 +140,7 @@ test('9-6 à 9-8 comptage, nombre ignoré, dépassement, aucun son', async ({ pa
 	expect(await page.evaluate(() => window.__osc)).toBe(osc0);
 });
 
-test("compteur à jour dans la même image que l'intention (moins de 16 ms)", async ({ page }) => {
+test('compteur à jour dans la même image que l’intention (moins de 16 ms)', async ({ page }) => {
 	await boot(page);
 	await posed(page);
 	const ms = await page.evaluate(async () => {
@@ -389,7 +389,7 @@ async function insideScreen(page: Page, selector: string) {
 }
 
 for (const width of [360, 412]) {
-	test(`R2-1 chiffres géants dans l'écran à ${width} px (S05, S07P)`, async ({ page }) => {
+	test(`R2-1 chiffres géants dans l’écran à ${width} px (S05, S07P)`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 740 });
 		await boot(page, { clock: true });
 		await posed(page);

@@ -40,7 +40,7 @@
 	);
 	const whyFallback = $derived(
 		cur?.planned.source === 'last_time'
-			? "C'est ce que tu as fait la dernière fois."
+			? 'C’est ce que tu as fait la dernière fois.'
 			: 'Valeur choisie par toi.'
 	);
 
@@ -123,8 +123,10 @@
 		<div class="data dust meta">
 			Série {cur.setIndex + 1}/{cur.setCount} · {range}&nbsp;reps
 			{#if planned.rirTarget !== null}
-				· réserve
-				<CoachValue onwhy={() => (whyOpen = true)}>{planned.rirTarget}</CoachValue>
+				·
+				<CoachValue onwhy={() => (whyOpen = true)}>
+					{planned.rirTarget}&nbsp;en&nbsp;réserve
+				</CoachValue>
 			{/if}
 		</div>
 		{#if cue}
@@ -192,13 +194,13 @@
 		<div class="dock-row">
 			{#if showLoading}
 				<Button variant="ghost" testid="loading-open" onclick={() => (loadingOpen = true)}>
-					Chargement{#if badge}<span class="badge">{badge}</span>{/if}
+					Régler{#if badge}<span class="badge">{badge}</span>{/if}
 				</Button>
 			{/if}
 			<Button
 				variant="ghost"
 				testid="more"
-				label="Plus d'actions"
+				label="Plus d’actions"
 				onclick={() => (moreOpen = true)}
 			>
 				<Icon name="more" />
@@ -216,7 +218,7 @@
 		{/if}
 	</div>
 
-	<Sheet bind:open={loadingOpen} label="Chargement" title="Chargement">
+	<Sheet bind:open={loadingOpen} label="Régler la charge" title="Régler la charge">
 		<LoadingPanel
 			{equipment}
 			exercise={cur.exercise}
@@ -225,11 +227,11 @@
 		/>
 	</Sheet>
 
-	<Sheet bind:open={moreOpen} label="Plus d'actions">
+	<Sheet bind:open={moreOpen} label="Plus d’actions">
 		<div class="menu">
 			<Button variant="ghost" testid="posed-mode" onclick={posedMode}>Mode posé</Button>
 			<Button variant="ghost" testid="replace" onclick={replace}>Remplacer</Button>
-			<Button variant="ghost" testid="skip-exercise" onclick={skip}>Passer l'exercice</Button>
+			<Button variant="ghost" testid="skip-exercise" onclick={skip}>Passer l’exercice</Button>
 		</div>
 	</Sheet>
 

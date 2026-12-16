@@ -123,7 +123,7 @@ const RAW: Exercise[] = [
 		'bodyweight_plus',
 		[],
 		90,
-		"Descends d'un côté, l'autre bras reste tendu."
+		'Descends d’un côté, l’autre bras reste tendu.'
 	),
 	e(
 		'assisted-one-arm-push-up',
@@ -134,7 +134,7 @@ const RAW: Exercise[] = [
 		'bodyweight',
 		[],
 		120,
-		"Une main portante, l'autre sur un appui léger.",
+		'Une main portante, l’autre sur un appui léger.',
 		UNI
 	),
 	e(
@@ -157,7 +157,7 @@ const RAW: Exercise[] = [
 		'dumbbell_pair',
 		[DB, BENCH],
 		120,
-		"Omoplates serrées, descends jusqu'à la poitrine."
+		'Omoplates serrées, descends jusqu’à la poitrine.'
 	),
 	e(
 		'incline-dumbbell-press',
@@ -246,7 +246,7 @@ const RAW: Exercise[] = [
 		'bodyweight_plus',
 		[BENCH],
 		75,
-		"Mains sur le banc, dos près du banc, coudes vers l'arrière."
+		'Mains sur le banc, dos près du banc, coudes vers l’arrière.'
 	),
 	e(
 		'bench-dip',
@@ -279,7 +279,7 @@ const RAW: Exercise[] = [
 		'dumbbell_single',
 		[DB],
 		75,
-		"Coudes serrés, descends l'haltère derrière la nuque."
+		'Coudes serrés, descends l’haltère derrière la nuque.'
 	),
 	e(
 		'dumbbell-kickback',
@@ -290,7 +290,7 @@ const RAW: Exercise[] = [
 		'dumbbell_single',
 		[DB],
 		60,
-		"Coude fixe contre le corps, tends le bras vers l'arrière.",
+		'Coude fixe contre le corps, tends le bras vers l’arrière.',
 		UNI
 	),
 	e(
@@ -392,7 +392,7 @@ const RAW: Exercise[] = [
 		'band',
 		[BANDS],
 		75,
-		"Pieds sur l'élastique, pousse au-dessus de la tête."
+		'Pieds sur l’élastique, pousse au-dessus de la tête.'
 	),
 	e(
 		'barbell-overhead-press',
@@ -414,7 +414,7 @@ const RAW: Exercise[] = [
 		'kettlebell',
 		[KB],
 		90,
-		"Poignet droit, pousse la cloche au-dessus de l'épaule.",
+		'Poignet droit, pousse la cloche au-dessus de l’épaule.',
 		UNI
 	),
 	e(
@@ -426,7 +426,7 @@ const RAW: Exercise[] = [
 		'dumbbell_pair',
 		[DB],
 		60,
-		"Monte les coudes jusqu'à l'épaule, sans élan."
+		'Monte les coudes jusqu’à l’épaule, sans élan.'
 	),
 	e(
 		'front-raise',
@@ -437,7 +437,7 @@ const RAW: Exercise[] = [
 		'dumbbell_pair',
 		[DB],
 		60,
-		"Monte à hauteur d'épaule, contrôle la descente."
+		'Monte à hauteur d’épaule, contrôle la descente.'
 	),
 	e(
 		'rear-delt-fly',
@@ -459,7 +459,7 @@ const RAW: Exercise[] = [
 		'band',
 		[BANDS],
 		60,
-		"Pieds sur l'élastique, monte les bras sur les côtés."
+		'Pieds sur l’élastique, monte les bras sur les côtés.'
 	),
 	e(
 		'band-face-pull',
@@ -571,7 +571,7 @@ const RAW: Exercise[] = [
 		'dumbbell_single',
 		[DB, BENCH],
 		75,
-		"Bras presque tendus, amène l'haltère derrière la tête."
+		'Bras presque tendus, amène l’haltère derrière la tête.'
 	),
 	e(
 		'table-row-bent',
@@ -627,7 +627,7 @@ const RAW: Exercise[] = [
 		'dumbbell_pair',
 		[DB],
 		105,
-		"Buste à 45 degrés, tire les coudes vers l'arrière."
+		'Buste à 45 degrés, tire les coudes vers l’arrière.'
 	),
 	e(
 		'chest-supported-row',
@@ -660,7 +660,7 @@ const RAW: Exercise[] = [
 		'band',
 		[BANDS],
 		60,
-		"Élastique fixé devant, tire le coude vers l'arrière.",
+		'Élastique fixé devant, tire le coude vers l’arrière.',
 		UNI
 	),
 	e(
@@ -688,7 +688,7 @@ const RAW: Exercise[] = [
 	),
 	e(
 		'dumbbell-shrug',
-		"Haussements d'épaules haltères",
+		'Haussements d’épaules haltères',
 		['back'],
 		['shoulders'],
 		'isolation',
@@ -763,7 +763,7 @@ const RAW: Exercise[] = [
 		'band',
 		[BANDS],
 		60,
-		"Pieds sur l'élastique, coudes fixes."
+		'Pieds sur l’élastique, coudes fixes.'
 	),
 	e(
 		'barbell-curl',
@@ -797,7 +797,7 @@ const RAW: Exercise[] = [
 		'bodyweight_plus',
 		[],
 		60,
-		"Pieds largeur d'épaules, genoux dans l'axe des pieds."
+		'Pieds largeur d’épaules, genoux dans l’axe des pieds.'
 	),
 	e(
 		'goblet-squat',
@@ -910,7 +910,7 @@ const RAW: Exercise[] = [
 		'bodyweight',
 		[],
 		60,
-		"Dos au mur, cuisses à l'horizontale.",
+		'Dos au mur, cuisses à l’horizontale.',
 		ISO
 	),
 	e(
@@ -970,7 +970,7 @@ const RAW: Exercise[] = [
 		'dumbbell_pair',
 		[DB, BENCH],
 		90,
-		"Pousse avec la jambe sur le banc, sans élan de l'autre.",
+		'Pousse avec la jambe sur le banc, sans élan de l’autre.',
 		UNI
 	),
 	// Glutes / hamstrings
@@ -1017,7 +1017,7 @@ const RAW: Exercise[] = [
 		'bodyweight_plus',
 		[BENCH],
 		105,
-		"Une jambe, bassin à l'horizontale en haut.",
+		'Une jambe, bassin à l’horizontale en haut.',
 		UNI
 	),
 	e(
@@ -1085,7 +1085,7 @@ const RAW: Exercise[] = [
 		'kettlebell',
 		[KB],
 		90,
-		"Charnière de hanche, la cloche monte grâce à l'élan des hanches."
+		'Charnière de hanche, la cloche monte grâce à l’élan des hanches.'
 	),
 	e(
 		'band-pull-through',
@@ -1096,7 +1096,7 @@ const RAW: Exercise[] = [
 		'band',
 		[BANDS],
 		60,
-		"Élastique entre les jambes, projette les hanches vers l'avant."
+		'Élastique entre les jambes, projette les hanches vers l’avant.'
 	),
 	e(
 		'donkey-kick',
@@ -1167,7 +1167,7 @@ const RAW: Exercise[] = [
 		'bodyweight',
 		[],
 		45,
-		"Coude sous l'épaule, hanche haute.",
+		'Coude sous l’épaule, hanche haute.',
 		{ mode: 'isometric', uni: true }
 	),
 	e(
@@ -1326,7 +1326,7 @@ const RAW: Exercise[] = [
 		'band',
 		[BANDS],
 		45,
-		"De profil à l'élastique, tends les bras sans pivoter.",
+		'De profil à l’élastique, tends les bras sans pivoter.',
 		UNI
 	),
 	e(

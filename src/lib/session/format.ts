@@ -1,6 +1,8 @@
 import { exerciseById } from '$lib/catalog';
 import type { Equipment, Load, PlannedSet, SetResult } from '$lib/domain';
-import { formatDuration, formatNumber } from '$lib/ui/format';
+import { formatDuration, formatNumber, fmtKg, fmtRange, fmtSets } from '$lib/ui/format';
+
+const NBSP = '\u00a0';
 
 export function bandLabel(equipment: Equipment, levelId: string): string {
 	for (const item of equipment.items)
@@ -17,11 +19,11 @@ export function formatLoad(load: Load, equipment: Equipment): string {
 		case 'none':
 			return 'poids du corps';
 		case 'implement':
-			return load.count === 2 ? `2 × ${formatNumber(load.kg)} kg` : `${formatNumber(load.kg)} kg`;
+			return load.count === 2 ? fmtSets(2, load.kg) : fmtKg(load.kg);
 		case 'barbell':
-			return `${formatNumber(load.totalKg)} kg`;
+			return fmtKg(load.totalKg);
 		case 'added':
-			return `+ ${formatNumber(load.kg)} kg`;
+			return `+${NBSP}${fmtKg(load.kg)}`;
 		case 'band':
 			return bandLabel(equipment, load.levelId);
 	}
@@ -32,33 +34,32 @@ export function formatResult(
 	r: Pick<SetResult, 'mode' | 'load' | 'reps' | 'holdS'>,
 	equipment: Equipment
 ): string {
-	if (r.mode === 'isometric') return `${formatNumber(r.holdS ?? 0)} s`;
-	if (r.load.kind === 'none') return `${r.reps ?? 0} reps`;
-	return `${formatLoad(r.load, equipment)} × ${r.reps ?? 0}`;
+	if (r.mode === 'isometric') return `${formatNumber(r.holdS ?? 0)}${NBSP}s`;
+	if (r.load.kind === 'none') return `${r.reps ?? 0}${NBSP}reps`;
+	return `${formatLoad(r.load, equipment)}${NBSP}×${NBSP}${r.reps ?? 0}`;
 }
 
 export function formatPlanned(s: PlannedSet, equipment: Equipment): string {
-	if (s.mode === 'isometric') return `${formatNumber(s.holdS ?? 0)} s`;
+	if (s.mode === 'isometric') return `${formatNumber(s.holdS ?? 0)}${NBSP}s`;
 	return formatResult(
 		{ mode: s.mode, load: s.load, reps: s.plannedReps ?? s.repsMax, holdS: null },
 		equipment
 	);
 }
 
-/** Target line: "4 × 10–15 · réserve 2", "3 × 45 s". */
+/** Target line: "4 × 10–15 · 2 en réserve", "3 × 45 s". */
 export function formatTarget(sets: PlannedSet[]): string {
 	const first = sets[0];
 	if (!first) return '';
 	const n = sets.length;
-	const rir = first.rirTarget !== null ? ` · réserve ${first.rirTarget}` : '';
-	if (first.mode === 'isometric') return `${n} × ${formatNumber(first.holdS ?? 0)} s${rir}`;
+	const rir = first.rirTarget !== null ? ` · ${first.rirTarget} en réserve` : '';
+	if (first.mode === 'isometric')
+		return `${n}${NBSP}×${NBSP}${formatNumber(first.holdS ?? 0)}${NBSP}s${rir}`;
 	const range =
 		first.repsMin !== null && first.repsMax !== null
-			? first.repsMin === first.repsMax
-				? `${first.repsMin}`
-				: `${first.repsMin}–${first.repsMax}`
+			? fmtRange(first.repsMin, first.repsMax)
 			: `${first.plannedReps ?? '?'}`;
-	return `${n} × ${range}${rir}`;
+	return `${n}${NBSP}×${NBSP}${range}${rir}`;
 }
 
 export function exerciseName(exerciseId: string): string {

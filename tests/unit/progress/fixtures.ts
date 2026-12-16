@@ -51,7 +51,7 @@ export function sessionEvents(s: FixtureSession): HelioEvent[] {
 			readiness: null,
 			plan: {
 				sessionId: s.id,
-				name: s.name ?? 'Full body A',
+				name: s.name ?? 'Corps entier A',
 				blocks: [],
 				estimatedMin: 30,
 				checks: []

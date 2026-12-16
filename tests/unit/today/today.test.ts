@@ -103,8 +103,10 @@ describe('Aujourd’hui (S02)', () => {
 		];
 		const v = buildToday({ ...input, events });
 		expect(v.state.kind).toBe('interrupted');
-		if (v.state.kind === 'interrupted')
-			expect(v.state.label).toMatch(/^Reprendre — .+, série 1\/\d+$/);
+		if (v.state.kind === 'interrupted') {
+			expect(v.state.label).toBe('Reprendre la séance');
+			expect(v.state.sub).toMatch(/^.+ · série 1\/\d+$/);
+		}
 	});
 
 	it('marks the days with an ended session this week', () => {
@@ -186,6 +188,6 @@ describe('formatting', () => {
 			...b,
 			sets: b.sets.map((x) => ({ ...x, tempo: { eccentricS: 3, pauseS: 0 } }))
 		});
-		expect(s).toMatch(/^\d+ × .+ · descente 3\u00a0s$/);
+		expect(s).toMatch(/^\d+\u00a0×\u00a0.+ · descente 3\u00a0s$/);
 	});
 });

@@ -54,7 +54,7 @@ export function parseEvents(json: string): HelioEvent[] | Error {
 			if (typeof item.v === 'number' && item.v > EVENT_SCHEMA_VERSION)
 				return new Error(`Version de schéma ${item.v} non prise en charge (événement ${i})`);
 			if (typeof item.type === 'string' && !Object.hasOwn(EVENT_TYPES, item.type))
-				return new Error(`Type d’événement inconnu « ${item.type} » (événement ${i})`);
+				return new Error(`Type d’événement inconnu «\u00a0${item.type}\u00a0» (événement ${i})`);
 		}
 		if (!isHelioEvent(item)) return new Error(`Événement invalide (position ${i})`);
 		if (ids.has(item.id)) return new Error(`Identifiant en double (événement ${i})`);

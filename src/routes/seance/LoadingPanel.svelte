@@ -24,7 +24,7 @@
 				to: formatNumber(d.to),
 				delta
 			});
-		if (advice.same) return STR['L-15'].none;
+		if (advice.same) return advice.detail;
 		return advice.detail ? `${advice.headline} · ${advice.detail}` : advice.headline;
 	});
 </script>

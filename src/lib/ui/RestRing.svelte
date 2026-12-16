@@ -26,7 +26,9 @@
 	const ending = $derived(remaining >= 0 && remaining <= 10);
 	const fraction = $derived(total > 0 ? Math.min(1, Math.max(0, remaining / total)) : 0);
 	const time = $derived(over ? `+${formatDuration(-remaining)}` : formatDuration(remaining));
-	const sub = $derived(`sur ${formatDuration(total)}${note ? ` · ${note}` : ''}`);
+	const sub = $derived(
+		note ? `repos ${note} ${formatDuration(total)}` : `sur ${formatDuration(total)}`
+	);
 </script>
 
 <div
