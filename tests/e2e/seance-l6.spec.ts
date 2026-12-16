@@ -12,14 +12,25 @@ import {
 	watch
 } from './seance-helpers';
 
-const segments = (page: import('@playwright/test').Page) => page.getByTestId('rail-segment');
+type Page = import('@playwright/test').Page;
+const header = (page: Page) => page.getByTestId('session-header');
+/** Header progress (v4 §5.1): exercises finished / total and the "Exo n/N" label. */
+async function progress(page: Page, done: number, total: number, current: number) {
+	const bar = page.getByTestId('session-progress').getByRole('progressbar');
+	await expect(bar).toHaveAttribute('aria-valuenow', String(done));
+	await expect(bar).toHaveAttribute('aria-valuemax', String(total));
+	await expect(page.getByTestId('session-progress-label')).toHaveText(
+		`Exo\u00a0${current}/${total}`
+	);
+}
 
-test('6-1 rail de 9 segments, S04 sans défilement', async ({ page }) => {
+test('6-1 barre d’avancement des exercices, S04 sans défilement', async ({ page }) => {
 	const { errors } = watch(page);
 	await startCompact(page);
-	await expect(page.getByTestId('session-rail')).toBeVisible();
-	await expect(segments(page)).toHaveCount(9);
-	await expect(segments(page).first()).toHaveAttribute('aria-current', 'step');
+	await expect(page.getByTestId('session-progress')).toBeVisible();
+	await progress(page, 0, 3, 1);
+	// the 56 px header has no hazard band above it any more
+	expect((await header(page).boundingBox())!.height).toBe(56);
 	await noOverflow(page, 'set-hand');
 
 	// Le nom d'exercice le plus long tient aussi sans défilement.
@@ -37,11 +48,26 @@ test('6-2 et 6-3 validation puis annulation', async ({ page }) => {
 	await expect(page.getByTestId('toast')).toContainText(
 		fmt(STR['L-08'].text, { set: 1, reps: 12 })
 	);
-	await expect(segments(page).first()).toHaveAttribute('data-status', 'done');
+	expect(await journal(page, 'SetLogged')).toHaveLength(1);
+	await progress(page, 0, 3, 1);
 	await page.getByTestId('toast-undo').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
-	await expect(segments(page).first()).toHaveAttribute('data-status', 'current');
+	await progress(page, 0, 3, 1);
 	await expect(page.getByTestId('counter')).toContainText('12');
+});
+
+test('V0-3 l’avancement compte les exercices terminés, annulation comprise', async ({ page }) => {
+	await startCompact(page);
+	await doSets(page, 2);
+	await progress(page, 0, 3, 1);
+	await done(page).click(); // last set of the first exercise
+	await expect(
+		page.getByTestId('transition-screen').or(page.getByTestId('rest-hand'))
+	).toBeVisible();
+	await progress(page, 1, 3, 2);
+	await page.getByTestId('toast-undo').click();
+	await expect(page.getByTestId('set-hand')).toBeVisible();
+	await progress(page, 0, 3, 1);
 });
 
 test('6-4 corriger depuis le repos pendant 10 s', async ({ page }) => {
@@ -98,9 +124,10 @@ test('6-8 et 6-9 pause, chrono gelé, abandon annulé', async ({ page }) => {
 	await expect(sheet).toContainText(STR['L-16'].plan);
 	await expect(sheet).toContainText(STR['L-16'].finish);
 	await expect(sheet).toContainText('Maintenir pour abandonner');
-	const before = await page.getByTestId('session-clock').textContent();
+	const before = await header(page).getAttribute('data-elapsed');
+	expect(Number(before)).toBeGreaterThanOrEqual(3);
 	await page.clock.runFor(5000);
-	await expect(page.getByTestId('session-clock')).toHaveText(before ?? '');
+	await expect(header(page)).toHaveAttribute('data-elapsed', before ?? '');
 
 	// A quick tap does not abandon: the button must be held.
 	await page.getByTestId('pause-abandon').click();
@@ -109,7 +136,7 @@ test('6-8 et 6-9 pause, chrono gelé, abandon annulé', async ({ page }) => {
 	await expect(page.getByTestId('toast')).toContainText(STR['L-17'].text);
 	await page.getByTestId('toast-undo').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
-	await expect(segments(page).first()).toHaveAttribute('data-status', 'current');
+	await progress(page, 0, 3, 1);
 	await page.clock.runFor(8000);
 	await expect(page.getByTestId('set-hand')).toBeVisible();
 });
@@ -121,7 +148,7 @@ test('6-8b reprendre depuis la pause relance le chrono', async ({ page }) => {
 	await page.getByTestId('pause-resume').click();
 	await expect(page.getByTestId('pause-sheet')).toHaveCount(0);
 	await page.clock.runFor(4000);
-	await expect(page.getByTestId('session-clock')).not.toHaveText('0:00');
+	await expect(header(page)).not.toHaveAttribute('data-elapsed', '0');
 });
 
 test('6-10 retour après plus de 30 min', async ({ page }) => {

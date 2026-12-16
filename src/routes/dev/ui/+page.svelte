@@ -33,7 +33,6 @@
 		withTransition,
 		type ChartPoint,
 		type IconName,
-		type RailStatus,
 		type SetRow,
 		type ThemeMode
 	} from '$lib/ui';
@@ -63,19 +62,6 @@
 	let moved = $state(false);
 	let paused = $state(false);
 
-	const groups: RailStatus[][] = [
-		['done', 'done', 'done', 'done'],
-		['done', 'done', 'done', 'done'],
-		['done', 'current', 'todo'],
-		['todo', 'todo', 'todo'],
-		['todo', 'todo', 'todo']
-	];
-	const groupsPosed: RailStatus[][] = [
-		['done', 'current', 'todo', 'todo'],
-		['todo', 'todo', 'todo', 'todo'],
-		['todo', 'todo', 'todo'],
-		['skipped', 'skipped', 'todo']
-	];
 	const icons: IconName[] = [
 		'pause',
 		'play',
@@ -356,12 +342,14 @@
 		<div class="col">
 			<SessionHeader
 				elapsed={1126}
-				{groups}
+				done={2}
+				total={5}
+				current={3}
 				voice="listening"
 				onpause={() => (paused = !paused)}
 				{paused}
 			/>
-			<SessionHeader elapsed={1891} groups={groupsPosed} voice="off" posed />
+			<SessionHeader elapsed={1891} done={0} total={4} voice="off" voiceAlert posed />
 			<SessionRail groups={[['done', 'current', 'todo', 'skipped']]} />
 		</div>
 	</section>
@@ -455,7 +443,7 @@
 
 	<!-- S04 : série en main -->
 	<div class="phone" data-testid="compo-04">
-		<SessionHeader elapsed={1126} {groups} voice="listening" />
+		<SessionHeader elapsed={1126} done={2} total={5} current={3} voice="listening" />
 		<div class="scroll">
 			<h3 class="t-h1 title">Rowing un bras</h3>
 			<div class="t-data dust meta">
@@ -503,7 +491,7 @@
 	<div class="phone posed-bg" data-testid="compo-05">
 		<PosedLayout>
 			{#snippet header()}
-				<SessionHeader elapsed={1891} groups={groupsPosed} voice="listening" posed />
+				<SessionHeader elapsed={1891} done={0} total={4} voice="listening" posed />
 			{/snippet}
 			{#snippet context()}
 				<span>Pompes</span><span>2<span class="dust">/4</span></span>
@@ -533,7 +521,7 @@
 
 	<!-- S06 : repos en main -->
 	<div class="phone" data-testid="compo-06">
-		<SessionHeader elapsed={1233} groups={groupsPosed} voice="listening" />
+		<SessionHeader elapsed={1233} done={0} total={4} voice="listening" />
 		<div class="scroll">
 			<div class="fix">
 				<span class="t-data grow">Série 3 · <b>12 reps</b></span>
@@ -562,7 +550,7 @@
 	<div class="phone posed-bg" data-testid="compo-07">
 		<PosedLayout>
 			{#snippet header()}
-				<SessionHeader elapsed={2272} groups={groupsPosed} voice="keyword" posed />
+				<SessionHeader elapsed={2272} done={1} total={4} current={2} voice="keyword" posed />
 			{/snippet}
 			{#snippet context()}
 				<span>Gainage</span><span>1<span class="dust">/3</span></span>
@@ -580,7 +568,7 @@
 	<div class="phone posed-bg" data-testid="compo-14">
 		<PosedLayout>
 			{#snippet header()}
-				<SessionHeader elapsed={1233} groups={groupsPosed} voice="listening" posed />
+				<SessionHeader elapsed={1233} done={0} total={4} voice="listening" posed />
 			{/snippet}
 			{#snippet context()}
 				<span>Pompes</span><span>3<span class="dust">/4</span></span>
