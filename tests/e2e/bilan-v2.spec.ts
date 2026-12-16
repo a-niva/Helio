@@ -20,6 +20,12 @@ async function finishCompact(page: Page) {
 
 /** One earlier, lighter session of the demo exercises: today's sets beat it. */
 async function seedHistory(page: Page) {
+	// The app opens (and creates) the database on load: wait for it before seeding.
+	await expect(page.getByTestId('start-demo')).toBeVisible();
+	await page.waitForFunction(async () => {
+		const dbs = await indexedDB.databases();
+		return dbs.some((d) => d.name === 'helio');
+	});
 	await page.evaluate(
 		() =>
 			new Promise<void>((resolve, reject) => {
@@ -95,6 +101,7 @@ test('V2 bilan avec record : compteur, tampon, liste, ressenti à bascule', asyn
 	await page.goto('/seance?plan=compact');
 	await seedHistory(page);
 	await page.reload();
+	await expect(page.getByTestId('start-demo')).toBeVisible();
 	await page.getByTestId('start-demo').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
 	await finishCompact(page);
