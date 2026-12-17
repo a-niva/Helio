@@ -86,6 +86,8 @@ export function createSpeaker(opts: { rate?: number } = {}): ObservableSpeaker {
 				const guard = setTimeout(finish, 3000 + text.length * 120);
 				u.onend = finish;
 				u.onerror = finish;
+				// Silent under automation (e2e): same events and timing, no sound in the room
+				if (typeof navigator !== 'undefined' && navigator.webdriver) u.volume = 0;
 				active++;
 				setSpeaking(true);
 				try {
