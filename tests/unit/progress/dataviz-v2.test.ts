@@ -173,7 +173,7 @@ describe('what stalls', () => {
 		expect(rows[1].weeklyPct!).toBeGreaterThan(0);
 		expect(rows[1].stableWeeks).toBeNull();
 		expect(rows[2].weeklyPct).toBeNull();
-		expect(stallRows(sets, EQUIPMENT, NOW - 10 * DAY).map((r) => r.exerciseId)).toEqual([
+		expect(stallRows(sets, EQUIPMENT, NOW - 3 * DAY).map((r) => r.exerciseId)).toEqual([
 			'dumbbell-row'
 		]);
 	});
