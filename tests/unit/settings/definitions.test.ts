@@ -47,7 +47,8 @@ describe('definitions', () => {
 
 	it('only reference real settings and offer the default value', () => {
 		for (const r of settingRows()) {
-			const def = settingAt(DEFAULT_SETTINGS, r.key);
+			// L8 extension (src/lib/domain/ext-l8.ts): not in the frozen Settings, off by default.
+			const def = r.key === 'session.notify' ? false : settingAt(DEFAULT_SETTINGS, r.key);
 			expect(def, r.key).not.toBeUndefined();
 			if (r.kind === 'choice')
 				expect(

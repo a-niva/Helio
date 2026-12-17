@@ -179,6 +179,7 @@ describe('texts', () => {
 describe('usualHour', () => {
 	it('is the local median of the start times, null without session', () => {
 		expect(usualHour([])).toBeNull();
+		expect(usualHour([at(18, 0), at(19, 0, 16)])).toBeNull();
 		expect(usualHour([at(18, 0), at(19, 0, 16), at(18, 30, 17)])).toBe(18.5);
 	});
 });

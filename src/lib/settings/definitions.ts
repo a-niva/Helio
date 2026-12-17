@@ -1,4 +1,5 @@
 import type { Settings } from '$lib/domain';
+import { NOTIFY_STR } from '$lib/ui/strings.fr';
 
 /** Dotted keys of `Settings` that Réglages (S19) edits. */
 export type SettingKey =
@@ -19,6 +20,7 @@ export type SettingKey =
 	| 'session.autoPosture'
 	| 'session.holdCountdownS'
 	| 'session.loadDisplay'
+	| 'session.notify'
 	| 'feedback.sounds'
 	| 'feedback.haptics'
 	| 'feedback.volume'
@@ -170,6 +172,7 @@ export const SETTING_GROUPS: GroupDef[] = [
 			},
 			{ kind: 'toggle', key: 'session.autoAdvance', label: 'Enchaîner après le repos' },
 			{ kind: 'toggle', key: 'session.autoPosture', label: 'Bascule posé / en main automatique' },
+			{ kind: 'toggle', key: 'session.notify', label: NOTIFY_STR.settings.sessionLabel },
 			{
 				kind: 'choice',
 				key: 'session.holdCountdownS',

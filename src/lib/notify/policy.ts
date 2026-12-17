@@ -16,6 +16,8 @@ export const NIGHT_START_MIN = 22 * 60;
 export const NIGHT_END_MIN = 7 * 60;
 export const MAX_IGNORED = 3;
 export const MAX_ABSENCE_DAYS = 10;
+/** Sessions needed before the usual hour counts as learned. */
+export const LEARNED_MIN_SESSIONS = 3;
 
 export type ReminderReason =
 	| 'ok'
@@ -92,7 +94,7 @@ export function ignoredStreak(
 
 /** Median local start time of the sessions, in hours (18.5 = 18 h 30), or null. */
 export function usualHour(starts: readonly number[]): number | null {
-	if (!starts.length) return null;
+	if (starts.length < LEARNED_MIN_SESSIONS) return null;
 	const mins = starts.map(minutesOfDay).sort((a, b) => a - b);
 	const mid = mins.length >> 1;
 	const med = mins.length % 2 ? mins[mid] : (mins[mid - 1] + mins[mid]) / 2;
