@@ -191,14 +191,12 @@
 		position: relative;
 	}
 	.rj-num {
+		/* Top of the board, just left of the rep column: never covers the column or the count */
 		position: absolute;
-		inset-block-start: 50%;
-		inset-inline-end: 0;
-		translate: 0 -50%;
-		padding-inline: var(--s-2);
-		background: var(--posed);
+		inset-block-start: 0;
+		inset-inline-end: calc(var(--rep-col) + var(--s-3));
 		color: var(--dust);
-		font: 800 64px/1 var(--f-num);
+		font: 800 48px/1 var(--f-num);
 		white-space: nowrap;
 		pointer-events: none;
 		z-index: 2;
