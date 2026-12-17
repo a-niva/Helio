@@ -14,6 +14,7 @@
 | 3 | L7 Transitions | — | fusionné (e2e 2 passages verts) | voir git log |
 | 3 | L5 Voix | — | fusionné (+ placement du nombre rejeté) | voir git log |
 | 3 | L6 Data-viz | — | fusionné (+ corrections de revue) ; 1397 unitaires, 163 e2e verts — spec `refonte/04-lots-voix-dataviz-transitions.md` | — |
+| 4 | L8 Notifications (Sonnet) | `rv/l8-notifs` | en cours — spec `refonte/05-notifications.md` | — |
 
 ## Priorités et raisons
 
