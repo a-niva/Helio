@@ -106,6 +106,32 @@ export const STR = {
 	}
 } as const;
 
+/* L8 notifications (refonte/05-notifications.md): word for word. Kept apart from STR (29 fixed entries). */
+export const NOTIFY_STR = {
+	rest: { title: 'Repos terminé', body: 'Série {set} sur {total} · {exercise} · {value}' },
+	paused: { title: 'Séance en pause', body: '{name} · tout est gardé, reprends quand tu veux.' },
+	reminder: {
+		ready: 'La séance est prête quand tu veux.',
+		deload: 'Semaine plus légère proposée\u00a0: moins de séries.'
+	},
+	sheet: {
+		title: 'Autoriser les notifications\u00a0?',
+		reminders: 'Au plus un rappel par jour, vers {hour}, les jours prévus. Jamais la nuit.',
+		session: 'Helio te prévient à la fin du repos si tu changes d’appli.',
+		allow: 'Autoriser',
+		later: 'Plus tard'
+	},
+	settings: {
+		remindersLearned: 'Vers {hour} les jours prévus · au plus 1 par jour',
+		remindersDefault: 'Vers {hour} (ajusté après quelques séances) · au plus 1 par jour',
+		remindersPaused: 'En pause jusqu’à ta prochaine séance.',
+		remindersUnavailable: 'Les rappels demandent Helio installé sur l’écran d’accueil.',
+		sessionLabel: 'Prévenir en arrière-plan',
+		sessionSub: 'Fin du repos et séance en pause, si tu changes d’appli.'
+	},
+	blocked: 'Notifications bloquées. Réactive-les dans Android › Applis › Helio › Notifications.'
+} as const;
+
 export type StrId = keyof typeof STR;
 
 type VarsOf<S extends string> = S extends `${string}{${infer V}}${infer R}` ? V | VarsOf<R> : never;
