@@ -15,9 +15,9 @@ function setup(over: { enabled?: boolean; granted?: boolean } = {}) {
 		restEndAt: Date.now() + 60_000,
 		next
 	};
-	const display = vi.fn(
-		async (_tag: string, _text: { title: string; body: string }, _url: string) => {}
-	);
+	const display = vi.fn<
+		(tag: string, text: { title: string; body: string }, url: string) => Promise<void>
+	>(async () => {});
 	const dismiss = vi.fn(async () => {});
 	const n = new BackgroundNotifier({
 		snapshot: () => snap,
