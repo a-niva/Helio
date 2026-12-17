@@ -1,10 +1,16 @@
 /** Motion helpers (AUDIT-UX.md 1.7). Durations and easings live in tokens.css (--d-*, --e-*). */
 
-/** view-transition-name values shared across session phases. */
+/**
+ * view-transition-name values (single source). A name must be carried by at most one mounted
+ * element at a time: `hero-number` is the giant counter, the rest timer and the isometric chrono.
+ */
 export const VT_NAMES = {
-	counter: 'counter',
+	heroNumber: 'hero-number',
 	exerciseTitle: 'exercise-title',
-	timer: 'timer',
+	handBody: 'hand-body',
+	handDock: 'hand-dock',
+	tabs: 'app-tabs',
+	sessionHeader: 'session-header',
 	set: (n: number) => `set-${n}`
 } as const;
 
@@ -21,22 +27,55 @@ export function durationToken(name: string, fallback: number): number {
 	return v.endsWith('ms') ? n : v.endsWith('s') ? n * 1000 : n;
 }
 
+let activeTransition: ViewTransition | null = null;
+
+/** True while any view transition (route change or session phase) is running. */
+export function isViewTransitionActive(): boolean {
+	return activeTransition !== null;
+}
+
+/** Resolves once the running view transition (if any) has finished. Never rejects. */
+export function transitionSettled(): Promise<void> {
+	const t = activeTransition;
+	return t?.finished ? t.finished.then(noop, noop) : Promise.resolve();
+}
+
+const noop = () => undefined;
+
+/**
+ * The one entry point to document.startViewTransition: returns null (nothing started) when the
+ * API is missing or another transition is running, so two never overlap.
+ */
+export function startExclusiveTransition(
+	update: () => void | Promise<void>
+): ViewTransition | null {
+	const doc = typeof document === 'undefined' ? undefined : document;
+	if (!doc || typeof doc.startViewTransition !== 'function' || activeTransition) return null;
+	let t: ViewTransition;
+	try {
+		t = doc.startViewTransition(update);
+	} catch {
+		return null;
+	}
+	activeTransition = t;
+	const release = () => {
+		if (activeTransition === t) activeTransition = null;
+	};
+	if (t.finished) t.finished.then(release, release);
+	else release();
+	return t;
+}
+
 /**
  * Runs a DOM-changing function inside a view transition (Chrome Android >= 111) so shared
- * elements morph in place. Falls back to a plain call. Under reduced motion the CSS in
- * motion.css turns the morph into a cross-fade. Never throws because of the transition.
+ * elements morph in place. Falls back to a plain call (also while a route transition runs).
+ * Under reduced motion the CSS in motion.css turns the morph into a cross-fade. Never throws
+ * because of the transition.
  */
 export function withTransition(update: () => void | Promise<void>): Promise<void> {
-	const doc = typeof document === 'undefined' ? undefined : document;
-	if (!doc || typeof doc.startViewTransition !== 'function') {
-		return Promise.resolve(update());
-	}
-	try {
-		const t = doc.startViewTransition(update);
-		return t.updateCallbackDone.catch(() => undefined);
-	} catch {
-		return Promise.resolve(update());
-	}
+	const t = startExclusiveTransition(update);
+	if (!t) return Promise.resolve(update());
+	return t.updateCallbackDone.catch(() => undefined);
 }
 
 /** Svelte `out:` transition parameters read from the duration tokens (single source of truth). */

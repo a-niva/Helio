@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Button, CoachBadge, GhostDigits, Icon, RirPills } from '$lib/ui';
 	import HourglassFill from '$lib/ui/HourglassFill.svelte';
+	import { VT_NAMES } from '$lib/ui/motion';
 	import { formatDuration } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
 	import type { SetResultExt } from '$lib/domain/ext-l6';
@@ -112,6 +113,7 @@
 					class="rs-timer"
 					class:rs-ok={ending}
 					class:rs-over={over}
+					style:view-transition-name={VT_NAMES.heroNumber}
 					style:--rs-fit={`${fit}cqi`}
 					role="timer"
 					aria-label={`Repos : ${time} restant sur ${formatDuration(total)}`}
@@ -240,7 +242,6 @@
 		font: var(--t-timer);
 		font-size: min(150px, var(--rs-fit, 40cqi));
 		font-variant-numeric: tabular-nums;
-		view-transition-name: timer;
 	}
 	.rs-timer.rs-ok {
 		color: var(--ok);

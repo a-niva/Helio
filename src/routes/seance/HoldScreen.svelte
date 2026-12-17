@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { GhostDigits, HoldTimer, HoldToConfirm, Posture } from '$lib/ui';
+	import { VT_NAMES } from '$lib/ui/motion';
 	import { formatDuration } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
@@ -41,7 +42,9 @@
 		<VoiceBanner />
 		<div class="body" data-testid="hold-screen">
 			<div class="head">
-				<span class="title name">{cur.name}</span>
+				<span class="title name" style:view-transition-name={VT_NAMES.exerciseTitle}>
+					{cur.name}
+				</span>
 				<span class="data">Série {cur.setIndex + 1}/{cur.setCount}</span>
 			</div>
 			{#if ctrl.unilateral}
@@ -66,7 +69,7 @@
 							: 'Lancer le chrono'}
 				onconfirm={tap}
 			>
-				<div class="surface">
+				<div class="surface" style:view-transition-name={VT_NAMES.heroNumber}>
 					{#if ctrl.sideSwitching}
 						<span class="hs-dir">Gauche → droite</span>
 						<span class="count" data-testid="side-switch">
@@ -126,7 +129,6 @@
 		white-space: nowrap;
 		font: var(--t-ctx);
 		text-transform: uppercase;
-		view-transition-name: exercise-title;
 	}
 	.ctx {
 		font: var(--t-ctx);

@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
 	import Icon from './Icon.svelte';
+	import { VT_NAMES } from './motion';
 	import MicIndicator from './MicIndicator.svelte';
 	import SessionProgress from './SessionProgress.svelte';
 
@@ -40,6 +41,7 @@
 
 <header
 	class="shead"
+	style:view-transition-name={VT_NAMES.sessionHeader}
 	class:posed
 	data-testid="session-header"
 	data-elapsed={Math.max(0, Math.floor(elapsed))}
