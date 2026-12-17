@@ -79,3 +79,41 @@ export function createCounter(initial = 0): Counter {
 		}
 	};
 }
+
+/** Two far numbers n, n+1 heard within this long re-anchor the counter (spec L5-4). */
+export const RESYNC_WINDOW_MS = 4000;
+
+export interface Resync {
+	/**
+	 * A strong number was rejected as too far. Returns the value to re-anchor on
+	 * when it completes a consecutive pair `n, n+1` (n above `cur`) within the window.
+	 * The pair must span two utterances (`sentence` differs): « sept huit » in one breath
+	 * after a gap is not enough.
+	 */
+	offer(n: number, cur: number, now: number, sentence: number): number | null;
+	clear(): void;
+}
+
+export function createResync(windowMs = RESYNC_WINDOW_MS): Resync {
+	let pending: { n: number; at: number; sentence: number } | null = null;
+	return {
+		offer(n, cur, now, sentence) {
+			if (pending && pending.n === n) return null;
+			if (
+				pending &&
+				pending.sentence !== sentence &&
+				n === pending.n + 1 &&
+				pending.n > cur &&
+				now - pending.at <= windowMs
+			) {
+				pending = null;
+				return n;
+			}
+			pending = { n, at: now, sentence };
+			return null;
+		},
+		clear() {
+			pending = null;
+		}
+	};
+}

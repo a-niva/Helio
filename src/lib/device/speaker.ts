@@ -1,6 +1,21 @@
 import type { Speaker } from '../domain/device';
 
+/** Best French voice: local `fr-FR`, else any `fr-FR`, else any `fr*`, else null. */
+export function pickFrenchVoice(
+	voices: readonly SpeechSynthesisVoice[]
+): SpeechSynthesisVoice | null {
+	const lang = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().replace('_', '-');
+	return (
+		voices.find((v) => lang(v) === 'fr-fr' && v.localService) ??
+		voices.find((v) => lang(v) === 'fr-fr') ??
+		voices.find((v) => lang(v).startsWith('fr')) ??
+		null
+	);
+}
+
 export interface ObservableSpeaker extends Speaker {
+	/** Stops the announcement in progress (a tap anywhere). */
+	cancel(): void;
 	/** Returns an unsubscribe function. Fires on every change of `speaking`. */
 	onSpeakingChange(cb: (speaking: boolean) => void): () => void;
 }
@@ -18,7 +33,28 @@ export function createSpeaker(opts: { rate?: number } = {}): ObservableSpeaker {
 		for (const cb of [...subs]) cb(s);
 	}
 
+	// Voices load late on some engines: pick again when the list changes.
+	let voice: SpeechSynthesisVoice | null = null;
+	const refreshVoice = () => {
+		if (typeof speechSynthesis === 'undefined') return;
+		voice = pickFrenchVoice(speechSynthesis.getVoices());
+	};
+	refreshVoice();
+	try {
+		speechSynthesis?.addEventListener?.('voiceschanged', refreshVoice);
+	} catch {
+		/* no speechSynthesis */
+	}
+
 	return {
+		cancel() {
+			if (!speaking) return;
+			try {
+				speechSynthesis.cancel();
+			} catch {
+				/* nothing to cancel */
+			}
+		},
 		get speaking() {
 			return speaking;
 		},
@@ -32,9 +68,7 @@ export function createSpeaker(opts: { rate?: number } = {}): ObservableSpeaker {
 				const u = new SpeechSynthesisUtterance(text);
 				u.lang = 'fr-FR';
 				u.rate = opts.rate ?? 1.1;
-				const voice = speechSynthesis
-					.getVoices()
-					.find((v) => v.lang.toLowerCase().startsWith('fr'));
+				if (!voice) refreshVoice();
 				if (voice) u.voice = voice;
 				let done = false;
 				const finish = () => {

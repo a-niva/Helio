@@ -1,4 +1,5 @@
-import type { VoiceEngine, VoiceEngineErrorCode, VoiceEngineHandlers } from '$lib/domain/voice';
+import type { VoiceEngine, VoiceEngineErrorCode } from '$lib/domain/voice';
+import type { VoiceEngineHandlersL5 as VoiceEngineHandlers } from '$lib/domain/ext-l5';
 import type { Model, KaldiRecognizer } from 'vosk-browser';
 import type { ModelManager } from '../model';
 import type { LevelProvider } from './types';
@@ -113,6 +114,12 @@ export class VoskEngine implements VoiceEngine, LevelProvider {
 			}
 			const rate = ctx.sampleRate;
 			recognizer = new model.KaldiRecognizer(rate, JSON.stringify(vocabulary));
+			// Observation only: the confidence of each word goes to the journal.
+			try {
+				recognizer.setWords(true);
+			} catch {
+				/* older build: no word results */
+			}
 			let hadPartial = false;
 			recognizer.on('partialresult', (m) => {
 				if (!alive() || m.event !== 'partialresult') return;
@@ -125,6 +132,10 @@ export class VoskEngine implements VoiceEngine, LevelProvider {
 			recognizer.on('result', (m) => {
 				if (!alive() || m.event !== 'result') return;
 				const text = clean(m.result.text);
+				const words = (m.result.result ?? [])
+					.filter((w) => w.word !== '[unk]')
+					.map((w) => ({ word: w.word, conf: w.conf }));
+				if (words.length) h.onWords?.(words);
 				if (text || hadPartial) h.onFinal(text);
 				hadPartial = false;
 			});

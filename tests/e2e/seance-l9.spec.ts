@@ -143,6 +143,13 @@ test('9-6 à 9-8 comptage, nombre ignoré, dépassement, aucun son', async ({ pa
 	await expect(counter(page)).toHaveAttribute('data-state', 'over');
 	await expect(page.getByTestId('rep-column')).toHaveAttribute('data-over', 'true');
 	expect(await page.evaluate(() => window.__osc)).toBe(osc0);
+
+	// L5-5 : un nombre lointain s'affiche 1 s à côté du compteur, sans le déplacer
+	await say(page, 'quarante', true);
+	await expect(page.getByTestId('rejected-number')).toBeVisible();
+	await expect(counter(page)).toContainText('16');
+	await page.waitForTimeout(300);
+	await page.screenshot({ path: 'test-results/rejected-number.png' });
 });
 
 test('compteur à jour dans la même image que l’intention (moins de 16 ms)', async ({ page }) => {
@@ -225,6 +232,7 @@ test('séance de 4 séries à la voix : nombre manqué, correction, annulation',
 		await page.clock.runFor(10_500);
 		await say(page, 'go', true);
 		await expect(zone(page)).toBeVisible();
+		await page.clock.runFor(1000); // past the keyword cooldown
 	};
 
 	// série 1 : 12 reps comptées
@@ -245,6 +253,7 @@ test('séance de 4 séries à la voix : nombre manqué, correction, annulation',
 	await say(page, 'annule', true);
 	await expect(zone(page)).toBeVisible();
 	await expect(counter(page)).toContainText('10');
+	await page.clock.runFor(1000); // past the keyword cooldown
 	await say(page, upTo(14));
 	await say(page, `${upTo(14)} stop`, true);
 	await expect(page.getByTestId('rest-posed')).toBeVisible();
@@ -404,6 +413,13 @@ for (const width of [360, 412]) {
 		await say(page, 'un deux trois quatre cinq six sept huit');
 		await expect(counter(page)).toHaveText('8');
 		await insideScreen(page, '[data-testid="counter"] .n');
+		await say(page, 'quatorze', true);
+		await expect(page.getByTestId('rejected-number')).toHaveText(/14\s\?/);
+		await insideScreen(page, '[data-testid="rejected-number"]');
+		await noOverflow(page, 'set-posed');
+		await expect(counter(page)).toHaveText('8');
+		await page.clock.runFor(1200);
+		await expect(page.getByTestId('rejected-number')).toHaveCount(0);
 		await say(page, 'un deux trois quatre cinq six sept huit stop', true);
 		await expect(page.getByTestId('rest-posed')).toBeVisible();
 		await insideScreen(page, '[data-testid="rest-timer"] .time');

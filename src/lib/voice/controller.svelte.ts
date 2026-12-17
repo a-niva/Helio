@@ -8,6 +8,7 @@ import type {
 	VoiceLogEntry,
 	VoicePhase
 } from '$lib/domain/voice';
+import type { VoiceEngineHandlersL5, VoiceLogEntryL5 } from '$lib/domain/ext-l5';
 import { hasLevel } from './engines/types';
 import { createVoiceLog, type VoiceLog } from './log';
 import { createVoiceSession, type SetPhaseOptions } from './phases';
@@ -46,6 +47,8 @@ export interface VoiceControllerOptions {
 	onIntent: (intent: VoiceIntent, info: IntentInfo) => void;
 	/** A final utterance that produced neither a count nor an intent. */
 	onUnrecognized?: (text: string) => void;
+	/** A strong number heard out of sequence and ignored. */
+	onRejected?: (n: number) => void;
 	personal?: readonly PersonalMapping[];
 	log?: VoiceLog;
 	/** Pause after this long without speech outside a set. Default 3 min. */
@@ -134,6 +137,7 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 	let contaminatedUntil = 0;
 	let lastActivity = now();
 	let utteranceStart: number | null = null;
+	let notUnderstood = 0;
 	let lastFedText = '';
 	let timer: ReturnType<typeof setInterval> | null = null;
 	let unsubSpeaker: (() => void) | null = null;
@@ -202,13 +206,17 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 			else if (!learned.some((l) => l.word === c.weakWord))
 				learned = [...learned, { word: c.weakWord, n: c.n }];
 		}
+		for (const n of r.rejected) opts.onRejected?.(n);
 		for (const intent of r.intents) {
 			latency = utteranceStart === null ? 0 : t - utteranceStart;
 			latencies = [...latencies, latency];
 			if (KEYWORD_INTENTS.has(intent.type)) keyword = true;
 			opts.onIntent(intent, { text, latencyMs: latency });
 		}
-		if (final && text.trim() && !r.intents.length && !r.counted.length) opts.onUnrecognized?.(text);
+		if (final && text.trim() && !r.intents.length && !r.counted.length) {
+			notUnderstood++;
+			opts.onUnrecognized?.(text);
+		}
 		if (r.intents.length) utteranceStart = null;
 		if (final) {
 			utteranceStart = null;
@@ -220,10 +228,30 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 		}
 		if (final || r.log.length)
 			record(text, final, r.log.join('; ') || (final ? 'final' : ''), latency);
+		if (r.summary) {
+			const entry: VoiceLogEntryL5 = {
+				at: t,
+				engine: engine.id,
+				final: true,
+				text: '',
+				phase: session.getPhase(),
+				effect: 'set-summary',
+				latencyMs: null,
+				summary: { ...r.summary, notUnderstood, validatedAt: now() }
+			};
+			log.add(entry);
+		}
 	}
 
 	function startEngine() {
-		return engine.start(vocabulary(opts.personal), {
+		const handlers: VoiceEngineHandlersL5 = {
+			onWords: (words) =>
+				record(
+					'',
+					true,
+					`conf: ${words.map((w) => `${w.word} ${w.conf.toFixed(2)}`).join(', ')}`,
+					null
+				),
 			onPartial: (x) => handle(x, false),
 			onFinal: (x) => handle(x, true),
 			onListening: (on) => {
@@ -254,7 +282,8 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 					engine.stop();
 				} else status = 'unavailable';
 			}
-		});
+		};
+		return engine.start(vocabulary(opts.personal), handlers);
 	}
 
 	/** Back online: listen again without any sound or prompt. */
@@ -405,6 +434,7 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 		setPhase(next, o) {
 			const t = now();
 			lastActivity = t;
+			if (next === 'set' && !o?.keepCount) notUnderstood = 0;
 			session.setPhase(next, t, o);
 			syncSession();
 			if (paused && (next === 'set' || next === 'hold_ready' || next === 'hold'))

@@ -150,8 +150,10 @@ test('S20 : test des mots-clés stop, go, annule', async ({ page }) => {
 	await expect(page.getByTestId('kw-stop')).toHaveAttribute('aria-current', 'step');
 	await say(page, 'stop', true);
 	await expect(page.getByTestId('kw-stop')).toHaveAttribute('data-done', 'true');
+	await page.waitForTimeout(900); // keyword cooldown
 	await say(page, 'go', true);
 	await expect(page.getByTestId('kw-go')).toHaveAttribute('data-done', 'true');
+	await page.waitForTimeout(900);
 	await say(page, 'annule', true);
 	await expect(page.getByTestId('kw-undo')).toHaveAttribute('data-done', 'true');
 	await expect(page.getByTestId('keywords-done')).toBeVisible();

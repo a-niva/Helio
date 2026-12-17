@@ -17,14 +17,34 @@ function loadKg(load: PlannedSet['load']): number | null {
 	}
 }
 
+export interface SpokenContext {
+	/** Sets in the exercise; enables « sur N » and « Dernière série ». */
+	setCount?: number;
+	/** Exercise name, said first only when it differs from the previous set's. */
+	name?: string;
+	nameChanged?: boolean;
+}
+
 /** The next-set announcement read aloud at the end of rest. Units are spelled out in full. */
-export function spokenNextSet(setIndex: number, planned: PlannedSet): string {
-	const head = `Série ${setIndex + 1}\u00a0: `;
+export function spokenNextSet(
+	setIndex: number,
+	planned: PlannedSet,
+	ctx: SpokenContext = {}
+): string {
+	const total = ctx.setCount;
+	const last = total !== undefined && total > 1 && setIndex === total - 1;
+	const name = ctx.nameChanged && ctx.name ? `${ctx.name}. ` : '';
+	const n = setIndex + 1;
+	const num = total !== undefined && total > 1 ? `Série ${n} sur ${total}` : `Série ${n}`;
+	const head = last ? `${name}Dernière série. ` : `${name}${num}\u00a0: `;
+	let body: string;
 	if (planned.mode === 'isometric') {
 		const s = planned.holdS ?? 0;
-		return `${head}${spokenNumber(s)} ${s === 1 ? 'seconde' : 'secondes'}`;
+		body = `${spokenNumber(s)} ${s === 1 ? 'seconde' : 'secondes'}`;
+	} else {
+		const reps = `${planned.plannedReps ?? planned.repsMax ?? ''} répétitions`;
+		const kg = loadKg(planned.load);
+		body = kg === null ? reps : `${spokenNumber(kg)} kilos, ${reps}`;
 	}
-	const reps = `${planned.plannedReps ?? planned.repsMax ?? ''} répétitions`;
-	const kg = loadKg(planned.load);
-	return kg === null ? `${head}${reps}` : `${head}${spokenNumber(kg)} kilos, ${reps}`;
+	return head + body;
 }
