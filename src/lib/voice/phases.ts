@@ -17,6 +17,8 @@ export interface SetStats {
 	ignored: number;
 	final: number;
 	firstCountAt: number | null;
+	/** Time of every counted rep (resyncs included). */
+	repAts: number[];
 	stopAt: number;
 }
 
@@ -77,12 +79,22 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 	let lastRepAt: number | null = null;
 	let sentenceId = 0;
 	let lastKeywordAt = -Infinity;
-	let stats = { countedByVoice: 0, filled: 0, ignored: 0, firstCountAt: null as number | null };
+	let stats = newStats();
+
+	function newStats() {
+		return {
+			countedByVoice: 0,
+			filled: 0,
+			ignored: 0,
+			firstCountAt: null as number | null,
+			repAts: [] as number[]
+		};
+	}
 
 	function resetStats() {
 		lastRepAt = null;
 		resync.clear();
-		stats = { countedByVoice: 0, filled: 0, ignored: 0, firstCountAt: null };
+		stats = newStats();
 	}
 
 	// Utterance state, cleared by a final result.
@@ -168,7 +180,7 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 						stats.ignored++;
 					} else if (kw === 'stop') {
 						intents.push({ type: 'validate' });
-						summary = { ...stats, final: counter.cur, stopAt: now };
+						summary = { ...stats, repAts: [...stats.repAts], final: counter.cur, stopAt: now };
 						log.push(`stop → validate (${counter.cur})`);
 						phase = 'correction';
 						windowStart = now;
@@ -237,6 +249,7 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 					stats.countedByVoice++;
 					stats.filled += r.filled.length;
 					stats.firstCountAt ??= now;
+					stats.repAts.push(now);
 				} else if (r.type === 'announce') {
 					intents.push({ type: 'announce_total', n: r.n });
 					lastRepAt = now;
@@ -255,6 +268,7 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 							lastRepAt = now;
 							stats.countedByVoice++;
 							stats.firstCountAt ??= now;
+							stats.repAts.push(now);
 						} else if (first) rejected.push(r.n);
 					}
 				}
