@@ -13,6 +13,8 @@ export interface ChartProPoint {
 	date: string;
 	/** Third line of the tooltip ("22 kg × 13 · 12 · 11 · 2 en réserve"). */
 	detail?: string;
+	/** Coach decision of that day on this exercise ("Coach : 22 kg (accepté)"), shown in the tooltip. */
+	coach?: string;
 }
 
 const NICE = [1, 2, 5];
@@ -215,4 +217,103 @@ export function columnPath(x: number, w: number, top: number, base: number, r = 
 /** Diamond centred on (x, y), half-diagonal h. */
 export function diamondPath(x: number, y: number, h: number): string {
 	return `M${x} ${y - h}L${x + h} ${y}L${x} ${y + h}L${x - h} ${y}Z`;
+}
+
+export const PAUSE_DAYS = 14;
+
+export interface PauseSplit {
+	/** Inclusive index ranges of the continuous runs. */
+	segments: [number, number][];
+	/** Point index -> days since the previous point, for the first point after a pause. */
+	pauses: Map<number, number>;
+}
+
+/** Cuts a chronological series where two points are more than `gapDays` apart. */
+export function splitOnPause(ats: readonly number[], gapDays = PAUSE_DAYS): PauseSplit {
+	const segments: [number, number][] = [];
+	const pauses = new Map<number, number>();
+	if (ats.length === 0) return { segments, pauses };
+	let from = 0;
+	for (let i = 1; i <= ats.length; i++) {
+		const days = i < ats.length ? (ats[i] - ats[i - 1]) / DAY_MS : 0;
+		if (i === ats.length || days > gapDays) {
+			segments.push([from, i - 1]);
+			if (i < ats.length) pauses.set(i, Math.round(days));
+			from = i;
+		}
+	}
+	return { segments, pauses };
+}
+
+/** "après 3 sem. de pause" (weeks, rounded). */
+export function pauseText(days: number): string {
+	return `après ${Math.max(2, Math.round(days / 7))}\u00a0sem. de pause`;
+}
+
+export interface MonthTick {
+	at: number;
+	x: number;
+	text: string;
+}
+
+/**
+ * One tick per month start inside [t0, t1], thinned (every 2nd, 3rd... month) to at most `max`
+ * labels that never overlap and stay within [minX, maxX]. January carries the year when the range
+ * spans more than a year.
+ */
+export function monthTicks(
+	t0: number,
+	t1: number,
+	xOf: (at: number) => number,
+	o: { minX: number; maxX: number; max?: number; charW?: number; gap?: number }
+): MonthTick[] {
+	if (!(t1 > t0)) return [];
+	const max = o.max ?? 6;
+	const charW = o.charW ?? 8;
+	const gap = o.gap ?? 12;
+	const multiYear = t1 - t0 > 366 * DAY_MS;
+	const all: MonthTick[] = [];
+	const d = new Date(t0);
+	d.setDate(1);
+	d.setHours(0, 0, 0, 0);
+	if (d.getTime() < t0) d.setMonth(d.getMonth() + 1);
+	for (; d.getTime() <= t1; d.setMonth(d.getMonth() + 1)) {
+		let text = d.toLocaleDateString('fr-FR', { month: 'short' });
+		if (multiYear && d.getMonth() === 0) text += ` ${String(d.getFullYear()).slice(2)}`;
+		all.push({ at: d.getTime(), x: xOf(d.getTime()), text });
+	}
+	const half = (t: MonthTick) => (t.text.length * charW) / 2;
+	const fits = (t: MonthTick) => t.x - half(t) >= o.minX && t.x + half(t) <= o.maxX;
+	for (let step = 1; step <= all.length; step++) {
+		for (let offset = 0; offset < step; offset++) {
+			const pick = all.filter((_, i) => i % step === offset).filter(fits);
+			if (pick.length === 0 || pick.length > max) continue;
+			let ok = true;
+			for (let i = 1; i < pick.length; i++)
+				if (pick[i].x - pick[i - 1].x < half(pick[i - 1]) + half(pick[i]) + gap) ok = false;
+			if (ok) return pick;
+		}
+	}
+	return all.filter(fits).slice(0, 1);
+}
+
+export interface Band {
+	from: number;
+	to: number;
+}
+
+/** Weeks (Monday starts) merged into continuous bands, clipped to [t0, t1]; empty ones dropped. */
+export function weekBands(weekStarts: readonly number[], t0: number, t1: number): Band[] {
+	const out: Band[] = [];
+	for (const w of [...weekStarts].sort((a, b) => a - b)) {
+		const e = new Date(w);
+		e.setDate(e.getDate() + 7);
+		const from = Math.max(w, t0);
+		const to = Math.min(e.getTime(), t1);
+		if (to <= from) continue;
+		const prev = out[out.length - 1];
+		if (prev && from - prev.to <= DAY_MS) prev.to = to;
+		else out.push({ from, to });
+	}
+	return out;
 }

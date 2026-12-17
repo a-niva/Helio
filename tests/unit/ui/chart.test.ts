@@ -169,3 +169,82 @@ describe('columns and keyboard', () => {
 		expect(diamondPath(10, 10, 5)).toBe('M10 5L15 10L10 15L5 10Z');
 	});
 });
+
+import { monthTicks, pauseText, splitOnPause, weekBands } from '$lib/ui/chart';
+
+const D = 86_400_000;
+
+describe('splitOnPause', () => {
+	it('keeps a continuous series in one run', () => {
+		const ats = Array.from({ length: 120 }, (_, i) => i * 3 * D);
+		const r = splitOnPause(ats);
+		expect(r.segments).toEqual([[0, 119]]);
+		expect(r.pauses.size).toBe(0);
+	});
+	it('cuts after more than 14 days, not at exactly 14', () => {
+		const r = splitOnPause([0, 14 * D, 14 * D + 15 * D + 1, 14 * D + 16 * D]);
+		expect(r.segments).toEqual([
+			[0, 1],
+			[2, 3]
+		]);
+		expect([...r.pauses]).toEqual([[2, 15]]);
+	});
+	it('handles empty and single point series', () => {
+		expect(splitOnPause([]).segments).toEqual([]);
+		expect(splitOnPause([5]).segments).toEqual([[0, 0]]);
+	});
+	it('words the pause in weeks', () => {
+		expect(pauseText(21)).toBe('après 3 sem. de pause');
+	});
+});
+
+describe('monthTicks', () => {
+	const t0 = new Date(2026, 0, 10).getTime();
+	const t1 = new Date(2026, 11, 14).getTime();
+	const xOf = (at: number) => ((at - t0) / (t1 - t0)) * 300;
+	it('never exceeds six labels nor overlaps', () => {
+		const ticks = monthTicks(t0, t1, xOf, { minX: 0, maxX: 300 });
+		expect(ticks.length).toBeGreaterThan(0);
+		expect(ticks.length).toBeLessThanOrEqual(6);
+		for (let i = 1; i < ticks.length; i++) {
+			const gap = ticks[i].x - ticks[i - 1].x;
+			expect(gap).toBeGreaterThanOrEqual(
+				((ticks[i].text.length + ticks[i - 1].text.length) * 8) / 2
+			);
+		}
+	});
+	it('keeps every month when there is room, on month starts', () => {
+		const a = new Date(2026, 8, 5).getTime();
+		const ticks = monthTicks(a, t1, (at) => ((at - a) / (t1 - a)) * 600, { minX: 0, maxX: 600 });
+		expect(ticks.map((t) => new Date(t.at).getDate())).toEqual(ticks.map(() => 1));
+		expect(ticks).toHaveLength(3);
+	});
+	it('adds the year on January past twelve months', () => {
+		const a = new Date(2025, 5, 1).getTime();
+		const ticks = monthTicks(a, t1, (at) => ((at - a) / (t1 - a)) * 340, { minX: 0, maxX: 340 });
+		expect(ticks.length).toBeLessThanOrEqual(6);
+		for (const t of ticks) if (new Date(t.at).getMonth() === 0) expect(t.text).toMatch(/\d\d$/);
+	});
+	it('is empty for an empty range', () => {
+		expect(monthTicks(5, 5, () => 0, { minX: 0, maxX: 10 })).toEqual([]);
+	});
+});
+
+describe('weekBands', () => {
+	const mon = new Date(2026, 10, 2).getTime();
+	const wk = (n: number) => {
+		const d = new Date(mon);
+		d.setDate(d.getDate() + 7 * n);
+		return d.getTime();
+	};
+	it('merges consecutive weeks and clips to the range', () => {
+		const b = weekBands([wk(0), wk(1), wk(4)], wk(0) + 2 * D, wk(5));
+		expect(b).toEqual([
+			{ from: wk(0) + 2 * D, to: wk(2) },
+			{ from: wk(4), to: wk(5) }
+		]);
+	});
+	it('drops weeks outside the range', () => {
+		expect(weekBands([wk(-3)], wk(0), wk(2))).toEqual([]);
+	});
+});

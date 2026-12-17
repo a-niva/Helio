@@ -5,7 +5,7 @@ export { readEvents, watch } from './helpers-l11';
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
 
-interface Raw {
+export interface Raw {
 	id: string;
 	at: number;
 	v: 1;
@@ -14,7 +14,7 @@ interface Raw {
 }
 
 let counter = 0;
-const ev = (type: string, at: number, payload: unknown): Raw => ({
+export const ev = (type: string, at: number, payload: unknown): Raw => ({
 	id: `seed-${++counter}`,
 	at,
 	v: 1,
@@ -37,7 +37,7 @@ const planned = {
 	suggestionId: null
 };
 
-function session(id: string, at: number, exerciseId: string, results: unknown[]): Raw[] {
+export function session(id: string, at: number, exerciseId: string, results: unknown[]): Raw[] {
 	const out = [
 		ev('SessionStarted', at, {
 			sessionId: id,
@@ -77,7 +77,7 @@ function session(id: string, at: number, exerciseId: string, results: unknown[])
 	return out;
 }
 
-const bw = (reps: number) => ({
+export const bw = (reps: number) => ({
 	mode: 'bodyweight_reps',
 	load: { kind: 'none' },
 	reps,
@@ -86,7 +86,7 @@ const bw = (reps: number) => ({
 	tempo: REST,
 	side: 'both'
 });
-const dumbbell = (kg: number, reps: number) => ({
+export const dumbbell = (kg: number, reps: number) => ({
 	mode: 'load_reps',
 	load: { kind: 'implement', kg, count: 1 },
 	reps,

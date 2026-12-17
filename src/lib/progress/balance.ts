@@ -3,7 +3,7 @@ import { MUSCLE_LABEL } from '$lib/coach/zones';
 import type { EffectiveSet } from '$lib/db';
 import { MUSCLES, type Experience, type Muscle } from '$lib/domain';
 import { formatNumber } from '$lib/ui/format';
-import { addWeeks, plural, weekStart } from './dates';
+import { addWeeks, formatShortDate, plural, weekStart } from './dates';
 
 export const BALANCE_WEEKS = 4;
 const BASE_TARGET: Record<Experience, number> = { beginner: 6, intermediate: 8, advanced: 10 };
@@ -163,4 +163,34 @@ export function muscleExercises(
 			sets: n
 		}))
 		.sort((a, b) => b.sets - a.sets || a.name.localeCompare(b.name, 'fr'));
+}
+
+export interface MuscleWeek {
+	start: number;
+	sets: number;
+	/** Accessible text: « Semaine du 7 déc. : 8 séries, sous la cible ». */
+	text: string;
+}
+
+export interface MuscleWeeks {
+	weeks: MuscleWeek[];
+	target: number;
+	upper: number;
+	/** Top of the scale: the target zone and the busiest week both fit. */
+	max: number;
+}
+
+/** Sets of one muscle week by week against its target zone [target, upper], for the drill-down. */
+export function muscleWeeks(row: BalanceRow, weekStarts: readonly number[]): MuscleWeeks {
+	const weeks = row.weeks.map((sets, i) => {
+		const start = weekStarts[i] ?? 0;
+		const where = sets < row.target ? ', sous la cible' : sets > row.upper ? ', au-dessus' : '';
+		return {
+			start,
+			sets,
+			text: `Semaine du ${formatShortDate(start)}\u00a0: ${sets}\u00a0${plural(sets, 'série', 'séries')}${where}`
+		};
+	});
+	const max = Math.max(row.upper, ...row.weeks, 1);
+	return { weeks, target: row.target, upper: row.upper, max };
 }

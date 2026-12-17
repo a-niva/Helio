@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { append, effectiveSets } from '$lib/db';
 	import { createEnv } from '$lib/coach';
+	import { deloadWeeks } from '$lib/engagement/rhythm';
 	import { MUSCLE_LABEL } from '$lib/coach/zones';
 	import { exerciseById } from '$lib/catalog';
 	import { MUSCLES } from '$lib/domain';
@@ -13,6 +14,7 @@
 	import {
 		RUNG_LABEL,
 		bestSet,
+		coachDecisionsByDay,
 		buildHistory,
 		equipmentText,
 		exerciseSeries,
@@ -87,14 +89,19 @@
 		return exerciseSeries(ctx, id, {
 			sets,
 			recordSessions: recordSessionsOf(findRecords(allSets, store.equipment), id),
-			maxPoints: 120
+			maxPoints: Infinity
 		});
 	});
+	const deloads = $derived([...deloadWeeks(store.events)]);
 	const details = $derived(sessionDetails(sets, store.equipment));
 	const series = $derived(
 		fullSeries ? seriesSince(fullSeries, periodSince(chartPeriod.value, store.now)) : null
 	);
-	const points = $derived(series ? seriesChartPoints(series, details) : []);
+	const points = $derived(
+		series
+			? seriesChartPoints(series, details, coachDecisionsByDay(store.events, store.equipment, id))
+			: []
+	);
 	const CURVE = { strength: 'Force estimée', reps: 'Meilleure série', hold: 'Meilleur maintien' };
 	function openSession(p: ChartProPoint) {
 		void goto(resolve(asRoute(`/historique?s=${encodeURIComponent(p.id)}`)));
@@ -163,7 +170,9 @@
 						diamonds="records"
 						onopen={openSession}
 						fadeKey={chartPeriod.value}
+						deloadWeeks={deloads}
 						testid="exercise-chart"
+						exerciseName={ex.name}
 					/>
 				</section>
 			{/if}
