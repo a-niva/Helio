@@ -20,6 +20,7 @@
 	import { chartExercise, chartPeriod } from '$lib/ui/chart/period.svelte';
 	import ChartPro from '$lib/ui/chart/ChartPro.svelte';
 	import PeriodChips from '$lib/ui/chart/PeriodChips.svelte';
+	import MiniLine from '$lib/ui/chart/MiniLine.svelte';
 	import SegmentBar from '$lib/ui/chart/SegmentBar.svelte';
 	import WeekColumns from '$lib/ui/chart/WeekColumns.svelte';
 	import { progressData, QUESTIONS, TRUST_PARTS, type QuestionId } from '../data.svelte';
@@ -268,6 +269,18 @@
 		{:else}
 			<p class="dv-answer" data-testid="q-coach-answer">{trust.answer}</p>
 			<SegmentBar parts={TRUST_PARTS(trust)} size="tall" testid="coach-bars" />
+			{#if trust.running.length > 1}
+				<section class="dv-zone" data-testid="trust-curve">
+					<h2 class="dv-label">Part de suggestions gardées</h2>
+					<MiniLine
+						values={trust.running.map((v) => Math.round(v))}
+						reference={100}
+						highlightBest={false}
+						unit={`${NBSP}%`}
+						label={`Part de suggestions gardées au fil du temps, ${Math.round(trust.running[0])}${NBSP}% puis ${Math.round(trust.running.at(-1) ?? 0)}${NBSP}%`}
+					/>
+				</section>
+			{/if}
 			<section class="dv-zone">
 				<h2 class="dv-label">Dernières suggestions</h2>
 				{#each trust.recent as s (s.id)}

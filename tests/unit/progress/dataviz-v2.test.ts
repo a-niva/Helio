@@ -4,6 +4,7 @@ import type { HelioEvent } from '$lib/domain';
 import { deloadWeeks } from '$lib/engagement/rhythm';
 import {
 	coachDecisionsByDay,
+	coachTrust,
 	stableSince,
 	stallRows,
 	weeklyPercent,
@@ -176,5 +177,27 @@ describe('what stalls', () => {
 		expect(stallRows(sets, EQUIPMENT, NOW - 3 * DAY).map((r) => r.exerciseId)).toEqual([
 			'dumbbell-row'
 		]);
+	});
+});
+
+describe('coach trust curve', () => {
+	it('gives the cumulative share of kept suggestions, in order of resolution', () => {
+		const mk = (type: string, at: number, payload: unknown) =>
+			({ id: `${type}${at}`, at, v: 1, type, payload }) as unknown as HelioEvent;
+		const out = ['accepted', 'refused', 'accepted', 'accepted', 'modified'] as const;
+		const events = out.flatMap((o, i) => [
+			mk('SuggestionShown', NOW - (20 - i) * DAY, {
+				suggestion: { id: `s${i}`, exerciseId: null }
+			}),
+			mk('SuggestionResolved', NOW - (20 - i) * DAY + 1, {
+				suggestionId: `s${i}`,
+				outcome: o,
+				finalValue: null
+			})
+		]);
+		const t = coachTrust(events);
+		expect(t.running.map((v) => Math.round(v))).toEqual([100, 50, 67, 75, 60]);
+		expect(coachTrust(events, NOW - 18 * DAY).running).toHaveLength(3);
+		expect(coachTrust([]).running).toEqual([]);
 	});
 });
