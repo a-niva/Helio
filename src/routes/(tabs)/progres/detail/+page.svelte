@@ -519,7 +519,6 @@
 	}
 	.st-badge {
 		font: var(--t-label);
-		font-size: 12px;
 		letter-spacing: var(--t-label-tracking);
 		color: var(--dust);
 		border: 1px solid var(--line);

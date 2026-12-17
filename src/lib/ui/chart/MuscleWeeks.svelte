@@ -161,7 +161,6 @@
 	.mw-lab,
 	.mw-val {
 		font: var(--t-label);
-		font-size: 12px;
 		font-variant-numeric: tabular-nums;
 		fill: var(--dust);
 	}

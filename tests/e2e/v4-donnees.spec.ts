@@ -91,7 +91,8 @@ test('Puces de période : appliquées à toutes les cartes et à la vue détaill
 	await expect(page.getByTestId('period-4w')).toHaveAttribute('aria-checked', 'true');
 	await expect(answer).not.toHaveText(all!);
 	const regular4 = await page.getByTestId('q-regular-figure').textContent();
-	expect(regular4).toMatch(/^\d+\/[45]\s/);
+	// the regularity card always shows the last 8 weeks, whatever the period
+	expect(regular4).toMatch(/^\d+\/[78]\s/);
 
 	await page.getByTestId('q-progress').tap();
 	await expect(page.getByTestId('period-4w')).toHaveAttribute('aria-checked', 'true');

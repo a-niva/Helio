@@ -109,7 +109,9 @@ test('Tout sur 120 séances : mois sans chevauchement, pause qui coupe la ligne,
 	await plot.focus();
 	await page.keyboard.press('Home');
 	for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowRight');
-	await expect(page.getByTestId('progress-chart-tip')).toContainText(/après \d+ sem\. de pause/);
+	await expect(page.getByTestId('progress-chart-tip')).toContainText(
+		/après \d+\u00a0sem\. de pause/
+	);
 	await page.keyboard.press('ArrowLeft');
 	await expect(page.getByTestId('progress-chart-tip')).not.toContainText('pause');
 	expect(errors).toEqual([]);
@@ -137,7 +139,7 @@ test('« Ça progresse, ça stagne » : badge stable et tap qui change le graphi
 	const list = page.getByTestId('stall-list');
 	await expect(list).toBeVisible();
 	const row = page.getByTestId('stall-push-up');
-	await expect(row.getByTestId('stall-badge')).toContainText(/STABLE DEPUIS \d+ SEM\./);
+	await expect(row.getByTestId('stall-badge')).toContainText(/STABLE DEPUIS \d+\u00a0SEM\./);
 	await row.tap();
 	await expect(page.getByTestId('q-progress-answer')).toContainText('Pompes');
 	await expect(row).toHaveAttribute('aria-pressed', 'true');
