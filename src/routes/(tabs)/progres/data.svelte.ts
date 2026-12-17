@@ -25,6 +25,7 @@ export const MIN_SESSIONS = 3;
 const NBSP = ' ';
 
 const CARD_WEEKS = 8;
+const NO_RECORDS: ReadonlySet<string> = new Set();
 const WEEK_STATE = { met: 'au rythme', partial: 'en partie', none: 'pause' } as const;
 
 /** Everything Progrès and its detail views read, for the chosen period and exercise. */
@@ -128,7 +129,7 @@ export function progressData(
 			const exSets = sets.filter((s) => s.exerciseId === o.id);
 			const sr = exerciseSeries(ctx, o.id, {
 				sets: exSets,
-				recordSessions: new Set(),
+				recordSessions: NO_RECORDS,
 				maxPoints: Infinity
 			});
 			return sr ? [sr] : [];
