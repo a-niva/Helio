@@ -77,7 +77,8 @@ export class HandsFree {
 		numbers: [],
 		countSeq: 0,
 		filled: [],
-		keyword: null
+		keyword: null,
+		rejected: null
 	});
 	/** L-13 is showing (2 s after the voice came back). */
 	recovered = $state(false);
@@ -365,7 +366,7 @@ export class HandsFree {
 				personal: settings.voice.personalMappings,
 				log: createVoiceLog({ enabled: settings.voice.log, persistKey: VOICE_LOG_KEY }),
 				onIntent: (intent) => this.#bridge.handleIntent(intent),
-				onUnrecognized: () => this.#bridge.notUnderstood()
+				onRejected: (n) => this.#bridge.rejectNumber(n)
 			});
 			this.voice = controller;
 			await controller.start();

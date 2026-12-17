@@ -102,6 +102,13 @@
 								/>
 							</div>
 							<RepColumn value={shown} min={low} max={high} planned={bridge.count === null} />
+							{#if bridge.rejected}
+								{#key bridge.rejected.at}
+									<span class="rj-num" data-testid="rejected-number" aria-hidden="true">
+										{bridge.rejected.n}&nbsp;?
+									</span>
+								{/key}
+							{/if}
 						</div>
 						<div class="adj">
 							<button
@@ -177,6 +184,33 @@
 		gap: var(--s-3);
 		width: 100%;
 		min-width: 0;
+		position: relative;
+	}
+	.rj-num {
+		position: absolute;
+		inset-block-start: 50%;
+		inset-inline-end: 0;
+		translate: 0 -50%;
+		padding-inline: var(--s-2);
+		background: var(--posed);
+		color: var(--dust);
+		font: 800 64px/1 var(--f-num);
+		white-space: nowrap;
+		pointer-events: none;
+		z-index: 2;
+		animation:
+			rj-fade var(--d-2) ease-out reverse both,
+			rj-fade var(--d-2) ease-in 880ms forwards;
+	}
+	@keyframes rj-fade {
+		to {
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.rj-num {
+			animation: none;
+		}
 	}
 	.vt-counter {
 		flex: none;
