@@ -12,7 +12,8 @@
 | 1b | R4 Lexique et formats | `rv/r4-lexique` | fusionné | voir git log |
 | 2 | V0 Socle · V1 Séance · V2 Bilan · V3 Aujourd’hui · V4 Données | — | fusionnés (+ finitions pilote) ; 1317 unitaires, 151 e2e verts | voir git log |
 | 3 | L7 Transitions | — | fusionné (e2e 2 passages verts) | voir git log |
-| 3 | L5 Voix · L6 Data-viz (Sonnet) | `rv/l5-voix`, `rv/l6-dataviz` | en cours — spec `refonte/04-lots-voix-dataviz-transitions.md` | — |
+| 3 | L5 Voix | — | fusionné (+ placement du nombre rejeté) | voir git log |
+| 3 | L6 Data-viz (Sonnet) | `rv/l6-dataviz` | corrections de revue en cours — spec `refonte/04-lots-voix-dataviz-transitions.md` | — |
 
 ## Priorités et raisons
 
