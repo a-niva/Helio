@@ -549,6 +549,7 @@
 		white-space: nowrap;
 	}
 	.st-fig small {
+		display: block;
 		font: var(--t-small);
 		color: var(--dust);
 	}
