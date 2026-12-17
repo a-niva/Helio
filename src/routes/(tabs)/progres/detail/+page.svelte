@@ -21,6 +21,7 @@
 	import { chartExercise, chartPeriod } from '$lib/ui/chart/period.svelte';
 	import ChartPro from '$lib/ui/chart/ChartPro.svelte';
 	import PeriodChips from '$lib/ui/chart/PeriodChips.svelte';
+	import ChartTable from '$lib/ui/chart/ChartTable.svelte';
 	import MiniLine from '$lib/ui/chart/MiniLine.svelte';
 	import MuscleWeeks from '$lib/ui/chart/MuscleWeeks.svelte';
 	import SegmentBar from '$lib/ui/chart/SegmentBar.svelte';
@@ -130,6 +131,7 @@
 						fadeKey={`${chartPeriod.value}-${data.selected}`}
 						deloadWeeks={data.deloads}
 						diamonds="records"
+						exerciseName={series.name}
 						testid="progress-chart"
 					/>
 				</div>
@@ -202,54 +204,69 @@
 			{#if !bal.enough}
 				<Skeleton label="Pas encore de semaine complète" />
 			{:else}
-				<ul class="bl" data-testid="balance-grid">
-					{#each bal.rows as r (r.muscle)}
-						<li class="bl-item">
-							<button
-								type="button"
-								class="bl-row"
-								aria-expanded={muscle === r.muscle}
-								aria-label={balText(r)}
-								data-testid={`balance-${r.muscle}`}
-								onclick={() => (muscle = muscle === r.muscle ? null : r.muscle)}
-							>
-								<span class="bl-head">
-									<span class="bl-name">
-										{#if r.below}<svg class="bl-warn" viewBox="0 0 10 10" aria-hidden="true">
-												<path d="M5 1L9.5 9H.5Z" />
-											</svg>{/if}{r.label}
+				<ChartTable
+					caption="Séries par semaine et par muscle, avec la cible"
+					headers={[
+						{ label: 'Muscle' },
+						{ label: 'Séries / sem.', num: true },
+						{ label: 'Cible', num: true },
+						{ label: 'Sem. sous la cible', num: true }
+					]}
+					rows={bal.rows.map((r) => ({
+						key: r.muscle,
+						cells: [r.label, formatNumber(r.avg), `${r.target}–${r.upper}`, String(r.under)]
+					}))}
+					testid="balance"
+				>
+					<ul class="bl" data-testid="balance-grid">
+						{#each bal.rows as r (r.muscle)}
+							<li class="bl-item">
+								<button
+									type="button"
+									class="bl-row"
+									aria-expanded={muscle === r.muscle}
+									aria-label={balText(r)}
+									data-testid={`balance-${r.muscle}`}
+									onclick={() => (muscle = muscle === r.muscle ? null : r.muscle)}
+								>
+									<span class="bl-head">
+										<span class="bl-name">
+											{#if r.below}<svg class="bl-warn" viewBox="0 0 10 10" aria-hidden="true">
+													<path d="M5 1L9.5 9H.5Z" />
+												</svg>{/if}{r.label}
+										</span>
+										<span class="bl-val">
+											{formatNumber(r.avg)}<small>&nbsp;/&nbsp;{r.target}</small>
+										</span>
 									</span>
-									<span class="bl-val">
-										{formatNumber(r.avg)}<small>&nbsp;/&nbsp;{r.target}</small>
+									<span class="bl-track" aria-hidden="true">
+										<span
+											class="bl-range"
+											style:left={bpct(r.target)}
+											style:width={`calc(${bpct(r.upper)} - ${bpct(r.target)})`}
+										></span>
+										<span class="bl-bar" style:width={bpct(r.avg)}></span>
 									</span>
-								</span>
-								<span class="bl-track" aria-hidden="true">
-									<span
-										class="bl-range"
-										style:left={bpct(r.target)}
-										style:width={`calc(${bpct(r.upper)} - ${bpct(r.target)})`}
-									></span>
-									<span class="bl-bar" style:width={bpct(r.avg)}></span>
-								</span>
-							</button>
-							{#if muscle === r.muscle}
-								{@const list = muscleExercises(data.sets, r.muscle, data.since)}
-								<MuscleWeeks
-									data={muscleWeeks(r, bal.weekStarts)}
-									label={`${r.label}, séries par semaine, cible ${r.target} à ${r.upper}`}
-									testid="muscle-weeks"
-								/>
-								<div class="bl-ex" data-testid="balance-exercises">
-									{#each list as e (e.exerciseId)}
-										<span class="bl-exrow"><span>{e.name}</span><b>{e.sets}</b></span>
-									{:else}
-										<span class="dv-sub">Aucun exercice de ce muscle sur cette période.</span>
-									{/each}
-								</div>
-							{/if}
-						</li>
-					{/each}
-				</ul>
+								</button>
+								{#if muscle === r.muscle}
+									{@const list = muscleExercises(data.sets, r.muscle, data.since)}
+									<MuscleWeeks
+										data={muscleWeeks(r, bal.weekStarts)}
+										label={`${r.label}, séries par semaine, cible ${r.target} à ${r.upper}`}
+										testid="muscle-weeks"
+									/>
+									<div class="bl-ex" data-testid="balance-exercises">
+										{#each list as e (e.exerciseId)}
+											<span class="bl-exrow"><span>{e.name}</span><b>{e.sets}</b></span>
+										{:else}
+											<span class="dv-sub">Aucun exercice de ce muscle sur cette période.</span>
+										{/each}
+									</div>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				</ChartTable>
 				<p class="dv-note">
 					Séries par semaine en moyenne, {PERIOD_PHRASE[chartPeriod.value]}. Bande&nbsp;: la plage
 					visée. Touche un muscle pour voir ses semaines et les exercices qui comptent.
@@ -261,13 +278,20 @@
 				<p class="dv-figure">
 					{data.weeksMetFull}/{data.weeksCountFull}<small>&nbsp;semaines au rythme</small>
 				</p>
-				<WeekColumns
-					columns={data.weekColumnsFull}
-					goal={data.goal}
-					label={`Séances par semaine, objectif ${data.goal}`}
-					size="full"
-					testid="weeks-detail"
-				/>
+				<ChartTable
+					caption={`Séances par semaine, objectif ${data.goal}`}
+					headers={[{ label: 'Semaine du' }, { label: 'Séances', num: true }, { label: 'État' }]}
+					rows={data.weekRowsFull}
+					testid="weeks"
+				>
+					<WeekColumns
+						columns={data.weekColumnsFull}
+						goal={data.goal}
+						label={`Séances par semaine, objectif ${data.goal}`}
+						size="full"
+						testid="weeks-detail"
+					/>
+				</ChartTable>
 			{/if}
 			<a class="dv-row" href={resolve(asRoute('/historique'))} data-testid="to-calendar">
 				<span class="dv-grow"><b>Voir le calendrier</b></span>
@@ -275,7 +299,25 @@
 			</a>
 		{:else}
 			<p class="dv-answer" data-testid="q-coach-answer">{trust.answer}</p>
-			<SegmentBar parts={TRUST_PARTS(trust)} size="tall" testid="coach-bars" />
+			<ChartTable
+				caption="Suggestions du coach, gardées, modifiées ou refusées"
+				headers={[
+					{ label: 'Réponse' },
+					{ label: 'Nombre', num: true },
+					{ label: 'Part', num: true }
+				]}
+				rows={TRUST_PARTS(trust).map((p) => ({
+					key: p.key,
+					cells: [
+						p.label,
+						String(p.value),
+						trust.total ? `${Math.round((100 * p.value) / trust.total)}${NBSP}%` : '—'
+					]
+				}))}
+				testid="coach"
+			>
+				<SegmentBar parts={TRUST_PARTS(trust)} size="tall" testid="coach-bars" />
+			</ChartTable>
 			{#if trust.running.length > 1}
 				<section class="dv-zone" data-testid="trust-curve">
 					<h2 class="dv-label">Part de suggestions gardées</h2>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { pulseWith } from '$lib/device/haptics';
 	import { formatNumber } from '$lib/ui/format';
+	import ChartTable, { type TableHeader, type TableRow } from './ChartTable.svelte';
 	import {
 		bestPointIndex,
 		diamondPath,
@@ -26,7 +27,8 @@
 		onopen,
 		fadeKey = '',
 		deloadWeeks = [],
-		testid = 'chart-pro'
+		testid = 'chart-pro',
+		exerciseName = ''
 	}: {
 		/** Chronological points of one series. */
 		points: ChartProPoint[];
@@ -45,6 +47,8 @@
 		/** Monday of each accepted deload week: drawn as a quiet full-height band behind the curve. */
 		deloadWeeks?: readonly number[];
 		testid?: string;
+		/** Names the exercise in the empty state ("Fais une séance de … pour voir ta courbe."). */
+		exerciseName?: string;
 	} = $props();
 
 	const H = 220;
@@ -53,6 +57,7 @@
 	const INSET = 8;
 	const PULSE_GAP_MS = 80;
 	const CHAR_W = 8;
+	const MIN_TREND_POINTS = 4;
 	/** Past ten weeks the X axis switches from dates to one tick per month. */
 	const LONG_MS = 70 * 86_400_000;
 	const NBSP = ' ';
@@ -61,7 +66,6 @@
 	let tipW = $state(0);
 	let tipH = $state(0);
 	let active = $state(-1);
-	let table = $state(false);
 
 	const W = $derived(width || 340);
 	const n = $derived(points.length);
@@ -105,8 +109,11 @@
 				};
 			})
 	);
+	/** Two or three points: every point is shown, but no band and no trend are drawn. */
+	const sparse = $derived(n > 1 && n < MIN_TREND_POINTS);
 	const hasBand = $derived(
-		n > 1 && points.some((p) => p.low !== undefined && p.high !== undefined && p.high > p.low)
+		n >= MIN_TREND_POINTS &&
+			points.some((p) => p.low !== undefined && p.high !== undefined && p.high > p.low)
 	);
 	const bands = $derived(
 		hasBand
@@ -127,7 +134,7 @@
 			: []
 	);
 	const MIN_BAND_LABEL = 40;
-	const trend = $derived(linearTrend(points));
+	const trend = $derived(n >= MIN_TREND_POINTS ? linearTrend(points) : null);
 	// a run of one point has no line: it keeps its dot even on a dense series
 	const lone = $derived(split.segments.filter(([a, b]) => a === b).map(([a]) => a));
 	const dots = $derived(markerIndices(n, [n - 1, best, ...lone]));
@@ -168,6 +175,24 @@
 	);
 	const tip = $derived(
 		sel ? placeTip({ x: xs[active], y: ys[active], tipW, tipH, width: W, height: H, top: 0 }) : null
+	);
+	const tableHeaders = $derived<TableHeader[]>([
+		{ label: 'Date' },
+		{ label: unit, num: true },
+		...(hasBand ? [{ label: 'Habituel', num: true }] : []),
+		{ label: 'Séance' }
+	]);
+	const tableRows = $derived<TableRow[]>(
+		points.map((p) => ({
+			key: p.id,
+			record: p.record,
+			cells: [
+				p.date,
+				fmt(p.y),
+				...(hasBand ? [`${fmt(p.low ?? p.y)}–${fmt(p.high ?? p.y)}`] : []),
+				p.detail ?? ''
+			]
+		}))
 	);
 	const valueText = (p: ChartProPoint) => `${fmt(p.y)}${NBSP}${unit}`;
 	const readout = $derived(
@@ -245,198 +270,172 @@
 
 <div class="cp" data-testid={`${testid}-root`}>
 	{#if n === 0}
-		<p class="cp-empty" data-testid={`${testid}-empty`}>Aucune séance sur cette période.</p>
+		<p class="cp-empty" data-testid={`${testid}-empty`}>
+			{exerciseName
+				? `Fais une séance de ${exerciseName} pour voir ta courbe.`
+				: 'Aucune séance sur cette période.'}
+		</p>
 	{:else if n === 1}
 		<div class="cp-single" data-testid={`${testid}-single`}>
 			<span class="cp-single-value">{fmt(points[0].y)}<small>{NBSP}{unit}</small></span>
 			<span class="cp-date">{points[0].date}</span>
 			<p class="cp-empty">Encore une séance pour voir une courbe.</p>
 		</div>
-	{:else if table}
-		<table class="cp-table" data-testid={`${testid}-table`}>
-			<caption class="cp-sr">{label}</caption>
-			<thead>
-				<tr>
-					<th scope="col">Date</th>
-					<th scope="col" class="num">{unit}</th>
-					{#if hasBand}<th scope="col" class="num">Habituel</th>{/if}
-					<th scope="col">Séance</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each points as p (p.id)}
-					<tr>
-						<td>
-							{p.date}{#if p.record}<span class="cp-rec">{NBSP}◆</span>{/if}
-						</td>
-						<td class="num">{fmt(p.y)}</td>
-						{#if hasBand}
-							<td class="num">{fmt(p.low ?? p.y)}–{fmt(p.high ?? p.y)}</td>
-						{/if}
-						<td class="cp-detail">{p.detail ?? ''}</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
 	{:else}
-		<div
-			class="cp-plot"
-			bind:this={plot}
-			bind:clientWidth={width}
-			role="slider"
-			tabindex="0"
-			aria-label={`${label}. Glisse ou utilise les flèches pour lire chaque séance.`}
-			aria-valuemin={1}
-			aria-valuemax={n}
-			aria-valuenow={active >= 0 ? active + 1 : n}
-			aria-valuetext={readout || `${n}${NBSP}séances`}
-			data-testid={`${testid}-plot`}
-			{onpointerdown}
-			{onpointermove}
-			{onpointerup}
-			onpointercancel={() => (down = null)}
-			{onpointerleave}
-			{onkeydown}
-		>
-			{#key fadeKey}
-				<svg class="cp-svg" viewBox="0 0 {W} {H}" aria-hidden="true" data-testid={testid}>
-					{#each axis.ticks as t, i (t)}
-						<line class="cp-grid" x1="0" x2={W} y1={py(t)} y2={py(t)} />
-						<text class="cp-tick" x="0" y={py(t) - 6}>
-							{fmt(t)}{i === axis.ticks.length - 1 ? `${NBSP}${unit}` : ''}
-						</text>
-					{/each}
-					{#each deloadBands as b (b.x)}
-						<rect
-							class="cp-deload"
-							x={b.x}
-							y={TOP - 8}
-							width={b.w}
-							height={base - TOP + 8}
-							data-testid="chart-deload"
-						/>
-						{#if b.w >= MIN_BAND_LABEL}
-							<text class="cp-deload-lab" x={b.x + b.w / 2} y={TOP - 12} text-anchor="middle">
-								ALLÈGEMENT
+		<ChartTable caption={label} headers={tableHeaders} rows={tableRows} {testid}>
+			<div
+				class="cp-plot"
+				bind:this={plot}
+				bind:clientWidth={width}
+				role="slider"
+				tabindex="0"
+				aria-label={`${label}. Glisse ou utilise les flèches pour lire chaque séance.`}
+				aria-valuemin={1}
+				aria-valuemax={n}
+				aria-valuenow={active >= 0 ? active + 1 : n}
+				aria-valuetext={readout || `${n}${NBSP}séances`}
+				data-testid={`${testid}-plot`}
+				{onpointerdown}
+				{onpointermove}
+				{onpointerup}
+				onpointercancel={() => (down = null)}
+				{onpointerleave}
+				{onkeydown}
+			>
+				{#key fadeKey}
+					<svg class="cp-svg" viewBox="0 0 {W} {H}" aria-hidden="true" data-testid={testid}>
+						{#each axis.ticks as t, i (t)}
+							<line class="cp-grid" x1="0" x2={W} y1={py(t)} y2={py(t)} />
+							<text class="cp-tick" x="0" y={py(t) - 6}>
+								{fmt(t)}{i === axis.ticks.length - 1 ? `${NBSP}${unit}` : ''}
 							</text>
-						{/if}
-					{/each}
-					{#if hasBand}
-						{#each bands as b, k (k)}
-							<polygon
-								class="cp-band"
-								points={b}
-								data-testid={k === 0 ? 'chart-band' : undefined}
-							/>
 						{/each}
-					{/if}
-					{#each runs as r (r.a)}
-						<polygon class="cp-area" points={r.area} />
-					{/each}
-					{#if trend}
-						<line
-							class="cp-trend"
-							x1={px(trend.x0)}
-							y1={py(trend.y0)}
-							x2={px(trend.x1)}
-							y2={py(trend.y1)}
-							data-testid="chart-trend"
-						/>
-					{/if}
-					{#each runs as r (r.a)}
-						<polyline class="cp-line" points={r.line} />
-					{/each}
-					{#each dots as i (i)}
-						{#if !redSet.has(i)}
-							<circle class="cp-dot" cx={xs[i]} cy={ys[i]} r="4" />
+						{#each deloadBands as b (b.x)}
+							<rect
+								class="cp-deload"
+								x={b.x}
+								y={TOP - 8}
+								width={b.w}
+								height={base - TOP + 8}
+								data-testid="chart-deload"
+							/>
+							{#if b.w >= MIN_BAND_LABEL}
+								<text class="cp-deload-lab" x={b.x + b.w / 2} y={TOP - 12} text-anchor="middle">
+									ALLÈGEMENT
+								</text>
+							{/if}
+						{/each}
+						{#if hasBand}
+							{#each bands as b, k (k)}
+								<polygon
+									class="cp-band"
+									points={b}
+									data-testid={k === 0 ? 'chart-band' : undefined}
+								/>
+							{/each}
 						{/if}
-					{/each}
-					{#each red as i (i)}
-						<path class="cp-best" d={diamondPath(xs[i], ys[i], 6)} data-testid="chart-record" />
-					{/each}
-					<text class="cp-last" x={xs[n - 1] + INSET + 2} y={ys[n - 1] + 5}>{lastText}</text>
-					{#each xLabels as l (`${l.x}-${l.text}`)}
-						<text class="cp-tick" x={l.x} y={H - 6} text-anchor={l.anchor}>{l.text}</text>
-					{/each}
-					{#if sel}
-						<line class="cp-cursor" x1={xs[active]} x2={xs[active]} y1={TOP - 8} y2={base} />
-						<circle
-							class="cp-active"
-							class:red={redSet.has(active)}
-							cx={xs[active]}
-							cy={ys[active]}
-							r="6"
-							data-testid="chart-active"
-						/>
-					{/if}
-				</svg>
-			{/key}
-			{#if sel && tip}
-				<div
-					class="cp-tip"
-					style:left={`${tip.left}px`}
-					style:top={`${tip.top}px`}
-					bind:offsetWidth={tipW}
-					bind:offsetHeight={tipH}
-					data-testid={`${testid}-tip`}
-				>
-					<span class="cp-tip-value">{fmt(sel.y)}<small>{NBSP}{unit}</small></span>
-					<span class="cp-date">
-						{sel.date}{#if sel.record}<span class="cp-rec"> {NBSP}◆{NBSP}record</span>{/if}
-					</span>
-					{#if pause}<span class="cp-tip-pause">{pause}</span>{/if}
-					{#if sel.detail}<span class="cp-tip-detail">{sel.detail}</span>{/if}
-					{#if sel.coach}
-						<span class="cp-tip-coach" data-testid={`${testid}-tip-coach`}>
-							<i class="cp-tip-pastille" aria-hidden="true"></i>{sel.coach}
+						{#each runs as r (r.a)}
+							<polygon class="cp-area" points={r.area} />
+						{/each}
+						{#if trend}
+							<line
+								class="cp-trend"
+								x1={px(trend.x0)}
+								y1={py(trend.y0)}
+								x2={px(trend.x1)}
+								y2={py(trend.y1)}
+								data-testid="chart-trend"
+							/>
+						{/if}
+						{#each runs as r (r.a)}
+							<polyline class="cp-line" points={r.line} />
+						{/each}
+						{#each dots as i (i)}
+							{#if !redSet.has(i)}
+								<circle class="cp-dot" cx={xs[i]} cy={ys[i]} r="4" />
+							{/if}
+						{/each}
+						{#each red as i (i)}
+							<path class="cp-best" d={diamondPath(xs[i], ys[i], 6)} data-testid="chart-record" />
+						{/each}
+						<text class="cp-last" x={xs[n - 1] + INSET + 2} y={ys[n - 1] + 5}>{lastText}</text>
+						{#each xLabels as l (`${l.x}-${l.text}`)}
+							<text class="cp-tick" x={l.x} y={H - 6} text-anchor={l.anchor}>{l.text}</text>
+						{/each}
+						{#if sel}
+							<line class="cp-cursor" x1={xs[active]} x2={xs[active]} y1={TOP - 8} y2={base} />
+							<circle
+								class="cp-active"
+								class:red={redSet.has(active)}
+								cx={xs[active]}
+								cy={ys[active]}
+								r="6"
+								data-testid="chart-active"
+							/>
+						{/if}
+					</svg>
+				{/key}
+				{#if sel && tip}
+					<div
+						class="cp-tip"
+						style:left={`${tip.left}px`}
+						style:top={`${tip.top}px`}
+						bind:offsetWidth={tipW}
+						bind:offsetHeight={tipH}
+						data-testid={`${testid}-tip`}
+					>
+						<span class="cp-tip-value">{fmt(sel.y)}<small>{NBSP}{unit}</small></span>
+						<span class="cp-date">
+							{sel.date}{#if sel.record}<span class="cp-rec"> {NBSP}◆{NBSP}record</span>{/if}
 						</span>
-					{/if}
-				</div>
-			{/if}
-		</div>
-		<p class="cp-keys">
-			{#if red.length}
-				<span class="cp-key">
-					<svg viewBox="0 0 12 12" aria-hidden="true">
-						<path class="cp-best" d={diamondPath(6, 6, 5)} />
-					</svg>{diamonds === 'records' ? 'record' : 'meilleure'}
-				</span>
-			{/if}
-			{#if deloadBands.length}
-				<span class="cp-key">
-					<svg viewBox="0 0 16 12" aria-hidden="true">
-						<rect class="cp-deload" x="0" y="0" width="16" height="12" />
-					</svg>allègement
-				</span>
-			{/if}
-			{#if hasBand}
-				<span class="cp-key">
-					<svg viewBox="0 0 16 12" aria-hidden="true">
-						<rect class="cp-band" x="0" y="2" width="16" height="8" />
-					</svg>variation habituelle
-				</span>
-			{/if}
-			{#if trend}
-				<span class="cp-key">
-					<svg viewBox="0 0 16 12" aria-hidden="true">
-						<line class="cp-trend" x1="0" y1="6" x2="16" y2="6" />
-					</svg>tendance 4&nbsp;sem.
-				</span>
-			{/if}
-		</p>
+						{#if pause}<span class="cp-tip-pause">{pause}</span>{/if}
+						{#if sel.detail}<span class="cp-tip-detail">{sel.detail}</span>{/if}
+						{#if sel.coach}
+							<span class="cp-tip-coach" data-testid={`${testid}-tip-coach`}>
+								<i class="cp-tip-pastille" aria-hidden="true"></i>{sel.coach}
+							</span>
+						{/if}
+					</div>
+				{/if}
+			</div>
+			<p class="cp-keys">
+				{#if red.length}
+					<span class="cp-key">
+						<svg viewBox="0 0 12 12" aria-hidden="true">
+							<path class="cp-best" d={diamondPath(6, 6, 5)} />
+						</svg>{diamonds === 'records' ? 'record' : 'meilleure'}
+					</span>
+				{/if}
+				{#if deloadBands.length}
+					<span class="cp-key">
+						<svg viewBox="0 0 16 12" aria-hidden="true">
+							<rect class="cp-deload" x="0" y="0" width="16" height="12" />
+						</svg>allègement
+					</span>
+				{/if}
+				{#if hasBand}
+					<span class="cp-key">
+						<svg viewBox="0 0 16 12" aria-hidden="true">
+							<rect class="cp-band" x="0" y="2" width="16" height="8" />
+						</svg>variation habituelle
+					</span>
+				{/if}
+				{#if trend}
+					<span class="cp-key">
+						<svg viewBox="0 0 16 12" aria-hidden="true">
+							<line class="cp-trend" x1="0" y1="6" x2="16" y2="6" />
+						</svg>tendance 4&nbsp;sem.
+					</span>
+				{/if}
+				{#if sparse}
+					<span class="cp-sparse" data-testid={`${testid}-sparse`}>
+						Trop tôt pour une tendance.
+					</span>
+				{/if}
+			</p>
+		</ChartTable>
 	{/if}
 	<p class="cp-sr" aria-live="polite" data-testid={`${testid}-live`}>{readout}</p>
-	{#if n > 1}
-		<button
-			type="button"
-			class="cp-toggle"
-			aria-pressed={table}
-			data-testid={`${testid}-toggle`}
-			onclick={() => (table = !table)}
-		>
-			{table ? 'Voir le graphique' : 'Voir en tableau'}
-		</button>
-	{/if}
 </div>
 
 <style>
@@ -601,6 +600,9 @@
 		font: var(--t-small);
 		color: var(--dust);
 	}
+	.cp-sparse {
+		color: var(--dust);
+	}
 	.cp-key {
 		display: inline-flex;
 		align-items: center;
@@ -617,46 +619,6 @@
 	}
 	.cp-empty {
 		font: var(--t-small);
-		color: var(--dust);
-	}
-	.cp-toggle {
-		justify-self: start;
-		min-height: var(--hit-min);
-		font: var(--t-small);
-		font-weight: 600;
-		color: var(--bone);
-		text-decoration: underline;
-		text-underline-offset: 4px;
-	}
-	.cp-toggle:focus-visible {
-		outline: 2px solid var(--coach);
-		outline-offset: 2px;
-	}
-	.cp-table {
-		width: 100%;
-		border-collapse: collapse;
-	}
-	.cp-table th {
-		font: var(--t-label);
-		letter-spacing: var(--t-label-tracking);
-		text-transform: uppercase;
-		color: var(--dust);
-		text-align: left;
-		padding: var(--s-1) var(--s-2) var(--s-1) 0;
-	}
-	.cp-table td {
-		font: var(--t-small);
-		padding: var(--s-2) var(--s-2) var(--s-2) 0;
-		border-top: 1px solid var(--line);
-		vertical-align: top;
-	}
-	.cp-table .num {
-		text-align: right;
-		font-family: var(--f-mono);
-		font-variant-numeric: tabular-nums;
-		white-space: nowrap;
-	}
-	.cp-detail {
 		color: var(--dust);
 	}
 	.cp-sr {

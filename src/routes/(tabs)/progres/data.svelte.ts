@@ -93,6 +93,15 @@ export function progressData(
 				c.sessions === 1 ? 'séance' : 'séances'
 			}, ${c.current ? 'en cours' : WEEK_STATE[c.state]}${c.deload ? ', allègement' : ''}`
 		}));
+	const toRows = (cells: typeof reg.cells) =>
+		[...cells].reverse().map((c) => ({
+			key: String(c.start),
+			cells: [
+				formatShortDate(c.start),
+				String(c.sessions),
+				`${c.current ? 'en cours' : WEEK_STATE[c.state]}${c.deload ? ', allègement' : ''}`
+			]
+		}));
 	const rate = (cells: typeof reg.cells) => {
 		const done = cells.filter((c) => !c.current || c.state === 'met');
 		return { met: done.filter((c) => c.state === 'met').length, count: done.length };
@@ -101,6 +110,7 @@ export function progressData(
 	const cardCells = $derived(reg.cells.slice(-CARD_WEEKS));
 	const weekColumns = $derived(toColumns(cardCells));
 	const weekColumnsFull = $derived(toColumns(reg.cells));
+	const weekRowsFull = $derived(toRows(reg.cells));
 	const cardRate = $derived(rate(cardCells));
 	const fullRate = $derived(rate(reg.cells));
 	const trust = $derived(coachTrust(events, since));
@@ -140,6 +150,9 @@ export function progressData(
 		},
 		get weekColumns() {
 			return weekColumns;
+		},
+		get weekRowsFull() {
+			return weekRowsFull;
 		},
 		get weekColumnsFull() {
 			return weekColumnsFull;

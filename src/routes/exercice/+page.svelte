@@ -172,6 +172,7 @@
 						fadeKey={chartPeriod.value}
 						deloadWeeks={deloads}
 						testid="exercise-chart"
+						exerciseName={ex.name}
 					/>
 				</section>
 			{/if}
