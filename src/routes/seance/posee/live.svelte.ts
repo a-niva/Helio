@@ -77,7 +77,8 @@ export class HandsFree {
 		numbers: [],
 		countSeq: 0,
 		filled: [],
-		keyword: null
+		keyword: null,
+		rejected: null
 	});
 	/** L-13 is showing (2 s after the voice came back). */
 	recovered = $state(false);
@@ -280,6 +281,7 @@ export class HandsFree {
 
 	/** Called on every touch of the session screens: no posture change right after a tap. */
 	noteTap(): void {
+		this.#speaker.cancel();
 		this.#posture?.lock(TAP_LOCK_MS);
 	}
 
@@ -365,7 +367,7 @@ export class HandsFree {
 				personal: settings.voice.personalMappings,
 				log: createVoiceLog({ enabled: settings.voice.log, persistKey: VOICE_LOG_KEY }),
 				onIntent: (intent) => this.#bridge.handleIntent(intent),
-				onUnrecognized: () => this.#bridge.notUnderstood()
+				onRejected: (n) => this.#bridge.rejectNumber(n)
 			});
 			this.voice = controller;
 			await controller.start();
@@ -401,7 +403,14 @@ export class HandsFree {
 		const cur = ctrl.current;
 		if (signal === 0 || !cur || !ctrl.settings.voice.enabled) return;
 		if (ctrl.settings.voice.nextSetAnnouncement !== 'voice') return;
-		void this.#speaker.say(spokenNextSet(cur.setIndex, cur.planned));
+		const prev = ctrl.lastSet;
+		void this.#speaker.say(
+			spokenNextSet(cur.setIndex, cur.planned, {
+				setCount: cur.setCount,
+				name: cur.name,
+				nameChanged: !prev || prev.blockId !== cur.block.blockId
+			})
+		);
 	}
 }
 

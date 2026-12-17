@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { GhostDigits, HoldToConfirm, Icon, PosedLayout, RepColumn, VoiceCounter } from '$lib/ui';
+	import { VT_NAMES } from '$lib/ui/motion';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
 	import SessionHeader from '../SessionHeader.svelte';
@@ -75,7 +76,11 @@
 					<VoiceBanner />
 				{/snippet}
 				{#snippet context()}
-					<span class="name" data-testid="posed-context">
+					<span
+						class="name"
+						data-testid="posed-context"
+						style:view-transition-name={VT_NAMES.exerciseTitle}
+					>
 						{cur.name}{#if ctrl.unilateral}
 							· <span data-testid="side-label">{sideLabel}</span>{/if}
 					</span>
@@ -93,7 +98,7 @@
 					{:else}
 						<!-- 8C: the count on the left, its column on the right (vision v4 §5.2) -->
 						<div class="sp-board">
-							<div class="vt-counter">
+							<div class="vt-counter" style:view-transition-name={VT_NAMES.heroNumber}>
 								<VoiceCounter
 									value={shown}
 									state={counterState}
@@ -102,6 +107,13 @@
 								/>
 							</div>
 							<RepColumn value={shown} min={low} max={high} planned={bridge.count === null} />
+							{#if bridge.rejected}
+								{#key bridge.rejected.at}
+									<span class="rj-num" data-testid="rejected-number" aria-hidden="true">
+										{bridge.rejected.n}&nbsp;?
+									</span>
+								{/key}
+							{/if}
 						</div>
 						<div class="adj">
 							<button
@@ -156,7 +168,6 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		view-transition-name: exercise-title;
 	}
 	.dust {
 		color: var(--dust);
@@ -177,10 +188,34 @@
 		gap: var(--s-3);
 		width: 100%;
 		min-width: 0;
+		position: relative;
+	}
+	.rj-num {
+		/* Top of the board, just left of the rep column: never covers the column or the count */
+		position: absolute;
+		inset-block-start: 0;
+		inset-inline-end: calc(var(--rep-col) + var(--s-3));
+		color: var(--dust);
+		font: 800 48px/1 var(--f-num);
+		white-space: nowrap;
+		pointer-events: none;
+		z-index: 2;
+		animation:
+			rj-fade var(--d-2) ease-out reverse both,
+			rj-fade var(--d-2) ease-in 880ms forwards;
+	}
+	@keyframes rj-fade {
+		to {
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.rj-num {
+			animation: none;
+		}
 	}
 	.vt-counter {
 		flex: none;
-		view-transition-name: counter;
 	}
 	.adj {
 		display: flex;

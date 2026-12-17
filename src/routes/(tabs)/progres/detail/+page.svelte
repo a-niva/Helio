@@ -5,7 +5,14 @@
 	import { resolve } from '$app/paths';
 	import { Chip, Icon, Skeleton } from '$lib/ui';
 	import { getTodayStore } from '$lib/today';
-	import { formatDay, muscleExercises, PERIOD_PHRASE, type BalanceRow } from '$lib/progress';
+	import {
+		formatDay,
+		muscleExercises,
+		muscleWeeks,
+		PERIOD_PHRASE,
+		sparkPoints,
+		type BalanceRow
+	} from '$lib/progress';
 	import { asRoute } from '$lib/settings/nav';
 	import { goBack } from '$lib/nav/back';
 	import { formatNumber } from '$lib/ui/format';
@@ -13,6 +20,9 @@
 	import { chartExercise, chartPeriod } from '$lib/ui/chart/period.svelte';
 	import ChartPro from '$lib/ui/chart/ChartPro.svelte';
 	import PeriodChips from '$lib/ui/chart/PeriodChips.svelte';
+	import ChartTable from '$lib/ui/chart/ChartTable.svelte';
+	import MiniLine from '$lib/ui/chart/MiniLine.svelte';
+	import MuscleWeeks from '$lib/ui/chart/MuscleWeeks.svelte';
 	import SegmentBar from '$lib/ui/chart/SegmentBar.svelte';
 	import WeekColumns from '$lib/ui/chart/WeekColumns.svelte';
 	import { progressData, QUESTIONS, TRUST_PARTS, type QuestionId } from '../data.svelte';
@@ -42,6 +52,13 @@
 	function open(p: ChartProPoint) {
 		void goto(resolve(asRoute(sessionHref(p.id))));
 	}
+	const lastDot = (pts: string) => pts.split(' ').at(-1)?.split(',').map(Number) ?? [0, 0];
+	let chartEl = $state<HTMLElement>();
+	function pickStall(id: string) {
+		chartExercise.value = id;
+		chartEl?.scrollIntoView({ block: 'nearest' });
+	}
+	const RECENT_SESSIONS = 8;
 	const listed = $derived([...data.points].reverse());
 
 	let muscle = $state<string | null>(null);
@@ -98,24 +115,64 @@
 			</div>
 			{#if series}
 				<p class="dv-answer" data-testid="q-progress-answer">{series.answer}</p>
-				<ChartPro
-					points={data.points}
-					unit={series.unit}
-					label={series.answer}
-					haptics={store.settings.feedback.haptics}
-					onopen={open}
-					fadeKey={`${chartPeriod.value}-${data.selected}`}
-					testid="progress-chart"
-				/>
+				<div bind:this={chartEl}>
+					<ChartPro
+						points={data.points}
+						unit={series.unit}
+						label={series.answer}
+						haptics={store.settings.feedback.haptics}
+						onopen={open}
+						fadeKey={`${chartPeriod.value}-${data.selected}`}
+						deloadWeeks={data.deloads}
+						diamonds="records"
+						exerciseName={series.name}
+						testid="progress-chart"
+					/>
+				</div>
 				{#if series.trend && series.weeklyChange !== null}
 					<p class="dv-note" data-testid="trend">
 						Tendance {TREND[series.trend]}, {pct(series.weeklyChange)} par semaine · confiance
 						{series.confidence}&nbsp;sur&nbsp;5
 					</p>
 				{/if}
+				{#if data.stalls.length > 1}
+					<section class="dv-zone" data-testid="stall-list">
+						<h2 class="dv-label">Ça progresse, ça stagne</h2>
+						<ul class="st">
+							{#each data.stalls as r (r.exerciseId)}
+								{@const pts = sparkPoints(r.values, 96, 24, 3)}
+								{@const dot = lastDot(pts)}
+								<li>
+									<button
+										type="button"
+										class="st-row"
+										aria-pressed={r.exerciseId === data.selected}
+										data-testid={`stall-${r.exerciseId}`}
+										data-stable={r.stableWeeks !== null}
+										onclick={() => pickStall(r.exerciseId)}
+									>
+										<span class="st-name">{r.name}</span>
+										<span class="st-fig" aria-label={`${r.figure} sur la période`}>{r.figure}</span>
+										<span class="st-sub">
+											<svg class="st-spark" viewBox="0 0 96 24" aria-hidden="true">
+												{#if r.values.length > 1}<polyline class="st-line" points={pts} />{/if}
+												<circle class="st-dot" cx={dot[0]} cy={dot[1]} r="3" />
+											</svg>
+											{#if r.stableWeeks !== null}
+												<span class="st-badge" data-testid="stall-badge">
+													STABLE DEPUIS {r.stableWeeks}&nbsp;SEM.
+												</span>
+											{/if}
+										</span>
+									</button>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/if}
 				<section class="dv-zone">
 					<h2 class="dv-label">Séances {PERIOD_PHRASE[chartPeriod.value]}</h2>
-					{#each listed as p (p.id)}
+					{#each listed.slice(0, RECENT_SESSIONS) as p (p.id)}
 						<a
 							class="dv-row"
 							href={resolve(asRoute(sessionHref(p.id)))}
@@ -132,6 +189,12 @@
 					{:else}
 						<p class="dv-body">Aucune séance de cet exercice sur cette période.</p>
 					{/each}
+					{#if listed.length > RECENT_SESSIONS}
+						<a class="dv-row" href={resolve(asRoute('/historique'))} data-testid="all-sessions">
+							<span class="dv-grow"><b>Toutes les séances ({listed.length})</b></span>
+							<Icon name="forward" />
+						</a>
+					{/if}
 				</section>
 			{/if}
 		{:else if q === 'equilibre'}
@@ -139,67 +202,94 @@
 			{#if !bal.enough}
 				<Skeleton label="Pas encore de semaine complète" />
 			{:else}
-				<ul class="bl" data-testid="balance-grid">
-					{#each bal.rows as r (r.muscle)}
-						<li class="bl-item">
-							<button
-								type="button"
-								class="bl-row"
-								aria-expanded={muscle === r.muscle}
-								aria-label={balText(r)}
-								data-testid={`balance-${r.muscle}`}
-								onclick={() => (muscle = muscle === r.muscle ? null : r.muscle)}
-							>
-								<span class="bl-head">
-									<span class="bl-name">
-										{#if r.below}<svg class="bl-warn" viewBox="0 0 10 10" aria-hidden="true">
-												<path d="M5 1L9.5 9H.5Z" />
-											</svg>{/if}{r.label}
+				<ChartTable
+					caption="Séries par semaine et par muscle, avec la cible"
+					headers={[
+						{ label: 'Muscle' },
+						{ label: 'Séries / sem.', num: true },
+						{ label: 'Cible', num: true },
+						{ label: 'Sem. sous la cible', num: true }
+					]}
+					rows={bal.rows.map((r) => ({
+						key: r.muscle,
+						cells: [r.label, formatNumber(r.avg), `${r.target}–${r.upper}`, String(r.under)]
+					}))}
+					testid="balance"
+				>
+					<ul class="bl" data-testid="balance-grid">
+						{#each bal.rows as r (r.muscle)}
+							<li class="bl-item">
+								<button
+									type="button"
+									class="bl-row"
+									aria-expanded={muscle === r.muscle}
+									aria-label={balText(r)}
+									data-testid={`balance-${r.muscle}`}
+									onclick={() => (muscle = muscle === r.muscle ? null : r.muscle)}
+								>
+									<span class="bl-head">
+										<span class="bl-name">
+											{#if r.below}<svg class="bl-warn" viewBox="0 0 10 10" aria-hidden="true">
+													<path d="M5 1L9.5 9H.5Z" />
+												</svg>{/if}{r.label}
+										</span>
+										<span class="bl-val">
+											{formatNumber(r.avg)}<small>&nbsp;/&nbsp;{r.target}</small>
+										</span>
 									</span>
-									<span class="bl-val">
-										{formatNumber(r.avg)}<small>&nbsp;/&nbsp;{r.target}</small>
+									<span class="bl-track" aria-hidden="true">
+										<span
+											class="bl-range"
+											style:left={bpct(r.target)}
+											style:width={`calc(${bpct(r.upper)} - ${bpct(r.target)})`}
+										></span>
+										<span class="bl-bar" style:width={bpct(r.avg)}></span>
 									</span>
-								</span>
-								<span class="bl-track" aria-hidden="true">
-									<span
-										class="bl-range"
-										style:left={bpct(r.target)}
-										style:width={`calc(${bpct(r.upper)} - ${bpct(r.target)})`}
-									></span>
-									<span class="bl-bar" style:width={bpct(r.avg)}></span>
-								</span>
-							</button>
-							{#if muscle === r.muscle}
-								{@const list = muscleExercises(data.sets, r.muscle, data.since)}
-								<div class="bl-ex" data-testid="balance-exercises">
-									{#each list as e (e.exerciseId)}
-										<span class="bl-exrow"><span>{e.name}</span><b>{e.sets}</b></span>
-									{:else}
-										<span class="dv-sub">Aucun exercice de ce muscle sur cette période.</span>
-									{/each}
-								</div>
-							{/if}
-						</li>
-					{/each}
-				</ul>
+								</button>
+								{#if muscle === r.muscle}
+									{@const list = muscleExercises(data.sets, r.muscle, data.since)}
+									<MuscleWeeks
+										data={muscleWeeks(r, bal.weekStarts)}
+										label={`${r.label}, séries par semaine, cible ${r.target} à ${r.upper}`}
+										testid="muscle-weeks"
+									/>
+									<div class="bl-ex" data-testid="balance-exercises">
+										{#each list as e (e.exerciseId)}
+											<span class="bl-exrow"><span>{e.name}</span><b>{e.sets}</b></span>
+										{:else}
+											<span class="dv-sub">Aucun exercice de ce muscle sur cette période.</span>
+										{/each}
+									</div>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				</ChartTable>
 				<p class="dv-note">
 					Séries par semaine en moyenne, {PERIOD_PHRASE[chartPeriod.value]}. Bande&nbsp;: la plage
-					visée. Touche un muscle pour voir les exercices qui comptent.
+					visée. Touche un muscle pour voir ses semaines et les exercices qui comptent.
 				</p>
 			{/if}
 		{:else if q === 'regularite'}
 			<p class="dv-answer" data-testid="q-regular-answer">{data.reg.answer}</p>
-			{#if data.weekColumns.length}
+			{#if data.weekColumnsFull.length}
 				<p class="dv-figure">
-					{data.weeksMet}/{data.weeksCount}<small>&nbsp;semaines au rythme</small>
+					{data.weeksMetFull}/{data.weeksCountFull}<small>&nbsp;semaines au rythme</small>
 				</p>
-				<WeekColumns
-					columns={data.weekColumns}
-					goal={data.goal}
-					label={`Séances par semaine, objectif ${data.goal}`}
-					size="full"
-					testid="weeks-detail"
-				/>
+				<ChartTable
+					caption={`Séances par semaine, objectif ${data.goal}`}
+					headers={[{ label: 'Semaine du' }, { label: 'Séances', num: true }, { label: 'État' }]}
+					rows={data.weekRowsFull}
+					testid="weeks"
+				>
+					<WeekColumns
+						columns={data.weekColumnsFull}
+						goal={data.goal}
+						label={`Séances par semaine, objectif ${data.goal}`}
+						size="full"
+						testid="weeks-detail"
+					/>
+				</ChartTable>
 			{/if}
 			<a class="dv-row" href={resolve(asRoute('/historique'))} data-testid="to-calendar">
 				<span class="dv-grow"><b>Voir le calendrier</b></span>
@@ -207,7 +297,37 @@
 			</a>
 		{:else}
 			<p class="dv-answer" data-testid="q-coach-answer">{trust.answer}</p>
-			<SegmentBar parts={TRUST_PARTS(trust)} size="tall" testid="coach-bars" />
+			<ChartTable
+				caption="Suggestions du coach, gardées, modifiées ou refusées"
+				headers={[
+					{ label: 'Réponse' },
+					{ label: 'Nombre', num: true },
+					{ label: 'Part', num: true }
+				]}
+				rows={TRUST_PARTS(trust).map((p) => ({
+					key: p.key,
+					cells: [
+						p.label,
+						String(p.value),
+						trust.total ? `${Math.round((100 * p.value) / trust.total)}${NBSP}%` : '—'
+					]
+				}))}
+				testid="coach"
+			>
+				<SegmentBar parts={TRUST_PARTS(trust)} size="tall" testid="coach-bars" />
+			</ChartTable>
+			{#if trust.running.length > 1}
+				<section class="dv-zone" data-testid="trust-curve">
+					<h2 class="dv-label">Part de suggestions gardées</h2>
+					<MiniLine
+						values={trust.running.map((v) => Math.round(v))}
+						reference={100}
+						highlightBest={false}
+						unit={`${NBSP}%`}
+						label={`Part de suggestions gardées au fil du temps, ${Math.round(trust.running[0])}${NBSP}% puis ${Math.round(trust.running.at(-1) ?? 0)}${NBSP}%`}
+					/>
+				</section>
+			{/if}
 			<section class="dv-zone">
 				<h2 class="dv-label">Dernières suggestions</h2>
 				{#each trust.recent as s (s.id)}
@@ -360,6 +480,74 @@
 	}
 	.dv-out.modified {
 		color: var(--coach);
+	}
+	.st {
+		list-style: none;
+		display: grid;
+	}
+	.st-row {
+		width: 100%;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--s-1) var(--s-3);
+		min-height: var(--hit-session);
+		padding: var(--s-2) 0;
+		border-bottom: 1px solid var(--line);
+		text-align: left;
+	}
+	.st-sub {
+		grid-column: 1 / -1;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.st-row[aria-pressed='true'] .st-name {
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 4px;
+	}
+	.st-row:focus-visible {
+		outline: 3px solid var(--coach);
+		outline-offset: 2px;
+	}
+	.st-name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font: var(--t-body);
+		font-weight: 600;
+	}
+	.st-badge {
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
+		color: var(--dust);
+		border: 1px solid var(--line);
+		border-radius: var(--r-1);
+		padding: 0 var(--s-2);
+	}
+	.st-spark {
+		width: 96px;
+		height: 24px;
+		overflow: visible;
+	}
+	.st-line {
+		fill: none;
+		stroke: var(--bone);
+		stroke-width: 2;
+		stroke-linejoin: round;
+		stroke-linecap: round;
+	}
+	.st-dot {
+		fill: var(--bone);
+		stroke: var(--floor);
+		stroke-width: 2;
+	}
+	.st-fig {
+		font: 800 22px/1 var(--f-num);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
 	.bl {
 		list-style: none;

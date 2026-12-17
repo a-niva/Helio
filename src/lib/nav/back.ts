@@ -38,6 +38,11 @@ export function nextDepth(
 	return depth;
 }
 
+/** True while a `goReplace` navigation is in flight (no animation for it). */
+export function isReplaceNavigation(): boolean {
+	return replaceNext;
+}
+
 /** Call once from the root layout (component init). */
 export function trackNavDepth(): void {
 	afterNavigate((nav) => {

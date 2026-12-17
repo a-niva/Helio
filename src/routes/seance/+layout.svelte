@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { Button, Sheet, UndoToast } from '$lib/ui';
+	import { VT_NAMES } from '$lib/ui/motion';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
 	import CorrectionSheet from './CorrectionSheet.svelte';
@@ -46,7 +47,7 @@
 
 <svelte:head><title>Helio — séance</title></svelte:head>
 
-<div class="seance">
+<div class="seance" style:--vt-session-header={VT_NAMES.sessionHeader}>
 	{#if ctrl.ready && hf.ready}
 		{#if hf.promptDue}
 			<MicPreprompt />
@@ -100,6 +101,10 @@
 </div>
 
 <style>
+	/* The header keeps its place across a route change (one header per screen). */
+	.seance :global(.shead) {
+		view-transition-name: var(--vt-session-header);
+	}
 	.seance {
 		--why-hit: var(--hit-session);
 		display: flex;
@@ -166,7 +171,7 @@
 		background: var(--bone);
 		pointer-events: none;
 		z-index: 40;
-		animation: veil 160ms linear forwards;
+		animation: veil var(--d-3) var(--e-out) forwards;
 	}
 	@keyframes veil {
 		from {

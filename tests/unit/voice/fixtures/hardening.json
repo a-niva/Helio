@@ -1,0 +1,453 @@
+[
+	{
+		"name": "stop 20 s after the last rep is stale",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un",
+				"final": true,
+				"t": 500
+			},
+			{
+				"text": "deux",
+				"final": true,
+				"t": 1500
+			},
+			{
+				"text": "trois",
+				"final": true,
+				"t": 2500
+			},
+			{
+				"text": "stop",
+				"final": true,
+				"t": 22500
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			}
+		],
+		"count": 3,
+		"phaseEnd": "set"
+	},
+	{
+		"name": "stop just inside the freshness window validates",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un",
+				"final": true,
+				"t": 500
+			},
+			{
+				"text": "deux",
+				"final": true,
+				"t": 1500
+			},
+			{
+				"text": "stop",
+				"final": true,
+				"t": 9400
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 2,
+		"phaseEnd": "correction"
+	},
+	{
+		"name": "stop right after the last rep validates at once",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un",
+				"final": true,
+				"t": 500
+			},
+			{
+				"text": "deux",
+				"final": true,
+				"t": 1500
+			},
+			{
+				"text": "stop",
+				"final": false,
+				"t": 2100
+			},
+			{
+				"text": "stop",
+				"final": true,
+				"t": 2100
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 2,
+		"phaseEnd": "correction"
+	},
+	{
+		"name": "stop stop in quick succession validates once",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un",
+				"final": true,
+				"t": 500
+			},
+			{
+				"text": "deux",
+				"final": true,
+				"t": 1500
+			},
+			{
+				"text": "stop",
+				"final": true,
+				"t": 2000
+			},
+			{
+				"text": "stop",
+				"final": true,
+				"t": 2300
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 2,
+		"phaseEnd": "correction"
+	},
+	{
+		"name": "annule right after stop is ignored (cooldown)",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un",
+				"final": true,
+				"t": 500
+			},
+			{
+				"text": "deux",
+				"final": true,
+				"t": 1500
+			},
+			{
+				"text": "stop",
+				"final": true,
+				"t": 2000
+			},
+			{
+				"text": "annule",
+				"final": true,
+				"t": 2400
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 2,
+		"phaseEnd": "correction"
+	},
+	{
+		"name": "annule after the cooldown still undoes",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un",
+				"final": true,
+				"t": 500
+			},
+			{
+				"text": "deux",
+				"final": true,
+				"t": 1500
+			},
+			{
+				"text": "stop",
+				"final": true,
+				"t": 2000
+			},
+			{
+				"text": "annule",
+				"final": true,
+				"t": 3000
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			},
+			{
+				"type": "undo"
+			}
+		],
+		"count": 2,
+		"phaseEnd": "set"
+	},
+	{
+		"name": "a stale stop is ignored but a fresh rep re-arms it",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un",
+				"final": true,
+				"t": 500
+			},
+			{
+				"text": "deux",
+				"final": true,
+				"t": 1500
+			},
+			{
+				"text": "stop",
+				"final": true,
+				"t": 20000
+			},
+			{
+				"text": "trois",
+				"final": true,
+				"t": 21000
+			},
+			{
+				"text": "stop",
+				"final": true,
+				"t": 22000
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "validate"
+			}
+		],
+		"count": 3,
+		"phaseEnd": "correction"
+	},
+	{
+		"name": "gap 5 then 9, 10 resyncs on 10",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux trois quatre cinq",
+				"final": true,
+				"t": 3000
+			},
+			{
+				"text": "neuf",
+				"final": true,
+				"t": 8000
+			},
+			{
+				"text": "neuf dix",
+				"final": true,
+				"t": 8500
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 10,
+				"filled": []
+			}
+		],
+		"count": 10,
+		"phaseEnd": "set"
+	},
+	{
+		"name": "5 then 9, long silence, 14 stays at 5",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux trois quatre cinq",
+				"final": true,
+				"t": 3000
+			},
+			{
+				"text": "neuf",
+				"final": true,
+				"t": 8000
+			},
+			{
+				"text": "quatorze",
+				"final": true,
+				"t": 28000
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 4,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 5,
+				"filled": []
+			}
+		],
+		"count": 5,
+		"phaseEnd": "set"
+	},
+	{
+		"name": "isolated far number is ignored",
+		"phase": "set",
+		"events": [
+			{
+				"text": "un deux trois",
+				"final": true,
+				"t": 2000
+			},
+			{
+				"text": "quinze",
+				"final": true,
+				"t": 4000
+			}
+		],
+		"intents": [
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 3,
+				"filled": []
+			}
+		],
+		"count": 3,
+		"phaseEnd": "set"
+	}
+]

@@ -1,9 +1,26 @@
 import type { Keyword, LexItem, PersonalMapping, VoiceIntent, VoicePhase } from '$lib/domain/voice';
-import { createCounter } from './counter';
+import { createCounter, createResync } from './counter';
 import { buildLexicon, type Lexicon } from './lexicon';
 import { parse, weakWordOf } from './parser';
 
 export const CORRECTION_WINDOW_MS = 10_000;
+/** « stop » only validates if a rep was counted less than this long ago. */
+export const STOP_FRESH_MS = 8000;
+/** After a keyword is executed, further keywords are ignored for this long. */
+export const KEYWORD_COOLDOWN_MS = 800;
+
+/** What happened during one set, handed out with the `validate` intent (voice journal). */
+export interface SetStats {
+	countedByVoice: number;
+	filled: number;
+	/** Rejected numbers, stale or repeated keywords. */
+	ignored: number;
+	final: number;
+	firstCountAt: number | null;
+	/** Time of every counted rep (resyncs included). */
+	repAts: number[];
+	stopAt: number;
+}
 
 export interface VoiceSessionOptions {
 	/** Prebuilt lexicon; otherwise built from `personal`. */
@@ -19,6 +36,10 @@ export interface FeedResult {
 	log: string[];
 	/** Count steps reached by this result, for the recognition stats (S20). */
 	counted: CountedStep[];
+	/** Strong numbers rejected as out of sequence (shown « 14 ? » on the posed screen). */
+	rejected: number[];
+	/** Set on the result that carries a `validate` intent. */
+	summary?: SetStats;
 }
 
 export interface CountedStep {
@@ -51,9 +72,30 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 	const lexicon = opts.lexicon ?? buildLexicon(opts.personal ?? []);
 	const windowMs = opts.correctionWindowMs ?? CORRECTION_WINDOW_MS;
 	const counter = createCounter();
+	const resync = createResync();
 
 	let phase: VoicePhase = opts.initialPhase ?? 'idle';
 	let windowStart = 0;
+	let lastRepAt: number | null = null;
+	let sentenceId = 0;
+	let lastKeywordAt = -Infinity;
+	let stats = newStats();
+
+	function newStats() {
+		return {
+			countedByVoice: 0,
+			filled: 0,
+			ignored: 0,
+			firstCountAt: null as number | null,
+			repAts: [] as number[]
+		};
+	}
+
+	function resetStats() {
+		lastRepAt = null;
+		resync.clear();
+		stats = newStats();
+	}
 
 	// Utterance state, cleared by a final result.
 	let sentenceActive = false;
@@ -67,6 +109,7 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 	const logged = new Set<string>();
 
 	function closeSentence() {
+		sentenceId++;
 		sentenceActive = false;
 		sentenceStartCur = 0;
 		base = 0;
@@ -84,7 +127,10 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 		if (next === phase && next !== 'correction') return;
 		phase = next;
 		base = seen;
-		if (next === 'set' && !o.keepCount) counter.reset();
+		if (next === 'set' && !o.keepCount) {
+			counter.reset();
+			resetStats();
+		} else if (next === 'set') lastRepAt = now;
 		if (next === 'correction') windowStart = now;
 	}
 
@@ -92,6 +138,8 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 		const intents: VoiceIntent[] = [];
 		const log: string[] = [];
 		const steps: CountedStep[] = [];
+		const rejected: number[] = [];
+		let summary: SetStats | undefined;
 		tick(now);
 
 		if (!sentenceActive) {
@@ -111,12 +159,28 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 		};
 
 		const keyword = (kw: Keyword) => {
+			if (kw !== 'no' && now - lastKeywordAt < KEYWORD_COOLDOWN_MS) {
+				log.push(`ignored: ${kw} cooldown`);
+				stats.ignored++;
+				return;
+			}
+			const before = intents.length;
+			run(kw);
+			if (intents.length > before) lastKeywordAt = now;
+		};
+
+		const run = (kw: Keyword) => {
 			switch (phase) {
 				case 'set':
 					if (kw === 'stop' && counter.cur < 1) {
 						log.push('ignored: stop at 0');
+					} else if (kw === 'stop' && (lastRepAt === null || now - lastRepAt >= STOP_FRESH_MS)) {
+						const s = lastRepAt === null ? 0 : (now - lastRepAt) / 1000;
+						log.push(`ignored: stop stale (${s.toFixed(1)} s)`);
+						stats.ignored++;
 					} else if (kw === 'stop') {
 						intents.push({ type: 'validate' });
+						summary = { ...stats, repAts: [...stats.repAts], final: counter.cur, stopAt: now };
 						log.push(`stop → validate (${counter.cur})`);
 						phase = 'correction';
 						windowStart = now;
@@ -180,10 +244,34 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 						weakWord: item.weak ? weakWordOf(item) : undefined
 					});
 					log.push(`count ${r.n}${r.filled.length ? ` (filled ${r.filled.join(', ')})` : ''}`);
+					lastRepAt = now;
+					resync.clear();
+					stats.countedByVoice++;
+					stats.filled += r.filled.length;
+					stats.firstCountAt ??= now;
+					stats.repAts.push(now);
 				} else if (r.type === 'announce') {
 					intents.push({ type: 'announce_total', n: r.n });
+					lastRepAt = now;
 					log.push(`total announced ${r.n}`);
-				} else if (!r.silent) logOnce(`${i}:${r.reason}`, `ignored: ${r.reason}`);
+				} else if (!r.silent) {
+					const key = `${i}:${r.reason}`;
+					const first = !logged.has(key);
+					logOnce(key, `ignored: ${r.reason}`);
+					if (first) stats.ignored++;
+					if (!item.weak) {
+						const to = resync.offer(r.n, counter.cur, now, sentenceId);
+						if (to !== null) {
+							counter.set(to);
+							intents.push({ type: 'count', n: to, filled: [] });
+							log.push(`resync ${to}`);
+							lastRepAt = now;
+							stats.countedByVoice++;
+							stats.firstCountAt ??= now;
+							stats.repAts.push(now);
+						} else if (first) rejected.push(r.n);
+					}
+				}
 			} else if (phase === 'correction') {
 				const prev = items[i - 1];
 				const afterNo = prev?.kind === 'keyword' && prev.kw === 'no';
@@ -210,7 +298,7 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 		}
 		seen = items.length;
 		if (isFinal) closeSentence();
-		return { intents, log, counted: steps };
+		return { intents, log, counted: steps, rejected, summary };
 	}
 
 	return {
@@ -219,6 +307,7 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 		tick,
 		reset() {
 			counter.reset();
+			resetStats();
 			closeSentence();
 		},
 		getCount: () => counter.cur,

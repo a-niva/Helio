@@ -2,6 +2,7 @@ import type { EffectiveSet } from '$lib/db';
 import type { Equipment } from '$lib/domain';
 import type { ChartProPoint } from '$lib/ui/chart';
 import { formatNumber } from '$lib/ui/format';
+import { startOfDay } from './calendar';
 import { summarizeSets } from './history';
 import { answerFor, type ExerciseSeries } from './series';
 
@@ -33,7 +34,8 @@ export function sessionDetails(
 /** Points of ChartPro for an exercise series, with the sets of each session as detail. */
 export function seriesChartPoints(
 	series: Pick<ExerciseSeries, 'points'>,
-	details: ReadonlyMap<string, string>
+	details: ReadonlyMap<string, string>,
+	coachByDay: ReadonlyMap<number, string> = new Map()
 ): ChartProPoint[] {
 	return series.points.map((p) => ({
 		id: p.sessionId,
@@ -43,7 +45,8 @@ export function seriesChartPoints(
 		high: p.high,
 		record: p.record,
 		date: p.label,
-		detail: details.get(p.sessionId)
+		detail: details.get(p.sessionId),
+		coach: coachByDay.get(startOfDay(p.at))
 	}));
 }
 

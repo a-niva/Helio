@@ -32,8 +32,8 @@ function monthKey(at: number): string {
 	return `${d.getFullYear()}-${d.getMonth()}`;
 }
 
-/** Local Monday of every accepted deload. */
-function deloadWeeks(events: readonly HelioEvent[]): Set<number> {
+/** Local Monday of every accepted deload (drawn as bands by the detailed charts). */
+export function deloadWeeks(events: readonly HelioEvent[]): Set<number> {
 	const out = new Set<number>();
 	for (const e of events)
 		if (e.type === 'DeloadDecision' && e.payload.decision === 'accepted')

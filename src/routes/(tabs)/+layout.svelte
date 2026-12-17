@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { asRoute } from '$lib/settings/nav';
+	import { VT_NAMES } from '$lib/ui/motion';
 	import '$lib/today/l10.css';
 
 	let { children } = $props();
@@ -19,7 +20,12 @@
 
 <div class="tabs-shell l10">
 	<div class="content">{@render children()}</div>
-	<nav class="tabs" aria-label="Onglets" data-testid="tabs">
+	<nav
+		class="tabs"
+		aria-label="Onglets"
+		data-testid="tabs"
+		style:view-transition-name={VT_NAMES.tabs}
+	>
 		{#each TABS as t (t.href)}
 			{@const on = page.url.pathname.startsWith(t.href)}
 			<a

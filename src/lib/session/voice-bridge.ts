@@ -9,6 +9,8 @@ export const KEYWORD_FLASH_MS = 1000;
 export const HEARD_NUMBERS = 3;
 /** Minimum gap between two « not understood » sounds. */
 export const NOT_UNDERSTOOD_MIN_MS = 3000;
+/** How long a rejected number (« 14 ? ») stays on the posed screen. */
+export const REJECTED_SHOW_MS = 1000;
 
 type SessionPhase = 'idle' | 'set' | 'rest' | 'hold_ready' | 'hold' | 'summary';
 
@@ -69,6 +71,8 @@ export interface BridgeState {
 	filled: readonly number[];
 	/** Keyword label on screen for 1 s (L-07), else null. */
 	keyword: string | null;
+	/** A number heard out of sequence and refused, shown 1 s as « 14 ? ». */
+	rejected: { n: number; at: number } | null;
 }
 
 /** What the bridge reads from the session, taken in one go so a reactive effect tracks it. */
@@ -115,6 +119,8 @@ export interface VoiceBridge {
 	apply(s: PhaseSnapshot, force?: boolean): void;
 	sync(force?: boolean): void;
 	handleIntent(intent: VoiceIntent): void;
+	/** A strong number was heard out of sequence: shown beside the counter, soft sound. */
+	rejectNumber(n: number): void;
 	/** Speech that was neither a number nor a command: soft sound, at most once per 3 s. */
 	notUnderstood(): void;
 	/** `±` of the posed screen: adjusts the reps that "stop" or a long press will log. */
@@ -136,7 +142,14 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 	const now = deps.now ?? Date.now;
 	let lastNotUnderstood = -Infinity;
 
-	let state: BridgeState = { count: null, numbers: [], countSeq: 0, filled: [], keyword: null };
+	let state: BridgeState = {
+		count: null,
+		numbers: [],
+		countSeq: 0,
+		filled: [],
+		keyword: null,
+		rejected: null
+	};
 	const subs = new Set<(s: BridgeState) => void>();
 	let lastKey = '';
 	let restPos = '';
@@ -144,6 +157,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 	let filledAll: number[] = [];
 	let announced = false;
 	let cancelFlash: (() => void) | null = null;
+	let cancelRejected: (() => void) | null = null;
 
 	function set(patch: Partial<BridgeState>) {
 		state = { ...state, ...patch };
@@ -305,6 +319,16 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 				}
 			}
 		},
+		rejectNumber(n) {
+			if (session.phase !== 'set' || session.sideSwitching) return;
+			cancelRejected?.();
+			set({ rejected: { n, at: now() } });
+			cancelRejected = schedule(() => {
+				cancelRejected = null;
+				set({ rejected: null });
+			}, REJECTED_SHOW_MS);
+			this.notUnderstood();
+		},
 		notUnderstood() {
 			const t = now();
 			if (t - lastNotUnderstood < NOT_UNDERSTOOD_MIN_MS) return;
@@ -320,6 +344,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 		},
 		destroy() {
 			cancelFlash?.();
+			cancelRejected?.();
 			subs.clear();
 		}
 	};

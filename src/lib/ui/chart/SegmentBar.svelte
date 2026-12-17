@@ -48,10 +48,10 @@
 			{/if}
 		{/each}
 	</div>
-	<ul class="sb-legend" aria-hidden="true">
+	<ul class="sb-legend">
 		{#each parts as p, i (p.key)}
 			<li>
-				<i class="sb-key {p.tone}"></i>{p.label}
+				<i class="sb-key {p.tone}" aria-hidden="true"></i>{p.label}
 				<b>{p.value}</b>{#if size === 'tall' && total > 0}<span class="sb-pct">
 						{pcts[i]}&nbsp;%
 					</span>{/if}

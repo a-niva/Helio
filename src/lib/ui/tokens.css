@@ -185,6 +185,7 @@
 
 @media (prefers-reduced-motion: reduce) {
 	:root {
+		--d-3: 120ms;
 		--d-4: 120ms;
 		--d-5: 120ms;
 	}

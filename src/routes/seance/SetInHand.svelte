@@ -12,6 +12,7 @@
 	import LoadStepper from './LoadStepper.svelte';
 	import SessionHeader from './SessionHeader.svelte';
 	import SideSwitch from './SideSwitch.svelte';
+	import { VT_NAMES } from '$lib/ui/motion';
 	import { getHandsFree } from './posee/live.svelte';
 	import { coachDelta, lastTimeShort } from './seance-view';
 
@@ -137,7 +138,7 @@
 		</div>
 	{:else}
 		<div class="scroll" data-testid="set-hand">
-			<h1 class="sih-name">{cur.name}</h1>
+			<h1 class="sih-name" style:view-transition-name={VT_NAMES.exerciseTitle}>{cur.name}</h1>
 			<p class="sih-meta">
 				Série {cur.setIndex + 1}/{cur.setCount} · {range}&nbsp;reps{#if planned.rirTarget !== null}
 					· {planned.rirTarget}&nbsp;en&nbsp;réserve{/if}{#if showWhy}<button
@@ -193,7 +194,11 @@
 					<span class="label">Répétitions</span>
 					{#if repsPill}<CoachBadge text={repsPill} onclick={() => (whyOpen = true)} />{/if}
 				</div>
-				<div class="sih-val sih-counter" data-testid="counter">
+				<div
+					class="sih-val sih-counter"
+					data-testid="counter"
+					style:view-transition-name={VT_NAMES.heroNumber}
+				>
 					<Stepper
 						label="Répétitions"
 						bind:value={() => draft.reps ?? 0, (v) => ctrl.setDraft({ reps: v })}
@@ -284,7 +289,6 @@
 		-webkit-box-orient: vertical;
 		overflow: hidden;
 		overflow-wrap: anywhere;
-		view-transition-name: exercise-title;
 	}
 	.sih-meta {
 		margin-top: var(--s-2);
@@ -360,9 +364,6 @@
 	}
 	.sih-val {
 		margin-top: var(--s-2);
-	}
-	.sih-counter {
-		view-transition-name: counter;
 	}
 	/* « Dernière fois » as a comparison line right under the ± (fills the old central gap) */
 	.sih-last {

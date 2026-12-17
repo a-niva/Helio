@@ -299,6 +299,7 @@ describe('stop and the correction window', () => {
 		r.say('un deux trois quatre', true);
 		r.say('un deux trois quatre stop', true);
 		toRest(r, 4);
+		r.advance(1000); // past the keyword cooldown
 		r.say('annule', true);
 		expect(r.session.calls.at(-1)).toBe('undo voice_counted');
 		expect(r.sounds).toContain('cancel');
@@ -372,6 +373,7 @@ describe('isometric', () => {
 		expect(r.session.calls).toEqual(['startHold']);
 		r.session.holdCountingDown = true;
 		r.bridge.sync();
+		r.advance(1000); // past the keyword cooldown
 		r.say('stop', true);
 		expect(r.session.calls.at(-1)).toBe('cancelHold');
 
@@ -380,6 +382,7 @@ describe('isometric', () => {
 		expect(r.vs.getPhase()).toBe('hold_ready');
 		r.session.phase = 'hold';
 		r.bridge.sync();
+		r.advance(1000);
 		r.say('stop', true);
 		expect(r.session.calls.at(-1)).toBe('stopHold voice_counted');
 	});
@@ -438,5 +441,28 @@ describe('not understood sound', () => {
 		r.advance(200);
 		r.bridge.notUnderstood();
 		expect(r.sounds.filter((s) => s === 'not_understood')).toHaveLength(2);
+	});
+});
+
+describe('rejected number', () => {
+	it('shows « n ? » for 1 s and rings once', () => {
+		const r = rig();
+		r.bridge.rejectNumber(14);
+		expect(r.bridge.state.rejected?.n).toBe(14);
+		expect(r.sounds.filter((s) => s === 'not_understood')).toHaveLength(1);
+		r.advance(999);
+		expect(r.bridge.state.rejected?.n).toBe(14);
+		r.advance(2);
+		expect(r.bridge.state.rejected).toBeNull();
+	});
+
+	it('does not move the counter and is throttled to one sound per 3 s', () => {
+		const r = rig();
+		r.bridge.rejectNumber(14);
+		r.advance(500);
+		r.bridge.rejectNumber(15);
+		expect(r.bridge.state.count).toBeNull();
+		expect(r.bridge.state.rejected?.n).toBe(15);
+		expect(r.sounds.filter((s) => s === 'not_understood')).toHaveLength(1);
 	});
 });
