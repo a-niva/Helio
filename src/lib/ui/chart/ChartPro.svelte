@@ -6,9 +6,12 @@
 		diamondPath,
 		linearTrend,
 		markerIndices,
+		monthTicks,
 		nearestIndex,
 		niceAxis,
+		pauseText,
 		placeTip,
+		splitOnPause,
 		stepIndex,
 		type ChartProPoint
 	} from '$lib/ui/chart';
@@ -46,6 +49,8 @@
 	const INSET = 8;
 	const PULSE_GAP_MS = 80;
 	const CHAR_W = 8;
+	/** Past ten weeks the X axis switches from dates to one tick per month. */
+	const LONG_MS = 70 * 86_400_000;
 	const NBSP = ' ';
 
 	let width = $state(0);
@@ -81,21 +86,39 @@
 	const xs = $derived(points.map((p) => px(p.at)));
 	const ys = $derived(points.map((p) => py(p.y)));
 	const best = $derived(bestPointIndex(points.map((p) => p.y)));
-	const line = $derived(xs.map((x, i) => `${x},${ys[i]}`).join(' '));
-	const area = $derived(n > 1 ? `${xs[0]},${base} ${line} ${xs[n - 1]},${base}` : '');
+	// A pause of more than two weeks cuts the line: one polyline per run, no joining segment.
+	const split = $derived(splitOnPause(points.map((p) => p.at)));
+	const runs = $derived(
+		split.segments
+			.filter(([a, b]) => b > a)
+			.map(([a, b]) => {
+				const pts = xs.slice(a, b + 1).map((x, k) => `${x},${ys[a + k]}`);
+				return {
+					a,
+					b,
+					line: pts.join(' '),
+					area: `${xs[a]},${base} ${pts.join(' ')} ${xs[b]},${base}`
+				};
+			})
+	);
 	const hasBand = $derived(
 		n > 1 && points.some((p) => p.low !== undefined && p.high !== undefined && p.high > p.low)
 	);
-	const band = $derived(
+	const bands = $derived(
 		hasBand
-			? [
-					...points.map((p, i) => `${xs[i]},${py(p.high ?? p.y)}`),
-					...points.map((p, i) => `${xs[i]},${py(p.low ?? p.y)}`).reverse()
-				].join(' ')
-			: ''
+			? runs.map((r) => {
+					const idx = Array.from({ length: r.b - r.a + 1 }, (_, k) => r.a + k);
+					return [
+						...idx.map((i) => `${xs[i]},${py(points[i].high ?? points[i].y)}`),
+						...idx.map((i) => `${xs[i]},${py(points[i].low ?? points[i].y)}`).reverse()
+					].join(' ');
+				})
+			: []
 	);
 	const trend = $derived(linearTrend(points));
-	const dots = $derived(markerIndices(n, [n - 1, best]));
+	// a run of one point has no line: it keeps its dot even on a dense series
+	const lone = $derived(split.segments.filter(([a, b]) => a === b).map(([a]) => a));
+	const dots = $derived(markerIndices(n, [n - 1, best, ...lone]));
 	const red = $derived(
 		diamonds === 'records'
 			? points.flatMap((p, i) => (p.record ? [i] : []))
@@ -107,6 +130,12 @@
 	const xLabels = $derived.by(() => {
 		if (n === 0) return [];
 		if (n === 1) return [{ x: xs[0], text: points[0].date, anchor: 'middle' }];
+		if (t1 - t0 > LONG_MS)
+			return monthTicks(t0, t1, px, { minX: 0, maxX: W - R + 4 }).map((m) => ({
+				x: m.x,
+				text: m.text,
+				anchor: 'middle'
+			}));
 		const out = [
 			{ x: xs[0], text: points[0].date, anchor: 'start' },
 			{ x: xs[n - 1], text: last.date, anchor: 'end' }
@@ -122,13 +151,21 @@
 	});
 
 	const sel = $derived(active >= 0 && active < n ? points[active] : null);
+	const pause = $derived(
+		sel && split.pauses.has(active) ? pauseText(split.pauses.get(active)!) : ''
+	);
 	const tip = $derived(
 		sel ? placeTip({ x: xs[active], y: ys[active], tipW, tipH, width: W, height: H, top: 0 }) : null
 	);
 	const valueText = (p: ChartProPoint) => `${fmt(p.y)}${NBSP}${unit}`;
 	const readout = $derived(
 		sel
-			? [`${sel.date}${NBSP}: ${valueText(sel)}`, sel.detail, sel.record ? 'record' : null]
+			? [
+					`${sel.date}${NBSP}: ${valueText(sel)}`,
+					pause || null,
+					sel.detail,
+					sel.record ? 'record' : null
+				]
 					.filter(Boolean)
 					.join(', ')
 			: ''
@@ -257,9 +294,17 @@
 						</text>
 					{/each}
 					{#if hasBand}
-						<polygon class="cp-band" points={band} data-testid="chart-band" />
+						{#each bands as b, k (k)}
+							<polygon
+								class="cp-band"
+								points={b}
+								data-testid={k === 0 ? 'chart-band' : undefined}
+							/>
+						{/each}
 					{/if}
-					<polygon class="cp-area" points={area} />
+					{#each runs as r (r.a)}
+						<polygon class="cp-area" points={r.area} />
+					{/each}
 					{#if trend}
 						<line
 							class="cp-trend"
@@ -270,7 +315,9 @@
 							data-testid="chart-trend"
 						/>
 					{/if}
-					<polyline class="cp-line" points={line} />
+					{#each runs as r (r.a)}
+						<polyline class="cp-line" points={r.line} />
+					{/each}
 					{#each dots as i (i)}
 						{#if !redSet.has(i)}
 							<circle class="cp-dot" cx={xs[i]} cy={ys[i]} r="4" />
@@ -280,7 +327,7 @@
 						<path class="cp-best" d={diamondPath(xs[i], ys[i], 6)} data-testid="chart-record" />
 					{/each}
 					<text class="cp-last" x={xs[n - 1] + INSET + 2} y={ys[n - 1] + 5}>{lastText}</text>
-					{#each xLabels as l (l.anchor)}
+					{#each xLabels as l (`${l.x}-${l.text}`)}
 						<text class="cp-tick" x={l.x} y={H - 6} text-anchor={l.anchor}>{l.text}</text>
 					{/each}
 					{#if sel}
@@ -309,6 +356,7 @@
 					<span class="cp-date">
 						{sel.date}{#if sel.record}<span class="cp-rec"> {NBSP}◆{NBSP}record</span>{/if}
 					</span>
+					{#if pause}<span class="cp-tip-pause">{pause}</span>{/if}
 					{#if sel.detail}<span class="cp-tip-detail">{sel.detail}</span>{/if}
 				</div>
 			{/if}
@@ -474,6 +522,10 @@
 	}
 	.cp-rec {
 		color: var(--pr-text);
+	}
+	.cp-tip-pause {
+		font: var(--t-small);
+		color: var(--dust-on-slab);
 	}
 	.cp-tip-detail {
 		font: var(--t-small);

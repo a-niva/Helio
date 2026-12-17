@@ -87,7 +87,7 @@
 		return exerciseSeries(ctx, id, {
 			sets,
 			recordSessions: recordSessionsOf(findRecords(allSets, store.equipment), id),
-			maxPoints: 120
+			maxPoints: Infinity
 		});
 	});
 	const details = $derived(sessionDetails(sets, store.equipment));

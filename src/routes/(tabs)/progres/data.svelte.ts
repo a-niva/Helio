@@ -19,8 +19,6 @@ import {
 } from '$lib/progress';
 
 export const MIN_SESSIONS = 3;
-/** Points replayed for one curve: enough for two years of weekly sessions. */
-const MAX_CURVE_POINTS = 120;
 const NBSP = ' ';
 
 const WEEK_STATE = { met: 'au rythme', partial: 'en partie', none: 'pause' } as const;
@@ -55,7 +53,7 @@ export function progressData(
 		const series = exerciseSeries(ctx, selected, {
 			sets: exSets,
 			recordSessions: recordSessionsOf(records, selected),
-			maxPoints: MAX_CURVE_POINTS
+			maxPoints: Infinity
 		});
 		return series ? { series, details: sessionDetails(exSets, store.equipment) } : null;
 	});

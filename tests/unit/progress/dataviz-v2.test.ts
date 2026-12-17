@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { effectiveSets } from '$lib/db';
+import { exerciseSeries, seriesChartPoints } from '$lib/progress';
+import { splitOnPause } from '$lib/ui/chart';
+import { DAY, EQUIPMENT, NOW, SETTINGS, kgLoad, result, sessionEvents } from './fixtures';
+
+describe('full history', () => {
+	it('keeps 120 sessions when uncapped and detects the pause', async () => {
+		const { EXERCISES } = await import('$lib/catalog');
+		const events = Array.from({ length: 120 }, (_, i) => {
+			// 21 days of pause after the 60th session
+			const at = NOW - (400 - i * 3 - (i >= 60 ? 21 : 0)) * DAY;
+			return sessionEvents({
+				id: `s${i}`,
+				at,
+				exerciseId: 'goblet-squat',
+				sets: [result(10 + (i % 3), kgLoad(14 + Math.floor(i / 20)))]
+			});
+		}).flat();
+		const ctx = { now: NOW, events, catalog: EXERCISES, equipment: EQUIPMENT, settings: SETTINGS };
+		const sets = effectiveSets(events);
+		const s = exerciseSeries(ctx, 'goblet-squat', {
+			sets,
+			recordSessions: new Set(),
+			maxPoints: Infinity
+		})!;
+		expect(s.points).toHaveLength(120);
+		expect(
+			exerciseSeries(ctx, 'goblet-squat', { sets, recordSessions: new Set() })!.points
+		).toHaveLength(12);
+		const pts = seriesChartPoints(s, new Map());
+		const split = splitOnPause(pts.map((p) => p.at));
+		expect(split.segments).toEqual([
+			[0, 59],
+			[60, 119]
+		]);
+		expect(split.pauses.get(60)).toBe(24);
+	});
+});
