@@ -23,7 +23,7 @@ export function coachDecisionsByDay(
 		const day = startOfDay(e.at);
 		if (out.has(day)) continue;
 		const short = e.detail.split(' · ')[0] || e.title;
-		out.set(day, `Coach : ${short} (${OUTCOME[e.status]})`);
+		out.set(day, `Coach\u00a0: ${short} (${OUTCOME[e.status]})`);
 	}
 	return out;
 }
