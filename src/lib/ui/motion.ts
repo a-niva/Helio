@@ -233,3 +233,32 @@ export function celebrate(
 	play(kind);
 	return api;
 }
+
+/**
+ * Svelte action: `celebrate` that waits for the running view transition to finish, so the stamp
+ * never plays under a phase morph. The node stays invisible until then.
+ */
+export function celebrateWhenSettled(
+	node: HTMLElement,
+	arg: CelebrateKind | CelebrateOptions = 'set'
+): { update(a?: CelebrateKind | CelebrateOptions): void; destroy(): void } {
+	let c: Celebration | null = null;
+	let dead = false;
+	let last = arg;
+	if (isViewTransitionActive()) node.style.opacity = '0';
+	void transitionSettled().then(() => {
+		if (dead) return;
+		node.style.removeProperty('opacity');
+		c = celebrate(node, last);
+	});
+	return {
+		update: (a = last) => {
+			last = a;
+			c?.update(a);
+		},
+		destroy: () => {
+			dead = true;
+			c?.destroy();
+		}
+	};
+}

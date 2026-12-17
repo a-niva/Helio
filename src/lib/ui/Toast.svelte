@@ -4,7 +4,7 @@
 	that set is a record); visual only, the haptics and sounds stay with the feedback layer.
 -->
 <script lang="ts">
-	import { celebrate, exitDrop, type CelebrateKind } from './motion';
+	import { celebrateWhenSettled, exitDrop, type CelebrateKind } from './motion';
 	let {
 		message,
 		actionLabel = 'Annuler',
@@ -42,7 +42,11 @@
 	out:exitDrop|global
 >
 	{#if stamp}
-		<span class="msg stamp" data-stamp={stamp} use:celebrate={{ kind: stamp, settle: 'upright' }}>
+		<span
+			class="msg stamp"
+			data-stamp={stamp}
+			use:celebrateWhenSettled={{ kind: stamp, settle: 'upright' }}
+		>
 			{message}
 		</span>
 	{:else}

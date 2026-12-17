@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { doSet, holdPress, laterMic, startCompact, watch } from './seance-helpers';
+import { doSet, doSets, holdPress, laterMic, startCompact, watch } from './seance-helpers';
 
 declare global {
 	interface Window {
@@ -161,4 +161,27 @@ test.describe('L7 view-transition-name uniqueness', () => {
 		await expect(page.getByTestId('hold-screen')).toBeVisible();
 		await expectUniqueNames(page, ['hero-number', 'exercise-title']);
 	});
+});
+
+test('reduced motion: no animation or transition longer than 120 ms across a set and its rest', async ({
+	page
+}) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await startCompact(page);
+	await page.evaluate(() => {
+		const w = window as unknown as { __maxMs: number };
+		w.__maxMs = 0;
+		setInterval(() => {
+			for (const a of document.getAnimations()) {
+				const t = a.effect?.getComputedTiming();
+				// the endless rest ring / hold fill are not motion of a transition
+				if (!t || t.iterations === Infinity) continue;
+				w.__maxMs = Math.max(w.__maxMs, Number(t.duration));
+			}
+		}, 8);
+	});
+	await doSets(page, 3);
+	await expect(page.getByTestId('set-hand')).toBeVisible();
+	const max = await page.evaluate(() => (window as unknown as { __maxMs: number }).__maxMs);
+	expect(max).toBeLessThanOrEqual(120);
 });

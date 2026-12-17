@@ -44,7 +44,7 @@
 			>
 				{cur.name}
 			</h2>
-			{#if takeInline}<p class="ts-take" data-testid="next-take">{takeText}</p>{/if}
+			{#if takeInline}<p class="ts-take m-fade" data-testid="next-take">{takeText}</p>{/if}
 			<span class="ts-probe-box" aria-hidden="true">
 				<span class="ts-probe" bind:clientWidth={probeW}>
 					<span class="ts-probe-name">{cur.name}</span><span class="ts-probe-take">{takeText}</span>
@@ -52,15 +52,15 @@
 			</span>
 		</div>
 		{#if !takeInline && !(advice && !advice.same)}
-			<p class="ts-take" data-testid="next-take">{takeText}</p>
+			<p class="ts-take m-fade" data-testid="next-take">{takeText}</p>
 		{/if}
-		<div class="ts-target">
+		<div class="ts-target m-fade">
 			<span class="ts-val">{formatPlanned(cur.planned, equipment)}</span>
 			{#if cur.exercise?.unilateral}<span class="ts-small">par côté</span>{/if}
 			{#if cue}<span class="ts-small">{cue}</span>{/if}
 		</div>
 		{#if advice && !advice.same}
-			<div class="ts-load">
+			<div class="ts-load m-fade">
 				<LoadingPanel
 					{equipment}
 					exercise={cur.exercise}

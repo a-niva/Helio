@@ -47,7 +47,8 @@ export const SIDE_SWITCH_MS = 5000;
 export const AWAY_PROMPT_MS = 30 * 60 * 1000;
 /** Extra rest after the last set of an exercise (N-02). */
 export const TRANSITION_REST_BONUS_S = 30;
-const TRANSITION_GUARD_MS = 800;
+/** The loop never waits longer than this for a view transition (effort: stay responsive). */
+export const TRANSITION_GUARD_MS = 400;
 const DEFAULT_TICK_MS = 250;
 
 /** `idle` = no running session. */
@@ -172,6 +173,8 @@ export class SessionController {
 	#tickedRest = '';
 	#hiddenAt = 0;
 	#pendingFeeling: SessionFeeling | null = null;
+	#repPending = false;
+	#repTimer: ReturnType<typeof setTimeout> | undefined;
 	#noticeId = 0;
 	#draftKey = '';
 	#settling = false;
@@ -469,6 +472,7 @@ export class SessionController {
 	/** Update the on-screen values (steppers, rir). */
 	setDraft(patch: Partial<SetDraft>): void {
 		this.draft = { ...this.draft, ...patch };
+		if ('reps' in patch) this.#markRepCount();
 	}
 
 	/**
@@ -891,7 +895,7 @@ export class SessionController {
 			this.nowMs = this.#now();
 			this.#afterChange();
 		};
-		if (!animate || !PHASE_EVENTS.has(e.type)) return apply();
+		if (!animate || this.#repPending || !PHASE_EVENTS.has(e.type)) return apply();
 		// P13: the phase change runs inside a view transition; never block the loop on it.
 		let applied = false;
 		const run = async () => {
@@ -907,6 +911,18 @@ export class SessionController {
 		]);
 		clearTimeout(guard);
 		await run();
+	}
+
+	/** A rep was just counted (voice or ±): the next phase change must not animate under it. */
+	#markRepCount(): void {
+		this.#repPending = true;
+		clearTimeout(this.#repTimer);
+		this.#repTimer = setTimeout(() => (this.#repPending = false), TRANSITION_GUARD_MS);
+	}
+
+	/** True while a counted rep is fresh: phase changes skip the view transition. */
+	get repCountPending(): boolean {
+		return this.#repPending;
 	}
 
 	#cancelFeedback(): void {

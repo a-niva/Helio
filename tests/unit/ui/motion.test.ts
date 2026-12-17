@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	celebrate,
+	celebrateWhenSettled,
 	durationToken,
 	isViewTransitionActive,
 	prefersReducedMotion,
@@ -79,6 +80,28 @@ describe('exclusive transitions', () => {
 		finish();
 		await transitionSettled();
 		expect(isViewTransitionActive()).toBe(false);
+	});
+});
+
+describe('celebrateWhenSettled', () => {
+	it('starts the stamp only after the view transition finished', async () => {
+		let finish!: () => void;
+		const finished = new Promise<void>((r) => (finish = r));
+		Object.assign(document, {
+			startViewTransition: () => ({ updateCallbackDone: Promise.resolve(), finished })
+		});
+		startExclusiveTransition(() => {});
+		const node = document.createElement('span');
+		const act = celebrateWhenSettled(node, 'set');
+		await Promise.resolve();
+		expect(node.classList.contains('m-celebrate')).toBe(false);
+		expect(node.style.opacity).toBe('0');
+		finish();
+		await transitionSettled();
+		await Promise.resolve();
+		expect(node.classList.contains('m-celebrate')).toBe(true);
+		expect(node.style.opacity).toBe('');
+		act.destroy();
 	});
 });
 

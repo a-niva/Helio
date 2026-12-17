@@ -166,7 +166,7 @@
 		background: var(--bone);
 		pointer-events: none;
 		z-index: 40;
-		animation: veil 160ms linear forwards;
+		animation: veil var(--d-3) var(--e-out) forwards;
 	}
 	@keyframes veil {
 		from {
