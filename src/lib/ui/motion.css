@@ -235,8 +235,12 @@
 
 /* View transitions (withTransition): shared elements morph, the rest cross-fades. */
 ::view-transition-group(*) {
-	animation-duration: var(--d-4);
+	animation-duration: var(--d-3);
 	animation-timing-function: var(--e-inout);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+	animation-duration: var(--d-3);
 }
 @media (prefers-reduced-motion: reduce) {
 	::view-transition-group(*) {

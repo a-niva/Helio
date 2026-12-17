@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Posture } from '$lib/domain';
+	import { VT_NAMES } from '$lib/ui/motion';
 	import SetInHand from './SetInHand.svelte';
 	import SetPosed from './posee/SetPosed.svelte';
 	import { getHandsFree } from './posee/live.svelte';
@@ -11,7 +12,12 @@
 	const posture = $derived(forced ?? hf.posture);
 </script>
 
-<div class="set-screen" data-posture={posture}>
+<div
+	class="set-screen"
+	data-posture={posture}
+	style:--vt-hand-body={VT_NAMES.handBody}
+	style:--vt-hand-dock={VT_NAMES.handDock}
+>
 	{#if posture === 'posed'}
 		<SetPosed />
 	{:else}
@@ -28,10 +34,10 @@
 	}
 	/* M-05: what is only for the hand leaves 16 px downwards while the counter grows */
 	.set-screen :global(.scroll) {
-		view-transition-name: hand-body;
+		view-transition-name: var(--vt-hand-body);
 	}
 	.set-screen :global(.dock) {
-		view-transition-name: hand-dock;
+		view-transition-name: var(--vt-hand-dock);
 	}
 	:global(::view-transition-old(hand-body)),
 	:global(::view-transition-old(hand-dock)) {

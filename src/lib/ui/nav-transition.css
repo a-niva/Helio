@@ -1,0 +1,71 @@
+/* Route-change view transitions (L7). Kind is exposed on <html data-nav>. Compositor only:
+   opacity and transform on the root snapshots. Durations and easings come from tokens. */
+
+@keyframes nav-fade-out {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes nav-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes nav-out-left {
+	to {
+		opacity: 0;
+		transform: translateX(calc(var(--s-2) * -1));
+	}
+}
+@keyframes nav-out-right {
+	to {
+		opacity: 0;
+		transform: translateX(var(--s-5));
+	}
+}
+@keyframes nav-in-right {
+	from {
+		opacity: 0;
+		transform: translateX(var(--s-5));
+	}
+}
+@keyframes nav-in-left {
+	from {
+		opacity: 0;
+		transform: translateX(calc(var(--s-2) * -1));
+	}
+}
+
+html[data-nav='tab']::view-transition-old(root) {
+	animation: nav-fade-out var(--d-2) linear both;
+}
+html[data-nav='tab']::view-transition-new(root) {
+	animation: nav-fade-in var(--d-2) linear both;
+}
+html[data-nav='enter']::view-transition-old(root) {
+	animation: nav-fade-out var(--d-3) var(--e-out) both;
+}
+html[data-nav='enter']::view-transition-new(root) {
+	animation: nav-fade-in var(--d-3) var(--e-out) both;
+}
+html[data-nav='push']::view-transition-old(root) {
+	animation: nav-out-left var(--d-3) var(--e-out) both;
+}
+html[data-nav='push']::view-transition-new(root) {
+	animation: nav-in-right var(--d-3) var(--e-out) both;
+}
+html[data-nav='back']::view-transition-old(root) {
+	animation: nav-out-right var(--d-3) var(--e-out) both;
+}
+html[data-nav='back']::view-transition-new(root) {
+	animation: nav-in-left var(--d-3) var(--e-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html[data-nav]::view-transition-old(root) {
+		animation: nav-fade-out var(--d-2) linear both;
+	}
+	html[data-nav]::view-transition-new(root) {
+		animation: nav-fade-in var(--d-2) linear both;
+	}
+}

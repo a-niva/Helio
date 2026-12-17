@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { GhostDigits, HoldToConfirm, Icon, PosedLayout, RepColumn, VoiceCounter } from '$lib/ui';
+	import { VT_NAMES } from '$lib/ui/motion';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
 	import SessionHeader from '../SessionHeader.svelte';
@@ -75,7 +76,11 @@
 					<VoiceBanner />
 				{/snippet}
 				{#snippet context()}
-					<span class="name" data-testid="posed-context">
+					<span
+						class="name"
+						data-testid="posed-context"
+						style:view-transition-name={VT_NAMES.exerciseTitle}
+					>
 						{cur.name}{#if ctrl.unilateral}
 							· <span data-testid="side-label">{sideLabel}</span>{/if}
 					</span>
@@ -93,7 +98,7 @@
 					{:else}
 						<!-- 8C: the count on the left, its column on the right (vision v4 §5.2) -->
 						<div class="sp-board">
-							<div class="vt-counter">
+							<div class="vt-counter" style:view-transition-name={VT_NAMES.heroNumber}>
 								<VoiceCounter
 									value={shown}
 									state={counterState}
@@ -156,7 +161,6 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		view-transition-name: exercise-title;
 	}
 	.dust {
 		color: var(--dust);
@@ -180,7 +184,6 @@
 	}
 	.vt-counter {
 		flex: none;
-		view-transition-name: counter;
 	}
 	.adj {
 		display: flex;

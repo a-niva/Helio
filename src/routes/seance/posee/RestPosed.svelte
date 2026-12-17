@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { HoldToConfirm, PosedLayout, RestRing } from '$lib/ui';
 	import HourglassFill from '$lib/ui/HourglassFill.svelte';
+	import { VT_NAMES } from '$lib/ui/motion';
 	import { STR, fmt } from '$lib/ui/strings.fr';
 	import { formatPlanned, getSessionController } from '$lib/session';
 	import SessionHeader from '../SessionHeader.svelte';
@@ -36,13 +37,21 @@
 					<VoiceBanner />
 				{/snippet}
 				{#snippet context()}
-					<span class="name">{cur.name}</span>
+					<span class="name" style:view-transition-name={VT_NAMES.exerciseTitle}>
+						{cur.name}
+					</span>
 					<span class="set" data-testid="posed-next-set">
 						série {cur.setIndex + 1}<span class="dust">/{cur.setCount}</span>
 					</span>
 				{/snippet}
 				{#snippet main()}
-					<RestRing remaining={ctrl.restRemainingS} total={ctrl.restTotalS} note={ctrl.restNote} />
+					<div style:view-transition-name={VT_NAMES.heroNumber}>
+						<RestRing
+							remaining={ctrl.restRemainingS}
+							total={ctrl.restTotalS}
+							note={ctrl.restNote}
+						/>
+					</div>
 					<div class="data next" data-testid="rest-next">
 						Ensuite · <b>{formatPlanned(cur.planned, ctrl.equipment)}</b>
 					</div>
@@ -87,7 +96,6 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		view-transition-name: exercise-title;
 	}
 	.set {
 		flex: none;
