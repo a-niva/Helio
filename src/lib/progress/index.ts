@@ -61,7 +61,7 @@ export { coachDecisionsByDay } from './coach-decisions';
 export {
 	stableSince,
 	stallRows,
-	weeklyPercent,
+	deltaFigure,
 	STABLE_MIN_SESSIONS,
 	STABLE_MIN_WEEKS,
 	type StallRow

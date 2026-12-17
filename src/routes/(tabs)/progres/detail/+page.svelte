@@ -11,8 +11,7 @@
 		muscleWeeks,
 		PERIOD_PHRASE,
 		sparkPoints,
-		type BalanceRow,
-		type StallRow
+		type BalanceRow
 	} from '$lib/progress';
 	import { asRoute } from '$lib/settings/nav';
 	import { goBack } from '$lib/nav/back';
@@ -53,18 +52,13 @@
 	function open(p: ChartProPoint) {
 		void goto(resolve(asRoute(sessionHref(p.id))));
 	}
-	const weekly = (r: StallRow) =>
-		r.weeklyPct === null
-			? '—'
-			: r.weeklyPct === 0
-				? `0${NBSP}%`
-				: `${r.weeklyPct > 0 ? '+' : '−'}${formatNumber(Math.abs(r.weeklyPct))}${NBSP}%`;
 	const lastDot = (pts: string) => pts.split(' ').at(-1)?.split(',').map(Number) ?? [0, 0];
 	let chartEl = $state<HTMLElement>();
 	function pickStall(id: string) {
 		chartExercise.value = id;
 		chartEl?.scrollIntoView({ block: 'nearest' });
 	}
+	const RECENT_SESSIONS = 8;
 	const listed = $derived([...data.points].reverse());
 
 	let muscle = $state<string | null>(null);
@@ -141,7 +135,7 @@
 						{series.confidence}&nbsp;sur&nbsp;5
 					</p>
 				{/if}
-				{#if data.stalls.length > 0}
+				{#if data.stalls.length > 1}
 					<section class="dv-zone" data-testid="stall-list">
 						<h2 class="dv-label">Ça progresse, ça stagne</h2>
 						<ul class="st">
@@ -157,20 +151,18 @@
 										data-stable={r.stableWeeks !== null}
 										onclick={() => pickStall(r.exerciseId)}
 									>
-										<span class="st-main">
-											<span class="st-name">{r.name}</span>
+										<span class="st-name">{r.name}</span>
+										<span class="st-fig" aria-label={`${r.figure} sur la période`}>{r.figure}</span>
+										<span class="st-sub">
+											<svg class="st-spark" viewBox="0 0 96 24" aria-hidden="true">
+												{#if r.values.length > 1}<polyline class="st-line" points={pts} />{/if}
+												<circle class="st-dot" cx={dot[0]} cy={dot[1]} r="3" />
+											</svg>
 											{#if r.stableWeeks !== null}
 												<span class="st-badge" data-testid="stall-badge">
 													STABLE DEPUIS {r.stableWeeks}&nbsp;SEM.
 												</span>
 											{/if}
-										</span>
-										<svg class="st-spark" viewBox="0 0 96 24" aria-hidden="true">
-											{#if r.values.length > 1}<polyline class="st-line" points={pts} />{/if}
-											<circle class="st-dot" cx={dot[0]} cy={dot[1]} r="3" />
-										</svg>
-										<span class="st-fig" aria-label={`${weekly(r)} par semaine`}>
-											{weekly(r)}<small>&nbsp;/&nbsp;sem.</small>
 										</span>
 									</button>
 								</li>
@@ -180,7 +172,7 @@
 				{/if}
 				<section class="dv-zone">
 					<h2 class="dv-label">Séances {PERIOD_PHRASE[chartPeriod.value]}</h2>
-					{#each listed as p (p.id)}
+					{#each listed.slice(0, RECENT_SESSIONS) as p (p.id)}
 						<a
 							class="dv-row"
 							href={resolve(asRoute(sessionHref(p.id)))}
@@ -197,6 +189,12 @@
 					{:else}
 						<p class="dv-body">Aucune séance de cet exercice sur cette période.</p>
 					{/each}
+					{#if listed.length > RECENT_SESSIONS}
+						<a class="dv-row" href={resolve(asRoute('/historique'))} data-testid="all-sessions">
+							<span class="dv-grow"><b>Toutes les séances ({listed.length})</b></span>
+							<Icon name="forward" />
+						</a>
+					{/if}
 				</section>
 			{/if}
 		{:else if q === 'equilibre'}
@@ -490,13 +488,19 @@
 	.st-row {
 		width: 100%;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) 96px auto;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
-		gap: var(--s-3);
+		gap: var(--s-1) var(--s-3);
 		min-height: var(--hit-session);
 		padding: var(--s-2) 0;
 		border-bottom: 1px solid var(--line);
 		text-align: left;
+	}
+	.st-sub {
+		grid-column: 1 / -1;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
 	}
 	.st-row[aria-pressed='true'] .st-name {
 		text-decoration: underline;
@@ -507,13 +511,11 @@
 		outline: 3px solid var(--coach);
 		outline-offset: 2px;
 	}
-	.st-main {
-		display: grid;
-		gap: 2px;
-		justify-items: start;
-		min-width: 0;
-	}
 	.st-name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		font: var(--t-body);
 		font-weight: 600;
 	}
@@ -543,15 +545,9 @@
 		stroke-width: 2;
 	}
 	.st-fig {
-		font: 800 28px/1 var(--f-num);
+		font: 800 22px/1 var(--f-num);
 		font-variant-numeric: tabular-nums;
-		text-align: right;
 		white-space: nowrap;
-	}
-	.st-fig small {
-		display: block;
-		font: var(--t-small);
-		color: var(--dust);
 	}
 	.bl {
 		list-style: none;

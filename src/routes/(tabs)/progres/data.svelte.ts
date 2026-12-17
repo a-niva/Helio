@@ -115,7 +115,26 @@ export function progressData(
 	const fullRate = $derived(rate(reg.cells));
 	const trust = $derived(coachTrust(events, since));
 	const deloads = $derived([...deloadWeeks(events)].sort((a, b) => a - b));
-	const stalls = $derived(stallRows(sets, store.equipment, since));
+	// same series as the chart (model estimate for loaded exercises), so the figures agree
+	const stalls = $derived.by(() => {
+		if (sessionCount < MIN_SESSIONS) return [];
+		const ctx = coachContext({
+			now: events.at(-1)?.at ?? 0,
+			events,
+			equipment: store.equipment,
+			settings: store.settings
+		});
+		const all = options.flatMap((o) => {
+			const exSets = sets.filter((s) => s.exerciseId === o.id);
+			const sr = exerciseSeries(ctx, o.id, {
+				sets: exSets,
+				recordSessions: new Set(),
+				maxPoints: Infinity
+			});
+			return sr ? [sr] : [];
+		});
+		return stallRows(all, since);
+	});
 
 	return {
 		get ready() {

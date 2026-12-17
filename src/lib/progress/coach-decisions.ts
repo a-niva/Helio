@@ -3,6 +3,17 @@ import { coachJournal } from '$lib/coach-view';
 import type { Equipment, HelioEvent } from '$lib/domain';
 import { startOfDay } from './calendar';
 
+const FIELD = {
+	load: 'charge',
+	reps: 'reps',
+	hold: 'durée',
+	sets: 'séries',
+	rest: 'repos',
+	tempo: 'tempo',
+	variant: 'variante',
+	deload: '',
+	frequency: 'fréquence'
+} as const;
 const OUTCOME = { accepted: 'accepté', modified: 'modifié', refused: 'refusé' } as const;
 
 /**
@@ -15,6 +26,10 @@ export function coachDecisionsByDay(
 	exerciseId: string
 ): Map<number, string> {
 	const out = new Map<number, string>();
+	const fieldOf = new Map<string, keyof typeof FIELD>();
+	for (const e of events)
+		if (e.type === 'SuggestionShown')
+			fieldOf.set(e.payload.suggestion.id, e.payload.suggestion.field);
 	const entries = coachJournal(events, equipment, (id) => exerciseById(id)?.name ?? id);
 	// the journal is newest first: the first entry met for a day is the one kept
 	for (const e of entries) {
@@ -23,7 +38,8 @@ export function coachDecisionsByDay(
 		const day = startOfDay(e.at);
 		if (out.has(day)) continue;
 		const short = e.detail.split(' · ')[0] || e.title;
-		out.set(day, `Coach\u00a0: ${short} (${OUTCOME[e.status]})`);
+		const field = FIELD[fieldOf.get(e.key.slice(2)) ?? 'deload'];
+		out.set(day, `Coach\u00a0: ${field ? `${field} ` : ''}${short} (${OUTCOME[e.status]})`);
 	}
 	return out;
 }

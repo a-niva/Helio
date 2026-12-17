@@ -9,7 +9,7 @@ import {
 	type BalanceRow,
 	stableSince,
 	stallRows,
-	weeklyPercent,
+	deltaFigure,
 	exerciseSeries,
 	seriesChartPoints,
 	weekStart
@@ -118,7 +118,7 @@ describe('coach decisions by day', () => {
 		const m = coachDecisionsByDay(events, EQUIPMENT, 'goblet-squat');
 		expect(m.size).toBe(2);
 		const texts = [...m.values()];
-		expect(texts[1]).toMatch(/^Coach\u00a0: .+ \(accepté\)$/);
+		expect(texts[1]).toMatch(/^Coach\u00a0: charge .+ \(accepté\)$/);
 		expect(texts[0]).toMatch(/\(refusé\)$/);
 		expect(coachDecisionsByDay(events, EQUIPMENT, 'push-up').size).toBe(1);
 	});
@@ -137,48 +137,44 @@ describe('what stalls', () => {
 		expect(stableSince([pt(0, 24), pt(0.5, 24), pt(1, 24)])).toBeNull();
 		expect(stableSince([])).toBeNull();
 	});
-	it('gives the weekly change in percent of the mean', () => {
-		expect(weeklyPercent([pt(0, 100), pt(1, 102), pt(2, 104)])).toBe(2);
-		expect(weeklyPercent([pt(0, 100)])).toBeNull();
-		expect(weeklyPercent([pt(0, 10), pt(1, 10)])).toBe(0);
+	it('writes the change in the exercise unit', () => {
+		expect(deltaFigure(4, 'kg')).toBe('+4\u00a0kg');
+		expect(deltaFigure(-2, 'reps')).toBe('−2\u00a0reps');
+		expect(deltaFigure(0, 's')).toBe('0\u00a0s');
+		expect(deltaFigure(1.5, 'kg')).toBe('+1,5\u00a0kg');
+		expect(deltaFigure(null, 'kg')).toBe('—');
 	});
-	it('ranks stalling exercises first, single sessions last', () => {
-		const five = [0, 1, 2, 3, 4];
-		const events = [
-			...five.flatMap((i) =>
-				sessionEvents({
-					id: `sq${i}`,
-					at: NOW - (35 - 7 * i) * DAY,
-					exerciseId: 'goblet-squat',
-					sets: [result(12, kgLoad(14 + 2 * i))]
-				})
-			),
-			...five.flatMap((i) =>
-				sessionEvents({
-					id: `pu${i}`,
-					at: NOW - (35 - 7 * i) * DAY + 3_600_000,
-					exerciseId: 'push-up',
-					sets: [result(10)]
-				})
-			),
-			...sessionEvents({
-				id: 'one',
-				at: NOW - DAY,
-				exerciseId: 'dumbbell-row',
-				sets: [result(10, kgLoad(12))]
-			})
+	const series = (id: string, unit: string, ys: number[], gapWeeks = 1) => ({
+		exerciseId: id,
+		name: id,
+		unit,
+		points: ys.map((y, i) => ({
+			sessionId: `${id}${i}`,
+			at: NOW - (ys.length - i) * gapWeeks * 7 * DAY,
+			label: '',
+			y,
+			low: y,
+			high: y,
+			record: false
+		}))
+	});
+	it('ranks stalling exercises first (period change first to last), single sessions last', () => {
+		const list = [
+			series('squat', 'kg', [14, 16, 18, 20, 22]),
+			series('pushup', 'reps', [10, 10, 10, 10, 10]),
+			series('row', 'kg', [12]),
+			series('plank', 's', [60, 50, 45, 40])
 		];
-		const sets = effectiveSets(events);
-		const rows = stallRows(sets, EQUIPMENT, -Infinity);
-		expect(rows.map((r) => r.exerciseId)).toEqual(['push-up', 'goblet-squat', 'dumbbell-row']);
-		expect(rows[0].weeklyPct).toBe(0);
-		expect(rows[0].stableWeeks).toBe(4);
-		expect(rows[1].weeklyPct!).toBeGreaterThan(0);
-		expect(rows[1].stableWeeks).toBeNull();
-		expect(rows[2].weeklyPct).toBeNull();
-		expect(stallRows(sets, EQUIPMENT, NOW - 3 * DAY).map((r) => r.exerciseId)).toEqual([
-			'dumbbell-row'
-		]);
+		const rows = stallRows(list, -Infinity);
+		expect(rows.map((r) => r.exerciseId)).toEqual(['plank', 'pushup', 'squat', 'row']);
+		expect(rows.map((r) => r.figure)).toEqual(['−20\u00a0s', '0\u00a0reps', '+8\u00a0kg', '—']);
+		expect(rows[1].stableWeeks).toBe(4);
+		expect(rows[2].stableWeeks).toBeNull();
+	});
+	it('measures the change inside the period only', () => {
+		const rows = stallRows([series('squat', 'kg', [14, 16, 18, 20, 22])], NOW - 2.5 * 7 * DAY);
+		expect(rows[0].values).toEqual([20, 22]);
+		expect(rows[0].figure).toBe('+2\u00a0kg');
 	});
 });
 
