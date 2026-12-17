@@ -8,6 +8,7 @@
 	import {
 		formatDay,
 		muscleExercises,
+		muscleWeeks,
 		PERIOD_PHRASE,
 		sparkPoints,
 		type BalanceRow,
@@ -21,6 +22,7 @@
 	import ChartPro from '$lib/ui/chart/ChartPro.svelte';
 	import PeriodChips from '$lib/ui/chart/PeriodChips.svelte';
 	import MiniLine from '$lib/ui/chart/MiniLine.svelte';
+	import MuscleWeeks from '$lib/ui/chart/MuscleWeeks.svelte';
 	import SegmentBar from '$lib/ui/chart/SegmentBar.svelte';
 	import WeekColumns from '$lib/ui/chart/WeekColumns.svelte';
 	import { progressData, QUESTIONS, TRUST_PARTS, type QuestionId } from '../data.svelte';
@@ -232,6 +234,11 @@
 							</button>
 							{#if muscle === r.muscle}
 								{@const list = muscleExercises(data.sets, r.muscle, data.since)}
+								<MuscleWeeks
+									data={muscleWeeks(r, bal.weekStarts)}
+									label={`${r.label}, séries par semaine, cible ${r.target} à ${r.upper}`}
+									testid="muscle-weeks"
+								/>
 								<div class="bl-ex" data-testid="balance-exercises">
 									{#each list as e (e.exerciseId)}
 										<span class="bl-exrow"><span>{e.name}</span><b>{e.sets}</b></span>
@@ -245,7 +252,7 @@
 				</ul>
 				<p class="dv-note">
 					Séries par semaine en moyenne, {PERIOD_PHRASE[chartPeriod.value]}. Bande&nbsp;: la plage
-					visée. Touche un muscle pour voir les exercices qui comptent.
+					visée. Touche un muscle pour voir ses semaines et les exercices qui comptent.
 				</p>
 			{/if}
 		{:else if q === 'regularite'}

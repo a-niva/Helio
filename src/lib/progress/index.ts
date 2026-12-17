@@ -1,13 +1,16 @@
 export {
 	balance,
 	muscleExercises,
+	muscleWeeks,
 	targetFor,
 	targetUpper,
 	BALANCE_WEEKS,
 	MUSCLE_SHORT,
 	type BalanceRow,
 	type BalanceView,
-	type MuscleExercise
+	type MuscleExercise,
+	type MuscleWeek,
+	type MuscleWeeks
 } from './balance';
 export { addWeeks, formatDay, formatMonth, formatShortDate, plural, weekStart } from './dates';
 export { buildHistory, summarizeSets, type HistorySession, type HistoryExercise } from './history';

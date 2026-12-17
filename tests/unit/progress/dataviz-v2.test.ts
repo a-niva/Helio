@@ -5,6 +5,8 @@ import { deloadWeeks } from '$lib/engagement/rhythm';
 import {
 	coachDecisionsByDay,
 	coachTrust,
+	muscleWeeks,
+	type BalanceRow,
 	stableSince,
 	stallRows,
 	weeklyPercent,
@@ -199,5 +201,31 @@ describe('coach trust curve', () => {
 		expect(t.running.map((v) => Math.round(v))).toEqual([100, 50, 67, 75, 60]);
 		expect(coachTrust(events, NOW - 18 * DAY).running).toHaveLength(3);
 		expect(coachTrust([]).running).toEqual([]);
+	});
+});
+
+describe('balance drill-down', () => {
+	const row: BalanceRow = {
+		muscle: 'chest',
+		label: 'Pectoraux',
+		index: 1,
+		target: 6,
+		weeks: [4, 7, 12, 0],
+		under: 2,
+		avg: 5.8,
+		upper: 9,
+		below: true
+	};
+	it('gives each week with its reading against the target zone', () => {
+		const starts = [0, 1, 2, 3].map((i) => weekStart(NOW) - (4 - i) * 7 * DAY);
+		const m = muscleWeeks(row, starts);
+		expect(m.weeks.map((w) => w.sets)).toEqual([4, 7, 12, 0]);
+		expect(m.weeks[0].text).toMatch(/^Semaine du .+\u00a0: 4\u00a0séries, sous la cible$/);
+		expect(m.weeks[1].text).toMatch(/7\u00a0séries$/);
+		expect(m.weeks[2].text).toMatch(/, au-dessus$/);
+		expect([m.target, m.upper, m.max]).toEqual([6, 9, 12]);
+	});
+	it('keeps the whole target zone in the scale when every week is low', () => {
+		expect(muscleWeeks({ ...row, weeks: [1, 2] }, [0, 1]).max).toBe(9);
 	});
 });
