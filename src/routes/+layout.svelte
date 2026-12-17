@@ -9,11 +9,24 @@
 	import { startExclusiveTransition } from '$lib/ui/motion';
 	import { classifyNav, routeTransitionAllowed } from '$lib/ui/nav-transition';
 	import PwaUpdate from '$lib/pwa/PwaUpdate.svelte';
+	import { onMount } from 'svelte';
 
 	let { children } = $props();
 
 	initTheme();
 	trackNavDepth();
+
+	// Reminder plan for the service worker (L8): loaded after the first paint, outside the initial bundle.
+	onMount(() => {
+		let stop: (() => void) | undefined;
+		const start = setTimeout(() => {
+			void import('$lib/notify/sync').then((m) => (stop = m.startReminderSync()));
+		}, 2000);
+		return () => {
+			clearTimeout(start);
+			stop?.();
+		};
+	});
 
 	// Route changes run in a view transition; `dataset.nav` carries the kind for the CSS and tests.
 	onNavigate((navigation) => {

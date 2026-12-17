@@ -9,6 +9,9 @@ import {
 } from '$lib/device';
 import type { Posture, PostureSource } from '$lib/domain';
 import { getSessionController } from '$lib/session';
+import { formatPlanned } from '$lib/session/format';
+import { BackgroundNotifier, type BackgroundSnapshot } from '$lib/notify/background';
+import { sessionNotifyOn } from '$lib/notify/settings';
 import { spokenNextSet } from '$lib/session/spoken';
 import {
 	createVoiceBridge,
@@ -97,6 +100,10 @@ export class HandsFree {
 	#announced = 0;
 	#models = createModelManager();
 	#speaker = createSpeaker();
+	#notifier = new BackgroundNotifier({
+		snapshot: () => this.#backgroundSnapshot(),
+		enabled: () => sessionNotifyOn(this.#ctrl.events)
+	});
 	#sounds = createSoundPlayer();
 	#bridge: VoiceBridge;
 
@@ -222,13 +229,44 @@ export class HandsFree {
 			});
 		});
 
+		// L8: N1 / N2 while the page is hidden; everything is cancelled when it comes back.
+		const onVisibility = () => this.#notifier.sync();
+		document.addEventListener('visibilitychange', onVisibility);
+		$effect(() => {
+			void [ctrl.phase, ctrl.current?.setIndex, ctrl.restTotalS, ctrl.paused, ctrl.events];
+			untrack(() => this.#notifier.sync());
+		});
+		$effect(() => () => document.removeEventListener('visibilitychange', onVisibility));
+
 		$effect(() => {
 			const signal = ctrl.restEndSignal;
 			untrack(() => this.#announceNext(signal));
 		});
 	}
 
+	#backgroundSnapshot(): BackgroundSnapshot | null {
+		const ctrl = this.#ctrl;
+		const s = ctrl.session;
+		if (!s || ctrl.phase === 'idle' || ctrl.phase === 'summary') return null;
+		const cur = ctrl.current;
+		const resting = ctrl.phase === 'rest' && !ctrl.paused && ctrl.restRemainingS > 0;
+		return {
+			sessionId: s.sessionId,
+			sessionName: s.plan.name,
+			restEndAt: resting ? Date.now() + ctrl.restRemainingS * 1000 : null,
+			next: cur
+				? {
+						set: cur.setIndex + 1,
+						total: cur.setCount,
+						exercise: cur.name,
+						value: formatPlanned(cur.planned, ctrl.equipment)
+					}
+				: null
+		};
+	}
+
 	destroy(): void {
+		this.#notifier.destroy();
 		this.#stopPosture();
 		this.#stopVoice();
 		clearTimeout(this.#recoveredTimer);

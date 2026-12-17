@@ -3,12 +3,14 @@
 		label,
 		sub,
 		checked,
+		disabled = false,
 		testid,
 		onchange
 	}: {
 		label: string;
 		sub?: string;
 		checked: boolean;
+		disabled?: boolean;
 		testid?: string;
 		onchange: (checked: boolean) => void;
 	} = $props();
@@ -19,6 +21,7 @@
 	class="row"
 	role="switch"
 	aria-checked={checked}
+	{disabled}
 	data-testid={testid}
 	onclick={() => onchange(!checked)}
 >
@@ -76,6 +79,9 @@
 	.sw.on::after {
 		left: 27px;
 		background: var(--floor);
+	}
+	.row:disabled {
+		opacity: 0.5;
 	}
 	.row:focus-visible {
 		outline: 3px solid var(--coach);

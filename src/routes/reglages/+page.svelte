@@ -3,6 +3,13 @@
 	import { append } from '$lib/db';
 	import { exportReminderDue, shareOrDownload } from '$lib/backup';
 	import { readPersistedVoiceLog } from '$lib/voice';
+	import { fmt, NOTIFY_STR } from '$lib/ui/strings.fr';
+	import { DEFAULT_HOUR, hourLabel, reminderSub, usualHour } from '$lib/notify/policy';
+	import { remindersPaused, sessionStarts } from '$lib/notify/plan';
+	import { sessionNotifyOn } from '$lib/notify/settings';
+	import { permission, periodicSyncSupported, requestPermission } from '$lib/notify/show';
+	import { readShown } from '$lib/notify/store';
+	import type { ShownReminder } from '$lib/domain/ext-l8';
 	import { Banner, Button, Icon, Sheet, Toast, getTheme, setTheme, subscribeTheme } from '$lib/ui';
 	import type { ThemeMode } from '$lib/ui';
 	import {
@@ -44,12 +51,42 @@
 	let undoErase = $state<(() => Promise<void>) | null>(null);
 	let fileInput: HTMLInputElement | undefined = $state();
 
-	const settings = $derived(store.settings);
+	// « Prévenir en arrière-plan » lives in an L8 extension key: overlaid so that the rows read it.
+	const settings = $derived({
+		...store.settings,
+		session: { ...store.settings.session, notify: sessionNotifyOn(store.events) }
+	});
+	let shown = $state.raw<ShownReminder[]>([]);
+	let syncOk = $state(true);
+	/** The setting waiting for the explanation sheet and the system permission. */
+	let askFor = $state<SettingKey | null>(null);
+	let askOpen = $state(false);
+	let blocked = $state(false);
+	const starts = $derived(sessionStarts(store.events));
+	const usual = $derived(usualHour(starts));
+	const hour = $derived(usual ?? DEFAULT_HOUR);
+	const NOTIFY_KEYS: SettingKey[] = ['engagement.reminders', 'session.notify'];
+	const subOf = (key: SettingKey, sub?: string): string | undefined =>
+		key === 'engagement.reminders'
+			? reminderSub({
+					hour,
+					learned: usual !== null,
+					paused: remindersPaused(store.events, shown),
+					supported: syncOk
+				})
+			: key === 'session.notify'
+				? NOTIFY_STR.settings.sessionSub
+				: sub;
 	const reminder = $derived(store.ready && exportReminderDue(settings, Date.now(), store.events));
 	const learned = $derived(settings.voice.personalMappings.length);
 
 	onMount(() => {
 		const off = store.attach();
+		syncOk = periodicSyncSupported();
+		void readShown().then(
+			(s) => (shown = s),
+			() => {}
+		);
 		const offTheme = subscribeTheme((m) => (theme = m));
 		theme = getTheme();
 		return () => {
@@ -60,6 +97,28 @@
 
 	function change(key: SettingKey, value: unknown) {
 		void changeSetting({ append }, settings, key, value);
+	}
+
+	/** Switching a notification setting on goes through the explanation sheet first. */
+	function toggle(key: SettingKey, value: boolean) {
+		if (!value || !NOTIFY_KEYS.includes(key) || permission() === 'granted')
+			return change(key, value);
+		askFor = key;
+		askOpen = true;
+	}
+
+	async function allow() {
+		const key = askFor;
+		askOpen = false;
+		askFor = null;
+		if (!key) return;
+		if ((await requestPermission()) === 'granted') change(key, true);
+		else blocked = true;
+	}
+
+	function later() {
+		askOpen = false;
+		askFor = null;
 	}
 
 	function pick(key: SettingKey, value: string | number) {
@@ -166,10 +225,11 @@
 						{:else if row.kind === 'toggle'}
 							<SwitchRow
 								label={row.label}
-								sub={row.sub}
+								sub={subOf(row.key, row.sub)}
 								checked={settingAt(settings, row.key) as boolean}
+								disabled={row.key === 'engagement.reminders' && !syncOk}
 								testid={`set-${row.key}`}
-								onchange={(v) => change(row.key, v)}
+								onchange={(v) => toggle(row.key, v)}
 							/>
 						{:else if row.kind === 'choice'}
 							<div class="field">
@@ -294,6 +354,27 @@
 		{/each}
 	</main>
 
+	<Sheet
+		bind:open={askOpen}
+		label={NOTIFY_STR.sheet.title}
+		title={NOTIFY_STR.sheet.title}
+		onclose={() => (askFor = null)}
+	>
+		<div class="sheet-body" data-testid="notify-sheet">
+			<p>
+				{askFor === 'engagement.reminders'
+					? fmt(NOTIFY_STR.sheet.reminders, { hour: hourLabel(hour) })
+					: NOTIFY_STR.sheet.session}
+			</p>
+			<Button variant="primary" testid="notify-allow" onclick={() => void allow()}>
+				{NOTIFY_STR.sheet.allow}
+			</Button>
+			<Button variant="text" testid="notify-later" onclick={later}>
+				{NOTIFY_STR.sheet.later}
+			</Button>
+		</div>
+	</Sheet>
+
 	<Sheet bind:open={importOpen} label="Restaurer une sauvegarde" title="Restaurer ?">
 		{#if pending}
 			<div class="sheet-body" data-testid="import-preview">
@@ -319,6 +400,18 @@
 			<Button variant="text" onclick={() => (eraseOpen = false)}>Garder mes données</Button>
 		</div>
 	</Sheet>
+
+	{#if blocked}
+		{#key blocked}
+			<Toast
+				message={NOTIFY_STR.blocked}
+				actionLabel="OK"
+				duration={8000}
+				onundo={() => (blocked = false)}
+				onexpire={() => (blocked = false)}
+			/>
+		{/key}
+	{/if}
 
 	{#if undoErase}
 		{#key undoErase}
