@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { effectiveSets } from '$lib/db';
+import type { HelioEvent } from '$lib/domain';
+import { deloadWeeks } from '$lib/engagement/rhythm';
+import { weekStart } from '$lib/progress';
 import { exerciseSeries, seriesChartPoints } from '$lib/progress';
 import { splitOnPause } from '$lib/ui/chart';
 import { DAY, EQUIPMENT, NOW, SETTINGS, kgLoad, result, sessionEvents } from './fixtures';
@@ -35,5 +38,25 @@ describe('full history', () => {
 			[60, 119]
 		]);
 		expect(split.pauses.get(60)).toBe(24);
+	});
+});
+
+describe('deload weeks export', () => {
+	const dec = (weekStartAt: number, decision: string) =>
+		({
+			id: `d${weekStartAt}${decision}`,
+			at: weekStartAt,
+			v: 1,
+			type: 'DeloadDecision',
+			payload: { weekStart: weekStartAt, decision }
+		}) as unknown as HelioEvent;
+	it('lists the local Monday of accepted deloads only', () => {
+		const mon = weekStart(NOW);
+		const weeks = deloadWeeks([
+			dec(mon + 2 * DAY, 'accepted'),
+			dec(mon - 7 * DAY, 'refused'),
+			dec(mon - 14 * DAY, 'postponed')
+		]);
+		expect([...weeks]).toEqual([mon]);
 	});
 });

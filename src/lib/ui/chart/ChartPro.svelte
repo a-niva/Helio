@@ -13,6 +13,7 @@
 		placeTip,
 		splitOnPause,
 		stepIndex,
+		weekBands,
 		type ChartProPoint
 	} from '$lib/ui/chart';
 
@@ -24,6 +25,7 @@
 		diamonds = 'best',
 		onopen,
 		fadeKey = '',
+		deloadWeeks = [],
 		testid = 'chart-pro'
 	}: {
 		/** Chronological points of one series. */
@@ -40,6 +42,8 @@
 		onopen?: (p: ChartProPoint) => void;
 		/** Changing it cross-fades the plot (period chips). */
 		fadeKey?: string;
+		/** Monday of each accepted deload week: drawn as a quiet full-height band behind the curve. */
+		deloadWeeks?: readonly number[];
 		testid?: string;
 	} = $props();
 
@@ -115,6 +119,14 @@
 				})
 			: []
 	);
+	const deloadBands = $derived(
+		n > 1
+			? weekBands(deloadWeeks, t0, t1)
+					.map((b) => ({ x: px(b.from), w: px(b.to) - px(b.from) }))
+					.filter((b) => b.w >= 1)
+			: []
+	);
+	const MIN_BAND_LABEL = 40;
 	const trend = $derived(linearTrend(points));
 	// a run of one point has no line: it keeps its dot even on a dense series
 	const lone = $derived(split.segments.filter(([a, b]) => a === b).map(([a]) => a));
@@ -293,6 +305,21 @@
 							{fmt(t)}{i === axis.ticks.length - 1 ? `${NBSP}${unit}` : ''}
 						</text>
 					{/each}
+					{#each deloadBands as b (b.x)}
+						<rect
+							class="cp-deload"
+							x={b.x}
+							y={TOP - 8}
+							width={b.w}
+							height={base - TOP + 8}
+							data-testid="chart-deload"
+						/>
+						{#if b.w >= MIN_BAND_LABEL}
+							<text class="cp-deload-lab" x={b.x + b.w / 2} y={TOP - 12} text-anchor="middle">
+								ALLÈGEMENT
+							</text>
+						{/if}
+					{/each}
 					{#if hasBand}
 						{#each bands as b, k (k)}
 							<polygon
@@ -367,6 +394,13 @@
 					<svg viewBox="0 0 12 12" aria-hidden="true">
 						<path class="cp-best" d={diamondPath(6, 6, 5)} />
 					</svg>{diamonds === 'records' ? 'record' : 'meilleure'}
+				</span>
+			{/if}
+			{#if deloadBands.length}
+				<span class="cp-key">
+					<svg viewBox="0 0 16 12" aria-hidden="true">
+						<rect class="cp-deload" x="0" y="0" width="16" height="12" />
+					</svg>allègement
 				</span>
 			{/if}
 			{#if hasBand}
@@ -452,6 +486,15 @@
 	}
 	.cp-band {
 		fill: color-mix(in srgb, var(--coach) 14%, transparent);
+	}
+	.cp-deload {
+		fill: var(--slab-2);
+	}
+	.cp-deload-lab {
+		font: var(--t-label);
+		font-size: 12px;
+		letter-spacing: var(--t-label-tracking);
+		fill: var(--dust);
 	}
 	.cp-area {
 		fill: color-mix(in srgb, var(--bone) 10%, transparent);

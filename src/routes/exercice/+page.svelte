@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { append, effectiveSets } from '$lib/db';
 	import { createEnv } from '$lib/coach';
+	import { deloadWeeks } from '$lib/engagement/rhythm';
 	import { MUSCLE_LABEL } from '$lib/coach/zones';
 	import { exerciseById } from '$lib/catalog';
 	import { MUSCLES } from '$lib/domain';
@@ -90,6 +91,7 @@
 			maxPoints: Infinity
 		});
 	});
+	const deloads = $derived([...deloadWeeks(store.events)]);
 	const details = $derived(sessionDetails(sets, store.equipment));
 	const series = $derived(
 		fullSeries ? seriesSince(fullSeries, periodSince(chartPeriod.value, store.now)) : null
@@ -163,6 +165,7 @@
 						diamonds="records"
 						onopen={openSession}
 						fadeKey={chartPeriod.value}
+						deloadWeeks={deloads}
 						testid="exercise-chart"
 					/>
 				</section>

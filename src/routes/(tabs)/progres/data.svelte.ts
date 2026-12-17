@@ -1,4 +1,5 @@
 import { effectiveSets } from '$lib/db';
+import { deloadWeeks } from '$lib/engagement/rhythm';
 import { coachContext, type TodayStore } from '$lib/today';
 import {
 	balance,
@@ -84,14 +85,16 @@ export function progressData(
 			key: String(c.start),
 			value: c.sessions,
 			current: c.current,
+			deload: c.deload,
 			text: `Semaine du ${formatShortDate(c.start)}${NBSP}: ${c.sessions}${NBSP}${
 				c.sessions === 1 ? 'séance' : 'séances'
-			}, ${c.current ? 'en cours' : WEEK_STATE[c.state]}`
+			}, ${c.current ? 'en cours' : WEEK_STATE[c.state]}${c.deload ? ', allègement' : ''}`
 		}))
 	);
 	const weeksDone = $derived(weeks.filter((c) => !c.current || c.state === 'met'));
 	const weeksMet = $derived(weeksDone.filter((c) => c.state === 'met').length);
 	const trust = $derived(coachTrust(events, since));
+	const deloads = $derived([...deloadWeeks(events)].sort((a, b) => a - b));
 
 	return {
 		get ready() {
@@ -135,6 +138,9 @@ export function progressData(
 		},
 		get goal() {
 			return goal;
+		},
+		get deloads() {
+			return deloads;
 		},
 		get trust() {
 			return trust;

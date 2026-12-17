@@ -105,6 +105,8 @@
 					haptics={store.settings.feedback.haptics}
 					onopen={open}
 					fadeKey={`${chartPeriod.value}-${data.selected}`}
+					deloadWeeks={data.deloads}
+					diamonds="records"
 					testid="progress-chart"
 				/>
 				{#if series.trend && series.weeklyChange !== null}
