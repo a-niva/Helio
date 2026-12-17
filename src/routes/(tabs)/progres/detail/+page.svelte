@@ -249,12 +249,12 @@
 			{/if}
 		{:else if q === 'regularite'}
 			<p class="dv-answer" data-testid="q-regular-answer">{data.reg.answer}</p>
-			{#if data.weekColumns.length}
+			{#if data.weekColumnsFull.length}
 				<p class="dv-figure">
-					{data.weeksMet}/{data.weeksCount}<small>&nbsp;semaines au rythme</small>
+					{data.weeksMetFull}/{data.weeksCountFull}<small>&nbsp;semaines au rythme</small>
 				</p>
 				<WeekColumns
-					columns={data.weekColumns}
+					columns={data.weekColumnsFull}
 					goal={data.goal}
 					label={`Séances par semaine, objectif ${data.goal}`}
 					size="full"

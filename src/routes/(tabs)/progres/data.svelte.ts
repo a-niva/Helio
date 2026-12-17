@@ -24,6 +24,7 @@ import {
 export const MIN_SESSIONS = 3;
 const NBSP = ' ';
 
+const CARD_WEEKS = 8;
 const WEEK_STATE = { met: 'au rythme', partial: 'en partie', none: 'pause' } as const;
 
 /** Everything Progrès and its detail views read, for the chosen period and exercise. */
@@ -82,14 +83,8 @@ export function progressData(
 	);
 	const goal = $derived(store.settings.engagement.weeklyGoal);
 	const reg = $derived(regularity(sets, store.now, goal, events));
-	const weeks = $derived.by(() => {
-		const cells = reg.cells;
-		const p = period();
-		const keep = p === 'all' ? cells.length : periodWeeks(p, store.now, firstAt) + 1;
-		return cells.slice(-keep);
-	});
-	const weekColumns = $derived(
-		weeks.map((c) => ({
+	const toColumns = (cells: typeof reg.cells) =>
+		cells.map((c) => ({
 			key: String(c.start),
 			value: c.sessions,
 			current: c.current,
@@ -97,13 +92,20 @@ export function progressData(
 			text: `Semaine du ${formatShortDate(c.start)}${NBSP}: ${c.sessions}${NBSP}${
 				c.sessions === 1 ? 'séance' : 'séances'
 			}, ${c.current ? 'en cours' : WEEK_STATE[c.state]}${c.deload ? ', allègement' : ''}`
-		}))
-	);
-	const weeksDone = $derived(weeks.filter((c) => !c.current || c.state === 'met'));
-	const weeksMet = $derived(weeksDone.filter((c) => c.state === 'met').length);
-	const stalls = $derived(stallRows(sets, store.equipment, since));
+		}));
+	const rate = (cells: typeof reg.cells) => {
+		const done = cells.filter((c) => !c.current || c.state === 'met');
+		return { met: done.filter((c) => c.state === 'met').length, count: done.length };
+	};
+	// the card keeps the last 8 weeks, the detailed view the whole 26-week grid
+	const cardCells = $derived(reg.cells.slice(-CARD_WEEKS));
+	const weekColumns = $derived(toColumns(cardCells));
+	const weekColumnsFull = $derived(toColumns(reg.cells));
+	const cardRate = $derived(rate(cardCells));
+	const fullRate = $derived(rate(reg.cells));
 	const trust = $derived(coachTrust(events, since));
 	const deloads = $derived([...deloadWeeks(events)].sort((a, b) => a - b));
+	const stalls = $derived(stallRows(sets, store.equipment, since));
 
 	return {
 		get ready() {
@@ -139,11 +141,20 @@ export function progressData(
 		get weekColumns() {
 			return weekColumns;
 		},
+		get weekColumnsFull() {
+			return weekColumnsFull;
+		},
 		get weeksMet() {
-			return weeksMet;
+			return cardRate.met;
 		},
 		get weeksCount() {
-			return weeksDone.length;
+			return cardRate.count;
+		},
+		get weeksMetFull() {
+			return fullRate.met;
+		},
+		get weeksCountFull() {
+			return fullRate.count;
 		},
 		get goal() {
 			return goal;

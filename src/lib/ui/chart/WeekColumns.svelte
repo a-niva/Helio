@@ -110,6 +110,16 @@
 					d={columnPath(x, cw, H - 8, H, 3)}
 					fill={`url(#${hatchId})`}
 				/>
+			{:else if !c.current && size === 'full'}
+				<rect
+					class="wc-zero"
+					class:dim={active >= 0 && i !== active}
+					x={x + 1}
+					y={py(goal) + 1}
+					width={Math.max(1, cw - 2)}
+					height={H - py(goal) - 1}
+					rx="2"
+				/>
 			{:else if !c.current}
 				<rect class="wc-stub" {x} y={H - 2} width={cw} height="2" />
 			{/if}
@@ -204,6 +214,15 @@
 		fill: none;
 		stroke: var(--bone);
 		stroke-width: 2;
+	}
+	.wc-zero {
+		fill: none;
+		stroke: var(--line);
+		stroke-width: 2;
+		transition: opacity var(--d-2);
+	}
+	.wc-zero.dim {
+		opacity: 0.45;
 	}
 	.wc-stub {
 		fill: var(--line);
