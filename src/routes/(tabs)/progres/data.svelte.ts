@@ -17,6 +17,7 @@ import {
 	seriesChartPoints,
 	seriesSince,
 	sessionDetails,
+	stallRows,
 	type Period
 } from '$lib/progress';
 
@@ -100,6 +101,7 @@ export function progressData(
 	);
 	const weeksDone = $derived(weeks.filter((c) => !c.current || c.state === 'met'));
 	const weeksMet = $derived(weeksDone.filter((c) => c.state === 'met').length);
+	const stalls = $derived(stallRows(sets, store.equipment, since));
 	const trust = $derived(coachTrust(events, since));
 	const deloads = $derived([...deloadWeeks(events)].sort((a, b) => a - b));
 
@@ -145,6 +147,9 @@ export function progressData(
 		},
 		get goal() {
 			return goal;
+		},
+		get stalls() {
+			return stalls;
 		},
 		get deloads() {
 			return deloads;

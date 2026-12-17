@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { effectiveSets } from '$lib/db';
 import type { HelioEvent } from '$lib/domain';
 import { deloadWeeks } from '$lib/engagement/rhythm';
-import { coachDecisionsByDay, exerciseSeries, seriesChartPoints, weekStart } from '$lib/progress';
+import {
+	coachDecisionsByDay,
+	stableSince,
+	stallRows,
+	weeklyPercent,
+	exerciseSeries,
+	seriesChartPoints,
+	weekStart
+} from '$lib/progress';
 import { splitOnPause } from '$lib/ui/chart';
 import { DAY, EQUIPMENT, NOW, SETTINGS, kgLoad, result, sessionEvents } from './fixtures';
 
@@ -110,5 +118,63 @@ describe('coach decisions by day', () => {
 		expect(texts[1]).toMatch(/^Coach\u00a0: .+ \(accepté\)$/);
 		expect(texts[0]).toMatch(/\(refusé\)$/);
 		expect(coachDecisionsByDay(events, EQUIPMENT, 'push-up').size).toBe(1);
+	});
+});
+
+describe('what stalls', () => {
+	const pt = (week: number, y: number) => ({ at: week * 7 * DAY, y });
+	it('computes the weeks since the value last moved', () => {
+		expect(stableSince([pt(0, 20), pt(1, 22), pt(2, 24), pt(3, 24), pt(4, 24), pt(6, 24.2)])).toBe(
+			4
+		);
+	});
+	it('stays silent when the flat spell is too short or the value is moving', () => {
+		expect(stableSince([pt(0, 20), pt(1, 22), pt(2, 24), pt(3, 24)])).toBeNull();
+		expect(stableSince([pt(0, 20), pt(1, 21), pt(2, 22), pt(3, 23), pt(4, 24)])).toBeNull();
+		expect(stableSince([pt(0, 24), pt(0.5, 24), pt(1, 24)])).toBeNull();
+		expect(stableSince([])).toBeNull();
+	});
+	it('gives the weekly change in percent of the mean', () => {
+		expect(weeklyPercent([pt(0, 100), pt(1, 102), pt(2, 104)])).toBe(2);
+		expect(weeklyPercent([pt(0, 100)])).toBeNull();
+		expect(weeklyPercent([pt(0, 10), pt(1, 10)])).toBe(0);
+	});
+	it('ranks stalling exercises first, single sessions last', () => {
+		const five = [0, 1, 2, 3, 4];
+		const events = [
+			...five.flatMap((i) =>
+				sessionEvents({
+					id: `sq${i}`,
+					at: NOW - (35 - 7 * i) * DAY,
+					exerciseId: 'goblet-squat',
+					sets: [result(12, kgLoad(14 + 2 * i))]
+				})
+			),
+			...five.flatMap((i) =>
+				sessionEvents({
+					id: `pu${i}`,
+					at: NOW - (35 - 7 * i) * DAY + 3_600_000,
+					exerciseId: 'push-up',
+					sets: [result(10)]
+				})
+			),
+			...sessionEvents({
+				id: 'one',
+				at: NOW - DAY,
+				exerciseId: 'dumbbell-row',
+				sets: [result(10, kgLoad(12))]
+			})
+		];
+		const sets = effectiveSets(events);
+		const rows = stallRows(sets, EQUIPMENT, -Infinity);
+		expect(rows.map((r) => r.exerciseId)).toEqual(['push-up', 'goblet-squat', 'dumbbell-row']);
+		expect(rows[0].weeklyPct).toBe(0);
+		expect(rows[0].stableWeeks).toBe(4);
+		expect(rows[1].weeklyPct!).toBeGreaterThan(0);
+		expect(rows[1].stableWeeks).toBeNull();
+		expect(rows[2].weeklyPct).toBeNull();
+		expect(stallRows(sets, EQUIPMENT, NOW - 10 * DAY).map((r) => r.exerciseId)).toEqual([
+			'dumbbell-row'
+		]);
 	});
 });

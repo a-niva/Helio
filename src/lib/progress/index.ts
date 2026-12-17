@@ -55,3 +55,11 @@ export {
 	sessionDetails
 } from './chart-data';
 export { coachDecisionsByDay } from './coach-decisions';
+export {
+	stableSince,
+	stallRows,
+	weeklyPercent,
+	STABLE_MIN_SESSIONS,
+	STABLE_MIN_WEEKS,
+	type StallRow
+} from './stalls';
