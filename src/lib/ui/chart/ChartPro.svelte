@@ -176,6 +176,7 @@
 					`${sel.date}${NBSP}: ${valueText(sel)}`,
 					pause || null,
 					sel.detail,
+					sel.coach,
 					sel.record ? 'record' : null
 				]
 					.filter(Boolean)
@@ -385,6 +386,11 @@
 					</span>
 					{#if pause}<span class="cp-tip-pause">{pause}</span>{/if}
 					{#if sel.detail}<span class="cp-tip-detail">{sel.detail}</span>{/if}
+					{#if sel.coach}
+						<span class="cp-tip-coach" data-testid={`${testid}-tip-coach`}>
+							<i class="cp-tip-pastille" aria-hidden="true"></i>{sel.coach}
+						</span>
+					{/if}
 				</div>
 			{/if}
 		</div>
@@ -569,6 +575,20 @@
 	.cp-tip-pause {
 		font: var(--t-small);
 		color: var(--dust-on-slab);
+	}
+	.cp-tip-coach {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font: var(--t-small);
+		color: var(--bone);
+	}
+	.cp-tip-pastille {
+		flex: none;
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--coach);
 	}
 	.cp-tip-detail {
 		font: var(--t-small);

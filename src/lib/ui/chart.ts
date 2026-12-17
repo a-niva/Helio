@@ -13,6 +13,8 @@ export interface ChartProPoint {
 	date: string;
 	/** Third line of the tooltip ("22 kg × 13 · 12 · 11 · 2 en réserve"). */
 	detail?: string;
+	/** Coach decision of that day on this exercise ("Coach : 22 kg (accepté)"), shown in the tooltip. */
+	coach?: string;
 }
 
 const NICE = [1, 2, 5];

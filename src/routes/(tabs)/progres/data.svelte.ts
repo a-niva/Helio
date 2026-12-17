@@ -3,6 +3,7 @@ import { deloadWeeks } from '$lib/engagement/rhythm';
 import { coachContext, type TodayStore } from '$lib/today';
 import {
 	balance,
+	coachDecisionsByDay,
 	coachTrust,
 	exerciseOptions,
 	exerciseSeries,
@@ -60,7 +61,13 @@ export function progressData(
 	});
 	const series = $derived(fullSeries ? seriesSince(fullSeries.series, since) : null);
 	const points = $derived(
-		series && fullSeries ? seriesChartPoints(series, fullSeries.details) : []
+		series && fullSeries && selected
+			? seriesChartPoints(
+					series,
+					fullSeries.details,
+					coachDecisionsByDay(events, store.equipment, selected)
+				)
+			: []
 	);
 
 	const firstAt = $derived(sets.length ? Math.min(...sets.map((s) => s.at)) : null);

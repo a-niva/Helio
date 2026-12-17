@@ -14,6 +14,7 @@
 	import {
 		RUNG_LABEL,
 		bestSet,
+		coachDecisionsByDay,
 		buildHistory,
 		equipmentText,
 		exerciseSeries,
@@ -96,7 +97,11 @@
 	const series = $derived(
 		fullSeries ? seriesSince(fullSeries, periodSince(chartPeriod.value, store.now)) : null
 	);
-	const points = $derived(series ? seriesChartPoints(series, details) : []);
+	const points = $derived(
+		series
+			? seriesChartPoints(series, details, coachDecisionsByDay(store.events, store.equipment, id))
+			: []
+	);
 	const CURVE = { strength: 'Force estimée', reps: 'Meilleure série', hold: 'Meilleur maintien' };
 	function openSession(p: ChartProPoint) {
 		void goto(resolve(asRoute(`/historique?s=${encodeURIComponent(p.id)}`)));

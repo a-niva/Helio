@@ -54,3 +54,4 @@ export {
 	sessionCountOf,
 	sessionDetails
 } from './chart-data';
+export { coachDecisionsByDay } from './coach-decisions';

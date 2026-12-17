@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { effectiveSets } from '$lib/db';
 import type { HelioEvent } from '$lib/domain';
 import { deloadWeeks } from '$lib/engagement/rhythm';
-import { weekStart } from '$lib/progress';
-import { exerciseSeries, seriesChartPoints } from '$lib/progress';
+import { coachDecisionsByDay, exerciseSeries, seriesChartPoints, weekStart } from '$lib/progress';
 import { splitOnPause } from '$lib/ui/chart';
 import { DAY, EQUIPMENT, NOW, SETTINGS, kgLoad, result, sessionEvents } from './fixtures';
 
@@ -58,5 +57,58 @@ describe('deload weeks export', () => {
 			dec(mon - 14 * DAY, 'postponed')
 		]);
 		expect([...weeks]).toEqual([mon]);
+	});
+});
+
+describe('coach decisions by day', () => {
+	const mk = (type: string, at: number, payload: unknown) =>
+		({ id: `${type}${at}`, at, v: 1, type, payload }) as unknown as HelioEvent;
+	const sugg = (id: string, ex: string | null, at: number, kg: number) =>
+		mk('SuggestionShown', at, {
+			suggestion: {
+				id,
+				exerciseId: ex,
+				sessionId: null,
+				field: 'load',
+				value: kgLoad(kg),
+				previous: kgLoad(kg - 2),
+				reasonKey: 'k',
+				reason: 'r',
+				data: [],
+				confidence: 3,
+				rung: null,
+				engineVersion: '1'
+			}
+		});
+	it('labels the resolved decisions of one exercise by day', () => {
+		const d1 = NOW - 10 * DAY;
+		const d2 = NOW - 3 * DAY;
+		const events = [
+			sugg('a', 'goblet-squat', d1, 16),
+			mk('SuggestionResolved', d1 + 1000, {
+				suggestionId: 'a',
+				outcome: 'accepted',
+				finalValue: kgLoad(16)
+			}),
+			sugg('b', 'goblet-squat', d2, 18),
+			mk('SuggestionResolved', d2 + 1000, {
+				suggestionId: 'b',
+				outcome: 'refused',
+				finalValue: kgLoad(16)
+			}),
+			sugg('c', 'push-up', d2, 18),
+			mk('SuggestionResolved', d2 + 1000, {
+				suggestionId: 'c',
+				outcome: 'accepted',
+				finalValue: null
+			}),
+			sugg('d', 'goblet-squat', NOW - DAY, 20)
+		];
+		const m = coachDecisionsByDay(events, EQUIPMENT, 'goblet-squat');
+		expect(m.size).toBe(2);
+		const texts = [...m.values()];
+		expect(texts[1]).toMatch(/^Coach\u00a0: .+ \(accepté\)$/);
+		expect(texts[0]).toMatch(/\(refusé\)$/);
+		expect(coachDecisionsByDay(events, EQUIPMENT, 'push-up').size).toBe(1);
 	});
 });

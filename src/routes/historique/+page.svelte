@@ -207,7 +207,11 @@
 										data-testid="cal-day"
 										onclick={() => pick(d)}
 									>
-										<span class="cal-sq"><span class="cal-n">{d.day}</span></span>
+										<span class="cal-sq">
+											<span class="cal-n">{d.day}</span>{#if d.state === 'record'}<i
+													class="cal-diamond"
+												></i>{/if}
+										</span>
 									</button>
 								{:else}
 									<span class="cal-out" aria-hidden="true"></span>
@@ -218,7 +222,7 @@
 				</div>
 				<p class="cal-keys" aria-hidden="true">
 					<span><i class="cal-key done"></i>séance</span>
-					<span><i class="cal-key record"></i>record</span>
+					<span><i class="cal-key record"><i class="cal-diamond"></i></i>record</span>
 					<span><i class="cal-key today"></i>aujourd’hui</span>
 					<span><i class="cal-key planned"></i>prévue</span>
 				</p>
@@ -423,7 +427,23 @@
 		background: var(--bone);
 	}
 	.cal-key.record {
+		position: relative;
 		background: var(--pr);
+	}
+	.cal-diamond {
+		position: absolute;
+		right: 3px;
+		bottom: 3px;
+		width: 8px;
+		height: 8px;
+		background: var(--floor);
+		clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+	}
+	.cal-key .cal-diamond {
+		right: 1px;
+		bottom: 1px;
+		width: 6px;
+		height: 6px;
 	}
 	.cal-key.today {
 		box-shadow: inset 0 0 0 2px var(--bone);
