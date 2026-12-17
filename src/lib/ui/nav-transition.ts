@@ -40,3 +40,8 @@ export function classifyNav(i: NavInput): NavKind | null {
 	if (inSession(from) && inSession(to)) return null;
 	return i.type === 'popstate' ? 'back' : 'push';
 }
+
+/** Route view transitions are skipped under automation unless forced (`localStorage helio.vt = '1'`). */
+export function routeTransitionAllowed(i: { webdriver: boolean; forced: boolean }): boolean {
+	return !i.webdriver || i.forced;
+}

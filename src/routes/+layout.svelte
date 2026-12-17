@@ -7,7 +7,7 @@
 	import { onNavigate } from '$app/navigation';
 	import { isReplaceNavigation, trackNavDepth } from '$lib/nav/back';
 	import { startExclusiveTransition } from '$lib/ui/motion';
-	import { classifyNav } from '$lib/ui/nav-transition';
+	import { classifyNav, routeTransitionAllowed } from '$lib/ui/nav-transition';
 	import PwaUpdate from '$lib/pwa/PwaUpdate.svelte';
 
 	let { children } = $props();
@@ -18,6 +18,13 @@
 	// Route changes run in a view transition; `dataset.nav` carries the kind for the CSS and tests.
 	onNavigate((navigation) => {
 		if (!navigation.to) return;
+		let forced = false;
+		try {
+			forced = localStorage.getItem('helio.vt') === '1';
+		} catch {
+			/* storage unavailable */
+		}
+		if (!routeTransitionAllowed({ webdriver: navigator.webdriver === true, forced })) return;
 		const kind = classifyNav({
 			from: navigation.from?.url.pathname ?? null,
 			to: navigation.to.url.pathname,

@@ -44,6 +44,10 @@ const settled = (page: Page) =>
 	page.waitForFunction(() => !document.documentElement.dataset.nav, undefined, { timeout: 3000 });
 
 test.describe('L7 route transitions', () => {
+	test.beforeEach(async ({ page }) => {
+		await page.addInitScript(() => localStorage.setItem('helio.vt', '1'));
+	});
+
 	test('data-nav: tab, push, back, then cleared; no layout shift', async ({ page }) => {
 		const { errors } = watch(page);
 		await onboard(page);
