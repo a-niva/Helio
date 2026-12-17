@@ -11,6 +11,7 @@
 | 1 | R3 Retours et mouvement | `rv/r3-retours` | fusionné | b4b9ad4 |
 | 1b | R4 Lexique et formats | `rv/r4-lexique` | fusionné | voir git log |
 | 2 | V0 Socle · V1 Séance · V2 Bilan · V3 Aujourd’hui · V4 Données | — | fusionnés (+ finitions pilote) ; 1317 unitaires, 151 e2e verts | voir git log |
+| 3 | L5 Voix · L6 Data-viz · L7 Transitions (Sonnet) | `rv/l5-voix`, `rv/l6-dataviz`, `rv/l7-transitions` | en cours — spec `refonte/04-lots-voix-dataviz-transitions.md` | — |
 
 ## Priorités et raisons
 
