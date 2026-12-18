@@ -4,10 +4,16 @@ import { readEvents, watch } from './helpers-l11';
 
 test.use({ hasTouch: true });
 
-test('10-3 Préparer : 30 min, retirer puis remettre, démarrer', async ({ page }) => {
+async function openSheet(page: import('@playwright/test').Page) {
+	await page.goto('/aujourdhui');
+	await page.getByTestId('prepare').tap();
+	await expect(page.getByTestId('session-sheet')).toBeVisible();
+}
+
+test('10-3 La séance : 30 min, retirer puis remettre, démarrer', async ({ page }) => {
 	const errors = watch(page);
 	await onboard(page);
-	await page.goto('/preparer');
+	await openSheet(page);
 
 	await page.getByTestId('min-30').tap();
 	await expect(page.getByTestId('min-30')).toHaveAttribute('aria-checked', 'true');
@@ -16,39 +22,90 @@ test('10-3 Préparer : 30 min, retirer puis remettre, démarrer', async ({ page 
 	expect(min).toBeGreaterThanOrEqual(27);
 	expect(min).toBeLessThanOrEqual(33);
 
+	await page.getByTestId('edit-order').tap();
 	const items = page.getByTestId('prep-item');
 	const n = await items.count();
 	expect(n).toBeGreaterThan(1);
-	const first = await items.first().getByTestId('exercise-row').textContent();
+	const first = await items.first().getByTestId('sheet-row').textContent();
 	await items.first().getByTestId('remove').tap();
-	await expect(page.getByTestId('removed-note')).toContainText('Retiré pour tenir en 30');
+	await expect(page.getByTestId('removed-zone')).toContainText('Retiré pour tenir en 30');
 	await expect(page.getByTestId('restore')).toBeVisible();
+	await expect(items).toHaveCount(n - 1);
 	await page.getByTestId('restore').tap();
-	await expect(page.getByTestId('removed-note')).toHaveCount(0);
-	await expect(items.first().getByTestId('exercise-row')).toHaveText(first ?? '');
+	await expect(page.getByTestId('removed-zone')).toHaveCount(0);
+	await expect(items).toHaveCount(n);
+	await expect(items.first().getByTestId('sheet-row')).toHaveText(first ?? '');
 
 	await items.nth(1).getByTestId('up').tap();
-	await expect(items.nth(0).getByTestId('exercise-row')).not.toHaveText(first ?? '');
+	await expect(items.nth(0).getByTestId('sheet-row')).not.toHaveText(first ?? '');
+	const reordered = await items.nth(0).getByTestId('sheet-row').textContent();
 
-	await page.getByTestId('start').tap();
+	await page.getByTestId('sheet-start').tap();
 	await expect(page).toHaveURL(/\/seance$/);
 	await expect(
 		page.getByTestId('set-hand').or(page.getByTestId('hold-screen')).first()
 	).toBeVisible();
 	expect((await readEvents(page)).some((e) => e.type === 'SessionStarted')).toBe(true);
+	expect(reordered).not.toBe(first);
 	expect(errors).toEqual([]);
 });
 
-test('R2-10 Préparer : commandes impossibles masquées, plus de « Séance libre »', async ({
+test('R2-10 La séance : commandes impossibles masquées, plus de « Séance libre »', async ({
 	page
 }) => {
 	await onboard(page);
-	await page.goto('/preparer');
+	await openSheet(page);
 	const items = page.getByTestId('prep-item');
 	await expect(items.first()).toBeVisible();
+	// Outside the order mode there is no up / down / remove at all.
+	await expect(page.getByTestId('up')).toHaveCount(0);
+	await page.getByTestId('edit-order').tap();
 	await expect(items.first().getByTestId('up')).toBeHidden();
 	await expect(items.first().getByTestId('down')).toBeVisible();
 	await expect(items.last().getByTestId('down')).toBeHidden();
 	await expect(page.getByTestId('free-session')).toHaveCount(0);
 	await expect(page.getByText('bientôt')).toHaveCount(0);
+});
+
+test('C1 la feuille : durée, synthèse et liste suivent les puces', async ({ page }) => {
+	await onboard(page);
+	await openSheet(page);
+	await expect(page.getByTestId('minutes-range')).toHaveCount(0);
+	await page.getByTestId('min-60').tap();
+	await expect(page.getByTestId('min-60')).toHaveAttribute('aria-checked', 'true');
+	const rows = page.getByTestId('sheet-row');
+	const n60 = await rows.count();
+	await expect(page.getByTestId('estimated')).toContainText(`${n60}\u00a0exercice`);
+	await page.getByTestId('min-20').tap();
+	await expect(page.getByTestId('min-20')).toHaveAttribute('aria-checked', 'true');
+	await expect.poll(() => rows.count()).toBeLessThan(n60);
+	const n20 = await rows.count();
+	await expect(page.getByTestId('estimated')).toContainText(`${n20}\u00a0exercice`);
+});
+
+test('C1 la feuille : dock jaune visible, une seule action jaune, à 360×780', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 780 });
+	await onboard(page);
+	await openSheet(page);
+	const start = page.getByTestId('sheet-start');
+	await expect(start).toBeInViewport({ ratio: 1 });
+	const box = await start.boundingBox();
+	expect(box!.height).toBeGreaterThanOrEqual(56);
+	const sum = await page.getByTestId('estimated').boundingBox();
+	expect(sum!.y + sum!.height).toBeLessThan(box!.y);
+	// the list scrolls inside the sheet, the dock stays put
+	await page.getByTestId('edit-order').tap();
+	await expect(page.getByTestId('down').first()).toBeVisible();
+	const bar = await page.getByTestId('down').first().boundingBox();
+	expect(bar!.width).toBeGreaterThanOrEqual(44);
+	expect(bar!.height).toBeGreaterThanOrEqual(44);
+	await expect(start).toBeInViewport({ ratio: 1 });
+});
+
+test('C1 /preparer ouvre la feuille sur Aujourd’hui', async ({ page }) => {
+	await onboard(page);
+	await page.goto('/preparer');
+	await expect(page.getByTestId('session-sheet')).toBeVisible();
+	await expect(page).toHaveURL(/\/aujourdhui/);
+	await expect(page.getByTestId('sheet-start')).toBeVisible();
 });

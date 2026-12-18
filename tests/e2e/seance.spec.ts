@@ -106,6 +106,11 @@ test('plan de séance : passer, reprendre, série bonus, y aller', async ({ page
 	await page.getByTestId('pause').click();
 	await page.getByTestId('pause-plan').click();
 	await expect(page.getByTestId('plan-current')).toContainText('En cours');
+	await expect(
+		page.getByTestId('plan-current').getByRole('button', { name: /Y aller/ })
+	).toHaveCount(0);
+	const passer = await page.getByRole('button', { name: 'Passer Pompes' }).boundingBox();
+	expect(passer?.height).toBeGreaterThanOrEqual(56);
 	await page.getByRole('button', { name: 'Passer Pompes' }).click();
 	await expect(page.getByTestId('plan-skipped')).toBeVisible();
 	await page.getByRole('button', { name: 'Reprendre Pompes' }).click();

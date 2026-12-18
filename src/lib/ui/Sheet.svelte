@@ -1,3 +1,8 @@
+<script lang="ts" module>
+	/** Open sheets, last = topmost: only the topmost one reacts to Escape and traps Tab. */
+	const openStack: symbol[] = [];
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
@@ -9,6 +14,7 @@
 		label,
 		title,
 		contained = false,
+		column = false,
 		onclose,
 		children
 	}: {
@@ -21,6 +27,8 @@
 		title?: string;
 		/** Position inside the nearest positioned ancestor instead of the viewport. */
 		contained?: boolean;
+		/** Flex column at a fixed height: the grip and header stay put, the content manages its own scroll. */
+		column?: boolean;
 		onclose?: () => void;
 		children: Snippet;
 	} = $props();
@@ -39,18 +47,23 @@
 		onclose?.();
 	}
 
+	const id = Symbol('sheet');
+
 	$effect(() => {
 		if (!open) return;
 		dy = 0;
 		opener = document.activeElement;
+		openStack.push(id);
 		panel?.focus();
 		return () => {
+			const i = openStack.lastIndexOf(id);
+			if (i >= 0) openStack.splice(i, 1);
 			if (opener instanceof HTMLElement) opener.focus();
 		};
 	});
 
 	function onkeydown(e: KeyboardEvent) {
-		if (!open) return;
+		if (!open || openStack[openStack.length - 1] !== id) return;
 		if (e.key === 'Escape') {
 			e.preventDefault();
 			close();
@@ -112,6 +125,7 @@
 		></button>
 		<div
 			class="sheet m-sheet {detent}"
+			class:column
 			out:exitSheet
 			class:dragging
 			role="dialog"
@@ -185,6 +199,15 @@
 	}
 	.sheet.full {
 		height: 90%;
+	}
+	.sheet.column {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+	.sheet.column > .grip,
+	.sheet.column > .head {
+		flex: none;
 	}
 	.sheet.dragging {
 		transition: none;

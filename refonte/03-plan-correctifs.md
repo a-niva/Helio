@@ -15,6 +15,7 @@
 | 3 | L5 Voix | — | fusionné (+ placement du nombre rejeté) | voir git log |
 | 3 | L6 Data-viz | — | fusionné (+ corrections de revue) ; 1397 unitaires, 163 e2e verts — spec `refonte/04-lots-voix-dataviz-transitions.md` | — |
 | 4 | L8 Notifications | — | fusionné ; 1439 unitaires, 170 e2e verts, JS initial 144,8 Ko | voir git log |
+| 5 | C1 Feuille « La séance » (Préparer fusionné) · C2 Réglages/Matériel/Test voix/Journal · C3 Onboarding/Ton plan/Reprise/Plan/Bibliothèque/S10 | — | fusionnés (+ finitions pilote : Échap sur feuilles empilées, filet de zone, banc) | voir git log |
 
 ## Priorités et raisons
 

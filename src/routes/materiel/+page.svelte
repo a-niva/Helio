@@ -62,7 +62,7 @@
 	<TopBar title="Mon matériel" backHref="/reglages" />
 	{#if ready}
 		<main class="scroll stack" style="--gap: var(--s-3)">
-			<p class="t-small" data-testid="feasible">
+			<p class="m-count" data-testid="feasible">
 				<RollingCount value={count} testid="feasible-count" />
 				{count > 1 ? 'exercices faisables' : 'exercice faisable'}
 			</p>
@@ -80,7 +80,15 @@
 </div>
 
 <style>
-	.t-small :global(b) {
-		font: var(--t-h2);
+	.m-count {
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-2);
+		font: var(--t-body);
+		color: var(--dust);
+	}
+	.m-count :global(b) {
+		font: 800 28px/1 var(--f-num);
+		color: var(--bone);
 	}
 </style>

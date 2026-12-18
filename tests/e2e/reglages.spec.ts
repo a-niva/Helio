@@ -4,12 +4,16 @@ import { emptyBackup, noShareSheet, readEvents, watch } from './helpers-l11';
 
 test.use({ hasTouch: true });
 
-const open = (page: Page, group: string) => page.getByTestId(`group-${group}-summary`).click();
+// « Données » is a zone, not an accordion group, since the v4 redesign: nothing to open.
+const open = async (page: Page, group: string) => {
+	if (group !== 'donnees') await page.getByTestId(`group-${group}-summary`).click();
+};
 
 test('N-07 : groupes repliés au départ', async ({ page }) => {
 	await page.goto('/reglages');
-	for (const g of ['affichage', 'voix', 'sons', 'seance', 'coach', 'engagement', 'donnees'])
+	for (const g of ['affichage', 'voix', 'sons', 'seance', 'coach', 'engagement'])
 		await expect(page.getByTestId(`group-${g}`)).not.toHaveAttribute('open', '');
+	await expect(page.getByTestId('group-voix-sub')).toHaveText('Voix active · moteur hors ligne');
 	await open(page, 'voix');
 	await expect(page.getByTestId('set-voice.enabled')).toBeVisible();
 	const box = await page.getByTestId('set-voice.enabled').boundingBox();
@@ -89,7 +93,7 @@ test('S19 : exporter écrit lastExportAt et le fichier porte la version', async 
 	await noShareSheet(page);
 	await page.goto('/reglages');
 	await open(page, 'donnees');
-	await expect(page.getByTestId('last-export')).toHaveText('Jamais exporté');
+	await expect(page.getByTestId('export')).toContainText('Jamais exporté');
 	const [download] = await Promise.all([
 		page.waitForEvent('download'),
 		page.getByTestId('export').tap()
@@ -98,7 +102,7 @@ test('S19 : exporter écrit lastExportAt et le fichier porte la version', async 
 	const file = JSON.parse(await readDownload(download));
 	expect(file.format).toBe('helio-backup');
 	expect(file.appVersion).toBe('0.0.1');
-	await expect(page.getByTestId('last-export')).toContainText('Dernier export');
+	await expect(page.getByTestId('export')).toContainText('Dernier export');
 	const events = await readEvents(page);
 	expect(
 		events.some((e) => e.type === 'SettingChanged' && e.payload.key === 'data.lastExportAt')

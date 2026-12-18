@@ -10,10 +10,22 @@
 	import { permission, periodicSyncSupported, requestPermission } from '$lib/notify/show';
 	import { readShown } from '$lib/notify/store';
 	import type { ShownReminder } from '$lib/domain/ext-l8';
-	import { Banner, Button, Icon, Sheet, Toast, getTheme, setTheme, subscribeTheme } from '$lib/ui';
+	import {
+		Banner,
+		Button,
+		Icon,
+		ListRow,
+		Sheet,
+		Toast,
+		Zone,
+		getTheme,
+		setTheme,
+		subscribeTheme
+	} from '$lib/ui';
 	import type { ThemeMode } from '$lib/ui';
 	import {
 		SETTING_GROUPS,
+		groupSummary,
 		applyImport,
 		changeSetting,
 		eraseAll,
@@ -34,6 +46,10 @@
 	import TopBar from '$lib/settings/TopBar.svelte';
 	import '$lib/settings/l11.css';
 
+	const ACCORDION_GROUPS = SETTING_GROUPS.filter((g) => g.id !== 'donnees').map((g) => ({
+		...g,
+		rows: g.rows.filter((r) => r.kind !== 'link')
+	}));
 	const UNDO_ERASE_MS = 10_000;
 	const THEMES = [
 		{ value: 'dark', label: 'Sombre' },
@@ -203,155 +219,145 @@
 <div class="l11" data-testid="reglages">
 	<TopBar title="Réglages" backHref="/aujourdhui" />
 	<main class="scroll">
-		{#each SETTING_GROUPS as group (group.id)}
-			<details class="group" data-testid={`group-${group.id}`}>
-				<summary data-testid={`group-${group.id}-summary`}>
-					<span class="group-label">{group.label}</span>
-					<span class="chev"><Icon name="down" size={20} /></span>
-				</summary>
-				<div class="rows">
-					{#each group.rows as row (row.kind === 'theme' || row.kind === 'link' || row.kind === 'data' ? row.id : row.key)}
-						{#if row.kind === 'theme'}
-							<div class="field">
-								<div class="t-small">{row.label}</div>
-								<Segmented
-									label={row.label}
-									testid="theme"
-									value={theme}
-									options={THEMES}
-									onchange={(v) => setTheme(v as ThemeMode)}
-								/>
-							</div>
-						{:else if row.kind === 'toggle'}
-							<SwitchRow
-								label={row.label}
-								sub={subOf(row.key, row.sub)}
-								checked={settingAt(settings, row.key) as boolean}
-								disabled={row.key === 'engagement.reminders' && !syncOk}
-								testid={`set-${row.key}`}
-								onchange={(v) => toggle(row.key, v)}
-							/>
-						{:else if row.kind === 'choice'}
-							<div class="field">
-								<div class="t-small">{row.label}</div>
-								<Segmented
-									label={row.label}
-									testid={`set-${row.key}`}
-									value={settingAt(settings, row.key) as string | number}
-									options={row.options}
-									onchange={(v) => pick(row.key, v)}
-								/>
-							</div>
-						{:else if row.kind === 'stepper' && visible(row)}
-							<div class="row">
-								<div class="grow">{row.label}</div>
-								<div class="side" data-testid={`set-${row.key}`}>
-									<MiniStepper
+		<Zone testid="groups">
+			{#each ACCORDION_GROUPS as group (group.id)}
+				<details class="rg" data-testid={`group-${group.id}`}>
+					<summary class="rg-sum" data-testid={`group-${group.id}-summary`}>
+						<span class="rg-text">
+							<span class="rg-title">{group.label}</span>
+							<span class="rg-sub" data-testid={`group-${group.id}-sub`}>
+								{groupSummary(group.id, settings, theme)}
+							</span>
+						</span>
+						<span class="rg-chev"><Icon name="down" size={20} /></span>
+					</summary>
+					<div class="rg-body">
+						{#each group.rows as row (row.kind === 'theme' || row.kind === 'data' ? row.id : row.key)}
+							{#if row.kind === 'theme'}
+								<div class="field">
+									<div class="fl">{row.label}</div>
+									<Segmented
 										label={row.label}
-										value={settingAt(settings, row.key) as number}
-										min={row.min}
-										max={row.max}
-										step={row.step}
-										unit={row.unit}
-										haptics={settings.feedback.haptics}
-										onchange={(v) => change(row.key, v)}
+										testid="theme"
+										value={theme}
+										options={THEMES}
+										onchange={(v) => setTheme(v as ThemeMode)}
 									/>
 								</div>
-							</div>
-						{:else if row.kind === 'link'}
-							<a class="row link" href={resolve(asRoute(row.href))} data-testid={`link-${row.id}`}>
-								<span class="grow">
-									{row.label}
-									{#if row.id === 'voice-test'}
-										<span class="sub" data-testid="learned-count">
-											{learned === 0
-												? 'Aucun mot appris'
-												: learned === 1
-													? '1 mot appris'
-													: `${learned} mots appris`}
-										</span>
-									{/if}
-								</span>
-								<span class="turn"><Icon name="forward" size={20} /></span>
-							</a>
-						{:else if row.kind === 'data'}
-							{#if reminder}
+							{:else if row.kind === 'toggle'}
+								<SwitchRow
+									label={row.label}
+									sub={subOf(row.key, row.sub)}
+									checked={settingAt(settings, row.key) as boolean}
+									disabled={row.key === 'engagement.reminders' && !syncOk}
+									testid={`set-${row.key}`}
+									onchange={(v) => toggle(row.key, v)}
+								/>
+							{:else if row.kind === 'choice'}
 								<div class="field">
-									<Banner
-										testid="export-reminder"
-										actionLabel="Exporter"
-										onaction={() => void doExport()}
-									>
-										Pas de sauvegarde récente. Exporte tes données pour ne rien perdre.
-									</Banner>
+									<div class="fl">{row.label}</div>
+									<Segmented
+										label={row.label}
+										testid={`set-${row.key}`}
+										value={settingAt(settings, row.key) as string | number}
+										options={row.options}
+										onchange={(v) => pick(row.key, v)}
+									/>
+								</div>
+							{:else if row.kind === 'stepper' && visible(row)}
+								<div class="row">
+									<div class="grow fl">{row.label}</div>
+									<div class="side" data-testid={`set-${row.key}`}>
+										<MiniStepper
+											label={row.label}
+											value={settingAt(settings, row.key) as number}
+											min={row.min}
+											max={row.max}
+											step={row.step}
+											unit={row.unit}
+											haptics={settings.feedback.haptics}
+											onchange={(v) => change(row.key, v)}
+										/>
+									</div>
 								</div>
 							{/if}
-							<button type="button" class="row act" data-testid="export" onclick={doExport}>
-								<span class="grow">
-									Exporter mes données
-									<span class="sub" data-testid="last-export">
-										{settings.data.lastExportAt === null
-											? 'Jamais exporté'
-											: `Dernier export : ${date(settings.data.lastExportAt)}`}
-									</span>
-								</span>
-								<span class="turn"><Icon name="forward" size={20} /></span>
-							</button>
-							{#if settings.voice.log}
-								<button
-									type="button"
-									class="row act"
-									data-testid="export-voice-log"
-									onclick={exportVoiceLog}
-								>
-									<span class="grow">
-										Exporter le journal vocal
-										<span class="sub">Pour régler la voix</span>
-									</span>
-									<span class="turn"><Icon name="forward" size={20} /></span>
-								</button>
-							{/if}
-							<button
-								type="button"
-								class="row act"
-								data-testid="import"
-								onclick={() => fileInput?.click()}
-							>
-								<span class="grow">Importer une sauvegarde</span>
-								<span class="turn"><Icon name="forward" size={20} /></span>
-							</button>
-							<input
-								bind:this={fileInput}
-								type="file"
-								accept="application/json,.json"
-								hidden
-								data-testid="import-file"
-								onchange={onFile}
-							/>
-							<button
-								type="button"
-								class="row act"
-								data-testid="erase"
-								onclick={() => (eraseOpen = true)}
-							>
-								<span class="grow danger">
-									Tout effacer
-									<span class="sub">Annulable pendant 10 s</span>
-								</span>
-							</button>
-							{#if importError}
-								<div class="field">
-									<Banner variant="warning" testid="import-error">{importError}</Banner>
-								</div>
-							{/if}
-							{#if message}<p class="t-small msg" role="status" data-testid="data-message">
-									{message}
-								</p>{/if}
-						{/if}
-					{/each}
+						{/each}
+					</div>
+				</details>
+			{/each}
+		</Zone>
+
+		<Zone label="Plus">
+			<ListRow title="Mon matériel" href={resolve(asRoute('/materiel'))} testid="link-equipment" />
+			<ListRow
+				title="Test de la voix"
+				sub={learned === 0
+					? 'Aucun mot appris'
+					: learned === 1
+						? '1 mot appris'
+						: `${learned} mots appris`}
+				href={resolve(asRoute('/test-voix'))}
+				testid="link-voice-test"
+			/>
+			<ListRow
+				title="Journal du coach"
+				href={resolve(asRoute('/journal-coach'))}
+				testid="link-coach-journal"
+			/>
+		</Zone>
+
+		<Zone label="Données">
+			{#if reminder}
+				<div class="field">
+					<Banner testid="export-reminder" actionLabel="Exporter" onaction={() => void doExport()}>
+						Pas de sauvegarde récente. Exporte tes données pour ne rien perdre.
+					</Banner>
 				</div>
-			</details>
-		{/each}
+			{/if}
+			<ListRow
+				title="Exporter mes données"
+				sub={settings.data.lastExportAt === null
+					? 'Jamais exporté'
+					: `Dernier export : ${date(settings.data.lastExportAt)}`}
+				onclick={doExport}
+				testid="export"
+			/>
+			{#if settings.voice.log}
+				<ListRow
+					title="Exporter le journal vocal"
+					sub="Pour régler la voix"
+					onclick={exportVoiceLog}
+					testid="export-voice-log"
+				/>
+			{/if}
+			<ListRow title="Importer une sauvegarde" onclick={() => fileInput?.click()} testid="import" />
+			<input
+				bind:this={fileInput}
+				type="file"
+				accept="application/json,.json"
+				hidden
+				data-testid="import-file"
+				onchange={onFile}
+			/>
+			{#if importError}
+				<div class="field">
+					<Banner variant="warning" testid="import-error">{importError}</Banner>
+				</div>
+			{/if}
+			{#if message}<p class="msg" role="status" data-testid="data-message">{message}</p>{/if}
+		</Zone>
+
+		<div class="erase">
+			<button
+				type="button"
+				class="erase-btn"
+				data-testid="erase"
+				onclick={() => (eraseOpen = true)}
+			>
+				Tout effacer
+			</button>
+			<p class="erase-sub">Annulable pendant 10 s</p>
+		</div>
 	</main>
 
 	<Sheet
@@ -426,30 +432,50 @@
 </div>
 
 <style>
-	details {
+	.rg {
 		border-bottom: 1px solid var(--line);
 	}
-	summary {
+	.rg-sum {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
+		gap: var(--s-3);
 		min-height: 56px;
+		padding: var(--s-2) 0;
 		cursor: pointer;
 		list-style: none;
 	}
-	summary::-webkit-details-marker {
+	.rg-sum::-webkit-details-marker {
 		display: none;
 	}
-	.chev {
+	.rg-text {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.rg-title {
+		font: var(--t-body);
+		font-weight: 600;
+	}
+	.rg-sub {
+		font: var(--t-small);
+		color: var(--dust);
+	}
+	.rg-chev {
 		display: inline-flex;
 		color: var(--dust);
 		transition: transform var(--d-2) var(--e-out);
 	}
-	details[open] .chev {
+	.rg[open] .rg-chev {
 		transform: rotate(180deg);
 	}
-	.rows {
+	.rg-body {
 		padding-bottom: var(--s-3);
+	}
+	.fl {
+		font: var(--t-small);
+		font-weight: 600;
 	}
 	.field {
 		padding: var(--s-2) 0 var(--s-3);
@@ -461,25 +487,24 @@
 		flex: none;
 		width: 190px;
 	}
-	.link,
-	.act {
-		width: 100%;
-		text-align: left;
-		text-decoration: none;
-	}
-	.grow {
-		display: flex;
-		flex-direction: column;
-	}
-	.turn {
-		display: inline-flex;
-		color: var(--dust);
-	}
-	.danger {
-		color: var(--pr-text);
-	}
 	.msg {
 		padding: var(--s-2) 0;
+		font: var(--t-small);
+		color: var(--dust);
+	}
+	.erase {
+		margin-top: var(--s-5);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+	.erase-btn {
+		min-height: 44px;
+		font: var(--t-body);
+		font-weight: 600;
+		color: var(--pr-text);
+	}
+	.erase-sub {
+		font: var(--t-small);
 		color: var(--dust);
 	}
 	.sheet-body {
@@ -492,7 +517,7 @@
 		color: var(--dust);
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.chev {
+		.rg-chev {
 			transition: none;
 		}
 	}

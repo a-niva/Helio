@@ -178,14 +178,19 @@ test('Bibliothèque : faisable chez moi par défaut, recherche, muscle, tap → 
 	await feasible.tap();
 
 	await page.getByTestId('filter-quads').tap();
-	for (const m of await page.locator('[data-testid="library-row"] .muscle').allTextContents())
-		expect(m.length).toBeGreaterThan(0);
+	for (const m of await page.locator('[data-testid="library-row"] .lr-sub').allTextContents())
+		expect(m).toContain('Cuisses');
 	await page.getByTestId('search').fill('gobelet');
 	await expect(page.getByTestId('library-row')).toHaveCount(1);
 	await expectTargets(page);
 	await expectTextSizes(page);
 	await page.getByTestId('search').fill('zzzz');
 	await expect(page.getByTestId('library-empty')).toBeVisible();
+	await page.getByTestId('clear-filters').tap();
+	await expect(page.getByTestId('search')).toHaveValue('');
+	await expect(feasible).toHaveAttribute('aria-checked', 'false');
+	expect(await count()).toBeGreaterThan(withFilter);
+	await feasible.tap();
 	await page.getByTestId('search').fill('gobelet');
 	await page.getByTestId('library-row').tap();
 	await expect(page).toHaveURL(/\/exercice\?id=goblet-squat$/);

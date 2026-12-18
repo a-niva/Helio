@@ -1016,7 +1016,13 @@ async function collectComponents(page, m) {
 // ---------------------------------------------------------------- P0: static screens
 const STATIC = [
 	{ sid: 'S02', route: '/aujourdhui', ready: 'today', press: 'start', data: true },
-	{ sid: 'S03', route: '/preparer', ready: 'preparer', press: 'start', data: true },
+	{
+		sid: 'S03',
+		route: '/aujourdhui?seance=1',
+		ready: 'session-sheet',
+		press: 'sheet-start',
+		data: true
+	},
 	{ sid: 'S12', route: '/progres', ready: 'progres', data: true },
 	{ sid: 'S13', route: '/exercice?id=goblet-squat', ready: 'exercice', data: true },
 	{ sid: 'S14', state: 'journal', route: '/journal-coach', ready: 'journal-coach' },
@@ -1188,6 +1194,16 @@ async function startSession(page) {
 		waitTid(page, 'hold-screen', 9000)
 	]);
 }
+/** The day's session may open on an isometric hold: complete it and skip the rest until a set screen. */
+async function untilSetHand(page) {
+	for (let i = 0; i < 6; i++) {
+		if (await isVis(page, 'set-hand')) return;
+		if (await isVis(page, 'hold-screen')) await runHold(page);
+		else if (await isVis(page, 'rest-skip')) await tapTid(page, 'rest-skip');
+		await sleep(600);
+	}
+	await waitTid(page, 'set-hand');
+}
 async function closeSheet(page) {
 	if (await isVis(page, 'sheet-close'))
 		await page
@@ -1261,7 +1277,7 @@ async function sessionWalk(page, base, want = null, opts = {}) {
 	const mm = (sid, state, o = {}) => ({ sid, state, ...base, ...o });
 	const seenHold = { v: false };
 	await startSession(page);
-	await waitTid(page, 'set-hand');
+	await untilSetHand(page);
 	if (need('S04'))
 		await safe('S04 main', () =>
 			cap(
@@ -1410,7 +1426,7 @@ async function sessionWalk(page, base, want = null, opts = {}) {
 /** Smallest session to reach the bilan: one set (heavier = record, lighter = nominal). */
 async function miniSession(page, base, kind) {
 	await startSession(page);
-	await waitTid(page, 'set-hand');
+	await untilSetHand(page);
 	const up = kind === 'record';
 	for (let i = 0; i < (up ? 5 : 2); i++)
 		await page
@@ -1494,7 +1510,7 @@ async function voicePass({ theme, w = 360, h = 780 }) {
 	try {
 		await safe(label, async () => {
 			await startSession(page);
-			await waitTid(page, 'set-hand');
+			await untilSetHand(page);
 			await page.waitForFunction(
 				() => !!window.__helioFakeVoice && !!window.__helioFakePosture,
 				null,
@@ -1960,7 +1976,17 @@ async function stageP0() {
 	await loadingStates();
 	await miniPass({ dataset: 'regulier', kind: 'nominal' });
 	await miniPass({ dataset: 'regulier', kind: 'record' });
-	if (QUICK) return;
+	if (QUICK) {
+		// S21 only exists with the "retour" dataset: keep it in the quick bench
+		await staticPass({
+			dataset: 'retour',
+			theme: 'dark',
+			w: 360,
+			h: 780,
+			screens: STATIC.filter((s) => s.onlyDataset === 'retour')
+		});
+		return;
+	}
 	const dataScreens = STATIC.filter((s) => s.data);
 	for (const dataset of ['j1', 'veteran', 'retour']) {
 		await staticPass({ dataset, theme: 'dark', w: 360, h: 780, screens: dataScreens });
@@ -2093,7 +2119,7 @@ async function motionSuite() {
 	try {
 		await safe('motion session', async () => {
 			await startSession(page);
-			await waitTid(page, 'set-hand');
+			await untilSetHand(page);
 			await sleep(600);
 			await safe('motion set-validee', () =>
 				motionStrip(
@@ -2741,7 +2767,7 @@ async function backAndroid() {
 			'/preparer',
 			async () => {
 				await tapTid(page, 'prepare');
-				await waitTid(page, 'preparer');
+				await waitTid(page, 'session-sheet');
 			}
 		],
 		[

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { fmtKg } from '$lib/ui/format';
 	import type { Snippet } from 'svelte';
-	import { Chip, Icon } from '$lib/ui';
+	import { Chip, Icon, Zone } from '$lib/ui';
 	import {
 		BAND_CHOICES,
 		BAND_TOKEN,
@@ -61,10 +61,12 @@
 			{#if on && body}<div class="body">{@render body()}</div>{/if}
 		</div>
 	{:else}
-		<div class="item" data-testid={`eq-${id}`} data-on={on}>
-			<SwitchRow {label} checked={on} testid={`eq-${id}-toggle`} onchange={toggle} />
-			{#if on && body}<div class="body">{@render body()}</div>{/if}
-		</div>
+		<Zone>
+			<div class="item" data-testid={`eq-${id}`} data-on={on}>
+				<SwitchRow {label} checked={on} testid={`eq-${id}-toggle`} onchange={toggle} />
+				{#if on && body}<div class="body">{@render body()}</div>{/if}
+			</div>
+		</Zone>
 	{/if}
 {/snippet}
 
@@ -146,12 +148,15 @@
 {/snippet}
 
 {#snippet benchBody()}
-	<SwitchRow
-		label="Inclinable"
-		checked={draft.bench.incline}
-		testid="bench-incline"
-		onchange={(v) => (draft.bench.incline = v)}
-	/>
+	<!-- Sub-option of Banc: only rendered while Banc is on, indented. -->
+	<div class:indent={variant === 'rows'}>
+		<SwitchRow
+			label="Inclinable"
+			checked={draft.bench.incline}
+			testid="bench-incline"
+			onchange={(v) => (draft.bench.incline = v)}
+		/>
+	</div>
 {/snippet}
 
 {#snippet bandsBody()}
@@ -306,7 +311,15 @@
 		gap: var(--s-2);
 	}
 	.pills.bands {
-		grid-template-columns: repeat(3, 1fr);
+		display: flex;
+		flex-wrap: wrap;
+	}
+	.pills.bands :global(.chip) {
+		flex: 1 1 auto;
+		white-space: nowrap;
+	}
+	.indent {
+		padding-left: var(--s-4);
 	}
 	.pills :global(.chip) {
 		min-width: 0;

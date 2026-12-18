@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { appendMany } from '$lib/db';
@@ -27,6 +27,7 @@
 	import { createEventsStore } from '$lib/settings/store.svelte';
 	import { resolve } from '$app/paths';
 	import EquipmentEditor from '$lib/settings/EquipmentEditor.svelte';
+	import { prefersReducedMotion } from '$lib/ui/motion';
 	import RollingCount from '$lib/settings/RollingCount.svelte';
 	import '$lib/settings/l11.css';
 	import type { WeekDay } from '$lib/domain/ext-l11';
@@ -70,13 +71,39 @@
 	});
 
 	function advance() {
+		clearTimeout(pending);
+		chosen = null;
 		const next = nextStep(step);
 		if (next) step = next;
 		else void finish();
 	}
 
 	function previous() {
-		if (step > 1) step = (step - 1) as Step;
+		if (step > 1) {
+			clearTimeout(pending);
+			chosen = null;
+			step = (step - 1) as Step;
+		}
+	}
+
+	// A tapped card shows its chosen state for 150 ms, then the flow advances (immediately under reduced motion).
+	const CHOSEN_MS = 150;
+	let chosen = $state<string | null>(null);
+	let pending: ReturnType<typeof setTimeout> | undefined;
+	onDestroy(() => clearTimeout(pending));
+
+	function choose(key: string, apply: () => void) {
+		if (chosen) return;
+		apply();
+		if (prefersReducedMotion()) {
+			advance();
+			return;
+		}
+		chosen = key;
+		pending = setTimeout(() => {
+			chosen = null;
+			advance();
+		}, CHOSEN_MS);
 	}
 
 	async function finish() {
@@ -87,12 +114,10 @@
 	}
 
 	function pickGoal(v: (typeof GOAL_CHOICES)[number]['value']) {
-		answers.goal = v;
-		advance();
+		choose(`goal-${v}`, () => (answers.goal = v));
 	}
 	function pickExperience(v: (typeof EXPERIENCE_CHOICES)[number]['value']) {
-		answers.experience = v;
-		advance();
+		choose(`exp-${v}`, () => (answers.experience = v));
 	}
 	function noEquipment() {
 		answers.equipment = emptyDraft();
@@ -125,7 +150,7 @@
 	</div>
 
 	{#key step}
-		<main class="scroll stack m-slide">
+		<main class="scroll stack m-slide" class:fill={step === 1 || step === 2}>
 			{#if step === 1}
 				<h1 class="t-h1">Tu veux surtout…</h1>
 				<div class="cards">
@@ -133,6 +158,7 @@
 						<button
 							type="button"
 							class="big"
+							class:chosen={chosen === `goal-${c.value}`}
 							data-testid={`goal-${c.value}`}
 							onclick={() => pickGoal(c.value)}
 						>
@@ -148,6 +174,7 @@
 						<button
 							type="button"
 							class="big"
+							class:chosen={chosen === `exp-${c.value}`}
 							data-testid={`exp-${c.value}`}
 							onclick={() => pickExperience(c.value)}
 						>
@@ -234,6 +261,7 @@
 		display: flex;
 		gap: var(--s-1);
 		padding: 0 var(--pad);
+		margin-bottom: var(--s-5);
 	}
 	.prog i {
 		flex: 1;
@@ -247,11 +275,17 @@
 		padding-top: var(--s-5);
 		--gap: var(--s-3);
 	}
-	.cards {
+	.scroll.fill {
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-2);
-		margin-top: var(--s-2);
+	}
+	.cards {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: var(--s-3);
+		padding-bottom: var(--s-6);
 	}
 	.big {
 		display: flex;
@@ -259,10 +293,23 @@
 		justify-content: center;
 		text-align: left;
 		width: 100%;
-		min-height: 96px;
+		min-height: 88px;
 		padding: var(--s-3) var(--s-4);
 		border: 2px solid var(--line);
 		border-radius: var(--r-2);
+	}
+	.big .sub {
+		font: var(--t-small);
+		color: var(--dust);
+		margin-top: var(--s-1);
+	}
+	.big.chosen {
+		background: var(--bone);
+		border-color: var(--bone);
+		color: var(--floor);
+	}
+	.big.chosen .sub {
+		color: var(--floor);
 	}
 	.days {
 		display: grid;

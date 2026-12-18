@@ -179,3 +179,17 @@ test('avec un profil, /onboarding renvoie vers Aujourd’hui sauf avec etape=', 
 	await page.goto('/onboarding?etape=2');
 	await expect(page.getByTestId('step-label')).toContainText('Étape 2 sur 4');
 });
+
+test('une carte touchée passe en état choisi avant d’avancer', async ({ page }) => {
+	await page.goto('/onboarding');
+	await page.getByTestId('goal-hypertrophy').tap();
+	await expect(page.getByTestId('goal-hypertrophy')).toHaveClass(/chosen/);
+	await expect(page.getByTestId('step-label')).toContainText('Étape 2 sur 4');
+});
+
+test('mouvement réduit : la carte avance sans délai', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/onboarding');
+	await page.getByTestId('goal-hypertrophy').tap();
+	await expect(page.getByTestId('step-label')).toContainText('Étape 2 sur 4');
+});

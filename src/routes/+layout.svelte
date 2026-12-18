@@ -20,7 +20,8 @@
 	onMount(() => {
 		let stop: (() => void) | undefined;
 		const start = setTimeout(() => {
-			void import('$lib/notify/sync').then((m) => (stop = m.startReminderSync()));
+			// Best effort: offline before the service worker is installed, the chunk may not load
+			void import('$lib/notify/sync').then((m) => (stop = m.startReminderSync())).catch(() => {});
 		}, 2000);
 		return () => {
 			clearTimeout(start);
