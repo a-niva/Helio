@@ -1,5 +1,13 @@
 # Graphique « Rythme de la série » (écran de repos, voix active)
 
+> **Révision 2, après la passe critique.** Ce qui change par rapport à la v1 :
+> 1. **Encodage.** On trace l'**espacement de chaque rep** et non le temps cumulé. Sur le cumul, un ralentissement de 35 % sur les 3 dernières reps d'une série de 12 ne déplace la courbe que d'environ 7 px sur 80 : on ne le voit pas. Sur l'espacement, il apparaît comme une hausse de 35 %. La référence « y = x » du cumul devient la ligne horizontale du rythme constant : c'est la même information, puisque la dérivée d'une droite est constante.
+> 2. **Phrase de comparaison :** seulement à partir de 7 reps, pour que les 3 premiers et les 3 derniers intervalles ne se chevauchent pas.
+> 3. **Rep comblée :** l'intervalle qui la contient est réparti également, pour ne pas inventer un ralentissement.
+> 4. **Unilatéral :** exclu de la v1.
+> 5. **Stockage :** il suit le modèle des extensions de domaine existantes.
+> Les §3, §4 et §8 ci-dessous font foi dans leur version révisée.
+
 > Design du 18/12/2026, sans code. Il s'appuie sur trois sources :
 > - la vision v4 (`refonte/01-vision.md`) ;
 > - la skill dataviz : trait de 2 px, points de 8 px avec un anneau de la couleur du fond, grille fine, un seul axe, étiquettes sélectives ;
@@ -18,7 +26,7 @@ Le graphique s'affiche seulement si toutes ces conditions sont réunies :
 - la série vient d'être **comptée à la voix**, rep par rep (pas un total annoncé d'un coup) ;
 - au moins **5 reps** sont horodatées ;
 - **au plus 1** rep a été comblée par le compteur (un mot manqué) ;
-- l'exercice se compte en reps (jamais pour un maintien isométrique) ;
+- l'exercice se compte en reps (jamais pour un maintien isométrique) et n'est **pas unilatéral** (v1) ;
 - l'écran est le repos **en main** (S07). En posture posée (S07P), on garde le minuteur géant seul : un graphique ne se lit pas à 1,5 m.
 
 Si une condition manque, rien ne s'affiche : pas d'emplacement vide, pas de message.
@@ -30,17 +38,17 @@ Si une condition manque, rien ne s'affiche : pas d'emplacement vide, pas de mess
 | Élément | Choix | Raison |
 |---|---|---|
 | Axe X | Numéro de rep, de 1 à n. Graduations à 1, au milieu et à n, en mono 13 `--dust` | Le rang de la rep est la vraie variable |
-| Axe Y | **Temps écoulé depuis la rep 1, en secondes.** Graduations rondes (`niceAxis`, 3 au plus) en mono 13 `--dust`, grille fine `--line` à 50 % | Des secondes se lisent tout de suite. Une unité abstraite comme « reps de début » ne se lit pas. |
+| Axe Y | **Espacement de la rep (secondes depuis la rep précédente)**, pour les reps 2 à n. Graduations rondes (`niceAxis`, 3 au plus, **toujours à partir de 0**) en mono 13 `--dust`, grille fine `--line` à 50 % | Une hausse se lit sans calcul. Partir de 0 garde des proportions honnêtes. |
 
 **Les trois tracés :**
 
 | Élément | Choix | Raison |
 |---|---|---|
-| **Ligne de rythme constant** (ta « y = x ») | Droite qui part de la rep 1, avec une pente égale à **ton rythme de début** (médiane des 3 premiers intervalles). Trait de 1 px `--line`. Étiquette directe « rythme constant » au bout, en Archivo 13 `--dust` | En normalisant par ce rythme de début, cette droite devient exactement y = x. Si la courbe reste dessus, le rythme a tenu. Si elle passe au-dessus, ça ralentit. |
-| **Ta série** | Polyligne de 2 px `--bone`, points de 4 px de rayon avec un anneau de 2 px `--floor`. Une rep comblée est un point **creux**, relié par un segment pointillé | C'est la donnée principale |
-| **Tes séries habituelles** | La courbe moyenne des séries précédentes **du même exercice** comptées à la voix, ramenée au même rythme de début. Trait pointillé de 1,5 px `--dust`. Étiquette directe « d'habitude » au bout | Donne le repère personnel. Elle n'apparaît qu'à partir de **3 séries** connues, sinon ni la courbe ni son étiquette. |
+| **Ligne de rythme constant** (l'équivalent de la « y = x ») | Ligne **horizontale** à la hauteur de **ton rythme de début** (médiane des 3 premiers intervalles, ou des disponibles s'il y en a moins). Trait de 1 px `--line`. Étiquette directe « rythme constant » au bout, en Archivo 13 `--dust` | Si les points restent dessus, le rythme a tenu. S'ils montent, tu as ralenti. |
+| **Ta série** | Polyligne de 2 px `--bone` reliant l'espacement des reps 2 à n, points de 4 px de rayon avec un anneau de 2 px `--floor`. Une rep comblée est un point **creux**, avec l'intervalle qui la contient réparti également entre les reps concernées, et un segment pointillé | C'est la donnée principale |
+| **Tes séries habituelles** | Le profil moyen d'espacement des 10 dernières séries **du même exercice** comptées à la voix. Chaque série est d'abord divisée par son propre rythme de début, puis le profil est remis à l'échelle de la série actuelle. On fait la moyenne par numéro de rep, seulement là où au moins 3 séries ont cette rep. Trait pointillé de 1,5 px `--dust`. Étiquette directe « d'habitude » au bout | Donne le repère personnel. Sans 3 séries, ni la courbe ni son étiquette. |
 
-**Pourquoi la courbe moyenne est ramenée au rythme de début de la série actuelle** : on compare la *forme* de la fatigue, pas la vitesse absolue. Un jour plus lent au départ ne fausse pas la comparaison.
+**Pourquoi le profil moyen est ramené au rythme de début de la série actuelle** : on compare la *forme* de la fatigue, pas la vitesse absolue. Un jour plus lent au départ ne fausse pas la comparaison.
 
 **Interdits pour ce graphique :**
 - un remplissage sous la courbe ;
@@ -52,12 +60,14 @@ Si une condition manque, rien ne s'affiche : pas d'emplacement vide, pas de mess
 
 L'étiquette mono est « RYTHME · {n} REPS ». Dessous, une phrase en Archivo 15, choisie par une fonction pure qui compare la médiane des 3 derniers intervalles à celle des 3 premiers :
 
-| Cas | Phrase |
+Il faut au moins 7 reps pour comparer le début et la fin. Entre 5 et 6 reps, la phrase est : `Environ {x} s par rep.` (médiane, virgule décimale), sans comparaison.
+
+| Cas (7 reps ou plus) | Phrase |
 |---|---|
 | Écart inférieur à 15 % | `Rythme régulier jusqu’au bout.` |
 | Ralentissement de 15 % ou plus | `Tes {k} dernières reps ont ralenti de {p} %.` (k = 3, p arrondi à 5 près) |
 | Accélération de 15 % ou plus | `Tu as accéléré sur la fin.` |
-| Et en plus, si la moyenne habituelle existe | ` Plus que d’habitude.` / ` Comme d’habitude.` / ` Moins que d’habitude.` (seuil de ±10 points) |
+| Et en plus, si le profil habituel existe | ` Plus que d’habitude.` / ` Comme d’habitude.` / ` Moins que d’habitude.` : on compare le même ralentissement en % calculé sur le profil habituel, avec un seuil de ±10 points |
 
 Ces phrases ne parlent jamais d'échec, d'erreur ou de score. Elles passent par le test des mots interdits du lexique.
 
@@ -81,12 +91,12 @@ Quand le graphique s'affiche :
 │ RYTHME · 12 REPS                     │
 │ Tes 3 dernières reps ont ralenti     │
 │ de 35 %. Plus que d’habitude.        │
-│ 30 s┤                    ●  d’habitude│
-│     │                 ●  ┊·´          │
-│ 15 s┤          ●──●──●·´  rythme      │
-│     │   ●──●──●  ·´·´     constant    │
-│  0 s┼●──●·´──────────────────────     │
-│      1          6           12        │
+│  4 s┤                       ●        │
+│     │                    ●  ·· d’hab.│
+│  2 s┤─●──●──●──●──●──●──●·······rythme│
+│     │                          constant│
+│  0 s┼──────────────────────────────── │
+│      2          7           12        │
 │──────────────────────────────────────│
 │ ENSUITE · SÉRIE 3/3                  │
 │ 2 × 16 kg × 10                       │
@@ -122,7 +132,7 @@ Quand le graphique s'affiche :
 
 ## 8. Données et suites
 
-- **Stockage :** il faut garder les horodatages avec la série, pas seulement dans le journal de diagnostic. Le domaine est figé, donc on ajoute un événement optionnel `SetCadence { setEventId, repOffsetsMs: number[], filled: number[] }` (fichier `ext-…`), écrit à la validation par la voix. Il reste local, et il est inclus dans l'export.
+- **Stockage :** il faut garder les horodatages avec la série, pas seulement dans le journal de diagnostic (limité à 200 entrées). Le domaine est figé, donc on ajoute un événement optionnel `SetCadence { setEventId, repOffsetsMs: number[], filled: number[] }`, en suivant **exactement** le modèle des extensions existantes (`src/lib/domain/ext-*.ts`, codec et validation du journal, export et import). Il est écrit à la validation d'une série comptée à la voix, et il reste local.
 - **Calculs, en fonctions pures testées :**
   - le rythme de début ;
   - la ligne constante ;
