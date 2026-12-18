@@ -215,6 +215,8 @@ describe('Aujourd’hui : changement principal et fatigue (V3)', () => {
 		expect(c?.kind).toBe('load');
 		expect(c?.exerciseName).toBe('Rowing');
 		expect(c?.text).toBe('Plus lourd : Rowing, +2 kg');
+		expect(c?.badge).toBe('+2\u00a0kg');
+		expect(c?.text).toBe(`${c?.lead}, ${c?.badge}`);
 	});
 
 	it('falls back to reps, then to nothing', () => {

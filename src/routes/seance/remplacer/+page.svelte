@@ -12,7 +12,7 @@
 	import { appendMany } from '$lib/db';
 	import type { BodyZone, SwapReason } from '$lib/domain';
 	import { getSessionController } from '$lib/session';
-	import { Button, Chip, Icon, Sheet, STR, fmt } from '$lib/ui';
+	import { Button, Chip, Sheet, STR, TextAction, fmt } from '$lib/ui';
 
 	const ctrl = getSessionController();
 
@@ -128,16 +128,15 @@
 					<div class="rp-label">{STR['L-29'].question}</div>
 					<div class="rp-zones">
 						{#each PAIN_ZONES as z (z.zone)}
-							<button
-								type="button"
-								class="rp-zone"
-								class:sel={zones.includes(z.zone)}
-								aria-pressed={zones.includes(z.zone)}
-								data-testid={`pain-zone-${z.zone}`}
+							<Chip
+								text
+								role="checkbox"
+								selected={zones.includes(z.zone)}
+								testid={`pain-zone-${z.zone}`}
 								onclick={() => toggleZone(z.zone)}
 							>
-								{#if zones.includes(z.zone)}<Icon name="check" size={16} />{/if}{z.label}
-							</button>
+								{z.label}
+							</Chip>
 						{/each}
 					</div>
 					{#if zones.length}
@@ -149,6 +148,7 @@
 			{/if}
 
 			<div class="rp-label rp-gap">Faisables avec ton matériel</div>
+			<!-- the "faisable avec ton matériel" tail is the zone header, said once -->
 			<div class="rp-list" data-testid="alternatives">
 				{#each rows as row (row.exerciseId)}
 					<button
@@ -160,7 +160,7 @@
 					>
 						<span class="rp-grow">
 							<b>{row.name}</b>
-							<span class="rp-note">{row.why}</span>
+							<span class="rp-note">{row.why.replace(/, faisable avec ton matériel\.$/, '.')}</span>
 						</span>
 						<span class="rp-value" data-testid="alt-value">{row.value}</span>
 					</button>
@@ -170,10 +170,10 @@
 			</div>
 
 			<div class="rp-actions">
-				<Button variant="ghost" testid="postpone" disabled={busy || isLast} onclick={postpone}>
-					Reporter en fin
-				</Button>
 				<Button variant="ghost" testid="skip" disabled={busy} onclick={skip}>Passer</Button>
+				{#if !isLast}
+					<TextAction label="Reporter en fin" testid="postpone" onclick={postpone} />
+				{/if}
 			</div>
 		</div>
 	</Sheet>
@@ -218,20 +218,9 @@
 		gap: var(--s-2);
 		margin-top: var(--s-2);
 	}
-	.rp-zone {
-		min-height: 48px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: var(--s-1);
-		border: 2px solid var(--line);
-		border-radius: var(--r-2);
-		font: 600 14px var(--f-txt);
-		color: var(--bone);
-	}
-	.rp-zone.sel {
-		border-color: var(--pr);
-		color: var(--pr-text);
+	.rp-zones :global(.chip) {
+		height: 48px;
+		min-width: 0;
 	}
 	.rp-effect {
 		font: var(--t-small);
@@ -268,19 +257,22 @@
 		color: var(--dust-on-slab);
 	}
 	.rp-value {
-		font: var(--t-data);
+		font: 800 22px/1.1 var(--f-num);
 		font-variant-numeric: tabular-nums;
-		color: var(--coach);
+		color: var(--bone);
 		text-align: right;
 		flex: none;
 		max-width: 45%;
 	}
 	.rp-actions {
 		display: flex;
-		gap: var(--s-2);
+		flex-direction: column;
+		align-items: stretch;
+		gap: var(--s-1);
 		margin-top: var(--s-4);
 	}
-	.rp-actions > :global(*) {
-		flex: 1;
+	.rp-actions > :global(.ta-root) {
+		align-self: center;
+		margin: 0;
 	}
 </style>

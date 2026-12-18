@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { fmtKg } from '$lib/ui/format';
 	import type { Snippet } from 'svelte';
-	import { Chip, Icon, Zone } from '$lib/ui';
+	import { Chip, Zone } from '$lib/ui';
 	import {
 		BAND_CHOICES,
 		BAND_TOKEN,
@@ -54,9 +54,6 @@
 				onclick={toggle}
 			>
 				<b>{label}</b>
-				<span class="tick" aria-hidden="true">
-					{#if on}<Icon name="check" size={16} />{/if}
-				</span>
 			</button>
 			{#if on && body}<div class="body">{@render body()}</div>{/if}
 		</div>
@@ -262,6 +259,7 @@
 	.card.wide {
 		grid-column: 1 / -1;
 	}
+	/* R5: a chosen card is filled with --bone under its label (no tick, no thick outline) */
 	.card.sel {
 		border-color: var(--selected);
 	}
@@ -270,22 +268,14 @@
 		justify-content: space-between;
 		align-items: flex-start;
 		gap: var(--s-2);
-		width: 100%;
+		width: calc(100% + 2 * var(--s-3));
 		min-height: var(--hit-min);
+		margin: calc(var(--s-3) * -1) calc(var(--s-3) * -1) 0;
+		padding: var(--s-3);
 		text-align: left;
 	}
-	.tick {
-		width: 20px;
-		height: 20px;
-		flex: none;
-		border: 2px solid var(--line);
-		border-radius: var(--r-1);
-		display: grid;
-		place-items: center;
-	}
-	.sel .tick {
-		background: var(--bone);
-		border-color: var(--bone);
+	.sel .head {
+		background: var(--selected);
 		color: var(--floor);
 	}
 	.body {
@@ -335,12 +325,15 @@
 	.loads {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-1);
+		gap: var(--s-2);
 	}
 	.loads span {
+		display: inline-flex;
+		align-items: center;
+		min-height: 36px;
 		font: var(--t-data);
 		font-size: 13px;
-		padding: 2px 6px;
+		padding: 0 var(--s-3);
 		border: 1px solid var(--line);
 		border-radius: var(--r-1);
 		color: var(--dust);

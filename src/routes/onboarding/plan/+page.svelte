@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { Button, Icon, Zone, ListRow, fmt, STR } from '$lib/ui';
+	import { Button, Icon, Zone, ListRow, TextAction, fmt, STR, scrollFade } from '$lib/ui';
 	import { WEEK_SHORT, buildTonPlan, equipmentSummary, preferredDays } from '$lib/settings';
 	import { createEventsStore } from '$lib/settings/store.svelte';
 	import { resolve } from '$app/paths';
@@ -31,9 +31,9 @@
 
 <svelte:head><title>Helio — ton plan</title></svelte:head>
 
-<div class="l11" data-testid="ton-plan">
+<div class="l11 l11-fit" data-testid="ton-plan">
 	{#if view && store.profile}
-		<main class="scroll m-slide">
+		<main class="scroll m-slide" use:scrollFade={{ axis: 'y' }}>
 			<h1 class="t-h1 np-title" data-testid="plan-title">{STR['L-26'].title}</h1>
 			<p class="np-intro" data-testid="plan-body">
 				{fmt(STR['L-26'].body, {
@@ -73,13 +73,11 @@
 			>
 				{STR['L-26'].action}
 			</Button>
-			<Button
-				variant="text"
+			<TextAction
+				label="Modifier"
 				testid="modify"
 				onclick={() => goto(resolve(asRoute('/onboarding?etape=3')))}
-			>
-				Modifier
-			</Button>
+			/>
 		</div>
 	{/if}
 </div>

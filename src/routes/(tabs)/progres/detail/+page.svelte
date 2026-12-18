@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { Chip, Icon, Skeleton } from '$lib/ui';
+	import { Chip, Icon, Skeleton, scrollFade } from '$lib/ui';
 	import { getTodayStore } from '$lib/today';
 	import {
 		formatDay,
@@ -99,7 +99,13 @@
 		<PeriodChips bind:value={chartPeriod.value} />
 
 		{#if q === 'progression'}
-			<div class="dv-pills" role="radiogroup" aria-label="Exercice" data-testid="exercise-pills">
+			<div
+				class="dv-pills"
+				role="radiogroup"
+				aria-label="Exercice"
+				data-testid="exercise-pills"
+				use:scrollFade={{ axis: 'x' }}
+			>
 				{#each data.options as o (o.id)}
 					<span class="dv-pill">
 						<Chip
@@ -598,8 +604,8 @@
 		position: absolute;
 		top: -2px;
 		bottom: -2px;
-		background: color-mix(in srgb, var(--ok) 18%, transparent);
-		border-left: 2px solid var(--ok);
+		background: var(--slab-2);
+		border-left: 2px solid var(--dust);
 	}
 	.bl-bar {
 		position: absolute;

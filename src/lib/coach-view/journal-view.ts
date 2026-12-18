@@ -101,7 +101,7 @@ export function coachJournal(
 		let undo: JournalEntry['undo'] = null;
 		if (r?.outcome === 'accepted' && s.previous !== null && s.previous !== undefined)
 			undo = {
-				label: previous ? `Remettre ${previous}` : 'Remettre avant',
+				label: previous ? `Remettre ${previous}` : 'Remettre',
 				event: {
 					type: 'SuggestionResolved',
 					payload: { suggestionId: id, outcome: 'refused', finalValue: s.previous }

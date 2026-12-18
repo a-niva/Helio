@@ -1195,11 +1195,14 @@ async function startSession(page) {
 	]);
 }
 /** The day's session may open on an isometric hold: complete it and skip the rest until a set screen. */
-async function untilSetHand(page) {
+async function untilSetHand(page, onHold = null) {
 	for (let i = 0; i < 6; i++) {
 		if (await isVis(page, 'set-hand')) return;
-		if (await isVis(page, 'hold-screen')) await runHold(page);
-		else if (await isVis(page, 'rest-skip')) await tapTid(page, 'rest-skip');
+		if (await isVis(page, 'hold-screen')) {
+			// S06: capture the hold screen before completing it (the day's first exercise may be a hold)
+			if (onHold) await onHold();
+			await runHold(page);
+		} else if (await isVis(page, 'rest-skip')) await tapTid(page, 'rest-skip');
 		await sleep(600);
 	}
 	await waitTid(page, 'set-hand');
@@ -1276,8 +1279,28 @@ async function sessionWalk(page, base, want = null, opts = {}) {
 	const need = (k) => !want || want.has(k);
 	const mm = (sid, state, o = {}) => ({ sid, state, ...base, ...o });
 	const seenHold = { v: false };
+	const seen = new Set();
+	const captureHold = async () => {
+		if (seen.has('hold')) return;
+		seen.add('hold');
+		if (!need('S06')) return;
+		await safe('S06 maintien', async () => {
+			await cap(page, mm('S06', 'hold-ready'));
+			await holdOn(page, page.getByTestId('hold-zone'), 420);
+			await sleep(700);
+			if (await isVis(page, 'hold-countdown'))
+				await cap(page, mm('S06', 'hold-countdown'), { measure: false, full: false });
+			await page
+				.waitForFunction(() => !document.querySelector('[data-testid=hold-countdown]'), null, {
+					timeout: 9000
+				})
+				.catch(() => {});
+			await sleep(1600);
+			await cap(page, mm('S06', 'hold-running'));
+		});
+	};
 	await startSession(page);
-	await untilSetHand(page);
+	await untilSetHand(page, captureHold);
 	if (need('S04'))
 		await safe('S04 main', () =>
 			cap(
@@ -1348,7 +1371,6 @@ async function sessionWalk(page, base, want = null, opts = {}) {
 		await waitTid(page, 'set-hand');
 	});
 	// walk until hold / unilateral / transition have been seen
-	const seen = new Set();
 	const wantAny = need('S06') || need('S23') || need('S04');
 	for (
 		let guard = 0;
@@ -1366,26 +1388,7 @@ async function sessionWalk(page, base, want = null, opts = {}) {
 			continue;
 		}
 		if (await isVis(page, 'hold-screen')) {
-			if (!seen.has('hold')) {
-				seen.add('hold');
-				if (need('S06'))
-					await safe('S06 maintien', async () => {
-						await cap(page, mm('S06', 'hold-ready'));
-						await holdOn(page, page.getByTestId('hold-zone'), 420);
-						await sleep(700);
-						if (await isVis(page, 'hold-countdown'))
-							await cap(page, mm('S06', 'hold-countdown'), { measure: false, full: false });
-						await page
-							.waitForFunction(
-								() => !document.querySelector('[data-testid=hold-countdown]'),
-								null,
-								{ timeout: 9000 }
-							)
-							.catch(() => {});
-						await sleep(1600);
-						await cap(page, mm('S06', 'hold-running'));
-					});
-			}
+			await captureHold();
 			await safe('hold quick', () => runHold(page));
 			continue;
 		}

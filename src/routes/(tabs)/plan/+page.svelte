@@ -146,8 +146,14 @@
 </div>
 
 <style>
+	/* S15: same top margin and size as the root title of the other tab screens */
+	.plan .top {
+		min-height: 0;
+		align-items: flex-start;
+		padding-top: var(--s-4);
+		padding-bottom: var(--s-2);
+	}
 	.big {
-		font-size: 40px;
 		flex: 1;
 	}
 	.cyc {
@@ -181,12 +187,12 @@
 	}
 	.note {
 		margin-top: var(--s-5);
-		border-left: 3px solid var(--coach);
+		border-left: 3px solid var(--bone);
 		padding-left: var(--s-3);
 		font: var(--t-small);
 	}
 	.coachtxt {
-		color: var(--coach);
+		color: var(--bone);
 	}
 	.btns {
 		display: flex;

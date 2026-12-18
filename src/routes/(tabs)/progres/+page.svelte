@@ -37,6 +37,10 @@
 			below: r.below
 		}))
 	);
+	const goal = $derived(data.goal);
+	const objective = $derived(
+		`Objectif${NBSP}: ${goal}${NBSP}${goal > 1 ? 'séances' : 'séance'} par semaine`
+	);
 	const LINKS = [
 		{ href: '/historique', label: 'Historique', id: 'historique' },
 		{ href: '/bibliotheque', label: 'Bibliothèque', id: 'bibliotheque' }
@@ -92,8 +96,8 @@
 				href={detail('regularite')}
 				question="Régulier&nbsp;?"
 				figure={data.weeksCount ? `${data.weeksMet}/${data.weeksCount}` : '—'}
-				unit={data.weeksCount ? 'sem. au rythme' : ''}
-				answer={data.reg.answer}
+				unit={data.weeksCount ? 'sem.' : ''}
+				answer={objective}
 			>
 				{#snippet chart()}
 					{#if data.weekColumns.length}
