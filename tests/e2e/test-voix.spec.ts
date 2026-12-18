@@ -54,6 +54,8 @@ test('11-6 S20 avec « cette » pour 7 : verdict appris, mot supprimable', async
 	const errors = watch(page);
 	await page.goto('/test-voix');
 	await expect(page.getByTestId('state-consigne')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: /ta place habituelle/ })).toBeVisible();
+	await expect(page.getByTestId('state-consigne')).toContainText('puis dis');
 	await page.getByTestId('begin').tap();
 	await expect(page.getByTestId('state-running')).toBeVisible();
 
