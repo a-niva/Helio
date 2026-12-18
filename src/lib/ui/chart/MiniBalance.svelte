@@ -15,12 +15,19 @@
 
 	let { rows, label }: { rows: BalanceBar[]; label: string } = $props();
 
+	const LIMIT = 4;
 	const max = $derived(Math.max(1, ...rows.map((r) => Math.max(r.value, r.target * 1.5))));
+	// R11: four lines at most (« +n » included), the muscles under their target first
+	const shownCount = $derived(rows.length > LIMIT ? LIMIT - 1 : rows.length);
+	const shown = $derived(
+		[...rows].sort((a, b) => Number(b.below) - Number(a.below)).slice(0, shownCount)
+	);
+	const more = $derived(rows.length - shown.length);
 	const pct = (v: number) => `${Math.min(100, (100 * v) / max)}%`;
 </script>
 
 <ul class="mb" aria-label={label} data-testid="mini-balance">
-	{#each rows as r (r.key)}
+	{#each shown as r (r.key)}
 		<li
 			class="mb-row"
 			class:below={r.below}
@@ -37,21 +44,24 @@
 			</span>
 		</li>
 	{/each}
+	{#if more > 0}<li class="mb-more" data-testid="balance-more">+{more}</li>{/if}
 </ul>
 
 <style>
 	.mb {
 		list-style: none;
 		display: grid;
-		grid-template-columns: 1fr 1fr;
-		grid-auto-flow: column;
-		grid-template-rows: repeat(4, 14px);
-		column-gap: var(--s-4);
+		grid-auto-rows: 14px;
 		height: 56px;
+		row-gap: 0;
+	}
+	.mb-more {
+		font: 500 13px/14px var(--f-txt);
+		color: var(--dust);
 	}
 	.mb-row {
 		display: grid;
-		grid-template-columns: 76px 1fr;
+		grid-template-columns: 96px 1fr;
 		align-items: center;
 		gap: var(--s-2);
 		min-width: 0;
@@ -77,10 +87,12 @@
 	.mb-track {
 		position: relative;
 		height: 8px;
+		background: var(--slab-2);
 	}
 	.mb-bar {
 		position: absolute;
 		inset: 0 auto 0 0;
+		min-width: 2px;
 		background: var(--bone);
 		border-radius: 0 var(--r-2) var(--r-2) 0;
 	}

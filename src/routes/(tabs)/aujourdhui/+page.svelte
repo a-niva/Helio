@@ -18,7 +18,7 @@
 	import SessionSheet from '$lib/today/SessionSheet.svelte';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
-	import { Banner, Button, Chip, Icon, Sheet, STR } from '$lib/ui';
+	import { Banner, Button, Chip, CoachBadge, Icon, Sheet, STR } from '$lib/ui';
 
 	const store = getTodayStore();
 	onMount(() => store.attach());
@@ -90,7 +90,9 @@
 				onclick={() => (deloadOpen = !deloadOpen)}
 			>
 				<span>Semaine plus légère proposée</span>
-				<span class="tj-link">Voir</span>
+				<span class="tj-chev" class:open={deloadOpen} aria-hidden="true">
+					<Icon name="forward" size={20} />
+				</span>
 			</button>
 			{#if deloadOpen}
 				<Banner variant="warning" testid="deload-proposal">
@@ -229,14 +231,20 @@
 				{:else}
 					<div class="tj-zone" data-testid="coach-zone">
 						{#if view.change}
-							<p class="tj-line tj-change" data-testid="coach-change">{view.change.text}</p>
+							<p class="tj-line tj-change" data-testid="coach-change">
+								<span>{view.change.lead}</span>
+								<CoachBadge text={view.change.badge} />
+							</p>
 						{/if}
 						{#if view.tiredLine}
 							<p class="tj-line" data-testid="tired-line">{view.tiredLine}</p>
 						{/if}
 						{@render deloadBlock()}
 						<div class="tj-form">
-							<div class="t-label">Ta forme aujourd’hui · facultatif</div>
+							<div class="tj-formhead">
+								<span class="t-label">Ta forme aujourd’hui</span>
+								<span class="t-label">facultatif</span>
+							</div>
 							<div class="forms" role="radiogroup" aria-label="Forme du jour">
 								{#each FORMS as f (f.id)}
 									<Chip
@@ -428,10 +436,13 @@
 		background: var(--slab);
 		border-bottom: 1px solid var(--line);
 	}
-	.tj-zone > :global(*) {
+	/* R4: two rules at most (before "Ta forme", before "Voir et ajuster") */
+	.tj-zone > :global(.tj-form),
+	.tj-zone > :global(.tj-prepare) {
 		border-top: 1px solid var(--line);
 	}
-	.tj-zone > :global(:first-child) {
+	.tj-zone > :global(.tj-prepare:first-child),
+	.tj-zone > :global(.tj-form:first-child) {
 		border-top: 0;
 	}
 	.tj-line {
@@ -451,11 +462,24 @@
 	}
 	.tj-change {
 		font-weight: 600;
-		color: var(--coach);
+		justify-content: flex-start;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		padding-block: var(--s-3);
 	}
-	.tj-link {
+	.tj-chev {
+		display: grid;
 		color: var(--dust);
-		text-decoration: underline;
+		transition: transform var(--d-2) var(--e-out);
+	}
+	.tj-chev.open {
+		transform: rotate(90deg);
+	}
+	.tj-formhead {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: var(--s-3);
 	}
 	.tj-deload {
 		display: flex;

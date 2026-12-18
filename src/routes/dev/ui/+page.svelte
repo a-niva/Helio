@@ -9,6 +9,7 @@
 		CoachBadge,
 		CoachValue,
 		ExerciseRow,
+		FitTitle,
 		GhostDigits,
 		HoldTimer,
 		HoldToConfirm,
@@ -28,10 +29,12 @@
 		Sheet,
 		Skeleton,
 		Stepper,
+		TextAction,
 		Toast,
 		VoiceCounter,
 		fmt,
 		getTheme,
+		scrollFade,
 		setTheme,
 		STR,
 		subscribeTheme,
@@ -56,6 +59,8 @@
 	let plain = $state(20);
 	let rir = $state<number | null>(2);
 	let rirEmpty = $state<number | null>(null);
+	let e1Chip = $state('a');
+	let e1Load = $state(20);
 	let sheetOpen = $state(false);
 	let sheetHalf = $state(false);
 	let toastKey = $state(0);
@@ -513,6 +518,49 @@
 		<div class="motion-lane">
 			<div class="motion-box" class:moved data-testid="motion-box"></div>
 		</div>
+	</section>
+
+	<section data-testid="ui-e1">
+		<h2>Correctif E1</h2>
+
+		<h3 class="e1-h">TextAction · deux tons</h3>
+		<div class="e1-row">
+			<TextAction label="Passer" testid="e1-ta" onclick={() => {}} />
+			<TextAction label="Abandonner" tone="danger" testid="e1-ta-danger" onclick={() => {}} />
+			<TextAction label="Voir" align="end" onclick={() => {}} />
+		</div>
+
+		<h3 class="e1-h">Liste avec scrollFade</h3>
+		<div class="e1-list" use:scrollFade={{ axis: 'y', size: 24 }} data-testid="e1-fade">
+			{#each Array.from({ length: 12 }, (_, i) => i + 1) as n (n)}
+				<div class="e1-li">
+					<span>Exercice {n}</span>
+					<TextAction label="Passer" align="end" onclick={() => {}} />
+				</div>
+			{/each}
+		</div>
+		<div class="e1-chips" use:scrollFade={{ axis: 'x', size: 24 }}>
+			{#each ['30 min', '45 min', '60 min', '75 min', '90 min', '105 min', '120 min'] as d (d)}
+				<Chip text selected={e1Chip === d} onclick={() => (e1Chip = d)}>{d}</Chip>
+			{/each}
+		</div>
+
+		<h3 class="e1-h">FitTitle · trois longueurs (max 40, min 32, 2 lignes)</h3>
+		<div class="e1-titles">
+			<FitTitle text="Squat" testid="e1-fit-short" />
+			<FitTitle text="Rowing un bras haltère" testid="e1-fit-mid" />
+			<FitTitle text="Soulevé de terre roumain haltères" testid="e1-fit-long" />
+		</div>
+
+		<h3 class="e1-h">Puces · deux états</h3>
+		<div class="e1-chips-fixed">
+			<Chip text testid="e1-chip-off">Non choisie</Chip>
+			<Chip text selected testid="e1-chip-on">Choisie</Chip>
+		</div>
+		<RirPills value={2} />
+
+		<h3 class="e1-h">Stepper fluid</h3>
+		<Stepper label="Charge" bind:value={e1Load} step={2} unit="kg" fluid />
 	</section>
 
 	<h2 class="t-h1">Compositions</h2>
@@ -989,6 +1037,48 @@
 		place-items: center;
 		background: var(--slab-2);
 		border-radius: var(--r-2);
+	}
+	.e1-h {
+		margin: var(--gap-out) 0 var(--gap-in);
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
+		text-transform: uppercase;
+		color: var(--dust);
+	}
+	.e1-row {
+		display: flex;
+		gap: var(--s-4);
+		flex-wrap: wrap;
+	}
+	.e1-list {
+		max-height: 168px;
+		overflow-y: auto;
+	}
+	.e1-li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: var(--hit-min);
+		border-bottom: 1px solid var(--line);
+	}
+	.e1-chips {
+		display: flex;
+		gap: var(--s-2);
+		margin-top: var(--gap-in);
+		overflow-x: auto;
+	}
+	.e1-chips :global(.chip) {
+		flex: none;
+	}
+	.e1-titles {
+		display: grid;
+		gap: var(--gap-in);
+		font-size: 40px;
+	}
+	.e1-chips-fixed {
+		display: flex;
+		gap: var(--s-2);
+		margin-bottom: var(--gap-in);
 	}
 	.next-posed {
 		margin-top: var(--s-5);

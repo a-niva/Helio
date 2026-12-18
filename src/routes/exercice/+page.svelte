@@ -151,7 +151,7 @@
 					<div class="val" data-testid="session-count">{sessionCount}</div>
 				</div>
 				<div>
-					<div class="t-label">Progression par</div>
+					<div class="t-label">Progression</div>
 					<div class="val" data-testid="rung">
 						{coach?.rung ? RUNG_LABEL[coach.rung].toLowerCase() : '—'}
 					</div>

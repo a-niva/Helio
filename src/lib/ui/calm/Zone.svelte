@@ -30,7 +30,7 @@
 		padding-top: var(--s-4);
 	}
 	.cz + :global(.cz) {
-		margin-top: var(--s-5);
+		margin-top: var(--gap-out);
 	}
 	.cz-head {
 		display: flex;

@@ -92,3 +92,13 @@ describe('Stepper', () => {
 		expect(screen.queryByTestId('stepper-hint')).toBeNull();
 	});
 });
+
+describe('Stepper fluid', () => {
+	it('is opt-in: the fluid class only appears with the prop', () => {
+		const { container } = render(Stepper, { label: 'Charge', value: 20 });
+		expect(container.querySelector('.stepper')!.classList.contains('fluid')).toBe(false);
+		cleanup();
+		const r = render(Stepper, { label: 'Charge', value: 20, fluid: true });
+		expect(r.container.querySelector('.stepper')!.classList.contains('fluid')).toBe(true);
+	});
+});

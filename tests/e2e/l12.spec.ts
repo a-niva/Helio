@@ -34,6 +34,10 @@ test('Progrès : 4 cartes-réponses (chiffre, phrase, mini-graphique) et vues d�
 		expect(h).toBeGreaterThanOrEqual(56);
 	}
 	// mini-charts at scale, 56 px high
+	// every muscle label has its own bar (the « +n » line has none)
+	const mb = page.getByTestId('mini-balance');
+	expect(await mb.locator('.mb-bar').count()).toBe(await mb.locator('.mb-row').count());
+	expect(await mb.locator('.mb-row').count()).toBeLessThanOrEqual(3);
 	for (const id of ['mini-line', 'mini-balance', 'weeks-grid']) {
 		const box = await page.getByTestId(id).boundingBox();
 		expect(Math.round(box!.height)).toBe(56);
@@ -208,6 +212,17 @@ test('Fiche exercice : meilleure série, séances, ◆, Ne plus ajuster → Coac
 	await expect(page.getByTestId('best-set')).toContainText('20');
 	await expect(page.getByTestId('session-count')).toHaveText('8');
 	await expect(page.getByTestId('cue')).not.toBeEmpty();
+	// no value overflows its column at 360 px
+	const overflow = await page
+		.getByTestId('facts')
+		.evaluate((el) =>
+			[...el.children].flatMap((col) =>
+				[...col.children]
+					.filter((c) => c.scrollWidth > col.clientWidth + 1)
+					.map((c) => c.textContent)
+			)
+		);
+	expect(overflow).toEqual([]);
 	expect(await page.getByTestId('recent-row').count()).toBe(5);
 	// curve of the best set, every record as a diamond
 	await expect(page.getByTestId('exercise-chart')).toBeVisible();

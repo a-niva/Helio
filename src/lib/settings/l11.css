@@ -108,3 +108,16 @@
 .l11 .ok {
 	color: var(--ok);
 }
+/* R9: a fixed-height screen whose body scrolls above a sticky dock (use with use:scrollFade on .scroll) */
+.l11.l11-fit {
+	height: 100dvh;
+	min-height: 0;
+}
+.l11-fit .scroll {
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+.l11 .dock > .ta-root {
+	align-self: center;
+	margin: 0;
+}

@@ -25,6 +25,7 @@ export type { SetRow } from './SetList.svelte';
 export { default as Sheet } from './Sheet.svelte';
 export { default as Skeleton } from './Skeleton.svelte';
 export { default as Stepper } from './Stepper.svelte';
+export { default as TextAction } from './TextAction.svelte';
 export { default as Toast } from './Toast.svelte';
 /** L3 name, kept for existing callers. */
 export { default as UndoToast } from './Toast.svelte';
@@ -42,3 +43,7 @@ export { default as CoachBadge } from './CoachBadge.svelte';
 export { celebrate, type CelebrateKind, type CelebrateOptions, type Celebration } from './motion';
 export { default as Zone } from './calm/Zone.svelte';
 export { default as ListRow } from './calm/ListRow.svelte';
+export { scrollFade, fadeSides, fadeMask } from './scrollFade';
+export type { FadeOptions, FadeSides } from './scrollFade';
+export { default as FitTitle } from './FitTitle.svelte';
+export { fitSizes, pickFitSize } from './fit-title';

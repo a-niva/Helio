@@ -25,6 +25,7 @@ const SECTIONS = [
 	'ui-chart',
 	'ui-posture',
 	'ui-motion',
+	'ui-e1',
 	'compo-04',
 	'compo-05',
 	'compo-06',
@@ -283,7 +284,7 @@ test.describe('/dev/ui', () => {
 			await open(page);
 			const b = page.getByTestId('coach-badge').first();
 			await expect(b).toHaveAccessibleName('↑2 kg, Pourquoi ce changement\u00a0?');
-			await expect(b).toHaveCSS('font-size', '12px');
+			await expect(b).toHaveCSS('font-size', '13px');
 			await b.scrollIntoViewIfNeeded();
 			const box = (await b.boundingBox())!;
 			expect(box.height).toBeLessThan(24);
@@ -411,6 +412,50 @@ test.describe('/dev/ui', () => {
 		await open(page);
 		await expect(page.getByTestId('chip-proposed')).toHaveAttribute('data-state', 'proposed');
 		await expect(page.getByTestId('chip-selected')).toHaveAttribute('data-state', 'selected');
+	});
+
+	test('E1: selected chip is a bone fill with no tick; FitTitle keeps 2 lines at 360 px', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 360, height: 780 });
+		await open(page);
+		const on = page.getByTestId('e1-chip-on');
+		await on.scrollIntoViewIfNeeded();
+		await expect(on).toHaveAttribute('aria-checked', 'true');
+		await expect(on.locator('[data-icon="check"]')).toHaveCount(0);
+		const bg = await on.evaluate((e) => getComputedStyle(e).backgroundColor);
+		const bone = await page.evaluate(() => {
+			const d = document.createElement('i');
+			d.style.color = 'var(--bone)';
+			document.body.append(d);
+			const c = getComputedStyle(d).color;
+			d.remove();
+			return c;
+		});
+		expect(bg).toBe(bone);
+		const long = page.getByTestId('e1-fit-long');
+		await long.scrollIntoViewIfNeeded();
+		const m = await long.evaluate((e) => {
+			const fs = parseFloat(getComputedStyle(e).fontSize);
+			return {
+				fs,
+				lines: Math.round(e.scrollHeight / fs),
+				clamped: e.getAttribute('data-clamped')
+			};
+		});
+		expect(m.lines).toBeLessThanOrEqual(2);
+		expect(m.fs).toBeLessThanOrEqual(36);
+		expect(m.fs).toBeGreaterThanOrEqual(32);
+		await expect(page.getByTestId('e1-fit-short')).toHaveAttribute('data-size', '40');
+	});
+
+	test('E1: scrollFade masks the list only while content remains', async ({ page }) => {
+		await open(page);
+		const list = page.getByTestId('e1-fade');
+		await list.scrollIntoViewIfNeeded();
+		await expect(list).toHaveAttribute('data-fade', 'e');
+		await list.evaluate((e) => (e.scrollTop = e.scrollHeight));
+		await expect(list).toHaveAttribute('data-fade', 's');
 	});
 
 	test('posed counter is 240 px capped at 50 cqi and rest ring numbers are tabular', async ({

@@ -78,3 +78,107 @@
 | E3 Données et écrans calmes | R7 et les correctifs du §3 pour S02, S03, S09, S12, S13, S14, S17, S18, S20, S21, S25, S01 et S15, plus le banc S06 | `src/routes/(tabs)/**`, `src/lib/today/`, `src/lib/ui/chart/`, routes calmes, `scripts/design-capture.mjs` |
 
 E1 part en premier, parce qu'il fournit les composants. E2 et E3 suivent en parallèle.
+
+---
+
+## 5. Fiches de lot (validées le 18/12/2026)
+
+Les règles communes de `refonte/03-plan-correctifs.md` §0 s'appliquent, ainsi que la vision v4.
+
+**Tests :**
+- pendant le travail, seulement les tests ciblés ;
+- la suite e2e complète une seule fois, à la fin ;
+- 3 images regardées au plus, sur une planche si possible.
+
+### §E1. Système et composants (Sonnet) — `rv/e1-systeme`, ports e2e 4381 et bench 4391
+
+**Fichiers possédés :**
+- `src/lib/ui/` : composants et `tokens.css`, `motion.css`, `index.ts` (ajouts seulement) ;
+- `src/routes/dev/ui/+page.svelte` (ajouts seulement) ;
+- les tests unitaires de `src/lib/ui`.
+
+**Ne touche aucune route d'écran**, à part le catalogue : E2 et E3 appliqueront.
+
+1. **`TextAction`** (règle R6). C'est un `<button>`, ou un `<a href>` si `href` est fourni.
+   - **Style :** Archivo 600 au style `--t-small` (15 px), couleur `--bone`, sans contour ni soulignement. Une variante `tone="danger"` passe en `--pr-text`.
+   - **Cible :** 44 px de haut au moins, et 56 px dans `.seance`, par une variable `--hit`.
+   - **Retours :** surcouche pressée de R3, focus visible.
+   - **Props :** `label`, `onclick?`, `href?`, `testid?`, `tone?`, `align?` (`start | end`).
+2. **`scrollFade`**, une action Svelte (règle R9). Elle s'utilise en `use:scrollFade={{ axis: 'y' | 'x', size?: 24 }}`.
+   - Elle pose un masque CSS (`mask-image` en dégradé) seulement quand il reste du contenu à faire défiler de ce côté. Elle se met à jour au défilement et au redimensionnement (`ResizeObserver`).
+   - Elle ne provoque aucun décalage de mise en page.
+   - En mouvement réduit, la mise à jour du masque reste immédiate (ce n'est pas une animation).
+   - Test unitaire de la fonction pure qui décide d'afficher ou non le fondu.
+3. **`FitTitle`** (règle R8). Il reçoit `text`, `max = 40`, `min = 32` (en px), `lines = 2`.
+   - Il affiche le titre en capitales condensées, et réduit la taille par paliers de 4 px, de `max` à `min`, tant que le texte dépasse `lines` lignes.
+   - Au minimum, il coupe avec des points de suspension sur la dernière ligne.
+   - Il mesure au montage et au redimensionnement. L'interligne vaut 1.
+   - Test : avec « Soulevé de terre roumain haltères » à 360 px, le titre tient sur 2 lignes, en 36 px ou moins.
+4. **Interligne des titres** (règle R8). Dans `tokens.css`, `--t-h1` et le style de titre d'écran passent à un interligne de 1,0. Vérifier les tests de mesure existants.
+5. **Sélection unifiée** (règle R5) dans `Chip`, `RirPills`, `Segmented` et tout autre composant de choix de `src/lib/ui` :
+   - état choisi = fond `--bone` et texte `--floor` ;
+   - plus de coche, plus de contour épais, plus de bleu ;
+   - l'état non choisi garde le contour de 2 px `--line` ;
+   - `aria-pressed` ou `aria-checked` inchangés.
+   - Mettre à jour les tests unitaires et les sélecteurs e2e qui lisaient la coche, sans affaiblir ce qu'ils vérifient.
+6. **`Stepper` fluide** (règle R2) : la prop `fluid` fixe la taille de la valeur à `clamp(96px, 13dvh, 132px)`, sur le même principe de `cqi` que R2-1 pour la largeur. Sans `fluid`, rien ne change.
+7. **Jetons d'espacement** : `--gap-in: var(--s-2)` (8 px) et `--gap-out: var(--s-5)` (24 px). `Zone` utilise `--gap-out` entre zones.
+8. **Catalogue** `/dev/ui` : une section « Correctif E1 » montre `TextAction` (deux tons), une liste avec `scrollFade`, `FitTitle` avec trois longueurs de texte, des puces dans les deux états, et le `Stepper fluid`.
+
+**Acceptation :** check, lint, unitaires, e2e complets une fois, et une capture de `/dev/ui` (la section E1).
+
+### §E2. Écrans de séance (Sonnet, après E1) — `rv/e2-seance`, ports e2e 4382 et bench 4392
+
+**Fichiers possédés :**
+- `src/routes/seance/**`, sauf `RestScreen.svelte` et `posee/RestPosed.svelte`, déjà refaits par L10 (lecture seule, sauf pour aligner le bandeau R3) ;
+- `src/lib/ui/` : seulement le toast d'annulation et `PosedLayout` ;
+- les e2e de séance.
+
+1. **R1 et R3** sur S04, S22 et S05 :
+   - écran en trois zones ;
+   - le corps centre verticalement son groupe principal ;
+   - le bandeau d'annulation va dans un emplacement en flux, entre le corps et le dock (le même mécanisme que L10 dans `RestScreen`, à mettre en commun si possible), et ne recouvre jamais « Régler · ⋯ » ni « Série faite ».
+   - Test e2e : la boîte du bandeau ne recoupe aucun bouton du dock, à 360 × 780.
+2. **R2** : les `Stepper` de S04 et S22 passent en `fluid`. « Dernière fois » se place juste au-dessus du dock, sans filets. Le losange `◆` devient une cible de 56 px, à 16 px de taille.
+3. **R8** : `FitTitle` pour le nom d'exercice sur S04, S22, S05 (zone de contexte posée), S06 et S23. Plus de coupure sur une seule ligne.
+4. **S05** : le groupe compteur et colonne est centré verticalement, et la consigne « Compte à voix haute… » est rattachée au pied, au-dessus de l'état du micro.
+5. **S11 bilan** :
+   - R1 : le groupe chiffre et étiquettes est centré ;
+   - « SÉRIES » passe sous le chiffre, aligné à gauche, avec « {durée} min » en Archivo à côté ;
+   - « Reprendre la séance » devient une `TextAction`.
+6. **S26 Pause** : « Reprendre la séance » en jaune, « Terminer la séance » en contour, « Voir la séance » en `TextAction`.
+7. **S10 feuille de séance** :
+   - « Passer » et « Reprendre » deviennent des `TextAction` alignées à droite ;
+   - titres de ligne sur 2 lignes (`ListRow wrap`) ;
+   - « EN COURS » passe sous le titre ;
+   - `scrollFade` sur la liste.
+8. **S08 feuille de charge** : elle ne recouvre plus le bouton « Régler » à moitié (hauteur réglée sur son contenu, ou bouton masqué derrière le voile).
+
+**Acceptation :** banc `--quick --only S04,S05,S10,S11,S22,S26`, et une planche de ces 6 écrans que tu regardes.
+
+### §E3. Données et écrans calmes (Sonnet, après E1, en parallèle de E2) — `rv/e3-donnees`, ports e2e 4383 et bench 4393
+
+**Fichiers possédés :**
+- `src/routes/(tabs)/**`, `src/lib/today/**`, `src/lib/ui/chart/**`, `src/lib/progress/**` ;
+- `src/routes/{historique,exercice,reglages,materiel,test-voix,journal-coach,bibliotheque,onboarding,reprise}/**`, `src/lib/ui/sheets/why/**`, `src/routes/seance/remplacer/**` ;
+- `src/lib/settings/**` ;
+- `scripts/design-capture.mjs` (la capture de S06 seulement) ;
+- les e2e associés.
+
+Appliquer le tableau du §3 pour S02, S03, S09, S12 (et l'équilibre), S13, S14 (Pourquoi ? et journal), S15, S17, S18, S20, S21, S25 et S01 étape 3. Avec les composants de E1 :
+- `TextAction` pour toutes les actions répétées ou secondaires (R6) ;
+- `scrollFade` (R9) au-dessus des docks collants et sur les rangées de puces ;
+- la sélection unifiée (R5) sur les cartes de l'onboarding et la bande des jours (ce sont des composants de route : même rendu que E1 §5) ;
+- les valeurs du coach en os avec une `CoachBadge` (R7), sauf la valeur principale de Pourquoi ? ;
+- R10 dans les feuilles, R11 dans les graphiques et les données.
+
+**Points précis :**
+- **S02, zone du coach :** 2 filets au plus. « Ta forme » avec « facultatif » en `aside`. Le changement du jour en os, avec une pastille. Le bouton `⋯` à 44 px.
+- **S12 régularité :** la phrase donne l'objectif au lieu de répéter le chiffre.
+- **S12 équilibre :** la zone cible passe en `--slab-2`.
+- **S13 :** l'étiquette « PROGRESSION » tient sur une ligne, et le graphique prend toute la largeur.
+- **S20 :** le bloc est centré, avec un pictogramme de 120 px.
+- **S15 :** la marge haute du titre est alignée.
+- **Banc :** réparer la capture de S06, la séance du jour commençant par un maintien.
+
+**Acceptation :** banc `--quick --only S02,S03,S09,S12,S13,S14,S17,S18,S20,S21,S25,S01,S06`, et deux planches de 6 écrans que tu regardes.

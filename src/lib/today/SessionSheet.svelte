@@ -16,7 +16,9 @@
 		ListRow,
 		Sheet,
 		STR,
+		TextAction,
 		WhySheet,
+		scrollFade,
 		Zone,
 		fmt
 	} from '$lib/ui';
@@ -99,20 +101,16 @@
 				~{view.plan.estimatedMin}&nbsp;min · {count}&nbsp;exercice{count > 1 ? 's' : ''}
 			</p>
 
-			<div class="ss-scroll">
-				<button
-					type="button"
-					class="ss-text"
-					data-testid="edit-order"
-					aria-pressed={editing}
+			<div class="ss-scroll" use:scrollFade={{ axis: 'y' }}>
+				<TextAction
+					label={editing ? 'Terminé' : 'Modifier l’ordre'}
+					testid="edit-order"
 					onclick={() => (editing = !editing)}
-				>
-					{editing ? 'Terminé' : 'Modifier l’ordre'}
-				</button>
+				/>
 				<div role="list" data-testid="prep-list">
 					{#each kept as r, i (r.blockId)}
 						<div role="listitem" data-testid="prep-item">
-							<ListRow title={r.name} sub={r.scheme} testid="sheet-row">
+							<ListRow title={r.name} sub={r.scheme} wrap testid="sheet-row">
 								{#snippet trailing()}
 									{#if editing}
 										<span class="ss-acts">
@@ -172,32 +170,27 @@
 							<ListRow
 								title={r.name}
 								sub={fmt(STR['L-28'].text, { min: minutes })}
+								wrap
 								testid="removed-row"
 							>
 								{#snippet trailing()}
-									<button
-										type="button"
-										class="ss-restore"
-										data-testid="restore"
-										aria-label={`${STR['L-28'].action} ${r.name}`}
+									<TextAction
+										label={STR['L-28'].action}
+										align="end"
+										testid="restore"
 										onclick={() => store.restore(r.blockId)}
-									>
-										{STR['L-28'].action}
-									</button>
+									/>
 								{/snippet}
 							</ListRow>
 						{/each}
 					</Zone>
 				{/if}
 
-				<button
-					type="button"
-					class="ss-text"
-					data-testid="regenerate"
+				<TextAction
+					label="Proposer une autre séance"
+					testid="regenerate"
 					onclick={() => store.resetEdits()}
-				>
-					Proposer une autre séance
-				</button>
+				/>
 			</div>
 
 			<div class="ss-dock">
@@ -258,13 +251,6 @@
 		overflow-y: auto;
 		overscroll-behavior: contain;
 	}
-	.ss-text {
-		display: block;
-		min-height: var(--hit-min);
-		padding: 0;
-		font: 600 15px var(--f-txt);
-		color: var(--bone);
-	}
 	.ss-val {
 		display: grid;
 		place-items: center end;
@@ -294,14 +280,6 @@
 	.ss-flip {
 		display: grid;
 		transform: rotate(180deg);
-	}
-	.ss-restore {
-		min-height: var(--hit-min);
-		padding: 0 var(--s-3);
-		border: 2px solid var(--line);
-		border-radius: var(--r-2);
-		font: 600 16px var(--f-txt);
-		color: var(--bone);
 	}
 	.ss-dock {
 		flex: none;

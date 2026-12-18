@@ -4,7 +4,8 @@
 	import { resolve } from '$app/paths';
 	import { markSeen, readSeen, repriseDue, REPRISE } from '$lib/engagement';
 	import { getTodayStore } from '$lib/today';
-	import { Button, ExerciseRow, Zone, fmt } from '$lib/ui';
+	import { Button, ExerciseRow, TextAction, Zone, fmt, scrollFade } from '$lib/ui';
+	import { coachDelta } from '../seance/seance-view';
 	import '$lib/today/l10.css';
 
 	const store = getTodayStore();
@@ -34,6 +35,11 @@
 
 	const view = $derived(store.view);
 
+	function delta(suggestionId: string | null | undefined): string | undefined {
+		const s = view?.suggestions.find((x) => x.id === suggestionId);
+		return coachDelta(s, store.equipment) ?? undefined;
+	}
+
 	async function go() {
 		markShown();
 		if (await store.start()) await goto(resolve('/seance'));
@@ -48,7 +54,7 @@
 
 {#if shown && view}
 	<div class="l10 shell" data-testid="reprise">
-		<main class="scroll">
+		<main class="scroll" use:scrollFade={{ axis: 'y' }}>
 			<div class="t-label top">{view.dateLabel}</div>
 			<h1 class="t-h1 title" data-testid="reprise-title">{REPRISE.title}</h1>
 			<p class="body" data-testid="reprise-body">{REPRISE.body}</p>
@@ -61,7 +67,7 @@
 							value={r.value}
 							muscle={r.muscle}
 							muscleIndex={r.muscleIndex}
-							coach={r.coach}
+							badge={delta(r.suggestionId)}
 						/>
 					{/each}
 				</div>
@@ -71,7 +77,7 @@
 			<Button size="xl" testid="reprise-go" disabled={store.starting} onclick={go}>
 				{REPRISE.go}
 			</Button>
-			<Button variant="ghost" testid="reprise-back" onclick={back}>{REPRISE.back}</Button>
+			<TextAction label={REPRISE.back} testid="reprise-back" onclick={back} />
 		</div>
 	</div>
 {/if}
@@ -103,6 +109,10 @@
 	.body {
 		color: var(--dust);
 		margin-bottom: var(--s-6);
+	}
+	.dock > :global(.ta-root) {
+		align-self: center;
+		margin: 0;
 	}
 	.dock {
 		flex: none;
