@@ -60,6 +60,8 @@
 	--s-6: 32px;
 	--s-7: 48px;
 	--s-8: 64px;
+	--gap-in: var(--s-2); /* inside a group */
+	--gap-out: var(--s-5); /* between groups or zones */
 	--pad: 16px;
 
 	/* Radii */
@@ -89,7 +91,7 @@
 	--t-giant: 800 240px/0.85 var(--f-num);
 	--t-huge: 800 120px/0.9 var(--f-num);
 	--t-value: 800 88px/0.9 var(--f-num);
-	--t-h1: 900 48px/0.92 var(--f-num);
+	--t-h1: 900 48px/1 var(--f-num);
 	--t-ctx: 800 40px/1 var(--f-num);
 	--t-timer: 800 150px/0.85 var(--f-num); /* rest timer in hand (vision §5.3) */
 	--t-h2: 800 28px/1 var(--f-num);
@@ -120,6 +122,7 @@
 	/* Target sizes */
 	--hit-min: 44px;
 	--hit-session: 56px;
+	--hit: var(--hit-min); /* TextAction height; 56 px inside .seance */
 	--stepper: 64px;
 	--btn: 72px;
 	--btn-xl: 88px;
@@ -235,4 +238,9 @@ a {
 
 [hidden] {
 	display: none !important;
+}
+
+/* In-session targets are bigger (R6) */
+.seance {
+	--hit: var(--hit-session);
 }

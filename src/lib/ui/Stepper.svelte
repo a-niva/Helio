@@ -18,6 +18,7 @@
 		minHint,
 		hintLink,
 		onwhy,
+		fluid = false,
 		onchange
 	}: {
 		value?: number;
@@ -39,6 +40,8 @@
 		hintLink?: { label: string; onclick: () => void };
 		/** Shows the ◆ glyph on a coach value; tap opens the "why" screen. */
 		onwhy?: () => void;
+		/** R2: value sized clamp(96px, 13dvh, 132px), capped by the width (cqi). Default off. */
+		fluid?: boolean;
 		onchange?: (value: number) => void;
 	} = $props();
 
@@ -117,7 +120,7 @@
 	const nativeIncOff = $derived(atMax && !maxHint);
 </script>
 
-<div class="stepper" role="group" aria-label={label}>
+<div class="stepper" class:fluid role="group" aria-label={label}>
 	<button
 		type="button"
 		class="sq press-c"
@@ -178,6 +181,13 @@
 		align-items: center;
 		gap: var(--s-3);
 		touch-action: manipulation;
+	}
+	/* Same cqi principle as VoiceCounter: the stepper is the container, so the value never overflows */
+	.stepper.fluid {
+		container-type: inline-size;
+	}
+	.fluid .big {
+		font-size: min(clamp(96px, 13dvh, 132px), 33cqi);
 	}
 	.sq {
 		width: var(--stepper);

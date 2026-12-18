@@ -1,6 +1,10 @@
+<!--
+  Chip: a choice. Selected = --bone fill with --floor text (R5, same as Segmented); neutral keeps
+  the 2 px --line outline; proposed (by Helio) = --coach outline, ignored once selected.
+  Props: selected, proposed, text (Archivo instead of numerals), role, label, testid, onclick, children.
+-->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import Icon from './Icon.svelte';
 
 	let {
 		selected = false,
@@ -25,14 +29,6 @@
 	} = $props();
 
 	const chipState = $derived(selected ? 'selected' : proposed ? 'proposed' : 'neutral');
-	let fillKey = $state(0);
-	let origin = $state({ x: '50%', y: '50%' });
-
-	function press(e: PointerEvent) {
-		const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-		origin = { x: `${e.clientX - r.left}px`, y: `${e.clientY - r.top}px` };
-		fillKey += 1;
-	}
 </script>
 
 <button
@@ -45,18 +41,9 @@
 	aria-checked={role === 'button' ? undefined : selected}
 	aria-pressed={role === 'button' ? selected : undefined}
 	aria-label={label}
-	style:--x={origin.x}
-	style:--y={origin.y}
-	onpointerdown={press}
 	{onclick}
 >
-	{#if selected}
-		{#key fillKey}<span class="fill m-fill" aria-hidden="true"></span>{/key}
-	{/if}
-	<span class="in">
-		{@render children()}
-		{#if selected}<span class="tick"><Icon name="check" size={16} /></span>{/if}
-	</span>
+	<span class="in">{@render children()}</span>
 </button>
 
 <style>
@@ -82,20 +69,15 @@
 		align-items: center;
 		gap: var(--s-1);
 	}
-	.tick {
-		display: inline-flex;
-	}
 	.proposed {
 		border-color: var(--coach);
 		color: var(--coach);
 	}
+	/* R5: the one way to show a choice. Fill --bone, text --floor; no tick, no thick outline. */
 	.selected {
+		background: var(--selected);
 		border-color: var(--selected);
-	}
-	.fill {
-		position: absolute;
-		inset: 0;
-		background: color-mix(in srgb, var(--selected) 14%, transparent);
+		color: var(--floor);
 	}
 	.chip:focus-visible {
 		outline: 3px solid var(--coach);
