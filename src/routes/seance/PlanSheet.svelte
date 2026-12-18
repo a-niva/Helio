@@ -23,7 +23,8 @@
 	}
 
 	function sub(r: PlanRow): string {
-		if (r.status === 'done') return `Fait · ${r.setCount} ${r.setCount > 1 ? 'séries' : 'série'}`;
+		if (r.status === 'done')
+			return `Fait · ${r.setCount}\u00a0${r.setCount > 1 ? 'séries' : 'série'}`;
 		if (r.status === 'skipped') return 'Passé';
 		return r.detail;
 	}
