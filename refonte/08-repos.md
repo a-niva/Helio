@@ -97,7 +97,8 @@ On garde la grille de V1. Le graphique de rythme L9 éventuel reste à sa place.
 2. **Phases de la voix :** pendant le repos, « un » (et ses variantes) démarre la série et compte la rep 1, seulement au-delà de 0 ou dans les 10 dernières secondes. « go » reste inchangé. Fixtures : départ par « un » à +0:20 ; « un » à 1:00 restante ignoré ; « trois » pendant le repos ignoré. **Toutes les fixtures existantes restent intactes.**
 3. **Écran S07 et S07P** selon le §4 : textes mot pour mot, un seul bouton qui passe du contour au jaune, filet de sablier, pulsation unique à 0, mouvement réduit (pas de pulsation).
 4. **Réglage** : renommé, désactivé par défaut. Les e2e qui supposaient l'enchaînement automatique sont adaptés : ils démarrent explicitement, sans perdre ce qu'ils vérifient.
-5. **Tests e2e :**
+5. **Bas de l'écran posé :** aujourd'hui, le bandeau Annuler recouvre en partie l'aide vocale du bas (voir `refonte/captures/rythme-repos-pose-sombre.png`). Le bandeau et l'aide doivent se suivre sans chevauchement, avec ou sans le graphique de rythme.
+6. **Tests e2e :**
    - à 0, l'écran reste sur le repos et le bouton est jaune ;
    - à +0:30, « +0:30 » s'affiche, et le démarrage écrit `actualS ≥ 150` pour 120 s prévues ;
    - en posé, avec la voix simulée, « un » à +0:10 démarre la série et le compteur vaut 1 ;
