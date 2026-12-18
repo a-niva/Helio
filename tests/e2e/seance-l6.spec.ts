@@ -107,7 +107,7 @@ test('6-7 transition entre exercices', async ({ page }) => {
 	await expect(s.getByTestId('next-take')).toContainText('1 haltère');
 	await expect(s.getByTestId('rest-timer')).toHaveText(/^\d:\d\d$/);
 	const total = await s.getByTestId('rest-timer').textContent();
-	await expect(s.getByTestId('rest-skip')).toHaveText('Démarrer maintenant');
+	await expect(page.getByTestId('rest-skip')).toHaveText('Démarrer maintenant');
 	expect(total).toMatch(/^\d:\d\d$/);
 });
 
