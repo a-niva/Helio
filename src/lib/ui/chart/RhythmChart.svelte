@@ -329,8 +329,10 @@
 	.rc-posed .rc-axis {
 		stroke-opacity: 1;
 	}
+	/* Reference, not data: visible on pure black yet quieter than the dashed usual profile */
 	.rc-ref {
-		stroke: var(--line);
+		stroke: var(--dust);
+		stroke-opacity: 0.55;
 	}
 	.rc-usual {
 		fill: none;
