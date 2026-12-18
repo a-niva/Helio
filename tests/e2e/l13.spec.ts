@@ -226,10 +226,11 @@ test('Journal du coach : suggestions et issues, annulables', async ({ page }) =>
 		.poll(async () => (await readEvents(page)).some((e) => e.type === 'SuggestionResolved'))
 		.toBe(true);
 	await page.goto('/journal-coach');
-	const first = page.getByTestId('journal-entry').filter({ hasText: 'Accepté' }).first();
+	const first = page.getByTestId('journal-entry').filter({ hasText: 'acceptée' }).first();
 	await expect(first).toBeVisible();
 	const undo = first.getByTestId('journal-undo');
 	if ((await undo.count()) > 0) {
+		await expect(undo).toHaveText(/^Remettre /);
 		await undo.tap();
 		const events = await readEvents(page);
 		expect(events.filter((e) => e.type === 'SuggestionResolved').at(-1)?.payload).toMatchObject({

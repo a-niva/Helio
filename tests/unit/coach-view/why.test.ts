@@ -155,6 +155,10 @@ describe('Journal du coach', () => {
 			nameOf
 		);
 		expect(refused.undo?.event).toMatchObject({ payload: { outcome: 'accepted', finalValue: 12 } });
+		expect(accepted.undo?.label).toMatch(/^Remettre /);
+		expect(accepted.sub).toContain('acceptée');
+		expect(refused.undo?.label).toMatch(/^Appliquer /);
+		expect(refused.sub).toContain('ancienne valeur gardée');
 	});
 	it('« Ne plus ajuster » se défait, une seule fois', () => {
 		const entries = coachJournal(

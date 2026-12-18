@@ -3,7 +3,7 @@
 	import { append } from '$lib/db';
 	import { createSpeaker } from '$lib/device';
 	import type { PersonalMapping, VoiceIntent } from '$lib/domain';
-	import { Banner, Button, Icon, STR, fmt } from '$lib/ui';
+	import { Banner, Button, Icon, ListRow, STR, Zone, fmt } from '$lib/ui';
 	import {
 		TEST_TARGET,
 		buildTestEngine,
@@ -219,9 +219,9 @@
 						fill="none"
 					/>
 				</svg>
-				<h1 class="t-h1 lead">Pose le téléphone là où tu le mets d’habitude</h1>
+				<h1 class="t-h2 lead">Pose le téléphone à ta place habituelle</h1>
 				<p class="body">
-					Puis compte de 1 à 20 à ton rythme, et dis «&nbsp;stop&nbsp;». 30 secondes suffisent.
+					Compte de 1 à 20 à ton rythme, puis dis «&nbsp;stop&nbsp;». 30 secondes suffisent.
 				</p>
 				{#if showModel}
 					<div class="model" data-testid="model-state" data-status={model.status}>
@@ -256,19 +256,18 @@
 					</h1>
 					{@render grid()}
 					<p class="t-small dust">Encadré : comblé par le compteur.</p>
-					<div class="kv">
-						<span>Reconnus</span>
-						<span class="t-h2" data-testid="recognized">
-							{result.stats.recognized}&nbsp;/&nbsp;{TEST_TARGET}
-						</span>
-					</div>
-					<div class="kv">
-						<span>Délai voix → écran</span>
-						<span class="t-h2" data-testid="median">
-							{roundedMs(result.stats.medianLatencyMs)}
-							<small class="t-data dust">ms</small>
-						</span>
-					</div>
+					<Zone label="Résultats">
+						<ListRow
+							title="Reconnus"
+							value={`${result.stats.recognized}\u00A0/\u00A0${TEST_TARGET}`}
+							testid="recognized"
+						/>
+						<ListRow
+							title="Délai voix → écran"
+							value={`${roundedMs(result.stats.medianLatencyMs)}\u00A0ms`}
+							testid="median"
+						/>
+					</Zone>
 					<details class="det">
 						<summary data-testid="details">Détails techniques</summary>
 						<p class="dust" data-testid="details-body">
@@ -280,50 +279,52 @@
 					</details>
 				{/if}
 
-				<div class="t-label learned-title">Mots appris</div>
-				<div data-testid="learned-list">
+				<Zone label="Mots appris" testid="learned-list">
 					{#each saved as m (m.word)}
-						<div class="row" data-testid="learned-row">
-							<div class="grow">
-								<b>«&nbsp;{m.word}&nbsp;» → {m.n}</b>
-								<div class="sub">accepté seulement quand {m.n} est attendu</div>
-							</div>
-							<button
-								type="button"
-								class="remove"
-								data-testid="learned-remove"
-								aria-label={`Retirer ${m.word}`}
-								onclick={() => removeWord(m.word)}
-							>
-								Retirer
-							</button>
-						</div>
+						<ListRow
+							title={`«\u00A0${m.word}\u00A0» → ${m.n}`}
+							sub={`accepté seulement quand ${m.n} est attendu`}
+							testid="learned-row"
+						>
+							{#snippet trailing()}
+								<button
+									type="button"
+									class="remove"
+									data-testid="learned-remove"
+									aria-label={`Retirer ${m.word}`}
+									onclick={() => removeWord(m.word)}
+								>
+									Retirer
+								</button>
+							{/snippet}
+						</ListRow>
 					{:else}
-						<p class="sub empty">Aucun mot appris pour le moment.</p>
+						<p class="empty">Aucun mot appris pour le moment.</p>
 					{/each}
-				</div>
+				</Zone>
 
 				{#if phase === 'keywords'}
-					<div class="t-label learned-title">Mots-clés</div>
-					<ul class="kw" data-testid="keywords">
-						{#each KEYWORD_STEPS as s, i (s.id)}
-							<li
-								data-testid={`kw-${s.id}`}
-								data-done={i < keywordStep}
-								aria-current={i === keywordStep ? 'step' : undefined}
-							>
-								<span class="mark">
-									{#if i < keywordStep}<Icon name="check" size={20} />{/if}
-								</span>
-								<span>{s.say}</span>
-							</li>
-						{/each}
-					</ul>
-					{#if keywordStep >= KEYWORD_STEPS.length}
-						<p class="verdict-kw" data-testid="keywords-done">
-							Les trois mots-clés sont bien reconnus.
-						</p>
-					{/if}
+					<Zone label="Mots-clés">
+						<ul class="kw" data-testid="keywords">
+							{#each KEYWORD_STEPS as s, i (s.id)}
+								<li
+									data-testid={`kw-${s.id}`}
+									data-done={i < keywordStep}
+									aria-current={i === keywordStep ? 'step' : undefined}
+								>
+									<span class="mark">
+										{#if i < keywordStep}<Icon name="check" size={20} />{/if}
+									</span>
+									<span>{s.say}</span>
+								</li>
+							{/each}
+						</ul>
+						{#if keywordStep >= KEYWORD_STEPS.length}
+							<p class="verdict-kw" data-testid="keywords-done">
+								Les trois mots-clés sont bien reconnus.
+							</p>
+						{/if}
+					</Zone>
 				{/if}
 			</div>
 		{/if}
@@ -366,8 +367,8 @@
 
 <style>
 	.ill {
-		width: 120px;
-		height: 120px;
+		width: 96px;
+		height: 96px;
 		margin: var(--s-6) auto 0;
 		display: block;
 		color: var(--dust);
@@ -377,6 +378,7 @@
 	}
 	.body {
 		margin-top: var(--s-3);
+		font: var(--t-body);
 	}
 	.model {
 		margin-top: var(--s-5);
@@ -435,16 +437,6 @@
 	.result .t-small {
 		margin-top: var(--s-2);
 	}
-	.kv {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		min-height: 48px;
-		border-bottom: 1px solid var(--line);
-	}
-	.kv:first-of-type {
-		margin-top: var(--s-4);
-	}
 	.det {
 		margin-top: var(--s-2);
 		font: var(--t-small);
@@ -456,11 +448,10 @@
 		color: var(--dust);
 		cursor: pointer;
 	}
-	.learned-title {
-		margin-top: var(--s-4);
-	}
 	.empty {
 		padding: var(--s-3) 0;
+		font: var(--t-small);
+		color: var(--dust);
 	}
 	.remove {
 		height: var(--hit-min);

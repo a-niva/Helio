@@ -47,3 +47,17 @@ test('S18 : minimum, maximum et pas changent les charges possibles', async ({ pa
 	await page.getByRole('button', { name: 'Plus : Pas' }).tap();
 	await expect(loads).not.toContainText('2 4 6');
 });
+
+test('S18 : « Inclinable » n’existe que sous un banc actif, et « Moyenne » n’est pas coupée', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 360, height: 740 });
+	await page.goto('/materiel');
+	await expect(page.getByTestId('bench-incline')).toHaveCount(0);
+	await page.getByTestId('eq-bench-toggle').tap();
+	await expect(page.getByTestId('bench-incline')).toBeVisible();
+	await page.getByTestId('eq-bands-toggle').tap();
+	const chip = page.getByTestId('band-medium');
+	const clipped = await chip.evaluate((el) => el.scrollWidth > el.clientWidth);
+	expect(clipped).toBe(false);
+});

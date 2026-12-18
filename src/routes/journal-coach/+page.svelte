@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { fmtDateTime } from '$lib/ui/format';
+	import { fmtDateShort } from '$lib/ui/format';
 	import { onMount } from 'svelte';
 	import { exerciseById, EXAMPLE_EQUIPMENT } from '$lib/catalog';
 	import { coachJournal, type JournalEntry } from '$lib/coach-view';
@@ -8,7 +8,7 @@
 	import type { HelioEvent } from '$lib/domain';
 	import TopBar from '$lib/settings/TopBar.svelte';
 	import '$lib/settings/l11.css';
-	import { Skeleton } from '$lib/ui';
+	import { ListRow, Skeleton, Zone } from '$lib/ui';
 
 	let events = $state.raw<HelioEvent[]>([]);
 	let ready = $state(false);
@@ -32,6 +32,18 @@
 		)
 	);
 
+	/** Entries are newest first: one group per calendar day, in the same order. */
+	const days = $derived.by(() => {
+		const out: { key: string; label: string; entries: JournalEntry[] }[] = [];
+		for (const e of entries) {
+			const key = new Date(e.at).toDateString();
+			const last = out.at(-1);
+			if (last && last.key === key) last.entries.push(e);
+			else out.push({ key, label: fmtDateShort(e.at), entries: [e] });
+		}
+		return out;
+	});
+
 	async function undo(e: JournalEntry) {
 		if (!e.undo) return;
 		if (e.undo.event.type === 'SuggestionResolved' && e.undo.event.payload.outcome === 'refused')
@@ -51,77 +63,46 @@
 				Les propositions du coach apparaîtront ici.
 			</p>
 		{:else}
-			<ul class="jc-list" data-testid="journal-list">
-				{#each entries as e (e.key)}
-					<li class="jc-row" data-testid="journal-entry" data-status={e.status}>
-						<div class="jc-main">
-							<div class="jc-when">{fmtDateTime(e.at)}</div>
-							<div class="jc-title">{e.title}</div>
-							<div class="jc-status" data-testid="journal-status">{e.label}</div>
-							{#if e.detail}<div class="jc-detail">{e.detail}</div>{/if}
-						</div>
-						{#if e.undo}
-							<button
-								type="button"
-								class="jc-undo"
-								data-testid="journal-undo"
-								onclick={() => void undo(e)}
-							>
-								{e.undo.label}
-							</button>
-						{/if}
-					</li>
+			<div data-testid="journal-list">
+				{#each days as day (day.key)}
+					<Zone label={day.label}>
+						{#each day.entries as e (e.key)}
+							<div data-testid="journal-entry" data-status={e.status}>
+								<ListRow title={e.title} sub={e.sub} wrap>
+									{#snippet trailing()}
+										{#if e.undo}
+											<button
+												type="button"
+												class="jc-undo"
+												data-testid="journal-undo"
+												onclick={() => void undo(e)}
+											>
+												{e.undo.label}
+											</button>
+										{/if}
+									{/snippet}
+								</ListRow>
+							</div>
+						{/each}
+					</Zone>
 				{/each}
-			</ul>
+			</div>
 		{/if}
 	</main>
 </div>
 
 <style>
-	.jc-list {
-		list-style: none;
-		margin: var(--s-3) 0 0;
-		padding: 0;
-	}
-	.jc-row {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		min-height: 56px;
-		padding: var(--s-3) 0;
-		border-bottom: 1px solid var(--line);
-	}
-	.jc-main {
-		flex: 1;
-		min-width: 0;
-	}
-	.jc-when {
-		font: var(--t-label);
-		letter-spacing: var(--t-label-tracking);
-		text-transform: uppercase;
-		color: var(--dust);
-	}
-	.jc-title {
-		font: var(--t-body);
-		font-weight: 700;
-	}
-	.jc-status {
-		font: var(--t-small);
-		color: var(--coach);
-	}
-	.jc-detail {
-		font: var(--t-data);
-		color: var(--dust);
-	}
 	.jc-undo {
 		flex: none;
-		min-height: 48px;
-		padding: 0 var(--s-4);
+		min-height: 44px;
+		max-width: 150px;
+		padding: 0 var(--s-3);
 		border: 2px solid var(--line);
 		border-radius: var(--r-2);
 		font: var(--t-small);
 		font-weight: 700;
 		color: var(--bone);
+		text-align: center;
 	}
 	.jc-empty {
 		font: var(--t-body);
