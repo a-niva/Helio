@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goReplace } from '$lib/nav/back';
-	import { Button, HoldToConfirm, Sheet } from '$lib/ui';
+	import { Button, HoldToConfirm, Sheet, TextAction } from '$lib/ui';
 	import { formatDuration } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
@@ -35,8 +35,8 @@
 			<Button size="xl" testid="pause-resume" onclick={() => ctrl.resume()}>
 				{STR['L-16'].resume}
 			</Button>
-			<Button variant="ghost" testid="pause-plan" onclick={plan}>{STR['L-16'].plan}</Button>
 			<Button variant="ghost" testid="pause-finish" onclick={finish}>{STR['L-16'].finish}</Button>
+			<TextAction label={STR['L-16'].plan} testid="pause-plan" onclick={plan} />
 			<HoldToConfirm
 				duration={800}
 				label="Maintenir pour abandonner"

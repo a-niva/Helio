@@ -11,6 +11,7 @@
 		load,
 		disabled = false,
 		coach = false,
+		fluid = false,
 		onchange,
 		haptic,
 		onwhy
@@ -21,6 +22,7 @@
 		disabled?: boolean;
 		/** The load comes from the coach and was not touched yet. */
 		coach?: boolean;
+		fluid?: boolean;
 		onchange: (load: Load) => void;
 		haptic?: () => void;
 		onwhy?: () => void;
@@ -62,6 +64,7 @@
 			{step}
 			min={values[0]}
 			max={values[values.length - 1]}
+			{fluid}
 			source={coach ? 'coach' : 'user'}
 			decLabel="Moins de charge"
 			incLabel="Plus de charge"

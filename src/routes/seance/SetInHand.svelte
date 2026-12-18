@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Button, CoachBadge, Icon, Sheet, Stepper, WhySheet } from '$lib/ui';
+	import { Button, CoachBadge, FitTitle, Icon, Sheet, Stepper, WhySheet } from '$lib/ui';
 	import { formatNumber } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
 	import { EXERCISES, achievableLoads, loadValueKg } from '$lib/catalog';
@@ -10,6 +10,7 @@
 	import { getSessionController, loadingAdvice, tempoCue } from '$lib/session';
 	import LoadingPanel from './LoadingPanel.svelte';
 	import LoadStepper from './LoadStepper.svelte';
+	import NoticeSlot from './NoticeSlot.svelte';
 	import SessionHeader from './SessionHeader.svelte';
 	import SideSwitch from './SideSwitch.svelte';
 	import { VT_NAMES } from '$lib/ui/motion';
@@ -138,7 +139,9 @@
 		</div>
 	{:else}
 		<div class="scroll" data-testid="set-hand">
-			<h1 class="sih-name" style:view-transition-name={VT_NAMES.exerciseTitle}>{cur.name}</h1>
+			<div class="sih-name" style:view-transition-name={VT_NAMES.exerciseTitle}>
+				<FitTitle text={cur.name} level={1} testid="exercise-title" />
+			</div>
 			<p class="sih-meta">
 				Série {cur.setIndex + 1}/{cur.setCount} · {range}&nbsp;reps{#if planned.rirTarget !== null}
 					· {planned.rirTarget}&nbsp;en&nbsp;réserve{/if}{#if showWhy}<button
@@ -148,7 +151,7 @@
 						data-testid="coach-why"
 						onclick={() => (whyOpen = true)}
 					>
-						<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+						<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
 							<path d="M12 2l10 10-10 10L2 12z" />
 						</svg>
 					</button>{/if}
@@ -164,58 +167,64 @@
 				</div>
 			{/if}
 
-			{#if ctrl.unilateral}
-				<div class="sih-side" data-testid="side-label">{sideLabel}</div>
-				{#if ctrl.leftDone}
-					<div class="sih-small">
-						Gauche&nbsp;: {ctrl.leftDone.reps ?? formatNumber(ctrl.leftDone.holdS ?? 0)}
+			<div class="sih-group">
+				{#if ctrl.unilateral}
+					<div class="sih-side" data-testid="side-label">{sideLabel}</div>
+					{#if ctrl.leftDone}
+						<div class="sih-small">
+							Gauche&nbsp;: {ctrl.leftDone.reps ?? formatNumber(ctrl.leftDone.holdS ?? 0)}
+						</div>
+					{/if}
+				{/if}
+
+				{#if hasLoad}
+					<div class="sih-lbl">
+						<span class="label">Charge{loadTag ? ` · ${loadTag}` : ''}</span>
+						{#if loadPill}<CoachBadge text={loadPill} onclick={() => (whyOpen = true)} />{/if}
+					</div>
+					<div class="sih-val">
+						<LoadStepper
+							exercise={cur.exercise}
+							{equipment}
+							fluid
+							load={draft.load}
+							onchange={(load) => ctrl.setDraft({ load })}
+							haptic={() => ctrl.pulse('stepper')}
+						/>
 					</div>
 				{/if}
-			{/if}
 
-			{#if hasLoad}
-				<div class="sih-lbl">
-					<span class="label">Charge{loadTag ? ` · ${loadTag}` : ''}</span>
-					{#if loadPill}<CoachBadge text={loadPill} onclick={() => (whyOpen = true)} />{/if}
-				</div>
-				<div class="sih-val">
-					<LoadStepper
-						exercise={cur.exercise}
-						{equipment}
-						load={draft.load}
-						onchange={(load) => ctrl.setDraft({ load })}
-						haptic={() => ctrl.pulse('stepper')}
-					/>
-				</div>
-			{/if}
-
-			{#if planned.mode !== 'isometric'}
-				<div class="sih-lbl">
-					<span class="label">Répétitions</span>
-					{#if repsPill}<CoachBadge text={repsPill} onclick={() => (whyOpen = true)} />{/if}
-				</div>
-				<div
-					class="sih-val sih-counter"
-					data-testid="counter"
-					style:view-transition-name={VT_NAMES.heroNumber}
-				>
-					<Stepper
-						label="Répétitions"
-						bind:value={() => draft.reps ?? 0, (v) => ctrl.setDraft({ reps: v })}
-						min={0}
-						max={99}
-						decLabel="Moins une répétition"
-						incLabel="Plus une répétition"
-						haptic={() => ctrl.pulse('stepper')}
-					/>
-				</div>
-			{/if}
+				{#if planned.mode !== 'isometric'}
+					<div class="sih-lbl">
+						<span class="label">Répétitions</span>
+						{#if repsPill}<CoachBadge text={repsPill} onclick={() => (whyOpen = true)} />{/if}
+					</div>
+					<div
+						class="sih-val sih-counter"
+						data-testid="counter"
+						style:view-transition-name={VT_NAMES.heroNumber}
+					>
+						<Stepper
+							label="Répétitions"
+							bind:value={() => draft.reps ?? 0, (v) => ctrl.setDraft({ reps: v })}
+							fluid
+							min={0}
+							max={99}
+							decLabel="Moins une répétition"
+							incLabel="Plus une répétition"
+							haptic={() => ctrl.pulse('stepper')}
+						/>
+					</div>
+				{/if}
+			</div>
 
 			{#if last}
 				<p class="sih-last" data-testid="last-time">{last}</p>
 			{/if}
 		</div>
 	{/if}
+
+	<NoticeSlot />
 
 	<div class="dock">
 		<div class="dock-row">
@@ -245,7 +254,7 @@
 		{/if}
 	</div>
 
-	<Sheet bind:open={loadingOpen} label="Régler la charge" title="Régler la charge">
+	<Sheet bind:open={loadingOpen} detent="half" label="Régler la charge" title="Régler la charge">
 		<LoadingPanel
 			{equipment}
 			exercise={cur.exercise}
@@ -277,18 +286,14 @@
 {/if}
 
 <style>
-	/* Screen title of S04: 40 px, two lines at most (vision v4 §5.4) */
+	/* Head: the name keeps to two lines (FitTitle, R8) */
 	.sih-name {
 		margin-top: var(--s-3);
-		font: var(--t-h1);
-		font-size: var(--fs-title-s);
-		text-transform: uppercase;
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-		overflow-wrap: anywhere;
+	}
+	/* R1: head / flexible body / foot. The group of controls is centred in what is left */
+	.sih-group {
+		margin-block: auto;
+		padding-block: var(--s-3);
 	}
 	.sih-meta {
 		margin-top: var(--s-2);
@@ -365,17 +370,15 @@
 	.sih-val {
 		margin-top: var(--s-2);
 	}
-	/* « Dernière fois » as a comparison line right under the ± (fills the old central gap) */
+	/* « Dernière fois » sits at the foot of the body, just above the dock, without rules (R4) */
 	.sih-last {
-		margin-top: var(--s-3);
-		padding: var(--s-3) 0;
-		border-top: var(--b-1) solid var(--line);
-		border-bottom: var(--b-1) solid var(--line);
+		flex: none;
+		padding: var(--s-2) 0;
 		font: var(--t-small);
 		color: var(--dust);
 		text-align: center;
 	}
-	.sih-switch {
+	.scroll {
 		display: flex;
 		flex-direction: column;
 	}

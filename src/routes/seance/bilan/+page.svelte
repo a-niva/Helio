@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { goReplace } from '$lib/nav/back';
 	import type { SessionFeeling } from '$lib/domain';
-	import { Button, Chip, GhostDigits, RecordStamp } from '$lib/ui';
+	import { Button, Chip, GhostDigits, RecordStamp, TextAction } from '$lib/ui';
 	import { celebrate, prefersReducedMotion, durationToken } from '$lib/ui/motion';
 	import { STR } from '$lib/ui/strings.fr';
 	import { findRecords, getSessionController, summarize } from '$lib/session';
@@ -87,47 +87,55 @@
 </script>
 
 {#if session && summary && view}
-	<div class="scroll" data-testid="bilan" data-variant={view.variant}>
+	<div class="scroll bl-scroll" data-testid="bilan" data-variant={view.variant}>
 		<div class="label bl-top">{session.plan.name} · {date}</div>
 		<h1 class="title bl-title" data-testid="bilan-title">{view.title}</h1>
 
-		<div class="bl-kpi" data-testid="kpi">
-			{#if view.variant === 'record'}
-				<div class="bl-big bl-pr" use:countUp={view.big}>
-					<GhostDigits text={String(shown)} cells={2} />
+		<div class="bl-main">
+			<div class="bl-kpi" data-testid="kpi">
+				{#if view.variant === 'record'}
+					<div class="bl-row">
+						<div class="bl-big bl-pr" use:countUp={view.big}>
+							<GhostDigits text={String(shown)} cells={2} />
+						</div>
+						{#if stamped}<RecordStamp label={view.big > 1 ? 'Records' : 'Record'} />{/if}
+					</div>
+				{:else}
+					<div class="bl-row">
+						<div class="bl-big bl-bone">
+							<GhostDigits text={String(view.big)} cells={2} />
+						</div>
+					</div>
+				{/if}
+				<div class="bl-under">
+					<span class="label">
+						{#if view.variant === 'record'}{view.big > 1 ? 'records' : 'record'}{:else}{view.big > 1
+								? 'séries'
+								: 'série'}{/if}
+					</span>
+					<span class="bl-meta" data-testid="bilan-meta">
+						{#if view.variant === 'record'}{summary.durationMin}&nbsp;min · {summary.sets}&nbsp;{summary.sets >
+							1
+								? 'séries'
+								: 'série'}{:else}{summary.durationMin}&nbsp;min{/if}
+					</span>
 				</div>
-				<div class="bl-side">
-					{#if stamped}<RecordStamp label={view.big > 1 ? 'Records' : 'Record'} />{/if}
-					<div class="label">{view.big > 1 ? 'records' : 'record'}</div>
+			</div>
+
+			{#each view.records as r (r.exerciseId)}
+				<div class="bl-rec" data-testid="record">
+					<b class="bl-rec-name">{r.name}</b>
+					<span class="bl-rec-val">{r.text}</span>
+					<span class="data dust bl-rec-before">{r.before}</span>
 				</div>
-			{:else}
-				<div class="bl-big bl-bone">
-					<GhostDigits text={String(view.big)} cells={2} />
+			{/each}
+
+			{#if incomplete}
+				<div class="bl-back">
+					<TextAction label="Reprendre la séance" onclick={() => ctrl.leaveSummary()} />
 				</div>
-				<div class="bl-side"><div class="label">{view.big > 1 ? 'séries' : 'série'}</div></div>
 			{/if}
 		</div>
-
-		<p class="label bl-meta" data-testid="bilan-meta">
-			{#if view.variant === 'record'}{summary.durationMin}&nbsp;min · {summary.sets}&nbsp;{summary.sets >
-				1
-					? 'séries'
-					: 'série'}{:else}{summary.durationMin}&nbsp;min{/if}
-		</p>
-
-		{#each view.records as r (r.exerciseId)}
-			<div class="bl-rec" data-testid="record">
-				<b class="bl-rec-name">{r.name}</b>
-				<span class="bl-rec-val">{r.text}</span>
-				<span class="data dust bl-rec-before">{r.before}</span>
-			</div>
-		{/each}
-
-		{#if incomplete}
-			<button type="button" class="bl-back" onclick={() => ctrl.leaveSummary()}>
-				Reprendre la séance
-			</button>
-		{/if}
 	</div>
 	<div class="dock">
 		<div class="label">{STR['L-22'].question}</div>
@@ -150,22 +158,35 @@
 {/if}
 
 <style>
+	.bl-scroll {
+		display: flex;
+		flex-direction: column;
+	}
 	.bl-top {
 		padding-top: var(--s-4);
 	}
 	.bl-title {
 		margin-top: var(--s-2);
 	}
+	/* R1: head / flexible body / foot. The figure and its labels are centred in what is left */
+	.bl-main {
+		margin-block: auto;
+		padding-block: var(--s-4);
+	}
 	.bl-kpi {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+	.bl-row {
 		display: flex;
 		align-items: flex-end;
 		gap: var(--s-4);
-		margin-top: var(--s-4);
 	}
-	/* Giant, but sized for one or two digits next to their label rather than full width */
+	/* Giant, but sized for one or two digits rather than full width */
 	.bl-big {
 		font: var(--t-giant);
-		font-size: 176px;
+		font-size: min(176px, 22dvh);
 		font-variant-numeric: tabular-nums;
 	}
 	.bl-pr {
@@ -174,15 +195,15 @@
 	.bl-bone {
 		color: var(--bone);
 	}
-	.bl-side {
+	.bl-under {
 		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: var(--s-2);
-		padding-bottom: var(--s-3);
+		align-items: baseline;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
 	}
 	.bl-meta {
-		margin-top: var(--s-2);
+		font: var(--t-small);
+		color: var(--dust);
 	}
 	.bl-rec {
 		display: grid;
@@ -192,7 +213,7 @@
 		padding: var(--s-3) 0;
 		border-top: 1px solid var(--line);
 	}
-	.bl-rec:first-of-type {
+	.bl-kpi + .bl-rec {
 		margin-top: var(--s-5);
 	}
 	.bl-rec-name {
@@ -209,20 +230,7 @@
 		display: flex;
 		gap: var(--s-2);
 	}
-	/* Secondary action: outlined, like the other secondary buttons (vision 6A) */
 	.bl-back {
-		margin-top: var(--s-5);
-		min-height: var(--hit-session);
-		padding: 0 var(--s-4);
-		align-self: flex-start;
-		border: var(--b-2, 2px) solid var(--line);
-		border-radius: var(--r-1);
-		color: var(--bone);
-		font: var(--t-small);
-		font-weight: 600;
-	}
-	.bl-back:focus-visible {
-		outline: 3px solid var(--bone);
-		outline-offset: 2px;
+		margin-top: var(--s-4);
 	}
 </style>

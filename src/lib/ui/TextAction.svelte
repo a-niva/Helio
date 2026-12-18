@@ -12,7 +12,8 @@
 		href,
 		testid,
 		tone = 'neutral',
-		align = 'start'
+		align = 'start',
+		ariaLabel
 	}: {
 		label: string;
 		onclick?: (e: MouseEvent) => void;
@@ -20,14 +21,31 @@
 		testid?: string;
 		tone?: 'neutral' | 'danger';
 		align?: 'start' | 'end';
+		/** Accessible name when it must say more than the visible label (« Passer Pompes »). */
+		ariaLabel?: string;
 	} = $props();
 </script>
 
 {#if href}
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass an already resolved href -->
-	<a class="ta-root ta-{tone} ta-{align}" {href} data-testid={testid} {onclick}>{label}</a>
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass an already resolved href -->
+	<a
+		class="ta-root ta-{tone} ta-{align}"
+		{href}
+		data-testid={testid}
+		aria-label={ariaLabel}
+		{onclick}
+	>
+		{label}
+	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
-	<button type="button" class="ta-root ta-{tone} ta-{align}" data-testid={testid} {onclick}>
+	<button
+		type="button"
+		class="ta-root ta-{tone} ta-{align}"
+		data-testid={testid}
+		aria-label={ariaLabel}
+		{onclick}
+	>
 		{label}
 	</button>
 {/if}
