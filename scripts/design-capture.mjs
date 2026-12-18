@@ -1960,7 +1960,17 @@ async function stageP0() {
 	await loadingStates();
 	await miniPass({ dataset: 'regulier', kind: 'nominal' });
 	await miniPass({ dataset: 'regulier', kind: 'record' });
-	if (QUICK) return;
+	if (QUICK) {
+		// S21 only exists with the "retour" dataset: keep it in the quick bench
+		await staticPass({
+			dataset: 'retour',
+			theme: 'dark',
+			w: 360,
+			h: 780,
+			screens: STATIC.filter((s) => s.onlyDataset === 'retour')
+		});
+		return;
+	}
 	const dataScreens = STATIC.filter((s) => s.data);
 	for (const dataset of ['j1', 'veteran', 'retour']) {
 		await staticPass({ dataset, theme: 'dark', w: 360, h: 780, screens: dataScreens });
