@@ -1,4 +1,5 @@
 import type { SetChannel, SetResult, SoundId, VoiceIntent, VoicePhase } from '$lib/domain';
+import type { SetCadencePayload } from '$lib/domain/ext-l9';
 import { fmt, STR } from '$lib/ui/strings.fr';
 
 /** No validation within this long after a posture change (spec 05, L8-01). */
@@ -34,7 +35,8 @@ export interface BridgeSession {
 	validate(
 		values: { reps?: number | null },
 		channel: SetChannel,
-		voiceFilled: number[]
+		voiceFilled: number[],
+		cadence?: Omit<SetCadencePayload, 'setEventId'> | null
 	): Promise<boolean>;
 	correct(patch: { reps: number }, channel: SetChannel): Promise<boolean>;
 	undo(channel: SetChannel): Promise<boolean>;
@@ -155,6 +157,8 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 	let restPos = '';
 	let restReps: number | null = null;
 	let filledAll: number[] = [];
+	/** Time and filled reps of each count step of the set in progress (SetCadence). */
+	let steps: { n: number; at: number; filled: number[] }[] = [];
 	let announced = false;
 	let cancelFlash: (() => void) | null = null;
 	let cancelRejected: (() => void) | null = null;
@@ -173,7 +177,23 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 		}, KEYWORD_FLASH_MS);
 	}
 
+	/** Offsets of reps 1 to n, only when every rep is covered exactly once by the count steps. */
+	function cadenceOf(reps: number): Omit<SetCadencePayload, 'setEventId'> | null {
+		const at = new Array<number | undefined>(reps).fill(undefined);
+		for (const st of steps) {
+			if (st.n > reps) return null;
+			for (const k of [...st.filled, st.n]) if (k >= 1 && k <= reps) at[k - 1] = st.at;
+		}
+		if (at.some((x) => x === undefined) || reps < 1) return null;
+		const t0 = at[0] as number;
+		return {
+			repOffsetsMs: (at as number[]).map((x) => Math.round(x - t0)),
+			filled: [...new Set(filledAll)].filter((k) => k <= reps).sort((a, b) => a - b)
+		};
+	}
+
 	function resetCount() {
+		steps = [];
 		filledAll = [];
 		announced = false;
 		set({ count: null, numbers: [], filled: [] });
@@ -215,6 +235,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 				const reps = restReps ?? plannedReps();
 				set({ count: reps, numbers: [], filled: [] });
 				filledAll = [];
+				steps = [];
 				voice.setPhase('set', { keepCount: true });
 			} else {
 				resetCount();
@@ -244,6 +265,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 					if (session.phase !== 'set' || session.sideSwitching) return;
 					announced = false;
 					filledAll.push(...intent.filled);
+					steps.push({ n: intent.n, at: now(), filled: intent.filled });
 					session.setDraft({ reps: intent.n });
 					set({
 						count: intent.n,
@@ -269,9 +291,12 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 					if (session.phase !== 'set' || session.sideSwitching) return;
 					const reps = session.draft.reps ?? state.count ?? 0;
 					flash(fmt(STR['L-07'], { reps }));
-					void session.validate({ reps }, announced ? 'voice_announced' : 'voice_counted', [
-						...filledAll
-					]);
+					void session.validate(
+						{ reps },
+						announced ? 'voice_announced' : 'voice_counted',
+						[...filledAll],
+						announced ? null : cadenceOf(reps)
+					);
 					return;
 				}
 				case 'reset_count': {

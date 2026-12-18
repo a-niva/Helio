@@ -119,6 +119,35 @@ describe('validate', () => {
 	});
 });
 
+describe('SetCadence (L9)', () => {
+	const offsets = Array.from({ length: 12 }, (_, i) => i * 2000);
+
+	it('is written once with the voice-counted set, linked to its id, and exposed', async () => {
+		const c = await started();
+		await c.validate({ reps: 12 }, 'voice_counted', [], { repOffsetsMs: offsets, filled: [] });
+		const all = await journal.allEvents();
+		const logged = all.find((e) => e.type === 'SetLogged')!;
+		const cad = all.filter((e) => (e.type as string) === 'SetCadence');
+		expect(cad).toHaveLength(1);
+		expect(cad[0].payload).toEqual({
+			setEventId: logged.id,
+			repOffsetsMs: offsets,
+			filled: []
+		});
+		expect(c.lastCadence?.setEventId).toBe(logged.id);
+	});
+	it('is never written for a tap-logged or announced set, nor when the reps differ', async () => {
+		const c = await started();
+		await c.validate({ reps: 12 }, 'tap', [], { repOffsetsMs: offsets, filled: [] });
+		await c.skipRest();
+		await c.validate({ reps: 12 }, 'voice_announced', [], null);
+		await c.skipRest();
+		await c.validate({ reps: 10 }, 'voice_counted', [], { repOffsetsMs: offsets, filled: [] });
+		expect(await types()).not.toContain('SetCadence');
+		expect(c.lastCadence).toBeNull();
+	});
+});
+
 describe('undo', () => {
 	it('undoes within 5 s and comes back on the set with its values', async () => {
 		const c = await started();
