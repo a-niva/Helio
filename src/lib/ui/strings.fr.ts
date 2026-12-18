@@ -35,6 +35,15 @@ export const STR = {
 	},
 	'L-09': 'Pas {reps}\u00a0? Dis «\u00a0non\u00a0» puis le nombre.',
 	'L-10': 'Dis «\u00a0go\u00a0» ou maintiens pour enchaîner',
+	REST: {
+		label: 'REPOS',
+		labelOver: 'PRÊT QUAND TU L’ES',
+		caption: 'Prends ton temps, le coach en tient compte.',
+		captionLong: 'Longue pause\u00a0? Touche Pause, rien n’est perdu.',
+		startEarly: 'Démarrer maintenant',
+		startNow: 'Démarrer la série'
+	},
+	'L-10b': 'Dis «\u00a0un\u00a0» ou «\u00a0go\u00a0» pour démarrer.',
 	'L-11': 'Il t’en restait combien\u00a0?',
 	'L-12': 'Voix coupée\u00a0: maintiens l’écran pour valider.',
 	'L-13': 'Voix revenue.',

@@ -21,6 +21,7 @@
 	const iso = $derived(last?.result.mode === 'isometric');
 	const showCorrection = $derived(ctrl.canCorrect && !!last && !iso);
 	const lastReps = $derived(last?.result.reps ?? 0);
+	const atZero = $derived(ctrl.restRemainingS <= 0);
 	const elapsed = $derived(ctrl.restTotalS > 0 ? 1 - ctrl.restRemainingS / ctrl.restTotalS : 0);
 </script>
 
@@ -29,10 +30,11 @@
 	<div class="fill" data-testid="rest-posed" onpointerdown={() => hf.noteTap()}>
 		<!-- the same rising background as S07: progress reads from the floor (vision v4 §5.3) -->
 		<HourglassFill fraction={elapsed} />
+		<div class="rule" class:on={atZero} data-testid="rest-rule" aria-hidden="true"></div>
 		<HoldToConfirm
 			exclude="button"
 			disabledUntil={hf.lockedUntil}
-			label="Passer le repos"
+			label="Démarrer la série"
 			onconfirm={() => void ctrl.skipRest()}
 		>
 			<PosedLayout>
@@ -54,6 +56,12 @@
 							remaining={ctrl.restRemainingS}
 							total={ctrl.restTotalS}
 							note={ctrl.restNote}
+							label={atZero ? STR.REST.labelOver : STR.REST.label}
+							caption={atZero
+								? ctrl.restRemainingS <= -300
+									? STR.REST.captionLong
+									: STR.REST.caption
+								: undefined}
 						/>
 					</div>
 					{#if rv}
@@ -82,7 +90,7 @@
 					{/if}
 				{/snippet}
 				{#snippet footer()}
-					<VoiceFooter hint={STR['L-10']} />
+					<VoiceFooter hint={STR['L-10b']} />
 				{/snippet}
 			</PosedLayout>
 		</HoldToConfirm>
@@ -101,6 +109,14 @@
 	/* The layout lets the hourglass show through; it paints after it in DOM order. */
 	.fill > :global(.hold) {
 		position: relative;
+	}
+	.rule {
+		position: relative;
+		flex: none;
+		height: 2px;
+	}
+	.rule.on {
+		background: var(--bone);
 	}
 	.fill :global(.posedl) {
 		background: transparent;
