@@ -43,3 +43,5 @@ export { default as CoachBadge } from './CoachBadge.svelte';
 export { celebrate, type CelebrateKind, type CelebrateOptions, type Celebration } from './motion';
 export { default as Zone } from './calm/Zone.svelte';
 export { default as ListRow } from './calm/ListRow.svelte';
+export { scrollFade, fadeSides, fadeMask } from './scrollFade';
+export type { FadeOptions, FadeSides } from './scrollFade';
