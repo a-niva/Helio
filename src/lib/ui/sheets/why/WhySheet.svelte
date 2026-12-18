@@ -17,6 +17,8 @@
 	import Icon from '../../Icon.svelte';
 	import Sheet from '../../Sheet.svelte';
 	import Stepper from '../../Stepper.svelte';
+	import TextAction from '../../TextAction.svelte';
+	import { scrollFade } from '../../scrollFade';
 
 	let {
 		open = $bindable(false),
@@ -145,157 +147,188 @@
 	}
 </script>
 
-<Sheet bind:open label="Pourquoi ?" title="Pourquoi ?">
+<Sheet bind:open label="Pourquoi ?" title="Pourquoi ?" column>
 	<div class="why" data-testid="why-sheet">
-		<div class="why-label">{name}</div>
-		{#if view && suggestion}
-			<div class="why-value" data-testid="why-value">{view.value}</div>
-			{#if view.previous && view.previous !== view.value}
-				<div class="why-prev">avant : {view.previous}</div>
-			{/if}
-			<p class="why-reason" data-testid="why-reason">{view.reason}</p>
+		<div class="why-scroll" use:scrollFade={{ axis: 'y' }}>
+			<div class="why-label">{name}</div>
+			{#if view && suggestion}
+				<div class="why-value" data-testid="why-value">{view.value}</div>
+				{#if view.previous && view.previous !== view.value}
+					<div class="why-prev">avant : {view.previous}</div>
+				{/if}
+				<p class="why-reason" data-testid="why-reason">{view.reason}</p>
 
-			{#if view.ladder}
-				<div class="why-label why-gap">Progression</div>
-				<ol class="why-ladder" data-testid="why-ladder">
-					{#each view.ladder as c (c.rung)}
-						<li
-							class="why-rung"
-							class:current={c.current}
-							aria-current={c.current ? 'step' : undefined}
-							data-testid="why-rung"
-							data-current={c.current}
-						>
-							{#if c.current}<Icon name="check" size={14} />{/if}{c.label}
+				{#if view.ladder}
+					<div class="why-label why-gap">Progression</div>
+					<ol class="why-ladder" data-testid="why-ladder">
+						{#each view.ladder as c (c.rung)}
+							<li
+								class="why-rung"
+								class:current={c.current}
+								aria-current={c.current ? 'step' : undefined}
+								data-testid="why-rung"
+								data-current={c.current}
+							>
+								{c.label}
+							</li>
+						{/each}
+					</ol>
+				{/if}
+
+				<div class="why-label why-gap">Données utilisées</div>
+				<ul class="why-data" data-testid="why-data">
+					{#each view.data as d (d.label + d.value)}
+						<li>
+							<span class="why-d-label">{d.label}</span>
+							<span class="why-d-value">{d.value}{d.note ? ` · ${d.note}` : ''}</span>
 						</li>
 					{/each}
-				</ol>
-			{/if}
+				</ul>
 
-			<div class="why-label why-gap">Données utilisées</div>
-			<ul class="why-data" data-testid="why-data">
-				{#each view.data as d (d.label + d.value)}
-					<li>
-						<span class="why-d-label">{d.label}</span>
-						<span class="why-d-value">{d.value}{d.note ? ` · ${d.note}` : ''}</span>
-					</li>
-				{/each}
-			</ul>
-
-			<div class="why-label why-gap">Fiabilité</div>
-			<div
-				class="why-conf"
-				role="img"
-				aria-label={`Fiabilité : ${reliability}`}
-				data-testid="why-confidence"
-				data-level={view.confidence}
-			>
-				{#each [1, 2, 3, 4, 5] as n (n)}
-					<i class:on={n <= view.confidence}></i>
-				{/each}
-				<span class="why-d-value">{reliability}</span>
-			</div>
-
-			{#if canResolve}
-				{#if choosing}
-					<div class="why-choose" data-testid="why-choose">
-						{#if suggestion.field === 'load'}
-							<Stepper
-								label="Charge"
-								unit="kg"
-								bind:value={() => loadKgs[loadIdx], setLoadKg}
-								step={loadStep}
-								min={loadKgs[0]}
-								max={loadKgs[loadKgs.length - 1]}
-								decLabel="Moins de charge"
-								incLabel="Plus de charge"
-							/>
-						{:else}
-							<Stepper
-								label={numberLabel}
-								unit={numberUnit}
-								bind:value={() => (picked as number) ?? 0, (v) => (picked = v)}
-								min={suggestion.field === 'sets' ? 1 : 0}
-								max={suggestion.field === 'reps' ? 99 : 999}
-								decLabel={`Moins : ${numberLabel}`}
-								incLabel={`Plus : ${numberLabel}`}
-							/>
-						{/if}
-					</div>
-					<div class="why-actions">
-						<Button
-							size="xl"
-							testid="why-choose-ok"
-							onclick={() => resolveWith('modified', picked)}
-						>
-							Valider
-						</Button>
-					</div>
-				{:else}
-					<div class="why-actions">
-						<Button
-							size="xl"
-							testid="why-accept"
-							onclick={() => resolveWith('accepted', suggestion.value)}
-						>
-							Accepter
-						</Button>
-						{#if suggestion.previous !== null && suggestion.previous !== undefined && fieldValue(suggestion.field, suggestion.previous, equipment, nameOf)}
-							<Button
-								variant="ghost"
-								testid="why-keep"
-								onclick={() => resolveWith('refused', suggestion.previous)}
-							>
-								Garder {view.previous}
-							</Button>
-						{/if}
-						{#if choosable}
-							<Button variant="ghost" testid="why-choose-open" onclick={startChoosing}>
-								Choisir moi-même
-							</Button>
-						{/if}
-					</div>
-				{/if}
-				{#if resolution}
-					<p class="why-state" data-testid="why-resolution" data-outcome={resolution}>
-						{resolution === 'accepted'
-							? 'Accepté.'
-							: resolution === 'modified'
-								? 'Modifié par toi.'
-								: 'Ancienne valeur gardée.'}
-					</p>
-				{/if}
-			{/if}
-		{:else}
-			{#if fallbackValue}<div class="why-value" data-testid="why-value">{fallbackValue}</div>{/if}
-			<p class="why-reason" data-testid="why-reason">{fallback}</p>
-		{/if}
-
-		<div class="why-rows">
-			{#if !inSession}
-				<a
-					class="why-row"
-					href={resolve(asRoute('/journal-coach'))}
-					data-testid="why-journal"
-					onclick={() => (open = false)}
+				<div class="why-label why-gap">Fiabilité</div>
+				<div
+					class="why-conf"
+					role="img"
+					aria-label={`Fiabilité : ${reliability}`}
+					data-testid="why-confidence"
+					data-level={view.confidence}
 				>
-					<span>Journal du coach</span><Icon name="forward" size={20} />
-				</a>
+					{#each [1, 2, 3, 4, 5] as n (n)}
+						<i class:on={n <= view.confidence}></i>
+					{/each}
+					<span class="why-d-value">{reliability}</span>
+				</div>
+			{:else}
+				{#if fallbackValue}<div class="why-value" data-testid="why-value">{fallbackValue}</div>{/if}
+				<p class="why-reason" data-testid="why-reason">{fallback}</p>
 			{/if}
-			{#if exId}
-				<button type="button" class="why-row" data-testid="why-lock" onclick={toggleLock}>
-					<span>{locked ? 'Rétablir les ajustements' : 'Ne plus ajuster cet exercice'}</span>
-					<Icon name={locked ? 'check' : 'close'} size={20} />
-				</button>
-			{/if}
+
+			<div class="why-rows">
+				{#if !inSession}
+					<a
+						class="why-row"
+						href={resolve(asRoute('/journal-coach'))}
+						data-testid="why-journal"
+						onclick={() => (open = false)}
+					>
+						<span>Journal du coach</span><Icon name="forward" size={20} />
+					</a>
+				{/if}
+				{#if exId}
+					<button type="button" class="why-row" data-testid="why-lock" onclick={toggleLock}>
+						<span>{locked ? 'Rétablir les ajustements' : 'Ne plus ajuster cet exercice'}</span>
+						<Icon name={locked ? 'check' : 'close'} size={20} />
+					</button>
+				{/if}
+			</div>
 		</div>
+		{#if view && suggestion && canResolve}
+			<div class="why-dock" data-testid="why-dock">
+				{#if canResolve}
+					{#if choosing}
+						<div class="why-choose" data-testid="why-choose">
+							{#if suggestion.field === 'load'}
+								<Stepper
+									label="Charge"
+									unit="kg"
+									bind:value={() => loadKgs[loadIdx], setLoadKg}
+									step={loadStep}
+									min={loadKgs[0]}
+									max={loadKgs[loadKgs.length - 1]}
+									decLabel="Moins de charge"
+									incLabel="Plus de charge"
+								/>
+							{:else}
+								<Stepper
+									label={numberLabel}
+									unit={numberUnit}
+									bind:value={() => (picked as number) ?? 0, (v) => (picked = v)}
+									min={suggestion.field === 'sets' ? 1 : 0}
+									max={suggestion.field === 'reps' ? 99 : 999}
+									decLabel={`Moins : ${numberLabel}`}
+									incLabel={`Plus : ${numberLabel}`}
+								/>
+							{/if}
+						</div>
+						<div class="why-actions">
+							<Button
+								size="xl"
+								testid="why-choose-ok"
+								onclick={() => resolveWith('modified', picked)}
+							>
+								Valider
+							</Button>
+						</div>
+					{:else}
+						<div class="why-actions">
+							<Button
+								size="xl"
+								testid="why-accept"
+								onclick={() => resolveWith('accepted', suggestion.value)}
+							>
+								Accepter
+							</Button>
+							{#if suggestion.previous !== null && suggestion.previous !== undefined && fieldValue(suggestion.field, suggestion.previous, equipment, nameOf)}
+								<Button
+									variant="ghost"
+									testid="why-keep"
+									onclick={() => resolveWith('refused', suggestion.previous)}
+								>
+									Garder {view.previous}
+								</Button>
+							{/if}
+							{#if choosable}
+								<TextAction
+									label="Choisir moi-même"
+									testid="why-choose-open"
+									onclick={startChoosing}
+								/>
+							{/if}
+						</div>
+					{/if}
+					{#if resolution}
+						<p class="why-state" data-testid="why-resolution" data-outcome={resolution}>
+							{resolution === 'accepted'
+								? 'Accepté.'
+								: resolution === 'modified'
+									? 'Modifié par toi.'
+									: 'Ancienne valeur gardée.'}
+						</p>
+					{/if}
+				{/if}
+			</div>
+		{/if}
 	</div>
 </Sheet>
 
 <style>
 	.why {
+		flex: 1;
+		min-height: 0;
 		display: flex;
 		flex-direction: column;
+	}
+	.why-scroll {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: none;
+	}
+	.why-dock {
+		flex: none;
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line);
+		max-height: 60%;
+		overflow-y: auto;
+	}
+	.why-dock .why-choose,
+	.why-dock .why-actions {
+		margin-top: 0;
+	}
+	.why-dock .why-actions + .why-state,
+	.why-dock .why-choose + .why-actions {
+		margin-top: var(--s-3);
 	}
 	.why-label {
 		font: var(--t-label);
@@ -314,7 +347,7 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.why-prev {
-		font: var(--t-data);
+		font: var(--t-small);
 		color: var(--dust-on-slab);
 		margin-top: var(--s-1);
 	}
@@ -352,22 +385,23 @@
 		padding: 0;
 		list-style: none;
 	}
+	/* R11: the date is a label above, the values are a plain Archivo line, left-aligned */
 	.why-data li {
 		display: flex;
-		justify-content: space-between;
-		gap: var(--s-3);
+		flex-direction: column;
+		gap: var(--s-1);
 		padding: var(--s-2) 0;
 		border-bottom: 1px solid var(--line);
 	}
 	.why-d-label {
-		font: var(--t-data);
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
+		text-transform: uppercase;
 		color: var(--dust-on-slab);
-		flex: none;
 	}
 	.why-d-value {
-		font: var(--t-data);
-		font-variant-numeric: tabular-nums;
-		text-align: right;
+		font: var(--t-body);
+		text-align: left;
 	}
 	.why-conf {
 		display: flex;
@@ -382,8 +416,8 @@
 		border-radius: var(--r-1);
 	}
 	.why-conf i.on {
-		background: var(--coach);
-		border-color: var(--coach);
+		background: var(--bone);
+		border-color: var(--bone);
 	}
 	.why-conf .why-d-value {
 		margin-left: var(--s-2);
@@ -396,6 +430,10 @@
 		flex-direction: column;
 		gap: var(--s-2);
 		margin-top: var(--s-5);
+	}
+	.why-actions > :global(.ta-root) {
+		align-self: center;
+		margin: 0;
 	}
 	.why-state {
 		font: var(--t-small);
