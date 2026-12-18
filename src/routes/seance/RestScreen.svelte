@@ -12,9 +12,13 @@
 	import RestPosed from './posee/RestPosed.svelte';
 	import { getHandsFree } from './posee/live.svelte';
 	import { nextChange } from './seance-view';
+	import RhythmChart from '$lib/ui/chart/RhythmChart.svelte';
+	import { useRhythm } from './rhythm.svelte';
 
 	const ctrl = getSessionController();
 	const hf = getHandsFree();
+	const rhythm = useRhythm(false);
+	const rv = $derived(ctrl.inTransition ? null : rhythm.view);
 
 	const cur = $derived(ctrl.current);
 	const last = $derived(ctrl.lastSet);
@@ -71,7 +75,7 @@
 {#if cur && hf.posed}
 	<RestPosed />
 {:else if cur}
-	<div class="rs" class:rs-transition={ctrl.inTransition}>
+	<div class="rs" class:rs-transition={ctrl.inTransition} class:rs-chart={!!rv}>
 		<HourglassFill fraction={elapsed} />
 		<SessionHeader />
 		<div class="scroll rs-body" data-testid={ctrl.inTransition ? 'transition-screen' : 'rest-hand'}>
@@ -126,6 +130,25 @@
 				</div>
 				<p class="rs-sub">{sub}</p>
 			</div>
+
+			<!-- 2b. Rhythm of the set just counted by voice (L9, spec 07): 120 px timer above it -->
+			{#if rv}
+				<section
+					class="rs-rhythm"
+					aria-label={`${rv.label}. ${rv.sentence}`}
+					data-testid="rhythm-block"
+				>
+					<span class="label">{rv.label}</span>
+					<p class="rs-rhythm-s" data-testid="rhythm-sentence">{rv.sentence}</p>
+					<RhythmChart
+						points={rv.points}
+						baseline={rv.baseline}
+						usual={rv.usual}
+						label={`Espacement de chaque rep. ${rv.sentence}`}
+						haptics={ctrl.settings.feedback.haptics}
+					/>
+				</section>
+			{/if}
 
 			<!-- 3. Next: a full-width line between two rules (enlarged for a new exercise, S23) -->
 			{#if ctrl.inTransition}
@@ -270,6 +293,30 @@
 		margin-top: var(--s-2);
 		font: var(--t-small);
 		color: var(--dust);
+	}
+	/* The chart compresses the clock like S23: 120 px timer, tighter spacing */
+	.rs-chart .rs-clock {
+		padding: var(--s-1) 0 var(--s-2);
+	}
+	.rs-chart .rs-timer {
+		font-size: min(120px, var(--rs-fit, 40cqi));
+	}
+	.rs-chart .rs-sub {
+		margin-top: var(--s-1);
+	}
+	.rs-chart .rs-q {
+		margin-top: var(--s-3);
+	}
+	.rs-rhythm {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-1);
+		padding: var(--s-2) 0;
+		border-top: var(--b-1) solid var(--line);
+	}
+	.rs-rhythm-s {
+		font: var(--t-small);
+		min-height: 2.8em;
 	}
 	.rs-next {
 		display: flex;

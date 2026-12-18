@@ -6,6 +6,7 @@ import {
 	showCadence,
 	slowdown,
 	startingPace,
+	rhythmView,
 	usualProfile,
 	type CadenceInput,
 	type Interval
@@ -21,6 +22,7 @@ const base: CadenceInput = {
 	isometric: false,
 	unilateral: false,
 	posed: false,
+	restTotalS: 90,
 	cadence: { repOffsetsMs: offsets([2000, 2000, 2000, 2000]), filled: [] }
 };
 
@@ -32,7 +34,7 @@ describe('showCadence', () => {
 		['tap', { channel: 'tap' }],
 		['isometric', { isometric: true }],
 		['unilateral', { unilateral: true }],
-		['posed', { posed: true }],
+		['posed, rest under 30 s', { posed: true, restTotalS: 25 }],
 		['no cadence', { cadence: null }],
 		['4 reps', { cadence: { repOffsetsMs: offsets([2000, 2000, 2000]), filled: [] } }],
 		[
@@ -51,6 +53,8 @@ describe('showCadence', () => {
 	])('hidden: %s', (_n, patch) =>
 		expect(showCadence({ ...base, ...patch } as CadenceInput)).toBe(false)
 	);
+	it('shows in posed rest of 30 s or more', () =>
+		expect(showCadence({ ...base, posed: true, restTotalS: 30 })).toBe(true));
 	it('accepts one filled rep when 5 timestamps remain', () =>
 		expect(
 			showCadence({
@@ -142,5 +146,23 @@ describe('rhythmSentence', () => {
 	it('rounds to 5', () => {
 		expect(roundTo5(37)).toBe(35);
 		expect(roundTo5(38)).toBe(40);
+	});
+});
+
+describe('rhythmView', () => {
+	const c = { repOffsetsMs: offsets([2000, 2000, 2000, 2000, 3000, 3000, 3000]), filled: [] };
+	it('bundles points, starting pace, sentence and label', () => {
+		const v = rhythmView(c, []);
+		expect(v.reps).toBe(8);
+		expect(v.points[0]).toEqual({ rep: 2, y: 2, filled: false });
+		expect(v.baseline).toBe(2);
+		expect(v.usual).toBeNull();
+		expect(v.label).toBe('RYTHME · 8 REPS');
+		expect(v.sentence).toBe('Tes 3 dernières reps ont ralenti de 50\u00a0%.');
+	});
+	it('adds the usual profile from 3 earlier sets', () => {
+		const v = rhythmView(c, [c, c, c]);
+		expect(v.usual).not.toBeNull();
+		expect(v.sentence).toMatch(/Comme d’habitude\.$/);
 	});
 });

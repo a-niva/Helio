@@ -8,9 +8,13 @@
 	import VoiceBanner from './VoiceBanner.svelte';
 	import VoiceFooter from './VoiceFooter.svelte';
 	import { getHandsFree } from './live.svelte';
+	import RhythmChart from '$lib/ui/chart/RhythmChart.svelte';
+	import { useRhythm } from '../rhythm.svelte';
 
 	const ctrl = getSessionController();
 	const hf = getHandsFree();
+	const rhythm = useRhythm(true);
+	const rv = $derived(rhythm.view);
 
 	const cur = $derived(ctrl.current);
 	const last = $derived(ctrl.lastSet);
@@ -52,6 +56,22 @@
 							note={ctrl.restNote}
 						/>
 					</div>
+					{#if rv}
+						<section
+							class="rhythm"
+							aria-label={`${rv.label}. ${rv.sentence}`}
+							data-testid="rhythm-block"
+						>
+							<p class="rhythm-s" data-testid="rhythm-sentence">{rv.sentence}</p>
+							<RhythmChart
+								variant="posed"
+								points={rv.points}
+								baseline={rv.baseline}
+								usual={rv.usual}
+								label={`Espacement de chaque rep. ${rv.sentence}`}
+							/>
+						</section>
+					{/if}
 					<div class="data next" data-testid="rest-next">
 						Ensuite · <b>{formatPlanned(cur.planned, ctrl.equipment)}</b>
 					</div>
@@ -90,6 +110,24 @@
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
+	}
+	.rhythm {
+		align-self: stretch;
+		margin-top: var(--s-3);
+		text-align: left;
+	}
+	/* a sentence: Archivo 600 22 px, two lines at most */
+	.rhythm-s {
+		font-family: var(--f-txt);
+		font-weight: 600;
+		font-size: 22px;
+		line-height: 1.25;
+		margin-bottom: var(--s-2);
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
 	}
 	.name {
 		min-width: 0;

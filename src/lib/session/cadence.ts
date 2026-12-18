@@ -10,19 +10,24 @@ export const USUAL_POINTS = 0.1;
 export const USUAL_SETS = 10;
 export const USUAL_MIN_SETS = 3;
 
+/** In posed rest, a rest shorter than this keeps the giant timer alone. */
+export const MIN_POSED_REST_S = 30;
+
 export interface CadenceInput {
 	voiceOn: boolean;
 	channel: string;
 	isometric: boolean;
 	unilateral: boolean;
 	posed: boolean;
+	restTotalS: number;
 	cadence: Pick<SetCadencePayload, 'repOffsetsMs' | 'filled'> | null;
 }
 
 export function showCadence(i: CadenceInput): boolean {
 	const c = i.cadence;
-	if (!c || !i.voiceOn || i.channel !== 'voice_counted' || i.isometric || i.unilateral || i.posed)
+	if (!c || !i.voiceOn || i.channel !== 'voice_counted' || i.isometric || i.unilateral)
 		return false;
+	if (i.posed && i.restTotalS < MIN_POSED_REST_S) return false;
 	return c.repOffsetsMs.length - c.filled.length >= MIN_REPS_SHOWN && c.filled.length <= MAX_FILLED;
 }
 
@@ -143,3 +148,32 @@ export function rhythmSentence(
 }
 
 export const rhythmLabel = (reps: number) => `RYTHME · ${reps} REPS`;
+
+export interface RhythmView {
+	reps: number;
+	points: { rep: number; y: number; filled: boolean }[];
+	baseline: number;
+	usual: { rep: number; y: number }[] | null;
+	sentence: string;
+	label: string;
+}
+
+/** Everything the chart and the sentence need, from the set's cadence and the exercise history. */
+export function rhythmView(
+	c: Pick<SetCadencePayload, 'repOffsetsMs' | 'filled'>,
+	history: readonly Pick<SetCadencePayload, 'repOffsetsMs' | 'filled'>[]
+): RhythmView {
+	const points = repIntervals(c);
+	const secs = points.map((p) => p.sec);
+	const baseline = startingPace(secs);
+	const past = history.filter((h) => h.filled.length <= MAX_FILLED).map(repIntervals);
+	const usual = usualProfile(past, baseline);
+	return {
+		reps: c.repOffsetsMs.length,
+		points: points.map((p) => ({ rep: p.rep, y: p.sec, filled: p.filled })),
+		baseline,
+		usual: usual ? usual.map((u) => ({ rep: u.rep, y: u.sec })) : null,
+		sentence: rhythmSentence(secs, usual),
+		label: rhythmLabel(c.repOffsetsMs.length)
+	};
+}
