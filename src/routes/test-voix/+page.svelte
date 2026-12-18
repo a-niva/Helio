@@ -3,7 +3,7 @@
 	import { append } from '$lib/db';
 	import { createSpeaker } from '$lib/device';
 	import type { PersonalMapping, VoiceIntent } from '$lib/domain';
-	import { Banner, Button, Icon, ListRow, STR, Zone, fmt } from '$lib/ui';
+	import { Banner, Button, Icon, ListRow, STR, TextAction, Zone, fmt } from '$lib/ui';
 	import {
 		TEST_TARGET,
 		buildTestEngine,
@@ -214,7 +214,7 @@
 					<path d="M8 100h104" stroke="currentColor" stroke-width="2" />
 					<path
 						d="M60 20v30M48 34c0 7 5 12 12 12s12-5 12-12M60 46v8"
-						stroke="var(--coach)"
+						stroke="var(--bone)"
 						stroke-width="3"
 						fill="none"
 					/>
@@ -287,15 +287,12 @@
 							testid="learned-row"
 						>
 							{#snippet trailing()}
-								<button
-									type="button"
-									class="remove"
-									data-testid="learned-remove"
-									aria-label={`Retirer ${m.word}`}
+								<TextAction
+									label="Retirer"
+									align="end"
+									testid="learned-remove"
 									onclick={() => removeWord(m.word)}
-								>
-									Retirer
-								</button>
+								/>
 							{/snippet}
 						</ListRow>
 					{:else}
@@ -366,10 +363,22 @@
 {/snippet}
 
 <style>
+	/* R1: the body is flexible and centres the intro group, no dead band above the dock */
+	main.scroll {
+		display: flex;
+		flex-direction: column;
+	}
+	[data-testid='state-consigne'] {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		padding-bottom: var(--s-5);
+	}
 	.ill {
-		width: 96px;
-		height: 96px;
-		margin: var(--s-6) auto 0;
+		width: 120px;
+		height: 120px;
+		margin: 0 auto;
 		display: block;
 		color: var(--dust);
 	}
@@ -417,8 +426,8 @@
 		color: var(--floor);
 	}
 	.grid20 span.fill {
-		border: 2px solid var(--coach);
-		color: var(--coach);
+		border: 2px solid var(--bone);
+		color: var(--bone);
 		background: none;
 	}
 	.result {
@@ -452,15 +461,6 @@
 		padding: var(--s-3) 0;
 		font: var(--t-small);
 		color: var(--dust);
-	}
-	.remove {
-		height: var(--hit-min);
-		padding: 0 var(--s-3);
-		border: 2px solid var(--line);
-		border-radius: var(--r-2);
-		font: 800 16px var(--f-num);
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
 	}
 	.kw {
 		list-style: none;

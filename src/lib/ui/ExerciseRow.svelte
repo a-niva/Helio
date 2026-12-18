@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CoachBadge from './CoachBadge.svelte';
 	import CoachValue from './CoachValue.svelte';
 
 	let {
@@ -10,6 +11,7 @@
 		onclick,
 		coach = false,
 		onwhy,
+		badge,
 		testid = 'exercise-row'
 	}: {
 		name: string;
@@ -25,6 +27,8 @@
 		/** Value proposed by Helio: --coach with the ◆ that opens « Pourquoi ? » (P18). */
 		coach?: boolean;
 		onwhy?: () => void;
+		/** R7: what the coach changed ("↓", "+1 rep"), as a pill after a --bone value. */
+		badge?: string;
 		testid?: string;
 	} = $props();
 </script>
@@ -40,6 +44,7 @@
 	<span class="val" class:coach>
 		{#if coach}<CoachValue {onwhy}>{value}</CoachValue>{:else}{value}{/if}
 	</span>
+	{#if badge}<CoachBadge text={badge} onclick={onwhy} />{/if}
 {/snippet}
 
 {#if onclick}
