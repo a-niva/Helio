@@ -6,6 +6,7 @@ import {
 	currentSession,
 	currentSettings,
 	db,
+	effectiveSets,
 	lastPerformance,
 	type EffectiveSet,
 	type Journal,
@@ -32,6 +33,12 @@ import type {
 } from '$lib/domain';
 import type { ExtendedHapticPattern } from '$lib/device/haptics';
 import type { SetResultExt, SideValues } from '$lib/domain/ext-l6';
+import {
+	isSetCadence,
+	type NewSetCadence,
+	type SetCadence,
+	type SetCadencePayload
+} from '$lib/domain/ext-l9';
 import { withTransition } from '$lib/ui/motion';
 import { fmt, STR } from '$lib/ui/strings.fr';
 import { applyAdjustments, type AdjustFn } from './adjust';
@@ -105,7 +112,7 @@ export interface ControllerOptions {
 }
 
 /** Event types that change the screen: their state update runs inside a transition. */
-const PHASE_EVENTS = new Set<HelioEvent['type']>([
+const PHASE_EVENTS = new Set<string>([
 	'SetLogged',
 	'SetUndone',
 	'RestEnded',
@@ -221,6 +228,8 @@ export class SessionController {
 	/** Sets done so far, in journal order. */
 	setsDone = $derived<EffectiveSet[]>(this.session?.sets ?? []);
 	lastSet = $derived<EffectiveSet | null>(this.setsDone.at(-1) ?? null);
+	/** SetCadence of the last set, when it has one (L9). */
+	lastCadence = $derived<SetCadencePayload | null>(this.#cadenceOf(this.lastSet?.eventId) ?? null);
 
 	#endedRests = $derived.by(() => {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local, rebuilt on each derivation
@@ -482,11 +491,12 @@ export class SessionController {
 	async validate(
 		values: SetValues = {},
 		channel: SetChannel = 'tap',
-		voiceFilled: number[] = []
+		voiceFilled: number[] = [],
+		cadence: Omit<SetCadencePayload, 'setEventId'> | null = null
 	): Promise<boolean> {
 		return this.#run(async () => {
 			if (this.phase === 'hold') values = { holdS: this.#holdResult(), ...values };
-			return this.#logSet(values, channel, voiceFilled);
+			return this.#logSet(values, channel, voiceFilled, cadence);
 		});
 	}
 
@@ -725,6 +735,29 @@ export class SessionController {
 
 	// ----- end -----
 
+	#cadenceOf(setEventId: string | undefined): SetCadencePayload | undefined {
+		if (!setEventId) return undefined;
+		const list = this.events as readonly (HelioEvent | SetCadence)[];
+		for (let i = list.length - 1; i >= 0; i--) {
+			const e = list[i];
+			if (isSetCadence(e) && e.payload.setEventId === setEventId) return e.payload;
+		}
+		return undefined;
+	}
+
+	/** Cadences of the previous voice-counted sets of an exercise, oldest first, undone sets left out. */
+	cadenceHistory(exerciseId: string, beforeEventId: string): SetCadencePayload[] {
+		const ids = effectiveSets(this.events)
+			.filter((x) => x.exerciseId === exerciseId)
+			.map((x) => x.eventId);
+		const out: SetCadencePayload[] = [];
+		for (const e of this.events as readonly (HelioEvent | SetCadence)[]) {
+			if (!isSetCadence(e) || e.payload.setEventId === beforeEventId) continue;
+			if (ids.includes(e.payload.setEventId)) out.push(e.payload);
+		}
+		return out;
+	}
+
 	/** Show the summary before every set is done. */
 	requestSummary(): void {
 		if (this.session) this.#forceSummary = true;
@@ -887,11 +920,18 @@ export class SessionController {
 	}
 
 	/** `animate = false`: the event is one of several written together, only the last one transitions. */
-	async #append(e: Parameters<Journal['append']>[0], animate = true): Promise<void> {
+	async #append(
+		e: Parameters<Journal['append']>[0],
+		animate = true,
+		extra: NewSetCadence | null = null
+	): Promise<void> {
 		// Payloads may hold $state proxies (the draft), which IndexedDB cannot clone.
-		const ev = await this.#journal.append($state.snapshot(e) as typeof e);
+		const snap = $state.snapshot(e) as typeof e;
+		const evs = extra
+			? await this.#journal.appendMany([snap, $state.snapshot(extra) as NewSetCadence])
+			: [await this.#journal.append(snap)];
 		const apply = () => {
-			this.events = [...this.events, ev];
+			this.events = [...this.events, ...evs];
 			this.nowMs = this.#now();
 			this.#afterChange();
 		};
@@ -978,7 +1018,12 @@ export class SessionController {
 		}
 	}
 
-	async #logSet(values: SetValues, channel: SetChannel, voiceFilled: number[]): Promise<boolean> {
+	async #logSet(
+		values: SetValues,
+		channel: SetChannel,
+		voiceFilled: number[],
+		cadence: Omit<SetCadencePayload, 'setEventId'> | null = null
+	): Promise<boolean> {
 		const s = this.session;
 		const cur = this.current;
 		if (
@@ -1014,18 +1059,32 @@ export class SessionController {
 			side: 'both',
 			...(left ? { sides: { left, right: mine } } : {})
 		};
-		await this.#append({
-			type: 'SetLogged',
-			payload: {
-				sessionId: s.sessionId,
-				blockId: cur.block.blockId,
-				exerciseId: cur.block.exerciseId,
-				setIndex: cur.setIndex,
-				result,
-				channel,
-				voiceFilled
-			}
-		});
+		// SetCadence (L9): voice-counted, rep by rep, whole reps only, written with the set it belongs to.
+		const id = crypto.randomUUID();
+		const reps = result.reps ?? 0;
+		const keep =
+			cadence !== null &&
+			channel === 'voice_counted' &&
+			!iso &&
+			!left &&
+			cadence.repOffsetsMs.length === reps;
+		await this.#append(
+			{
+				id,
+				type: 'SetLogged',
+				payload: {
+					sessionId: s.sessionId,
+					blockId: cur.block.blockId,
+					exerciseId: cur.block.exerciseId,
+					setIndex: cur.setIndex,
+					result,
+					channel,
+					voiceFilled
+				}
+			},
+			true,
+			keep ? { type: 'SetCadence', payload: { ...cadence, setEventId: id } } : null
+		);
 		this.#device.sounds?.play('set_done');
 		this.#device.haptics?.pulse('validate');
 		const amount = (v: SideValues) => (iso ? v.holdS : v.reps) ?? 0;

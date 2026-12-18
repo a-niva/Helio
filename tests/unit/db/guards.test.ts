@@ -20,6 +20,20 @@ describe('serialization', () => {
 	});
 });
 
+describe('SetCadence extension event', () => {
+	const e = {
+		id: 'c1',
+		at: 1,
+		v: 1,
+		type: 'SetCadence',
+		payload: { setEventId: 's1', repOffsetsMs: [0, 2000], filled: [] }
+	};
+	it('is accepted and round-trips through export and import', () => {
+		expect(isHelioEvent(e)).toBe(true);
+		expect(parseEvents(JSON.stringify([e]))).toEqual([e]);
+	});
+});
+
 describe('parseEvents rejections', () => {
 	const ok = makeLog(sampleNewEvents())[0];
 

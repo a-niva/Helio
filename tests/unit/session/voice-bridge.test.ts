@@ -13,12 +13,14 @@ import type { SetChannel, VoicePhase } from '$lib/domain';
 
 type Fake = {
 	-readonly [K in keyof BridgeSession]: BridgeSession[K];
-} & { calls: string[] };
+} & { calls: string[]; cadences: unknown[] };
 
 function fakeSession(): Fake {
 	const calls: string[] = [];
+	const cadences: unknown[] = [];
 	const s: Fake = {
 		calls,
+		cadences,
 		phase: 'set',
 		paused: false,
 		resumePrompt: false,
@@ -31,7 +33,8 @@ function fakeSession(): Fake {
 		setDraft(patch) {
 			s.draft = { ...s.draft, ...patch };
 		},
-		async validate(values, channel: SetChannel, filled) {
+		async validate(values, channel: SetChannel, filled, cadence) {
+			if (cadence) cadences.push(cadence);
 			calls.push(`validate ${values.reps} ${channel} [${filled}]`);
 			return true;
 		},
@@ -224,6 +227,31 @@ describe('counting', () => {
 		r.session.draft.reps = 0;
 		r.bridge.adjust(-1);
 		expect(r.session.draft.reps).toBe(0);
+	});
+});
+
+describe('cadence of a counted set', () => {
+	it('hands the offsets of each rep to the validation, a filled rep sharing its step', () => {
+		const r = rig();
+		r.bridge.sync();
+		for (const w of ['un', 'deux', 'trois', 'quatre']) {
+			r.say(w);
+			r.advance(2000);
+		}
+		r.say('six');
+		r.advance(100);
+		r.say('six stop');
+		expect(r.session.calls).toEqual(['validate 6 voice_counted [5]']);
+		expect(r.session.cadences).toEqual([
+			{ repOffsetsMs: [0, 2000, 4000, 6000, 8000, 8000], filled: [5] }
+		]);
+	});
+	it('gives none for a total announced at once', () => {
+		const r = rig();
+		r.bridge.sync();
+		r.say('douze');
+		r.say('douze stop');
+		expect(r.session.cadences).toEqual([]);
 	});
 });
 

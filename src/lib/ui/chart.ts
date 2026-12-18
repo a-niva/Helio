@@ -17,6 +17,15 @@ export interface ChartProPoint {
 	coach?: string;
 }
 
+/** One point of the rhythm chart: spacing of a rep since the previous one. */
+export interface RhythmPoint {
+	/** Rep number, 2 to n. */
+	rep: number;
+	y: number;
+	/** Rep filled in by the counter: hollow point, dashed segments. */
+	filled?: boolean;
+}
+
 const NICE = [1, 2, 5];
 
 export interface Axis {

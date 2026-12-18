@@ -1,5 +1,6 @@
 import { liveQuery, type Observable } from 'dexie';
 import { EVENT_SCHEMA_VERSION, type HelioEvent, type NewEvent } from '$lib/domain';
+import type { NewSetCadence } from '$lib/domain/ext-l9';
 import { db, toEvent, type HelioDB } from './database';
 
 export interface JournalOptions {
@@ -7,9 +8,13 @@ export interface JournalOptions {
 	newId?: () => string;
 }
 
+/** An event to append; `id` presets the event id (to link an extension event written with it). */
+export type AppendInput = (NewEvent | NewSetCadence) & { id?: string };
+
 export interface Journal {
-	append<T extends NewEvent>(e: T): Promise<HelioEvent & { type: T['type'] }>;
-	appendMany(es: readonly NewEvent[]): Promise<HelioEvent[]>;
+	append<T extends AppendInput>(e: T): Promise<HelioEvent & { type: T['type'] }>;
+	/** The result may hold `SetCadence` events, which the frozen HelioEvent union does not list. */
+	appendMany(es: readonly AppendInput[]): Promise<HelioEvent[]>;
 	allEvents(): Promise<HelioEvent[]>;
 	eventsOfSession(sessionId: string): Promise<HelioEvent[]>;
 	liveEvents(): Observable<HelioEvent[]>;
@@ -19,16 +24,16 @@ export function createJournal(database: HelioDB, opts: JournalOptions = {}): Jou
 	const now = opts.now ?? Date.now;
 	const newId = opts.newId ?? (() => crypto.randomUUID());
 
-	const complete = (e: NewEvent): HelioEvent =>
+	const complete = (e: AppendInput): HelioEvent =>
 		({
-			id: newId(),
+			id: e.id ?? newId(),
 			at: now(),
 			v: EVENT_SCHEMA_VERSION,
 			type: e.type,
 			payload: e.payload
 		}) as HelioEvent;
 
-	async function appendMany(es: readonly NewEvent[]): Promise<HelioEvent[]> {
+	async function appendMany(es: readonly AppendInput[]): Promise<HelioEvent[]> {
 		const full = es.map(complete);
 		await database.transaction('rw', database.events, async () => {
 			for (const e of full) await database.events.add({ ...e });
