@@ -17,7 +17,7 @@
 | 4 | L8 Notifications | — | fusionné ; 1439 unitaires, 170 e2e verts, JS initial 144,8 Ko | voir git log |
 | 5 | C1 Feuille « La séance » (Préparer fusionné) · C2 Réglages/Matériel/Test voix/Journal · C3 Onboarding/Ton plan/Reprise/Plan/Bibliothèque/S10 | — | fusionnés (+ finitions pilote : Échap sur feuilles empilées, filet de zone, banc) | voir git log |
 | 6 | L9 Graphique de rythme · L10 Repos v2 | — | fusionnés | voir git log |
-| 7 | E1 Système (Sonnet) puis E2 Séance · E3 Données et calmes | `rv/e1-systeme` | E1 en cours — spec `refonte/09-correctif-espacements.md` §5 | — |
+| 7 | E1 Système (fusionné) · E2 Séance · E3 Données et calmes (Sonnet) | `rv/e2-seance`, `rv/e3-donnees` | E2 et E3 en cours — spec `refonte/09-correctif-espacements.md` §5 | — |
 
 ## Priorités et raisons
 
