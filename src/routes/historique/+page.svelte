@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { appendMany } from '$lib/db';
 	import type { NewEvent } from '$lib/domain';
-	import { Button, Icon, Sheet, Skeleton, Stepper, Toast } from '$lib/ui';
+	import { Button, Icon, Sheet, Skeleton, Stepper, TextAction, Toast } from '$lib/ui';
 	import { getTodayStore } from '$lib/today';
 	import {
 		addMonths,
@@ -256,12 +256,20 @@
 												</span>{/if}
 										</span>
 									</span>
-									<Button variant="text" testid="correct" onclick={() => edit(ex)}>Corriger</Button>
+									<TextAction
+										label="Corriger"
+										align="end"
+										testid="correct"
+										onclick={() => edit(ex)}
+									/>
 								</div>
 							{/each}
-							<Button variant="text" testid="delete-session" onclick={() => remove(s)}>
-								Supprimer cette séance
-							</Button>
+							<TextAction
+								label="Supprimer cette séance"
+								tone="danger"
+								testid="delete-session"
+								onclick={() => remove(s)}
+							/>
 						</div>
 					{:else}
 						<p class="body dust" data-testid="day-empty">
@@ -398,9 +406,19 @@
 	.today.record .cal-n {
 		color: var(--floor);
 	}
+	/* R5: a chosen day is filled with --bone; a day already filled keeps its fill and gets a --floor ring */
 	.cal-day[aria-pressed='true'] .cal-sq {
-		outline: 2px solid var(--selected);
-		outline-offset: 1px;
+		background: var(--selected);
+	}
+	.cal-day[aria-pressed='true'] .cal-n {
+		color: var(--floor);
+	}
+	.cal-day.record[aria-pressed='true'] .cal-sq {
+		background: var(--pr);
+	}
+	.cal-day.done[aria-pressed='true'] .cal-sq,
+	.cal-day.record[aria-pressed='true'] .cal-sq {
+		box-shadow: inset 0 0 0 3px var(--floor);
 	}
 	.cal-day:focus-visible {
 		outline: 3px solid var(--coach);
@@ -452,11 +470,9 @@
 		border: 2px dashed var(--dust);
 	}
 	.cal-summary {
-		font: var(--t-data);
-		font-variant-numeric: tabular-nums;
-		padding: var(--s-3) 0;
+		font: var(--t-body);
+		padding: var(--s-3) 0 0;
 		border-top: 1px solid var(--line);
-		border-bottom: 1px solid var(--line);
 	}
 	.zone {
 		display: grid;
