@@ -56,13 +56,12 @@ test('10-1b le détail de la séance (Préparer) garde unités et valeurs du coa
 }) => {
 	await onboard(page);
 	await page.getByTestId('prepare').tap();
-	await expect(page).toHaveURL(/\/preparer$/);
-	const rows = page.getByTestId('exercise-row');
+	await expect(page.getByTestId('session-sheet')).toBeVisible();
+	const rows = page.getByTestId('sheet-row');
 	expect(await rows.count()).toBeGreaterThan(0);
-	for (const v of await page.locator('[data-testid="exercise-row"] .val').allTextContents())
+	for (const v of await page.getByTestId('row-why').allTextContents())
 		expect(v.trim()).toMatch(/(kg|s|×\s?\d+|élastique .+)$/);
-	await expect(page.getByTestId('coach-value').first()).toBeVisible();
-	await expect(page.getByTestId('coach-why').first()).toBeVisible();
+	await expect(page.getByTestId('row-why').first()).toBeVisible();
 });
 
 test('10-2 « Fatigué » recompose la séance sans rechargement', async ({ page }) => {
@@ -70,11 +69,10 @@ test('10-2 « Fatigué » recompose la séance sans rechargement', async ({ page
 	await page.evaluate(() => ((window as unknown as { __mark: number }).__mark = 42));
 	const schemes = async () => {
 		await page.getByTestId('prepare').tap();
-		await expect(page).toHaveURL(/\/preparer$/);
-		await expect(page.getByTestId('exercise-row').first()).toBeVisible();
-		const out = await page.locator('[data-testid="exercise-row"] .scheme').allTextContents();
-		await page.getByTestId('back').tap();
-		await expect(page).toHaveURL(/\/aujourdhui$/);
+		await expect(page.getByTestId('sheet-row').first()).toBeVisible();
+		const out = await page.locator('[data-testid="sheet-row"] .lr-sub').allTextContents();
+		await page.getByTestId('sheet-close').tap();
+		await expect(page.getByTestId('session-sheet')).toHaveCount(0);
 		return out;
 	};
 	const before = await schemes();
@@ -93,10 +91,10 @@ test('démarrage en 1 tap, suggestions journalisées, puis reprise depuis Aujour
 	await onboard(page);
 	await page.getByTestId('prepare').tap();
 	const name = (
-		await page.locator('[data-testid="exercise-row"] .name').first().textContent()
+		await page.locator('[data-testid="sheet-row"] .lr-title').first().textContent()
 	)?.trim();
-	await page.getByTestId('back').tap();
-	await expect(page).toHaveURL(/\/aujourdhui$/);
+	await page.getByTestId('sheet-close').tap();
+	await expect(page.getByTestId('session-sheet')).toHaveCount(0);
 	await page.getByTestId('start').tap();
 	await expect(page).toHaveURL(/\/seance$/);
 	await expect(page.getByTestId('set-hand').or(page.getByTestId('hold-screen'))).toBeVisible();
@@ -134,11 +132,12 @@ test('jour de repos : carte en contour sans jaune, « M’entraîner quand même
 	await expect(page.getByTestId('rest-day')).toHaveCount(0);
 });
 
-test('« Voir et ajuster la séance » mène à Préparer', async ({ page }) => {
+test('« Voir et ajuster la séance » ouvre la feuille « La séance »', async ({ page }) => {
 	await onboard(page);
 	await expect(page.getByTestId('prepare')).toContainText('Voir et ajuster la séance');
 	await page.getByTestId('prepare').tap();
-	await expect(page).toHaveURL(/\/preparer$/);
+	await expect(page.getByTestId('session-sheet')).toBeVisible();
+	await expect(page).toHaveURL(/\/aujourdhui$/);
 });
 
 test('le menu mène aux réglages', async ({ page }) => {

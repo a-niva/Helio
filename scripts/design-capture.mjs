@@ -1016,7 +1016,13 @@ async function collectComponents(page, m) {
 // ---------------------------------------------------------------- P0: static screens
 const STATIC = [
 	{ sid: 'S02', route: '/aujourdhui', ready: 'today', press: 'start', data: true },
-	{ sid: 'S03', route: '/preparer', ready: 'preparer', press: 'start', data: true },
+	{
+		sid: 'S03',
+		route: '/aujourdhui?seance=1',
+		ready: 'session-sheet',
+		press: 'sheet-start',
+		data: true
+	},
 	{ sid: 'S12', route: '/progres', ready: 'progres', data: true },
 	{ sid: 'S13', route: '/exercice?id=goblet-squat', ready: 'exercice', data: true },
 	{ sid: 'S14', state: 'journal', route: '/journal-coach', ready: 'journal-coach' },
@@ -2741,7 +2747,7 @@ async function backAndroid() {
 			'/preparer',
 			async () => {
 				await tapTid(page, 'prepare');
-				await waitTid(page, 'preparer');
+				await waitTid(page, 'session-sheet');
 			}
 		],
 		[
