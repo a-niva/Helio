@@ -275,6 +275,9 @@
 		white-space: nowrap;
 		color: var(--bone);
 	}
+	.ss-val + :global(.cbadge) {
+		margin-left: var(--s-2);
+	}
 	.ss-acts {
 		display: flex;
 		gap: var(--s-1);
