@@ -217,7 +217,7 @@
 		</div>
 
 		<!-- 6. The band of the undo banner (fixed at --toast-bottom): reserved, never covered content -->
-		<div class="rs-slot" aria-hidden="true"></div>
+		<div class="rs-slot" class:on={!!ctrl.notice} aria-hidden="true"></div>
 
 		<!-- 7. Dock: one action, outlined, yellow once the planned time is reached -->
 		<div class="dock rs-dock">
@@ -411,7 +411,16 @@
 	/* toast top (--toast-bottom + its 56 px) minus the dock (s-3 + 56 px + s-5) */
 	.rs-slot {
 		flex: none;
+		height: 0;
+		transition: height var(--d-3) var(--e-out);
+	}
+	.rs-slot.on {
 		height: calc(var(--toast-bottom) - var(--s-3) - var(--s-5));
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.rs-slot {
+			transition: none;
+		}
 	}
 	/* S23 compresses to fit 360 × 780: a 120 px timer and tighter spacing (S07 keeps 150 px) */
 	.rs-transition .rs-clock {
