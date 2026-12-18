@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, ListRow, Sheet, Zone } from '$lib/ui';
+	import { Button, ListRow, Sheet, TextAction, Zone, scrollFade } from '$lib/ui';
 	import { getSessionController, planGroups, type PlanRow } from '$lib/session';
 
 	const ctrl = getSessionController();
@@ -23,6 +23,7 @@
 	}
 
 	function sub(r: PlanRow): string {
+		if (r.status === 'current') return `En cours · ${r.detail}`;
 		if (r.status === 'done')
 			return `Fait · ${r.setCount}\u00a0${r.setCount > 1 ? 'séries' : 'série'}`;
 		if (r.status === 'skipped') return 'Passé';
@@ -30,53 +31,48 @@
 	}
 </script>
 
-<Sheet bind:open={ctrl.planOpen} label="La séance" title="La séance">
-	<div data-testid="plan-sheet">
-		{#each SECTIONS as sec (sec.key)}
-			{@const rows = groups[sec.key]}
-			{#if rows.length > 0}
-				<Zone label={sec.title} testid={`plan-${sec.key}`}>
-					{#each rows as r (r.blockId)}
-						<div class="ps-line {r.status}" data-testid="plan-row">
-							{#if r.canGo}
-								<ListRow
-									title={r.name}
-									sub={sub(r)}
-									chevron={false}
-									label={`Y aller ${r.name}`}
-									onclick={() => go(r)}
-								/>
-							{:else if r.status === 'current'}
-								<ListRow title={r.name} sub={sub(r)}>
-									{#snippet trailing()}<span class="ps-tag">En cours</span>{/snippet}
-								</ListRow>
-							{:else}
-								<ListRow title={r.name} sub={sub(r)} />
-							{/if}
-							{#if r.status === 'todo' || r.status === 'current'}
-								<button
-									type="button"
-									class="ps-btn"
-									aria-label={`Passer ${r.name}`}
-									onclick={() => void ctrl.skipExercise(null, r.blockId)}
-								>
-									Passer
-								</button>
-							{:else if r.status === 'skipped'}
-								<button
-									type="button"
-									class="ps-btn"
-									aria-label={`Reprendre ${r.name}`}
-									onclick={() => void ctrl.resumeExercise(r.blockId)}
-								>
-									Reprendre
-								</button>
-							{/if}
-						</div>
-					{/each}
-				</Zone>
-			{/if}
-		{/each}
+<Sheet bind:open={ctrl.planOpen} detent="full" column label="La séance" title="La séance">
+	<div class="ps-root" data-testid="plan-sheet">
+		<div class="ps-list" use:scrollFade={{ axis: 'y' }}>
+			{#each SECTIONS as sec (sec.key)}
+				{@const rows = groups[sec.key]}
+				{#if rows.length > 0}
+					<Zone label={sec.title} testid={`plan-${sec.key}`}>
+						{#each rows as r (r.blockId)}
+							<div class="ps-line {r.status}" data-testid="plan-row">
+								{#if r.canGo}
+									<ListRow
+										wrap
+										title={r.name}
+										sub={sub(r)}
+										chevron={false}
+										label={`Y aller ${r.name}`}
+										onclick={() => go(r)}
+									/>
+								{:else}
+									<ListRow wrap title={r.name} sub={sub(r)} />
+								{/if}
+								{#if r.status === 'todo' || r.status === 'current'}
+									<TextAction
+										align="end"
+										label="Passer"
+										ariaLabel={`Passer ${r.name}`}
+										onclick={() => void ctrl.skipExercise(null, r.blockId)}
+									/>
+								{:else if r.status === 'skipped'}
+									<TextAction
+										align="end"
+										label="Reprendre"
+										ariaLabel={`Reprendre ${r.name}`}
+										onclick={() => void ctrl.resumeExercise(r.blockId)}
+									/>
+								{/if}
+							</div>
+						{/each}
+					</Zone>
+				{/if}
+			{/each}
+		</div>
 		<div class="ps-more">
 			<Button variant="text" testid="plan-bonus" onclick={() => void ctrl.addBonusSet()}>
 				+ Série bonus
@@ -103,28 +99,21 @@
 		text-decoration: line-through;
 		color: var(--dust-on-slab);
 	}
-	.ps-tag {
-		font: var(--t-label);
-		letter-spacing: var(--t-label-tracking);
-		text-transform: uppercase;
-		color: var(--current);
+	.ps-root {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
 	}
-	.ps-btn {
-		flex: none;
-		min-width: var(--hit-session);
-		min-height: var(--hit-session);
-		padding: 0 var(--s-3);
-		border: 2px solid var(--line);
-		border-radius: var(--r-2);
-		color: var(--bone);
-		font: 600 16px var(--f-txt);
-	}
-	.ps-btn:focus-visible {
-		outline: 3px solid var(--coach);
-		outline-offset: 2px;
+	.ps-list {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		scrollbar-width: none;
 	}
 	.ps-more {
-		margin-top: var(--s-4);
+		flex: none;
+		margin-top: var(--s-3);
 		display: flex;
 		justify-content: center;
 	}
