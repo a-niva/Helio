@@ -46,6 +46,10 @@
 		color: var(--dust);
 		margin: 0;
 	}
+	/* The next zone's rule closes this one: no second line under the last row */
+	.cz-body > :global(:last-child) {
+		border-bottom: 0;
+	}
 	.cz-aside {
 		font: var(--t-small);
 		color: var(--dust);

@@ -1,3 +1,8 @@
+<script lang="ts" module>
+	/** Open sheets, last = topmost: only the topmost one reacts to Escape and traps Tab. */
+	const openStack: symbol[] = [];
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
@@ -42,18 +47,23 @@
 		onclose?.();
 	}
 
+	const id = Symbol('sheet');
+
 	$effect(() => {
 		if (!open) return;
 		dy = 0;
 		opener = document.activeElement;
+		openStack.push(id);
 		panel?.focus();
 		return () => {
+			const i = openStack.lastIndexOf(id);
+			if (i >= 0) openStack.splice(i, 1);
 			if (opener instanceof HTMLElement) opener.focus();
 		};
 	});
 
 	function onkeydown(e: KeyboardEvent) {
-		if (!open) return;
+		if (!open || openStack[openStack.length - 1] !== id) return;
 		if (e.key === 'Escape') {
 			e.preventDefault();
 			close();
