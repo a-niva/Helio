@@ -70,7 +70,13 @@
 							aria-label={`${rv.label}. ${rv.sentence}`}
 							data-testid="rhythm-block"
 						>
-							<p class="rhythm-s" data-testid="rhythm-sentence">{rv.sentence}</p>
+							<div class="rh-head">
+								<span class="rh-label">{rv.label}</span>
+								{#if rv.figure}<span class="rh-fig" data-testid="rhythm-figure">
+										{rv.figure}
+									</span>{/if}
+							</div>
+							{#if rv.line}<p class="rhythm-s" data-testid="rhythm-sentence">{rv.line}</p>{/if}
 							<RhythmChart
 								variant="posed"
 								points={rv.points}
@@ -94,6 +100,8 @@
 				{/snippet}
 			</PosedLayout>
 		</HoldToConfirm>
+		<!-- the posed undo banner is glued to the bottom edge: the voice footer sits above it -->
+		<div class="slot" class:on={!!ctrl.notice} aria-hidden="true" data-testid="rest-slot"></div>
 	</div>
 {/if}
 
@@ -109,6 +117,19 @@
 	/* The layout lets the hourglass show through; it paints after it in DOM order. */
 	.fill > :global(.hold) {
 		position: relative;
+	}
+	.slot {
+		flex: none;
+		height: 0;
+		transition: height var(--d-3) var(--e-out);
+	}
+	.slot.on {
+		height: 88px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.slot {
+			transition: none;
+		}
 	}
 	.rule {
 		position: relative;
@@ -129,21 +150,36 @@
 	}
 	.rhythm {
 		align-self: stretch;
-		margin-top: var(--s-3);
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		margin-top: var(--s-5);
 		text-align: left;
 	}
-	/* a sentence: Archivo 600 22 px, two lines at most */
+	.rh-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.rh-label {
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
+		text-transform: uppercase;
+		color: var(--dust);
+	}
+	.rh-fig {
+		font: var(--t-ctx);
+		white-space: nowrap;
+	}
 	.rhythm-s {
 		font-family: var(--f-txt);
 		font-weight: 600;
-		font-size: 22px;
+		font-size: 20px;
 		line-height: 1.25;
-		margin-bottom: var(--s-2);
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		overflow: hidden;
+		color: var(--dust);
 	}
 	.name {
 		min-width: 0;
@@ -162,7 +198,9 @@
 		font: var(--t-data);
 	}
 	.next {
-		margin-top: var(--s-3);
+		margin-top: var(--s-5);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line);
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;

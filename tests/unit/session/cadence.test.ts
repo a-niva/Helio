@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	repIntervals,
+	rhythmParts,
 	rhythmSentence,
 	roundTo5,
 	showCadence,
@@ -122,6 +123,24 @@ describe('usualProfile', () => {
 	});
 });
 
+describe('rhythmParts', () => {
+	const flat = [2, 2, 2, 2, 2, 2, 2];
+	it('gives the key figure and the usual line', () => {
+		expect(rhythmParts([2, 2, 2, 2, 2.7, 2.7, 2.7], null)).toEqual({
+			figure: '+35\u00a0% sur la fin',
+			line: ''
+		});
+		expect(rhythmParts([2, 2, 2, 2, 1.5, 1.5, 1.5], null).figure).toBe('−25\u00a0% sur la fin');
+		expect(rhythmParts(flat, null).figure).toBe('régulier');
+	});
+	it('keeps the average pace for 5 to 6 reps', () => {
+		expect(rhythmParts([2.25, 2.25, 2.25, 2.25], null)).toEqual({
+			figure: '',
+			line: 'Environ 2,3\u00a0s par rep.'
+		});
+	});
+});
+
 describe('rhythmSentence', () => {
 	it('5 to 6 reps: plain pace', () =>
 		expect(rhythmSentence([2.25, 2.25, 2.25, 2.25], null)).toBe('Environ 2,3 s par rep.'));
@@ -157,7 +176,8 @@ describe('rhythmView', () => {
 		expect(v.points[0]).toEqual({ rep: 2, y: 2, filled: false });
 		expect(v.baseline).toBe(2);
 		expect(v.usual).toBeNull();
-		expect(v.label).toBe('RYTHME · 8 REPS');
+		expect(v.label).toBe('RYTHME');
+		expect(v.figure).toBe('+50\u00a0% sur la fin');
 		expect(v.sentence).toBe('Tes 3 dernières reps ont ralenti de 50\u00a0%.');
 	});
 	it('adds the usual profile from 3 earlier sets', () => {

@@ -47,10 +47,9 @@ test('rythme : série de 10 reps comptée à la voix, repos en main : graphique 
 	await expect(page.getByTestId('rest-hand')).toBeVisible();
 	const block = page.getByTestId('rhythm-block');
 	await expect(block).toBeVisible();
-	await expect(page.getByTestId('rhythm-sentence')).toHaveText(
-		/^Tes 3 dernières reps ont ralenti de \d+\u00a0%\.$/
-	);
-	await expect(block).toContainText('RYTHME · 10 REPS');
+	await expect(page.getByTestId('rhythm-figure')).toHaveText(/^\+\d+\u00a0% sur la fin$/);
+	await expect(block).toContainText('RYTHME');
+	await expect(page.getByTestId('rhythm-legend')).toContainText('rythme constant');
 	const size = await page.getByTestId('rest-timer').evaluate((el) => getComputedStyle(el).fontSize);
 	expect(size).toBe('120px');
 	const box = async (id: string) => (await page.getByTestId(id).boundingBox())!;
@@ -94,7 +93,7 @@ test('rythme : repos posé après une série comptée, variante posée sans déb
 	const block = page.getByTestId('rhythm-block');
 	await expect(block).toBeVisible();
 	await expect(page.getByTestId('rhythm-chart')).toHaveAttribute('data-variant', 'posed');
-	await expect(page.getByTestId('rhythm-sentence')).toContainText('ralenti');
+	await expect(page.getByTestId('rhythm-figure')).toContainText('sur la fin');
 	const b = (await block.boundingBox())!;
 	const next = (await page.getByTestId('rest-next').boundingBox())!;
 	expect(b.y + b.height).toBeLessThanOrEqual(next.y + 1);

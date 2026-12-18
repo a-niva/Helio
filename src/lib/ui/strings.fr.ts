@@ -41,6 +41,7 @@ export const STR = {
 		caption: 'Prends ton temps, le coach en tient compte.',
 		captionLong: 'Longue pause\u00a0? Touche Pause, rien n’est perdu.',
 		startEarly: 'Démarrer maintenant',
+		saved: 'Série enregistrée',
 		startNow: 'Démarrer la série'
 	},
 	'L-10b': 'Dis «\u00a0un\u00a0» ou «\u00a0go\u00a0» pour démarrer.',

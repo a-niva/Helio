@@ -239,7 +239,7 @@ describe('unilateral set (P-08)', () => {
 		expect(r.reps).toBe(10);
 		expect(r.side).toBe('both');
 		expect(c.phase).toBe('rest');
-		expect(c.notice?.message).toBe('Série 1 · 12/10\u00a0reps');
+		expect(c.notice?.message).toBe('Série enregistrée');
 	});
 
 	it('skipSideSwitch goes to the right side at once, and a new set starts on the left', async () => {

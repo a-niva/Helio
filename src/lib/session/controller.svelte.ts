@@ -1105,14 +1105,7 @@ export class SessionController {
 		);
 		this.#device.sounds?.play('set_done');
 		this.#device.haptics?.pulse('validate');
-		const amount = (v: SideValues) => (iso ? v.holdS : v.reps) ?? 0;
-		const shown = left ? `${amount(left)}/${amount(mine)}` : String(amount(mine));
-		this.#setNotice(
-			'set',
-			iso
-				? `Série ${cur.setIndex + 1} · ${shown}\u00a0s`
-				: fmt(STR['L-08'].text, { set: cur.setIndex + 1, reps: shown })
-		);
+		this.#setNotice('set', STR.REST.saved);
 		return true;
 	}
 
