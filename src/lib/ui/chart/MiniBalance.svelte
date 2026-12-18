@@ -87,10 +87,12 @@
 	.mb-track {
 		position: relative;
 		height: 8px;
+		background: var(--slab-2);
 	}
 	.mb-bar {
 		position: absolute;
 		inset: 0 auto 0 0;
+		min-width: 2px;
 		background: var(--bone);
 		border-radius: 0 var(--r-2) var(--r-2) 0;
 	}
