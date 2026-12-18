@@ -40,3 +40,5 @@ export { default as SessionProgress } from './SessionProgress.svelte';
 export { default as GhostDigits, ghostText } from './GhostDigits.svelte';
 export { default as CoachBadge } from './CoachBadge.svelte';
 export { celebrate, type CelebrateKind, type CelebrateOptions, type Celebration } from './motion';
+export { default as Zone } from './calm/Zone.svelte';
+export { default as ListRow } from './calm/ListRow.svelte';
