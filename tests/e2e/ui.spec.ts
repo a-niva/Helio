@@ -284,7 +284,7 @@ test.describe('/dev/ui', () => {
 			await open(page);
 			const b = page.getByTestId('coach-badge').first();
 			await expect(b).toHaveAccessibleName('↑2 kg, Pourquoi ce changement\u00a0?');
-			await expect(b).toHaveCSS('font-size', '12px');
+			await expect(b).toHaveCSS('font-size', '13px');
 			await b.scrollIntoViewIfNeeded();
 			const box = (await b.boundingBox())!;
 			expect(box.height).toBeLessThan(24);
