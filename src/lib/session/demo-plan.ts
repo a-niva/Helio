@@ -25,6 +25,8 @@ interface DemoBlock {
 export interface DemoOptions {
 	/** 3 exercises x 3 sets (no isometric): the e2e fixture. */
 	compact?: boolean;
+	/** With compact: the first exercise is « Soulevé de terre roumain haltères » (long-name fixture). */
+	longName?: boolean;
 }
 
 const DEMO: DemoBlock[] = [
@@ -87,7 +89,13 @@ export function buildDemoPlan(
 	opts: DemoOptions = {}
 ): SessionPlan {
 	const rows = opts.compact
-		? DEMO.filter((d) => d.exerciseId !== 'plank').map((d) => ({ ...d, sets: 3 }))
+		? DEMO.filter((d) => d.exerciseId !== 'plank').map((d, i) => ({
+				...d,
+				sets: 3,
+				...(opts.longName && i === 0
+					? { exerciseId: 'romanian-deadlift', loadKg: 20, rung: 'load' as const }
+					: {})
+			}))
 		: DEMO;
 	const blocks: ExerciseBlock[] = rows.map((d, i) => {
 		const exercise = catalog.find((x) => x.id === d.exerciseId);

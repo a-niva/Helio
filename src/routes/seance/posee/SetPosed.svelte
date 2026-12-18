@@ -1,10 +1,19 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { GhostDigits, HoldToConfirm, Icon, PosedLayout, RepColumn, VoiceCounter } from '$lib/ui';
+	import {
+		FitTitle,
+		GhostDigits,
+		HoldToConfirm,
+		Icon,
+		PosedLayout,
+		RepColumn,
+		VoiceCounter
+	} from '$lib/ui';
 	import { VT_NAMES } from '$lib/ui/motion';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
 	import SessionHeader from '../SessionHeader.svelte';
+	import NoticeSlot from '../NoticeSlot.svelte';
 	import VoiceBanner from './VoiceBanner.svelte';
 	import VoiceFooter from './VoiceFooter.svelte';
 	import { getHandsFree } from './live.svelte';
@@ -76,14 +85,16 @@
 					<VoiceBanner />
 				{/snippet}
 				{#snippet context()}
-					<span
+					<div
 						class="name"
 						data-testid="posed-context"
 						style:view-transition-name={VT_NAMES.exerciseTitle}
 					>
-						{cur.name}{#if ctrl.unilateral}
-							· <span data-testid="side-label">{sideLabel}</span>{/if}
-					</span>
+						<FitTitle text={cur.name} />
+						{#if ctrl.unilateral}
+							<span class="side" data-testid="side-label">{sideLabel}</span>
+						{/if}
+					</div>
 					<span>{cur.setIndex + 1}<span class="dust">/{cur.setCount}</span></span>
 				{/snippet}
 				{#snippet main()}
@@ -136,17 +147,21 @@
 								<Icon name="plus" size={32} />
 							</button>
 						</div>
-						{#if !hf.hintSeen && bridge.count === null}
-							<p class="hint" data-testid="first-hint">{STR['L-05']}</p>
-						{/if}
 					{/if}
 				{/snippet}
 				{#snippet footer()}
-					<VoiceFooter hint={STR['L-06']} />
+					<div class="sp-foot">
+						{#if !ctrl.sideSwitching && !hf.hintSeen && bridge.count === null}
+							<p class="hint" data-testid="first-hint">{STR['L-05']}</p>
+						{/if}
+						<VoiceFooter hint={STR['L-06']} />
+					</div>
 				{/snippet}
 			</PosedLayout>
 			{#if asleep}<div class="veil" data-testid="posed-veil" aria-hidden="true"></div>{/if}
 		</HoldToConfirm>
+		<!-- the posed undo banner is glued to the bottom edge: the foot sits above it -->
+		<NoticeSlot posed />
 	</div>
 {/if}
 
@@ -156,6 +171,7 @@
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
+		background: var(--posed);
 	}
 	.fill > :global(.hold) {
 		flex: 1;
@@ -165,9 +181,20 @@
 	}
 	.name {
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	}
+	.side {
+		display: block;
+		margin-top: var(--s-1);
+		font: var(--t-ctx);
+		text-transform: uppercase;
+		color: var(--dust);
+	}
+	.sp-foot {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
 	}
 	.dust {
 		color: var(--dust);
@@ -256,7 +283,6 @@
 		overflow: hidden;
 		font: var(--t-body);
 		color: var(--dust);
-		margin-top: var(--s-3);
 	}
 	.switch {
 		display: flex;

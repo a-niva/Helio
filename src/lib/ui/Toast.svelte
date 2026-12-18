@@ -61,8 +61,8 @@
 		position: fixed;
 		left: var(--s-3);
 		right: var(--s-3);
-		/* Above the dock (action zone) */
-		bottom: calc(var(--toast-bottom) + env(safe-area-inset-bottom, 0px));
+		/* In the band reserved above the dock (--toast-at, set by the screen) or at the default height */
+		bottom: var(--toast-at, calc(var(--toast-bottom) + env(safe-area-inset-bottom, 0px)));
 		min-height: var(--hit-session);
 		background: var(--slab-2);
 		color: var(--bone);

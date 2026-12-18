@@ -28,7 +28,10 @@
 			size="xl"
 			testid="start-demo"
 			onclick={() =>
-				void ctrl.startDemo({ compact: page.url.searchParams.get('plan') === 'compact' })}
+				void ctrl.startDemo({
+					compact: ['compact', 'long'].includes(page.url.searchParams.get('plan') ?? ''),
+					longName: page.url.searchParams.get('plan') === 'long'
+				})}
 		>
 			Démarrer la séance de démonstration
 		</Button>
