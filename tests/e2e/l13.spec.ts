@@ -148,10 +148,10 @@ test('13-3 le ◆ ouvre S14 en 1 tap depuis S02, S03 et S04', async ({ page }) =
 		const box = await page.getByTestId(id).boundingBox();
 		expect(box!.height).toBeGreaterThanOrEqual(48);
 	}
-	await page.getByTestId('sheet-close').tap();
+	await page.getByTestId('sheet-close').last().tap();
 	await expect(sheet).toHaveCount(0);
-
-	await page.goBack();
+	await page.getByTestId('sheet-close').tap();
+	await expect(page.getByTestId('session-sheet')).toHaveCount(0);
 
 	// S04
 	await page.getByTestId('start').tap();
@@ -372,7 +372,7 @@ test('13-4 charge maximale : l’échelle est affichée, barreau en cours en --c
 			});
 			expect(bg).toBe(cur);
 		}
-		await page.getByTestId('sheet-close').tap();
+		await page.getByTestId('sheet-close').last().tap();
 	}
 	expect(found, `ladder among ${count} coach values`).toBe(true);
 	expect(errors).toEqual([]);
