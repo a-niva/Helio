@@ -8,7 +8,7 @@
 	import type { HelioEvent } from '$lib/domain';
 	import TopBar from '$lib/settings/TopBar.svelte';
 	import '$lib/settings/l11.css';
-	import { ListRow, Skeleton, Zone } from '$lib/ui';
+	import { ListRow, Skeleton, TextAction, Zone } from '$lib/ui';
 
 	let events = $state.raw<HelioEvent[]>([]);
 	let ready = $state(false);
@@ -71,14 +71,12 @@
 								<ListRow title={e.title} sub={e.sub} wrap>
 									{#snippet trailing()}
 										{#if e.undo}
-											<button
-												type="button"
-												class="jc-undo"
-												data-testid="journal-undo"
+											<TextAction
+												label={e.undo.label}
+												align="end"
+												testid="journal-undo"
 												onclick={() => void undo(e)}
-											>
-												{e.undo.label}
-											</button>
+											/>
 										{/if}
 									{/snippet}
 								</ListRow>
@@ -92,18 +90,6 @@
 </div>
 
 <style>
-	.jc-undo {
-		flex: none;
-		min-height: 44px;
-		max-width: 150px;
-		padding: 0 var(--s-3);
-		border: 2px solid var(--line);
-		border-radius: var(--r-2);
-		font: var(--t-small);
-		font-weight: 700;
-		color: var(--bone);
-		text-align: center;
-	}
 	.jc-empty {
 		font: var(--t-body);
 		color: var(--dust);
