@@ -62,6 +62,11 @@ export interface VoiceSession {
 	feed(text: string, isFinal: boolean, now: number): FeedResult;
 	/** Let time pass without speech (expires the correction window). */
 	tick(now: number): void;
+	/**
+	 * Rest only: while open (past zero or in the last 10 s), a strong « un » starts the set and
+	 * counts rep 1. Everything else said during the rest stays ignored.
+	 */
+	setRestStart(open: boolean): void;
 	/** Clear counter and utterance state; the phase is kept. */
 	reset(): void;
 	getCount(): number;
@@ -80,6 +85,7 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 	let sentenceId = 0;
 	let lastKeywordAt = -Infinity;
 	let stats = newStats();
+	let restStartOpen = false;
 
 	function newStats() {
 		return {
@@ -234,6 +240,14 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 		};
 
 		const number = (item: Extract<LexItem, { kind: 'number' }>, i: number) => {
+			if (phase === 'rest' && restStartOpen && item.n === 1 && !item.weak) {
+				intents.push({ type: 'skip_rest' });
+				log.push('un → start set');
+				counter.reset();
+				resetStats();
+				phase = 'set';
+				lastRepAt = now;
+			}
 			if (phase === 'set') {
 				const r = counter.step(item.n, item.weak, sole);
 				if (r.type === 'count') {
@@ -305,6 +319,9 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 		setPhase,
 		feed,
 		tick,
+		setRestStart(open) {
+			restStartOpen = open;
+		},
 		reset() {
 			counter.reset();
 			resetStats();

@@ -108,9 +108,7 @@ test('9-2 à 9-5 appui maintenu : verrou de 1,5 s, 200 ms, 300 ms, et ±', async
 	await expect(page.getByTestId('rest-posed')).toBeVisible();
 	const box = await page.getByTestId('toast').boundingBox();
 	expect(Math.round(box!.height)).toBe(88);
-	await expect(page.getByTestId('toast')).toContainText(
-		fmt(STR['L-08'].text, { set: 1, reps: 13 })
-	);
+	await expect(page.getByTestId('toast')).toContainText(STR.REST.saved);
 	expect((await journal(page, 'SetLogged'))[0].payload.result).toMatchObject({ reps: 13 });
 });
 

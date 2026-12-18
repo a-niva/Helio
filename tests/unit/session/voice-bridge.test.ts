@@ -13,12 +13,14 @@ import type { SetChannel, VoicePhase } from '$lib/domain';
 
 type Fake = {
 	-readonly [K in keyof BridgeSession]: BridgeSession[K];
-} & { calls: string[] };
+} & { calls: string[]; cadences: unknown[] };
 
 function fakeSession(): Fake {
 	const calls: string[] = [];
+	const cadences: unknown[] = [];
 	const s: Fake = {
 		calls,
+		cadences,
 		phase: 'set',
 		paused: false,
 		resumePrompt: false,
@@ -31,7 +33,8 @@ function fakeSession(): Fake {
 		setDraft(patch) {
 			s.draft = { ...s.draft, ...patch };
 		},
-		async validate(values, channel: SetChannel, filled) {
+		async validate(values, channel: SetChannel, filled, cadence) {
+			if (cadence) cadences.push(cadence);
 			calls.push(`validate ${values.reps} ${channel} [${filled}]`);
 			return true;
 		},
@@ -76,7 +79,8 @@ function rig() {
 			setPhase(p: VoicePhase, o) {
 				phases.push(o?.keepCount ? `${p}+keep` : p);
 				vs.setPhase(p, t, o);
-			}
+			},
+			setRestStart: (open) => vs.setRestStart(open)
 		},
 		sounds: { play: (id) => void sounds.push(id) },
 		now: () => t,
@@ -227,6 +231,31 @@ describe('counting', () => {
 	});
 });
 
+describe('cadence of a counted set', () => {
+	it('hands the offsets of each rep to the validation, a filled rep sharing its step', () => {
+		const r = rig();
+		r.bridge.sync();
+		for (const w of ['un', 'deux', 'trois', 'quatre']) {
+			r.say(w);
+			r.advance(2000);
+		}
+		r.say('six');
+		r.advance(100);
+		r.say('six stop');
+		expect(r.session.calls).toEqual(['validate 6 voice_counted [5]']);
+		expect(r.session.cadences).toEqual([
+			{ repOffsetsMs: [0, 2000, 4000, 6000, 8000, 8000], filled: [5] }
+		]);
+	});
+	it('gives none for a total announced at once', () => {
+		const r = rig();
+		r.bridge.sync();
+		r.say('douze');
+		r.say('douze stop');
+		expect(r.session.cadences).toEqual([]);
+	});
+});
+
 describe('stop and the correction window', () => {
 	it('"stop" validates with the voice channel, the filled numbers, and shows L-07 for 1 s', () => {
 		const r = rig();
@@ -332,6 +361,49 @@ describe('stop and the correction window', () => {
 });
 
 describe('rest', () => {
+	function restPast(remaining: number) {
+		const r = rig();
+		r.session.phase = 'rest';
+		r.session.canCorrect = false;
+		r.session.restRemainingS = remaining;
+		r.session.lastSet = {
+			eventId: 'e1',
+			blockId: 'b1',
+			setIndex: 1,
+			result: { mode: 'load_reps', reps: 8 }
+		};
+		r.session.skipRest = async () => {
+			r.session.calls.push('skipRest');
+			r.session.phase = 'set';
+			r.session.draft = { reps: null };
+			r.session.current = { block: { blockId: 'b1' }, setIndex: 2 };
+			return true;
+		};
+		r.bridge.sync();
+		return r;
+	}
+
+	it('"un" past zero starts the set and counts rep 1', async () => {
+		const r = restPast(-20);
+		r.say('un', true);
+		await vi.waitFor(() => expect(r.bridge.state.count).toBe(1));
+		expect(r.session.calls).toEqual(['skipRest']);
+		expect(r.session.draft.reps).toBe(1);
+		expect(r.phases.at(-1)).toBe('set');
+		r.say('deux', false);
+		expect(r.bridge.state.count).toBe(2);
+	});
+
+	it('"un" with 1:00 left or another number is ignored', () => {
+		const r = restPast(60);
+		r.say('un', true);
+		r.say('trois', true);
+		expect(r.session.calls).toEqual([]);
+		const q = restPast(5);
+		q.say('trois', true);
+		expect(q.session.calls).toEqual([]);
+	});
+
 	it('"stop" and "go" skip the rest, once the window has closed', () => {
 		const r = rig();
 		r.bridge.sync();

@@ -6,6 +6,7 @@ import {
 	currentSession,
 	currentSettings,
 	db,
+	effectiveSets,
 	lastPerformance,
 	type EffectiveSet,
 	type Journal,
@@ -32,8 +33,14 @@ import type {
 } from '$lib/domain';
 import type { ExtendedHapticPattern } from '$lib/device/haptics';
 import type { SetResultExt, SideValues } from '$lib/domain/ext-l6';
+import {
+	isSetCadence,
+	type NewSetCadence,
+	type SetCadence,
+	type SetCadencePayload
+} from '$lib/domain/ext-l9';
 import { withTransition } from '$lib/ui/motion';
-import { fmt, STR } from '$lib/ui/strings.fr';
+import { STR } from '$lib/ui/strings.fr';
 import { applyAdjustments, type AdjustFn } from './adjust';
 import { buildDemoPlan, type DemoOptions } from './demo-plan';
 import { exerciseName } from './format';
@@ -105,7 +112,7 @@ export interface ControllerOptions {
 }
 
 /** Event types that change the screen: their state update runs inside a transition. */
-const PHASE_EVENTS = new Set<HelioEvent['type']>([
+const PHASE_EVENTS = new Set<string>([
 	'SetLogged',
 	'SetUndone',
 	'RestEnded',
@@ -180,7 +187,7 @@ export class SessionController {
 	#settling = false;
 	#lockWanted = false;
 	#forceSummary = $state(false);
-	#restExtra = $state<{ setId: string; s: number }>({ setId: '', s: 0 });
+	#zeroed = '';
 	#holdMode = $state<HoldMode>('ready');
 	#holdCountdownEnd = $state(0);
 	#holdStartedAt = $state(0);
@@ -221,6 +228,8 @@ export class SessionController {
 	/** Sets done so far, in journal order. */
 	setsDone = $derived<EffectiveSet[]>(this.session?.sets ?? []);
 	lastSet = $derived<EffectiveSet | null>(this.setsDone.at(-1) ?? null);
+	/** SetCadence of the last set, when it has one (L9). */
+	lastCadence = $derived<SetCadencePayload | null>(this.#cadenceOf(this.lastSet?.eventId) ?? null);
 
 	#endedRests = $derived.by(() => {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local, rebuilt on each derivation
@@ -239,14 +248,13 @@ export class SessionController {
 		const block = s.blocks.find((b) => b.block.blockId === last.blockId)?.block;
 		const fixed = this.settings.session.rest === 'fixed';
 		const baseS = fixed ? this.settings.session.fixedRestS : (block?.restS ?? 90);
-		const extra = this.#restExtra.setId === last.eventId ? this.#restExtra.s : 0;
 		const shift = this.#restShift.setId === last.eventId ? this.#restShift.ms : 0;
 		const transition = last.blockId !== s.position.blockId;
 		const bonus = transition ? TRANSITION_REST_BONUS_S : 0;
 		return {
 			afterSetEventId: last.eventId,
 			startedAt: last.at + shift,
-			plannedS: Math.max(0, baseS + extra + bonus),
+			plannedS: Math.max(0, baseS + bonus),
 			note: fixed ? 'fixe' : 'habituel',
 			transition
 		};
@@ -337,6 +345,7 @@ export class SessionController {
 			this.#hiddenAt = lastAt;
 			this.resumePrompt = true;
 		}
+		this.#tickZero(true);
 		await this.#settleRest(true);
 		this.ready = true;
 		clearInterval(this.#timer);
@@ -368,6 +377,7 @@ export class SessionController {
 		if (!this.paused && !this.resumePrompt) {
 			this.#tickHold();
 			this.#tickRest();
+			this.#tickZero(false);
 		}
 		void this.#settleRest(false);
 	}
@@ -482,11 +492,12 @@ export class SessionController {
 	async validate(
 		values: SetValues = {},
 		channel: SetChannel = 'tap',
-		voiceFilled: number[] = []
+		voiceFilled: number[] = [],
+		cadence: Omit<SetCadencePayload, 'setEventId'> | null = null
 	): Promise<boolean> {
 		return this.#run(async () => {
 			if (this.phase === 'hold') values = { holdS: this.#holdResult(), ...values };
-			return this.#logSet(values, channel, voiceFilled);
+			return this.#logSet(values, channel, voiceFilled, cadence);
 		});
 	}
 
@@ -538,20 +549,34 @@ export class SessionController {
 
 	// ----- rest -----
 
-	async skipRest(): Promise<boolean> {
-		return this.#run(() => this.#endRest(true, false));
+	/**
+	 * Start the next set now: the rest ends at the user's action and `actualS` is the real time,
+	 * overtime included. Never counted as a skipped rest.
+	 */
+	async startFromRest(): Promise<boolean> {
+		return this.#run(() => this.#endRest(false, true));
 	}
 
-	/** Add (or remove, if negative) seconds to the running rest. */
-	async extendRest(deltaS: number): Promise<boolean> {
-		return this.#run(async () => {
-			const rest = this.#rest;
-			if (!rest) return false;
-			const base = this.#restExtra.setId === rest.afterSetEventId ? this.#restExtra.s : 0;
-			this.#restExtra = { setId: rest.afterSetEventId, s: base + deltaS };
-			this.nowMs = this.#now();
-			return true;
-		});
+	/** Voice-bridge name of {@link startFromRest}. */
+	async skipRest(): Promise<boolean> {
+		return this.startFromRest();
+	}
+
+	/** One signal when the planned time is reached; the rest then keeps running (+0:42). */
+	#tickZero(silent: boolean): void {
+		const rest = this.#rest;
+		if (!rest || this.settings.session.autoAdvance || rest.afterSetEventId === this.#zeroed) return;
+		if (this.restRemainingS > 0) return;
+		this.#zeroed = rest.afterSetEventId;
+		if (silent || this.restRemainingS < -2) return;
+		this.restEndSignal += 1;
+		this.#device.sounds?.play('rest_end');
+		this.#device.haptics?.pulse('rest_end');
+	}
+
+	/** Cut the rest in progress because the exercise changes (the only `skipped: true`). */
+	async #cutRest(): Promise<void> {
+		if (this.#rest) await this.#endRest(true, true);
 	}
 
 	// ----- unilateral (P-08) -----
@@ -609,6 +634,7 @@ export class SessionController {
 			const id = blockId ?? s?.position?.blockId;
 			const bs = s?.blocks.find((b) => b.block.blockId === id);
 			if (!s || !bs || bs.skipped || bs.sets.length >= bs.block.sets.length) return false;
+			if (bs.block.blockId === s.position?.blockId) await this.#cutRest();
 			await this.#append({
 				type: 'ExerciseSkipped',
 				payload: { sessionId: s.sessionId, blockId: bs.block.blockId, reason }
@@ -636,6 +662,7 @@ export class SessionController {
 			if (!s || !bs || bs.skipped || bs.sets.length >= bs.block.sets.length || sets.length === 0)
 				return false;
 			if (bs.block.exerciseId === toId) return false;
+			if (bs.block.blockId === s.position?.blockId) await this.#cutRest();
 			const fromId = bs.block.exerciseId;
 			const base = bs.block.blockId.split('+')[0];
 			const added = s.blocks.filter((b) => b.block.blockId.startsWith(`${base}+`)).length;
@@ -724,6 +751,29 @@ export class SessionController {
 	}
 
 	// ----- end -----
+
+	#cadenceOf(setEventId: string | undefined): SetCadencePayload | undefined {
+		if (!setEventId) return undefined;
+		const list = this.events as readonly (HelioEvent | SetCadence)[];
+		for (let i = list.length - 1; i >= 0; i--) {
+			const e = list[i];
+			if (isSetCadence(e) && e.payload.setEventId === setEventId) return e.payload;
+		}
+		return undefined;
+	}
+
+	/** Cadences of the previous voice-counted sets of an exercise, oldest first, undone sets left out. */
+	cadenceHistory(exerciseId: string, beforeEventId: string): SetCadencePayload[] {
+		const ids = effectiveSets(this.events)
+			.filter((x) => x.exerciseId === exerciseId)
+			.map((x) => x.eventId);
+		const out: SetCadencePayload[] = [];
+		for (const e of this.events as readonly (HelioEvent | SetCadence)[]) {
+			if (!isSetCadence(e) || e.payload.setEventId === beforeEventId) continue;
+			if (ids.includes(e.payload.setEventId)) out.push(e.payload);
+		}
+		return out;
+	}
 
 	/** Show the summary before every set is done. */
 	requestSummary(): void {
@@ -825,6 +875,7 @@ export class SessionController {
 			if (!s || !pos || pos.blockId === blockId) return false;
 			const target = s.blocks.findIndex((b) => b.block.blockId === blockId);
 			if (target < 0 || target < pos.blockIndex) return false;
+			await this.#cutRest();
 			let after = blockId;
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local
 			const used = new Set<string>();
@@ -887,11 +938,18 @@ export class SessionController {
 	}
 
 	/** `animate = false`: the event is one of several written together, only the last one transitions. */
-	async #append(e: Parameters<Journal['append']>[0], animate = true): Promise<void> {
+	async #append(
+		e: Parameters<Journal['append']>[0],
+		animate = true,
+		extra: NewSetCadence | null = null
+	): Promise<void> {
 		// Payloads may hold $state proxies (the draft), which IndexedDB cannot clone.
-		const ev = await this.#journal.append($state.snapshot(e) as typeof e);
+		const snap = $state.snapshot(e) as typeof e;
+		const evs = extra
+			? await this.#journal.appendMany([snap, $state.snapshot(extra) as NewSetCadence])
+			: [await this.#journal.append(snap)];
 		const apply = () => {
-			this.events = [...this.events, ev];
+			this.events = [...this.events, ...evs];
 			this.nowMs = this.#now();
 			this.#afterChange();
 		};
@@ -978,7 +1036,12 @@ export class SessionController {
 		}
 	}
 
-	async #logSet(values: SetValues, channel: SetChannel, voiceFilled: number[]): Promise<boolean> {
+	async #logSet(
+		values: SetValues,
+		channel: SetChannel,
+		voiceFilled: number[],
+		cadence: Omit<SetCadencePayload, 'setEventId'> | null = null
+	): Promise<boolean> {
 		const s = this.session;
 		const cur = this.current;
 		if (
@@ -1014,28 +1077,35 @@ export class SessionController {
 			side: 'both',
 			...(left ? { sides: { left, right: mine } } : {})
 		};
-		await this.#append({
-			type: 'SetLogged',
-			payload: {
-				sessionId: s.sessionId,
-				blockId: cur.block.blockId,
-				exerciseId: cur.block.exerciseId,
-				setIndex: cur.setIndex,
-				result,
-				channel,
-				voiceFilled
-			}
-		});
+		// SetCadence (L9): voice-counted, rep by rep, whole reps only, written with the set it belongs to.
+		const id = crypto.randomUUID();
+		const reps = result.reps ?? 0;
+		const keep =
+			cadence !== null &&
+			channel === 'voice_counted' &&
+			!iso &&
+			!left &&
+			cadence.repOffsetsMs.length === reps;
+		await this.#append(
+			{
+				id,
+				type: 'SetLogged',
+				payload: {
+					sessionId: s.sessionId,
+					blockId: cur.block.blockId,
+					exerciseId: cur.block.exerciseId,
+					setIndex: cur.setIndex,
+					result,
+					channel,
+					voiceFilled
+				}
+			},
+			true,
+			keep ? { type: 'SetCadence', payload: { ...cadence, setEventId: id } } : null
+		);
 		this.#device.sounds?.play('set_done');
 		this.#device.haptics?.pulse('validate');
-		const amount = (v: SideValues) => (iso ? v.holdS : v.reps) ?? 0;
-		const shown = left ? `${amount(left)}/${amount(mine)}` : String(amount(mine));
-		this.#setNotice(
-			'set',
-			iso
-				? `Série ${cur.setIndex + 1} · ${shown}\u00a0s`
-				: fmt(STR['L-08'].text, { set: cur.setIndex + 1, reps: shown })
-		);
+		this.#setNotice('set', STR.REST.saved);
 		return true;
 	}
 

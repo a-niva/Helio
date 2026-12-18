@@ -8,12 +8,15 @@
 		total,
 		label = 'Repos',
 		note,
+		caption,
 		posed
 	}: {
 		remaining: number;
 		total: number;
 		label?: string;
 		note?: string;
+		/** Replaces the « sur 2:00 » line (e.g. the overtime caption). */
+		caption?: string;
 		/** Posed posture: giant number alone (the screen behind carries the HourglassFill). Defaults to the Posture context. */
 		posed?: boolean;
 	} = $props();
@@ -28,7 +31,7 @@
 	const fraction = $derived(total > 0 ? Math.min(1, Math.max(0, remaining / total)) : 0);
 	const time = $derived(over ? `+${formatDuration(-remaining)}` : formatDuration(remaining));
 	const sub = $derived(
-		note ? `repos ${note} ${formatDuration(total)}` : `sur ${formatDuration(total)}`
+		caption ?? (note ? `repos ${note} ${formatDuration(total)}` : `sur ${formatDuration(total)}`)
 	);
 	// Giant posed timer: GhostDigits gives every glyph the cell of its ghost "8", measured in Big
 	// Shoulders 800 at 0.467 em (widest digits 0.48), ':' 0.24 and '+' 0.52. The cqi cap keeps the
@@ -56,7 +59,7 @@
 		<div class="center">
 			<span class="lbl">{label}</span>
 			<span class="time giant" class:ok={ending} class:over style:--fit={`${fit}cqi`}>
-				<GhostDigits text={time} live={ending ? 'm-ending' : ''} />
+				<GhostDigits text={time} live={remaining === 0 ? 'rr-zero' : ending ? 'm-ending' : ''} />
 			</span>
 			<span class="sub">{sub}</span>
 		</div>
@@ -129,8 +132,22 @@
 		color: var(--ok);
 	}
 	.time.over {
-		color: var(--dust);
 		font-size: 64px;
+	}
+	/* Past zero: digits stay bone, only the « + » is dust */
+	.time.over :global(.gd-live .gd-c[data-g='+'] > span) {
+		color: var(--dust);
+	}
+	.time.over:not(.giant) {
+		color: var(--dust);
+	}
+	.center :global(.rr-zero) {
+		animation: rr-zero var(--d-4) var(--e-out);
+	}
+	@keyframes rr-zero {
+		40% {
+			transform: scale(1.06);
+		}
 	}
 	/* « repos habituel 2:00 » is a phrase: Archivo, never mono (vision v4 §4) */
 	.sub {
@@ -169,6 +186,9 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.center :global(.rr-zero) {
+			animation: none;
+		}
 		.disc .arc {
 			transition: none;
 		}

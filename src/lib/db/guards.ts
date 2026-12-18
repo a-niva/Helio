@@ -1,6 +1,7 @@
 import { EVENT_SCHEMA_VERSION, type HelioEvent, type HelioEventType } from '$lib/domain';
 
-const EVENT_TYPES: Record<HelioEventType, true> = {
+/** `SetCadence` (L9) is an optional extension event, outside the frozen HelioEvent union. */
+const EVENT_TYPES: Record<HelioEventType | 'SetCadence', true> = {
 	ProfileSet: true,
 	EquipmentChanged: true,
 	SettingChanged: true,
@@ -18,7 +19,8 @@ const EVENT_TYPES: Record<HelioEventType, true> = {
 	SuggestionShown: true,
 	SuggestionResolved: true,
 	CoachOverride: true,
-	DeloadDecision: true
+	DeloadDecision: true,
+	SetCadence: true
 };
 
 const isObject = (x: unknown): x is Record<string, unknown> =>

@@ -112,7 +112,8 @@ export class HandsFree {
 		this.#bridge = createVoiceBridge({
 			session: ctrl,
 			voice: {
-				setPhase: (p, o) => this.voice?.setPhase(p, o)
+				setPhase: (p, o) => this.voice?.setPhase(p, o),
+				setRestStart: (open) => this.voice?.setRestStart(open)
 			},
 			sounds: this.#sounds
 		});

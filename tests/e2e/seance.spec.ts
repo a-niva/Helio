@@ -34,10 +34,13 @@ test('séance de démonstration complète au tap', async ({ page }) => {
 		await doSet(page, { keepRest: i === 4 });
 	}
 
-	// Transition S23, puis le repos finit seul.
+	// Transition S23, puis le repos atteint 0 sans enchaîner : on démarre explicitement.
 	await expect(page.getByTestId('transition-screen')).toBeVisible();
 	await shot(page, 's23-transition');
 	await page.clock.runFor(106_000);
+	await expect(page.getByTestId('transition-screen')).toBeVisible();
+	await expect(skip(page)).toHaveText('Démarrer la série');
+	await skip(page).click();
 	await expect(page.getByRole('heading', { name: 'Squat gobelet' })).toBeVisible();
 
 	// Squat : charge au maximum (24 kg), feuille de chargement au repos.

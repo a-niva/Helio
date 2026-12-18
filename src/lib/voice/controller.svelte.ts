@@ -95,6 +95,8 @@ export interface VoiceController {
 	stop(): void;
 	resume(): Promise<void>;
 	setPhase(phase: VoicePhase, opts?: SetPhaseOptions): void;
+	/** Rest: opens or closes the « un » that starts the set (past zero, or the last 10 s). */
+	setRestStart(open: boolean): void;
 	/** Advances time-based logic; called by an internal interval, exposed for tests. */
 	tick(): void;
 	/** Restart the recognition measures (start of a voice test). */
@@ -118,6 +120,8 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 	let phase = $state<VoicePhase>('idle');
 	let count = $state(0);
 	let paused = $state(false);
+	/** Rest start window open: the mic stays on, « un » may come at any time. */
+	let restOpen = false;
 	let error = $state<VoiceEngineErrorCode | null>(null);
 	let restarts = $state(0);
 	let reason = $state<UnavailableReason | null>(null);
@@ -310,7 +314,13 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 		syncSession();
 		if (hasLevel(engine)) level = engine.getLevel();
 		if ((status === 'heard' || status === 'keyword') && t >= flashUntil) status = 'listening';
-		if (running && !paused && session.getPhase() !== 'set' && t - lastActivity >= idlePauseMs) {
+		if (
+			running &&
+			!paused &&
+			session.getPhase() !== 'set' &&
+			!restOpen &&
+			t - lastActivity >= idlePauseMs
+		) {
 			paused = true;
 			engine.stop();
 			listening = false;
@@ -441,6 +451,10 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 				void this.resume();
 		},
 		tick,
+		setRestStart(open) {
+			restOpen = open;
+			session.setRestStart(open);
+		},
 		resetStats() {
 			stepsRecognized = 0;
 			stepsTotal = 0;
