@@ -6,7 +6,8 @@
 > 3. **Rep comblée :** l'intervalle qui la contient est réparti également, pour ne pas inventer un ralentissement.
 > 4. **Unilatéral :** exclu de la v1.
 > 5. **Stockage :** il suit le modèle des extensions de domaine existantes.
-> Les §3, §4 et §8 ci-dessous font foi dans leur version révisée.
+> 6. **Posture (correction de l'utilisateur).** Entre deux séries, le téléphone **reste posé au sol**, c'est le cas normal. Le graphique s'affiche donc **d'abord en repos posé (S07P)**, dans une variante lisible de loin (§5 bis), et aussi en repos en main (S07).
+> Les §3, §4, §5 bis et §8 ci-dessous font foi dans leur version révisée.
 
 > Design du 18/12/2026, sans code. Il s'appuie sur trois sources :
 > - la vision v4 (`refonte/01-vision.md`) ;
@@ -27,7 +28,7 @@ Le graphique s'affiche seulement si toutes ces conditions sont réunies :
 - au moins **5 reps** sont horodatées ;
 - **au plus 1** rep a été comblée par le compteur (un mot manqué) ;
 - l'exercice se compte en reps (jamais pour un maintien isométrique) et n'est **pas unilatéral** (v1) ;
-- l'écran est le repos **en main** (S07). En posture posée (S07P), on garde le minuteur géant seul : un graphique ne se lit pas à 1,5 m.
+- l'écran est le repos, **posé (S07P, cas principal) ou en main (S07)**.
 
 Si une condition manque, rien ne s'affiche : pas d'emplacement vide, pas de message.
 
@@ -110,7 +111,32 @@ Quand le graphique s'affiche :
 └──────────────────────────────────────┘
 ```
 
-## 6. Interaction : sobre, mais on peut creuser
+## 5 bis. Variante posée (S07P, lue à 1,5 m)
+
+Le principe reste le même, avec trois différences : des marques plus grosses, aucun détail fin, et aucune interaction (le téléphone est au sol).
+
+**Disposition, de haut en bas** (360 × 780) :
+1. le contexte habituel ;
+2. le **minuteur, à 200 px** au lieu du géant, toujours sur ses segments fantômes et sur le fond qui se remplit ;
+3. la **phrase-réponse en Archivo 600, 22 px**, sur 2 lignes au plus (par exemple « Ralenti de 35 % sur la fin. ») ;
+4. le **tracé, sur 180 px de haut** ;
+5. la ligne « Ensuite » ;
+6. le bandeau bas.
+
+**Le tracé :**
+- la série : trait de 4 px `--bone`, points de 6 px de rayon avec un anneau de 3 px `--floor` ;
+- le rythme constant : trait de 2 px `--line` ;
+- le profil habituel : pointillé de 3 px `--dust` ;
+- pas d'axe Y gradué ni de grille. On garde seulement deux étiquettes directes en Archivo 16 `--dust` : « rythme constant » et « d'habitude ».
+- l'axe X porte seulement « 1 » et « {n} », en mono 16.
+
+**En posture posée :**
+- pas de bulle ni de lecture au doigt ;
+- le minuteur reste le premier repère : la phrase et la courbe se lisent en second, en levant la tête.
+
+**Repos plus court que 30 s** : on garde le minuteur géant seul, sans graphique, pour ne pas charger un repos bref.
+
+## 6. Interaction : sobre, mais on peut creuser (repos en main, S07)
 
 - **Au repos, aucune action n'est requise.** Le graphique se lit d'un coup d'œil.
 - **Lecture au doigt :**
