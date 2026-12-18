@@ -747,11 +747,13 @@ export class SessionController {
 
 	/** Cadences of the previous voice-counted sets of an exercise, oldest first, undone sets left out. */
 	cadenceHistory(exerciseId: string, beforeEventId: string): SetCadencePayload[] {
-		const done = new Map(effectiveSets(this.events).map((x) => [x.eventId, x]));
+		const ids = effectiveSets(this.events)
+			.filter((x) => x.exerciseId === exerciseId)
+			.map((x) => x.eventId);
 		const out: SetCadencePayload[] = [];
 		for (const e of this.events as readonly (HelioEvent | SetCadence)[]) {
 			if (!isSetCadence(e) || e.payload.setEventId === beforeEventId) continue;
-			if (done.get(e.payload.setEventId)?.exerciseId === exerciseId) out.push(e.payload);
+			if (ids.includes(e.payload.setEventId)) out.push(e.payload);
 		}
 		return out;
 	}

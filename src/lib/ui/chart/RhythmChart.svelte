@@ -115,7 +115,7 @@
 		const w = text.length * G.fs * 0.55;
 		const x1 = W - G.r;
 		const x0 = x1 - w;
-		const candidates = [lineY - 7, lineY + G.fs + 5];
+		const candidates = [lineY - 7, lineY + G.fs + 5, lineY - 7 - G.fs - 4, lineY + 2 * G.fs + 9];
 		const free = (y: number) =>
 			!obstacles.some((o) => o.x > x0 - 6 && o.x < x1 + 6 && o.y > y - G.fs - 5 && o.y < y + 6);
 		return { x: x1, y: candidates.find(free) ?? candidates[0] };
@@ -133,7 +133,8 @@
 		}
 		return out;
 	});
-	const refLabel = $derived(place('rythme constant', py(baseline), obstacles));
+	const usualObs = $derived((usual ?? []).map((p) => ({ x: px(p.rep), y: py(p.y) })));
+	const refLabel = $derived(place('rythme constant', py(baseline), [...obstacles, ...usualObs]));
 	const usualLabel = $derived.by(() => {
 		if (!usual || usual.length < 2) return null;
 		const u = usual[usual.length - 1];
