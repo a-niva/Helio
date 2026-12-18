@@ -135,8 +135,8 @@ test('13-3 le ◆ ouvre S14 en 1 tap depuis S02, S03 et S04', async ({ page }) =
 
 	// S02 no longer lists the values (the card is the start button): the sheet opens from S03.
 	await page.getByTestId('prepare').tap();
-	await expect(page).toHaveURL(/\/preparer$/);
-	await page.getByTestId('coach-why').first().tap();
+	await expect(page.getByTestId('session-sheet')).toBeVisible();
+	await page.getByTestId('row-why').first().tap();
 	const sheet = page.getByTestId('why-sheet');
 	await expect(sheet).toBeVisible();
 	await expect(page.getByTestId('why-value')).not.toBeEmpty();
@@ -148,10 +148,10 @@ test('13-3 le ◆ ouvre S14 en 1 tap depuis S02, S03 et S04', async ({ page }) =
 		const box = await page.getByTestId(id).boundingBox();
 		expect(box!.height).toBeGreaterThanOrEqual(48);
 	}
-	await page.getByTestId('sheet-close').tap();
+	await page.getByTestId('sheet-close').last().tap();
 	await expect(sheet).toHaveCount(0);
-
-	await page.goBack();
+	await page.getByTestId('sheet-close').tap();
+	await expect(page.getByTestId('session-sheet')).toHaveCount(0);
 
 	// S04
 	await page.getByTestId('start').tap();
@@ -194,7 +194,7 @@ test('Ne plus ajuster → Journal du coach → Rétablir', async ({ page }) => {
 	const errors = watch(page);
 	await onboard(page);
 	await page.getByTestId('prepare').tap();
-	await page.getByTestId('coach-why').first().tap();
+	await page.getByTestId('row-why').first().tap();
 	await page.getByTestId('why-lock').tap();
 	let events = await readEvents(page);
 	const lock = events.filter((e) => e.type === 'CoachOverride');
@@ -343,8 +343,8 @@ test('13-4 charge maximale : l’échelle est affichée, barreau en cours en --c
 	);
 
 	await page.goto('/preparer');
-	await expect(page.getByTestId('preparer')).toBeVisible();
-	const whys = page.getByTestId('coach-why');
+	await expect(page.getByTestId('session-sheet')).toBeVisible();
+	const whys = page.getByTestId('row-why');
 	await expect(whys.first()).toBeVisible();
 	const count = await whys.count();
 	let found = false;
@@ -373,7 +373,7 @@ test('13-4 charge maximale : l’échelle est affichée, barreau en cours en --c
 			});
 			expect(bg).toBe(cur);
 		}
-		await page.getByTestId('sheet-close').tap();
+		await page.getByTestId('sheet-close').last().tap();
 	}
 	expect(found, `ladder among ${count} coach values`).toBe(true);
 	expect(errors).toEqual([]);

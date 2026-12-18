@@ -9,6 +9,7 @@
 		label,
 		title,
 		contained = false,
+		column = false,
 		onclose,
 		children
 	}: {
@@ -21,6 +22,8 @@
 		title?: string;
 		/** Position inside the nearest positioned ancestor instead of the viewport. */
 		contained?: boolean;
+		/** Flex column at a fixed height: the grip and header stay put, the content manages its own scroll. */
+		column?: boolean;
 		onclose?: () => void;
 		children: Snippet;
 	} = $props();
@@ -112,6 +115,7 @@
 		></button>
 		<div
 			class="sheet m-sheet {detent}"
+			class:column
 			out:exitSheet
 			class:dragging
 			role="dialog"
@@ -185,6 +189,15 @@
 	}
 	.sheet.full {
 		height: 90%;
+	}
+	.sheet.column {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+	.sheet.column > .grip,
+	.sheet.column > .head {
+		flex: none;
 	}
 	.sheet.dragging {
 		transition: none;

@@ -15,6 +15,9 @@
 	import type { Readiness } from '$lib/domain';
 	import { asRoute } from '$lib/settings/nav';
 	import { deloadText, getTodayStore } from '$lib/today';
+	import SessionSheet from '$lib/today/SessionSheet.svelte';
+	import { page } from '$app/state';
+	import { replaceState } from '$app/navigation';
 	import { Banner, Button, Chip, Icon, Sheet, STR } from '$lib/ui';
 
 	const store = getTodayStore();
@@ -22,6 +25,14 @@
 
 	const view = $derived(store.view);
 	let menuOpen = $state(false);
+	let sessionOpen = $state(false);
+
+	// /preparer redirects here with ?seance=1: open the sheet, then drop the query.
+	$effect(() => {
+		if (page.url.searchParams.get('seance') !== '1') return;
+		sessionOpen = true;
+		replaceState(resolve('/aujourdhui'), page.state);
+	});
 	const exCount = $derived(view?.plan.blocks.length ?? 0);
 
 	$effect(() => {
@@ -239,14 +250,15 @@
 								{/each}
 							</div>
 						</div>
-						<a
+						<button
+							type="button"
 							class="tj-line tj-prepare"
-							href={resolve(asRoute('/preparer'))}
 							data-testid="prepare"
+							onclick={() => (sessionOpen = true)}
 						>
 							<span>Voir et ajuster la séance</span>
 							<Icon name="forward" size={20} />
-						</a>
+						</button>
 					</div>
 				{/if}
 			</section>
@@ -254,6 +266,8 @@
 
 		<div class="gap"></div>
 	</main>
+
+	<SessionSheet bind:open={sessionOpen} {store} />
 
 	<Sheet bind:open={menuOpen} label="Menu">
 		<nav class="menu" data-testid="menu">
