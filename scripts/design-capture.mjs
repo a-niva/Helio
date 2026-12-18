@@ -1194,6 +1194,16 @@ async function startSession(page) {
 		waitTid(page, 'hold-screen', 9000)
 	]);
 }
+/** The day's session may open on an isometric hold: complete it and skip the rest until a set screen. */
+async function untilSetHand(page) {
+	for (let i = 0; i < 6; i++) {
+		if (await isVis(page, 'set-hand')) return;
+		if (await isVis(page, 'hold-screen')) await runHold(page);
+		else if (await isVis(page, 'rest-skip')) await tapTid(page, 'rest-skip');
+		await sleep(600);
+	}
+	await waitTid(page, 'set-hand');
+}
 async function closeSheet(page) {
 	if (await isVis(page, 'sheet-close'))
 		await page
@@ -1267,7 +1277,7 @@ async function sessionWalk(page, base, want = null, opts = {}) {
 	const mm = (sid, state, o = {}) => ({ sid, state, ...base, ...o });
 	const seenHold = { v: false };
 	await startSession(page);
-	await waitTid(page, 'set-hand');
+	await untilSetHand(page);
 	if (need('S04'))
 		await safe('S04 main', () =>
 			cap(
@@ -1416,7 +1426,7 @@ async function sessionWalk(page, base, want = null, opts = {}) {
 /** Smallest session to reach the bilan: one set (heavier = record, lighter = nominal). */
 async function miniSession(page, base, kind) {
 	await startSession(page);
-	await waitTid(page, 'set-hand');
+	await untilSetHand(page);
 	const up = kind === 'record';
 	for (let i = 0; i < (up ? 5 : 2); i++)
 		await page
@@ -1500,7 +1510,7 @@ async function voicePass({ theme, w = 360, h = 780 }) {
 	try {
 		await safe(label, async () => {
 			await startSession(page);
-			await waitTid(page, 'set-hand');
+			await untilSetHand(page);
 			await page.waitForFunction(
 				() => !!window.__helioFakeVoice && !!window.__helioFakePosture,
 				null,
@@ -2109,7 +2119,7 @@ async function motionSuite() {
 	try {
 		await safe('motion session', async () => {
 			await startSession(page);
-			await waitTid(page, 'set-hand');
+			await untilSetHand(page);
 			await sleep(600);
 			await safe('motion set-validee', () =>
 				motionStrip(
