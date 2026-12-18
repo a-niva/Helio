@@ -102,6 +102,8 @@ export interface PlanRow {
 	status: 'done' | 'current' | 'todo' | 'skipped';
 	/** Can be moved up in the order ("Y aller"). */
 	canGo: boolean;
+	/** Sets already logged on this block. */
+	setCount: number;
 }
 
 export interface PlanGroups {
@@ -118,7 +120,7 @@ export function planGroups(session: SessionState, equipment: Equipment): PlanGro
 	for (const b of visibleBlocks(session)) {
 		const total = b.block.sets.length;
 		const name = exerciseName(b.block.exerciseId);
-		const base = { blockId: b.block.blockId, name };
+		const base = { blockId: b.block.blockId, name, setCount: b.sets.length };
 		if (b.skipped) {
 			g.skipped.push({ ...base, status: 'skipped', detail: '', canGo: false });
 		} else if (b.sets.length >= total) {
