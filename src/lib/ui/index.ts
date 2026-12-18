@@ -45,3 +45,5 @@ export { default as Zone } from './calm/Zone.svelte';
 export { default as ListRow } from './calm/ListRow.svelte';
 export { scrollFade, fadeSides, fadeMask } from './scrollFade';
 export type { FadeOptions, FadeSides } from './scrollFade';
+export { default as FitTitle } from './FitTitle.svelte';
+export { fitSizes, pickFitSize } from './fit-title';
