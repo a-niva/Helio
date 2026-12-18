@@ -254,7 +254,7 @@
 		{/if}
 	</div>
 
-	<Sheet bind:open={loadingOpen} label="Régler la charge" title="Régler la charge">
+	<Sheet bind:open={loadingOpen} detent="half" label="Régler la charge" title="Régler la charge">
 		<LoadingPanel
 			{equipment}
 			exercise={cur.exercise}
