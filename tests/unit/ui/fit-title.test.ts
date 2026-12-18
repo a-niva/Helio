@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fitSizes, pickFitSize } from '$lib/ui/fit-title';
 
-/** Greedy word wrap with a uniform glyph width (condensed caps: ~0.47 em incl. spacing). */
-function wrapLines(text: string, width: number, size: number, glyph = 0.47): number {
+/** Greedy word wrap with a uniform glyph width (condensed caps: ~0.52 em, conservative incl. spacing). */
+function wrapLines(text: string, width: number, size: number, glyph = 0.52): number {
 	const cap = Math.floor(width / (size * glyph));
 	let lines = 1;
 	let cur = 0;
