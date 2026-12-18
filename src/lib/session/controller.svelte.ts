@@ -40,7 +40,7 @@ import {
 	type SetCadencePayload
 } from '$lib/domain/ext-l9';
 import { withTransition } from '$lib/ui/motion';
-import { fmt, STR } from '$lib/ui/strings.fr';
+import { STR } from '$lib/ui/strings.fr';
 import { applyAdjustments, type AdjustFn } from './adjust';
 import { buildDemoPlan, type DemoOptions } from './demo-plan';
 import { exerciseName } from './format';

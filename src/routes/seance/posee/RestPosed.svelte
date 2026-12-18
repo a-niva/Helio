@@ -96,7 +96,7 @@
 					{/if}
 				{/snippet}
 				{#snippet footer()}
-					<VoiceFooter hint={STR['L-10b']} />
+					<VoiceFooter hint={STR.REST.hint} />
 				{/snippet}
 			</PosedLayout>
 		</HoldToConfirm>
