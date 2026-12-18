@@ -5,7 +5,7 @@
 	import { EXERCISES } from '$lib/catalog';
 	import { MUSCLE_LABEL } from '$lib/coach/zones';
 	import { MUSCLES, type Muscle } from '$lib/domain';
-	import { Chip, ExerciseRow, Skeleton } from '$lib/ui';
+	import { Button, Chip, ListRow } from '$lib/ui';
 	import { getTodayStore } from '$lib/today';
 	import { filterLibrary, modeText, plural } from '$lib/progress';
 	import { asRoute } from '$lib/settings/nav';
@@ -29,6 +29,16 @@
 
 	function toggle(m: Muscle) {
 		muscles = muscles.includes(m) ? muscles.filter((x) => x !== m) : [...muscles, m];
+	}
+
+	function lower(t: string): string {
+		return t.charAt(0).toLowerCase() + t.slice(1);
+	}
+
+	function clearFilters() {
+		query = '';
+		muscles = [];
+		feasibleOnly = false;
 	}
 
 	function open(id: string) {
@@ -80,17 +90,16 @@
 		</p>
 		{#if list.length === 0}
 			<div class="empty" data-testid="library-empty">
-				<Skeleton variant="list" rows={3} label="Aucun exercice" />
 				<p class="body">Aucun exercice ne correspond. Essaie un autre filtre.</p>
+				<Button variant="ghost" testid="clear-filters" onclick={clearFilters}>
+					Effacer les filtres
+				</Button>
 			</div>
 		{:else}
 			{#each list as x (x.id)}
-				<ExerciseRow
-					name={x.name}
-					scheme={modeText(x)}
-					value=""
-					muscle={MUSCLE_LABEL[x.primary[0]]}
-					muscleIndex={MUSCLES.indexOf(x.primary[0]) + 1}
+				<ListRow
+					title={x.name}
+					sub={`${MUSCLE_LABEL[x.primary[0]]} · ${lower(modeText(x))}`}
 					testid="library-row"
 					onclick={() => open(x.id)}
 				/>
@@ -135,7 +144,9 @@
 	.empty {
 		display: grid;
 		gap: var(--s-4);
-		margin-top: var(--s-4);
+		margin-top: var(--s-5);
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--line);
 	}
 	.body {
 		font: var(--t-body);
