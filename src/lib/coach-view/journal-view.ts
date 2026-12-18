@@ -16,6 +16,8 @@ export interface JournalEntry {
 	label: string;
 	/** Value with its unit (and the one it replaces). */
 	detail: string;
+	/** Row sub-line (S14): the decision and its state, « Charge 22 kg · acceptée ». */
+	sub: string;
 	/** The event that reverses this line, with the button text. */
 	undo: { label: string; event: NewEvent } | null;
 }
@@ -27,6 +29,23 @@ export const STATUS_LABEL: Record<EntryStatus, string> = {
 	refused: 'Ancienne valeur gardée',
 	locked: 'Ne plus ajuster',
 	unlocked: 'Ajustements rétablis'
+};
+
+const STATE_SUB: Record<EntryStatus, string> = {
+	shown: 'proposée',
+	accepted: 'acceptée',
+	modified: 'modifiée par toi',
+	refused: 'ancienne valeur gardée',
+	locked: 'ne plus ajuster',
+	unlocked: 'ajustements rétablis'
+};
+
+const SUB_FIELD: Partial<Record<Suggestion['field'], string>> = {
+	load: 'Charge',
+	reps: 'Reps',
+	hold: 'Durée',
+	sets: 'Séries',
+	rest: 'Repos'
 };
 
 const FIELD_NAME: Record<Suggestion['field'], string> = {
@@ -77,10 +96,12 @@ export function coachJournal(
 		const bits = [value ?? FIELD_NAME[s.field]];
 		if (previous && previous !== value) bits.push(`avant ${previous}`);
 		if (final && final !== value) bits.push(`choisi ${final}`);
+		const shownValue = status === 'modified' && final ? final : value;
+		const decision = [SUB_FIELD[s.field], shownValue].filter(Boolean).join(' ');
 		let undo: JournalEntry['undo'] = null;
 		if (r?.outcome === 'accepted' && s.previous !== null && s.previous !== undefined)
 			undo = {
-				label: 'Garder avant',
+				label: previous ? `Remettre ${previous}` : 'Remettre avant',
 				event: {
 					type: 'SuggestionResolved',
 					payload: { suggestionId: id, outcome: 'refused', finalValue: s.previous }
@@ -88,7 +109,7 @@ export function coachJournal(
 			};
 		else if (r && r.outcome !== 'accepted')
 			undo = {
-				label: 'Accepter',
+				label: value ? `Appliquer ${value}` : 'Appliquer',
 				event: {
 					type: 'SuggestionResolved',
 					payload: { suggestionId: id, outcome: 'accepted', finalValue: s.value }
@@ -103,6 +124,7 @@ export function coachJournal(
 			status,
 			label: STATUS_LABEL[status],
 			detail: bits.join(' · '),
+			sub: decision ? `${decision} · ${STATE_SUB[status]}` : STATE_SUB[status],
 			undo
 		});
 	}
@@ -117,6 +139,7 @@ export function coachJournal(
 			status: o.locked ? 'locked' : 'unlocked',
 			label: STATUS_LABEL[o.locked ? 'locked' : 'unlocked'],
 			detail: '',
+			sub: STATE_SUB[o.locked ? 'locked' : 'unlocked'],
 			undo: latest
 				? {
 						label: o.locked ? 'Rétablir' : 'Ne plus ajuster',
