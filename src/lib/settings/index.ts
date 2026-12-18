@@ -3,6 +3,7 @@ export * from './change';
 export * from './data';
 export * from './definitions';
 export * from './equipment-draft';
+export * from './group-summary';
 export * from './onboarding';
 export * from './plan-view';
 export * from './voice-engine';
