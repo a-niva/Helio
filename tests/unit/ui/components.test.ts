@@ -144,8 +144,10 @@ describe('Chip', () => {
 		render(Chip, { selected: true, proposed: true, children: text('2') });
 		const s = screen.getByRole('radio');
 		expect(s.getAttribute('data-state')).toBe('selected');
-		// P16: a selected chip carries a tick, not only a colour
-		expect(s.querySelector('[data-icon="check"]')).not.toBeNull();
+		// R5: selection is a --bone fill (class), with no tick; the state stays in aria-checked
+		expect(s.getAttribute('aria-checked')).toBe('true');
+		expect(s.classList.contains('selected')).toBe(true);
+		expect(s.querySelector('[data-icon="check"]')).toBeNull();
 	});
 });
 
