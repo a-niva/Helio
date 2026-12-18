@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { appendMany } from '$lib/db';
-	import { Button, Chip, Icon } from '$lib/ui';
+	import { Button, Chip, Icon, TextAction, scrollFade } from '$lib/ui';
 	import { goReplace } from '$lib/nav/back';
 	import {
 		DURATIONS,
@@ -127,7 +127,7 @@
 
 <svelte:head><title>Helio — bienvenue</title></svelte:head>
 
-<div class="l11" data-testid="onboarding" data-step={step}>
+<div class="l11 l11-fit" data-testid="onboarding" data-step={step}>
 	<header class="top">
 		{#if step > 1}
 			<button
@@ -150,7 +150,11 @@
 	</div>
 
 	{#key step}
-		<main class="scroll stack m-slide" class:fill={step === 1 || step === 2}>
+		<main
+			class="scroll stack m-slide"
+			class:fill={step === 1 || step === 2}
+			use:scrollFade={{ axis: 'y' }}
+		>
 			{#if step === 1}
 				<h1 class="t-h1">Tu veux surtout…</h1>
 				<div class="cards">
@@ -238,9 +242,11 @@
 				Continuer
 			</Button>
 			{#if step === 3}
-				<Button variant="text" testid="no-equipment" onclick={noEquipment}>
-					Rien de tout ça : poids du corps
-				</Button>
+				<TextAction
+					label="Rien de tout ça : poids du corps"
+					testid="no-equipment"
+					onclick={noEquipment}
+				/>
 			{/if}
 		</div>
 	{/if}
