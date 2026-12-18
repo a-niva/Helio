@@ -52,6 +52,7 @@ test('rythme : série de 10 reps comptée à la voix, repos en main : graphique 
 	await expect(page.getByTestId('rhythm-legend')).toContainText('rythme constant');
 	const size = await page.getByTestId('rest-timer').evaluate((el) => getComputedStyle(el).fontSize);
 	expect(size).toBe('120px');
+	await page.waitForTimeout(600); // the banner band finishes its height transition
 	const box = async (id: string) => (await page.getByTestId(id).boundingBox())!;
 	const b = await box('rhythm-block');
 	const next = await box('rest-next');
