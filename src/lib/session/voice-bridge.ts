@@ -41,6 +41,8 @@ export interface BridgeSession {
 	correct(patch: { reps: number }, channel: SetChannel): Promise<boolean>;
 	undo(channel: SetChannel): Promise<boolean>;
 	skipRest(): Promise<boolean>;
+	/** Seconds left of the rest (negative once past zero). */
+	readonly restRemainingS?: number;
 	startHold(): void;
 	stopHold(channel: SetChannel): Promise<boolean>;
 	cancelHold(): void;
@@ -50,6 +52,7 @@ export interface BridgeSession {
 /** The voice controller side: the bridge only tells it which phase the session is in. */
 export interface BridgeVoice {
 	setPhase(phase: VoicePhase, opts?: { keepCount?: boolean }): void;
+	setRestStart?(open: boolean): void;
 }
 
 export interface BridgeDeps {
@@ -88,6 +91,8 @@ export interface PhaseSnapshot {
 	restKey: string;
 	lastKey: string;
 	lastReps: number | null;
+	/** The rest is past zero or in its last 10 s: « un » may start the set. */
+	restOpen?: boolean;
 }
 
 /** Voice phase that matches a session state (spec 04, "Vocabulaire et effets par phase"). */
@@ -160,6 +165,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 	/** Time and filled reps of each count step of the set in progress (SetCadence). */
 	let steps: { n: number; at: number; filled: number[] }[] = [];
 	let announced = false;
+	let startP: Promise<boolean> | null = null;
 	let cancelFlash: (() => void) | null = null;
 	let cancelRejected: (() => void) | null = null;
 
@@ -215,11 +221,13 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 			setKey: cur ? `${cur.block.blockId}:${cur.setIndex}` : '',
 			restKey: last?.eventId ?? '',
 			lastKey: last ? `${last.blockId}:${last.setIndex}` : '',
-			lastReps: last?.result.reps ?? null
+			lastReps: last?.result.reps ?? null,
+			restOpen: session.phase === 'rest' && (session.restRemainingS ?? Infinity) <= 10
 		};
 	}
 
 	function apply(s: PhaseSnapshot, force = false) {
+		voice.setRestStart?.(!!s.restOpen && !s.blocked && s.phase === 'rest');
 		const desired = voicePhaseFor(s);
 		// what the last set holds now (corrections included), for an undo that comes later
 		if (s.phase === 'rest') restReps = s.lastReps;
@@ -262,6 +270,14 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 		handleIntent(intent) {
 			switch (intent.type) {
 				case 'count': {
+					if (startP) {
+						// « un » started the set: wait for the rest to end, then count rep 1.
+						void startP.then(() => {
+							apply(snapshot());
+							this.handleIntent(intent);
+						});
+						return;
+					}
 					if (session.phase !== 'set' || session.sideSwitching) return;
 					announced = false;
 					filledAll.push(...intent.filled);
@@ -322,7 +338,9 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 					if (session.phase !== 'rest') return;
 					flash('GO');
 					sounds?.play('keyword');
-					void session.skipRest();
+					startP = session.skipRest().finally(() => {
+						startP = null;
+					});
 					return;
 				}
 				case 'start_hold': {

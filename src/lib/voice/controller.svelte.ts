@@ -95,6 +95,8 @@ export interface VoiceController {
 	stop(): void;
 	resume(): Promise<void>;
 	setPhase(phase: VoicePhase, opts?: SetPhaseOptions): void;
+	/** Rest: opens or closes the « un » that starts the set (past zero, or the last 10 s). */
+	setRestStart(open: boolean): void;
 	/** Advances time-based logic; called by an internal interval, exposed for tests. */
 	tick(): void;
 	/** Restart the recognition measures (start of a voice test). */
@@ -441,6 +443,9 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 				void this.resume();
 		},
 		tick,
+		setRestStart(open) {
+			session.setRestStart(open);
+		},
 		resetStats() {
 			stepsRecognized = 0;
 			stepsTotal = 0;

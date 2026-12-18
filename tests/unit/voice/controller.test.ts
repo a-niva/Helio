@@ -56,6 +56,7 @@ describe('controller + FakeEngine reproduce the fixtures', () => {
 		});
 		await c.start();
 		c.setPhase(f.phase);
+		c.setRestStart(!!f.restStart);
 		for (const e of f.events) {
 			clock = e.t;
 			engine.emit(e.text, e.final);

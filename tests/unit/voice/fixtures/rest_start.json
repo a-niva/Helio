@@ -1,0 +1,124 @@
+[
+	{
+		"name": "rest start: un past zero starts the set and counts rep 1",
+		"phase": "rest",
+		"restStart": true,
+		"phaseEnd": "set",
+		"events": [
+			{
+				"text": "un",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "skip_rest"
+			},
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			}
+		],
+		"count": 1
+	},
+	{
+		"name": "rest start: un then deux keeps counting",
+		"phase": "rest",
+		"restStart": true,
+		"phaseEnd": "set",
+		"events": [
+			{
+				"text": "un",
+				"final": false,
+				"t": 0
+			},
+			{
+				"text": "un deux",
+				"final": true,
+				"t": 900
+			}
+		],
+		"intents": [
+			{
+				"type": "skip_rest"
+			},
+			{
+				"type": "count",
+				"n": 1,
+				"filled": []
+			},
+			{
+				"type": "count",
+				"n": 2,
+				"filled": []
+			}
+		],
+		"count": 2
+	},
+	{
+		"name": "rest start: un with 1:00 left is ignored",
+		"phase": "rest",
+		"restStart": false,
+		"phaseEnd": "rest",
+		"events": [
+			{
+				"text": "un",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "rest start: trois is ignored during the rest",
+		"phase": "rest",
+		"restStart": true,
+		"phaseEnd": "rest",
+		"events": [
+			{
+				"text": "trois",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "rest start: a weak word is ignored",
+		"phase": "rest",
+		"restStart": true,
+		"phaseEnd": "rest",
+		"events": [
+			{
+				"text": "hein",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [],
+		"count": 0
+	},
+	{
+		"name": "rest start: go still skips the rest alone",
+		"phase": "rest",
+		"restStart": true,
+		"phaseEnd": "idle",
+		"events": [
+			{
+				"text": "go",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "skip_rest"
+			}
+		],
+		"count": 0
+	}
+]
