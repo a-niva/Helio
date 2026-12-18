@@ -8,6 +8,7 @@ export type Step = 1 | 2 | 3 | 4;
 export const DURATIONS = [20, 30, 45, 60] as const;
 export type Duration = (typeof DURATIONS)[number];
 
+export const WEEK_SHORT = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'] as const;
 export const WEEK_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const;
 export const WEEK_NAMES = [
 	'lundi',

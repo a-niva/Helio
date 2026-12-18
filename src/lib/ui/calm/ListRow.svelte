@@ -8,7 +8,7 @@
     chevron?   trailing ›, default true for href/onclick rows
     trailing?  snippet replacing value/chevron (switch, chip, small button)
     wrap?      let the title wrap (default false)
-    testid?, label? (accessible name override)
+    testid?, label? (accessible name override), subTestid? (test id on the sub line)
   Min height 56 px, 1 px --line rule below. The pressed overlay comes from press.css.
 -->
 <script lang="ts">
@@ -25,7 +25,8 @@
 		trailing,
 		wrap = false,
 		testid,
-		label
+		label,
+		subTestid
 	}: {
 		title: string;
 		sub?: string;
@@ -37,6 +38,7 @@
 		wrap?: boolean;
 		testid?: string;
 		label?: string;
+		subTestid?: string;
 	} = $props();
 
 	const interactive = $derived(!!href || !!onclick);
@@ -46,7 +48,7 @@
 {#snippet inner()}
 	<span class="lr-text">
 		<span class="lr-title" class:lr-wrap={wrap}>{title}</span>
-		{#if sub}<span class="lr-sub">{sub}</span>{/if}
+		{#if sub}<span class="lr-sub" data-testid={subTestid}>{sub}</span>{/if}
 	</span>
 	{#if trailing}
 		<span class="lr-trail">{@render trailing()}</span>

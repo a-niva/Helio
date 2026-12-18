@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Sheet } from '$lib/ui';
+	import { Button, ListRow, Sheet, Zone } from '$lib/ui';
 	import { getSessionController, planGroups, type PlanRow } from '$lib/session';
 
 	const ctrl = getSessionController();
@@ -10,15 +10,23 @@
 			: { done: [], current: [], todo: [], skipped: [] }
 	);
 
+	// The current group has no zone label: its row carries the « En cours » tag.
 	const SECTIONS = [
 		{ key: 'done', title: 'Fait' },
-		{ key: 'current', title: 'En cours' },
+		{ key: 'current', title: undefined },
 		{ key: 'todo', title: 'À venir' },
 		{ key: 'skipped', title: 'Passé' }
 	] as const;
 
 	function go(row: PlanRow) {
 		void ctrl.goToBlock(row.blockId).then(() => (ctrl.planOpen = false));
+	}
+
+	function sub(r: PlanRow): string {
+		if (r.status === 'done')
+			return `Fait · ${r.setCount}\u00a0${r.setCount > 1 ? 'séries' : 'série'}`;
+		if (r.status === 'skipped') return 'Passé';
+		return r.detail;
 	}
 </script>
 
@@ -27,21 +35,28 @@
 		{#each SECTIONS as sec (sec.key)}
 			{@const rows = groups[sec.key]}
 			{#if rows.length > 0}
-				<div class="label sec" data-testid={`plan-${sec.key}`}>{sec.title}</div>
-				<ul>
+				<Zone label={sec.title} testid={`plan-${sec.key}`}>
 					{#each rows as r (r.blockId)}
-						<li class={r.status} data-testid="plan-row">
-							<div class="txt">
-								<b class="name">{r.name}</b>
-								{#if r.detail}<span class="sub">{r.detail}</span>{/if}
-							</div>
+						<div class="ps-line {r.status}" data-testid="plan-row">
 							{#if r.canGo}
-								<button type="button" class="act" onclick={() => go(r)}>Y aller</button>
+								<ListRow
+									title={r.name}
+									sub={sub(r)}
+									chevron={false}
+									label={`Y aller ${r.name}`}
+									onclick={() => go(r)}
+								/>
+							{:else if r.status === 'current'}
+								<ListRow title={r.name} sub={sub(r)}>
+									{#snippet trailing()}<span class="ps-tag">En cours</span>{/snippet}
+								</ListRow>
+							{:else}
+								<ListRow title={r.name} sub={sub(r)} />
 							{/if}
 							{#if r.status === 'todo' || r.status === 'current'}
 								<button
 									type="button"
-									class="act"
+									class="ps-btn"
 									aria-label={`Passer ${r.name}`}
 									onclick={() => void ctrl.skipExercise(null, r.blockId)}
 								>
@@ -50,20 +65,20 @@
 							{:else if r.status === 'skipped'}
 								<button
 									type="button"
-									class="act"
+									class="ps-btn"
 									aria-label={`Reprendre ${r.name}`}
 									onclick={() => void ctrl.resumeExercise(r.blockId)}
 								>
 									Reprendre
 								</button>
 							{/if}
-						</li>
+						</div>
 					{/each}
-				</ul>
+				</Zone>
 			{/if}
 		{/each}
-		<div class="more">
-			<Button variant="ghost" testid="plan-bonus" onclick={() => void ctrl.addBonusSet()}>
+		<div class="ps-more">
+			<Button variant="text" testid="plan-bonus" onclick={() => void ctrl.addBonusSet()}>
 				+ Série bonus
 			</Button>
 		</div>
@@ -71,56 +86,46 @@
 </Sheet>
 
 <style>
-	.sec {
-		margin-top: var(--s-4);
-		color: var(--dust-on-slab);
-	}
-	ul {
-		list-style: none;
-	}
-	li {
+	.ps-line {
 		display: flex;
 		align-items: center;
-		gap: var(--s-2);
-		min-height: var(--hit-session);
+		gap: var(--s-3);
 		border-bottom: 1px solid var(--line);
 	}
-	.txt {
+	.ps-line :global(.lr) {
 		flex: 1;
+		width: auto;
 		min-width: 0;
-		display: flex;
-		flex-direction: column;
+		min-height: var(--hit-session);
+		border-bottom: 0;
 	}
-	.name {
-		font: var(--t-body);
-		font-weight: 700;
-	}
-	.sub {
-		font: var(--t-small);
+	.ps-line.skipped :global(.lr-title) {
+		text-decoration: line-through;
 		color: var(--dust-on-slab);
 	}
-	li.skipped .name {
-		text-decoration: line-through;
-		opacity: 0.6;
-	}
-	li.current .name {
+	.ps-tag {
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
+		text-transform: uppercase;
 		color: var(--current);
 	}
-	.act {
+	.ps-btn {
+		flex: none;
 		min-width: var(--hit-session);
 		min-height: var(--hit-session);
-		padding: 0 var(--s-2);
-		font: 800 18px var(--f-num);
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-		text-decoration: underline;
-		text-underline-offset: var(--s-1);
+		padding: 0 var(--s-3);
+		border: 2px solid var(--line);
+		border-radius: var(--r-2);
+		color: var(--bone);
+		font: 600 16px var(--f-txt);
 	}
-	.act:focus-visible {
+	.ps-btn:focus-visible {
 		outline: 3px solid var(--coach);
-		outline-offset: -3px;
+		outline-offset: 2px;
 	}
-	.more {
+	.ps-more {
 		margin-top: var(--s-4);
+		display: flex;
+		justify-content: center;
 	}
 </style>

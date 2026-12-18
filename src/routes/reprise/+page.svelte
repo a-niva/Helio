@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { markSeen, readSeen, repriseDue, REPRISE } from '$lib/engagement';
 	import { getTodayStore } from '$lib/today';
-	import { Button, ExerciseRow, fmt } from '$lib/ui';
+	import { Button, ExerciseRow, Zone, fmt } from '$lib/ui';
 	import '$lib/today/l10.css';
 
 	const store = getTodayStore();
@@ -52,27 +52,26 @@
 			<div class="t-label top">{view.dateLabel}</div>
 			<h1 class="t-h1 title" data-testid="reprise-title">{REPRISE.title}</h1>
 			<p class="body" data-testid="reprise-body">{REPRISE.body}</p>
-			<div class="t-label list-label" data-testid="reprise-label">
-				{fmt(REPRISE.listLabel, { min: view.plan.estimatedMin })}
-			</div>
-			<div class="list" data-testid="reprise-list">
-				{#each view.rows.filter((r) => !r.removed) as r (r.blockId)}
-					<ExerciseRow
-						name={r.name}
-						scheme={r.scheme}
-						value={r.value}
-						muscle={r.muscle}
-						muscleIndex={r.muscleIndex}
-						coach={r.coach}
-					/>
-				{/each}
-			</div>
+			<Zone label={fmt(REPRISE.listLabel, { min: view.plan.estimatedMin })} testid="reprise-label">
+				<div data-testid="reprise-list">
+					{#each view.rows.filter((r) => !r.removed) as r (r.blockId)}
+						<ExerciseRow
+							name={r.name}
+							scheme={r.scheme}
+							value={r.value}
+							muscle={r.muscle}
+							muscleIndex={r.muscleIndex}
+							coach={r.coach}
+						/>
+					{/each}
+				</div>
+			</Zone>
 		</main>
 		<div class="dock">
 			<Button size="xl" testid="reprise-go" disabled={store.starting} onclick={go}>
 				{REPRISE.go}
 			</Button>
-			<Button variant="text" testid="reprise-back" onclick={back}>{REPRISE.back}</Button>
+			<Button variant="ghost" testid="reprise-back" onclick={back}>{REPRISE.back}</Button>
 		</div>
 	</div>
 {/if}
@@ -94,19 +93,16 @@
 		padding-top: var(--s-4);
 	}
 	.title {
-		margin-top: var(--s-5);
-		font-size: 64px;
-		max-width: 5.5em;
+		margin-top: var(--s-4);
+		max-width: 7em;
 	}
 	.body {
 		margin-top: var(--s-4);
 		font: var(--t-body);
 	}
-	.list-label {
-		margin-top: var(--s-6);
-	}
-	.list {
-		margin-top: var(--s-2);
+	.body {
+		color: var(--dust);
+		margin-bottom: var(--s-6);
 	}
 	.dock {
 		flex: none;
