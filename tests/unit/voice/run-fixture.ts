@@ -15,12 +15,15 @@ export interface Fixture {
 	intents: VoiceIntent[];
 	count: number;
 	phaseEnd?: VoicePhase;
+	/** Rest only: the « un » start window is open. */
+	restStart?: boolean;
 }
 
 /** `repeatPartials`: feed every provisional result twice (idempotence check). */
 export function runFixture(f: Fixture, repeatPartials = false) {
 	const session = createVoiceSession({ personal: f.personal });
 	session.setPhase(f.phase, 0);
+	session.setRestStart(!!f.restStart);
 	const intents: VoiceIntent[] = [];
 	for (const e of f.events) {
 		intents.push(...session.feed(e.text, e.final, e.t).intents);

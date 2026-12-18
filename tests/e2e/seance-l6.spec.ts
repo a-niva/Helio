@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { EXERCISES } from '../../src/lib/catalog/exercises';
-import { fmt, LEXICON_RULES, STR } from '../../src/lib/ui/strings.fr';
+import { LEXICON_RULES, STR } from '../../src/lib/ui/strings.fr';
 import {
 	doSet,
 	doSets,
@@ -45,9 +45,7 @@ test('6-2 et 6-3 validation puis annulation', async ({ page }) => {
 	await startCompact(page);
 	await done(page).click();
 	await expect(page.getByTestId('rest-hand')).toBeVisible();
-	await expect(page.getByTestId('toast')).toContainText(
-		fmt(STR['L-08'].text, { set: 1, reps: 12 })
-	);
+	await expect(page.getByTestId('toast')).toContainText(STR.REST.saved);
 	expect(await journal(page, 'SetLogged')).toHaveLength(1);
 	await progress(page, 0, 3, 1);
 	await page.getByTestId('toast-undo').click();
@@ -109,8 +107,8 @@ test('6-7 transition entre exercices', async ({ page }) => {
 	await expect(s.getByTestId('next-take')).toContainText('1 haltère');
 	await expect(s.getByTestId('rest-timer')).toHaveText(/^\d:\d\d$/);
 	const total = await s.getByTestId('rest-timer').textContent();
-	await page.getByTestId('rest-plus').click();
-	await expect(s.getByTestId('rest-timer')).not.toHaveText(total ?? '');
+	await expect(page.getByTestId('rest-skip')).toHaveText('Démarrer maintenant');
+	expect(total).toMatch(/^\d:\d\d$/);
 });
 
 test('S23 tient en 360 × 780 : la réserve reste au-dessus du bandeau d’annulation', async ({

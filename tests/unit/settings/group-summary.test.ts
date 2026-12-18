@@ -9,7 +9,7 @@ describe('groupSummary', () => {
 		expect(groupSummary('affichage', s(), 'dark')).toBe('Sombre · chiffres énormes');
 		expect(groupSummary('voix', s(), 'dark')).toBe('Voix active · moteur hors ligne');
 		expect(groupSummary('sons', s(), 'dark')).toBe('Sons moyens · vibrations actives');
-		expect(groupSummary('seance', s(), 'dark')).toBe('Repos appris · enchaîne tout seul');
+		expect(groupSummary('seance', s(), 'dark')).toBe('Repos appris · enchaînement manuel');
 		expect(groupSummary('coach', s(), 'dark')).toBe('Coach · progression standard');
 		expect(groupSummary('engagement', s(), 'dark')).toBe('3 séances par semaine · rappels coupés');
 	});

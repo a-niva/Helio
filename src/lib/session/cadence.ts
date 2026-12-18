@@ -147,7 +147,32 @@ export function rhythmSentence(
 	return `${text} ${tail}`;
 }
 
-export const rhythmLabel = (reps: number) => `RYTHME · ${reps} REPS`;
+/** The two short pieces of the block: the key figure (header, right) and one line under it. */
+export function rhythmParts(
+	secs: readonly number[],
+	usual: readonly UsualPoint[] | null
+): { figure: string; line: string } {
+	const r = slowdown(secs);
+	if (r === null) return { figure: '', line: `Environ ${decimal(median(secs))}${NBSP}s par rep.` };
+	const figure =
+		r >= SLOW_THRESHOLD
+			? `+${roundTo5(r * 100)}${NBSP}% sur la fin`
+			: r <= -SLOW_THRESHOLD
+				? `−${roundTo5(-r * 100)}${NBSP}% sur la fin`
+				: 'régulier';
+	const u = usual ? usualSlowdown(usual, secs.length + 1) : null;
+	if (u === null) return { figure, line: '' };
+	const gap = r - u;
+	const line =
+		gap > USUAL_POINTS
+			? 'Plus que d’habitude.'
+			: gap < -USUAL_POINTS
+				? 'Moins que d’habitude.'
+				: 'Comme d’habitude.';
+	return { figure, line };
+}
+
+export const rhythmLabel = () => 'RYTHME';
 
 export interface RhythmView {
 	reps: number;
@@ -155,6 +180,8 @@ export interface RhythmView {
 	baseline: number;
 	usual: { rep: number; y: number }[] | null;
 	sentence: string;
+	figure: string;
+	line: string;
 	label: string;
 }
 
@@ -174,6 +201,7 @@ export function rhythmView(
 		baseline,
 		usual: usual ? usual.map((u) => ({ rep: u.rep, y: u.sec })) : null,
 		sentence: rhythmSentence(secs, usual),
-		label: rhythmLabel(c.repOffsetsMs.length)
+		...rhythmParts(secs, usual),
+		label: rhythmLabel()
 	};
 }

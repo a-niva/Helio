@@ -79,7 +79,8 @@ function rig() {
 			setPhase(p: VoicePhase, o) {
 				phases.push(o?.keepCount ? `${p}+keep` : p);
 				vs.setPhase(p, t, o);
-			}
+			},
+			setRestStart: (open) => vs.setRestStart(open)
 		},
 		sounds: { play: (id) => void sounds.push(id) },
 		now: () => t,
@@ -360,6 +361,49 @@ describe('stop and the correction window', () => {
 });
 
 describe('rest', () => {
+	function restPast(remaining: number) {
+		const r = rig();
+		r.session.phase = 'rest';
+		r.session.canCorrect = false;
+		r.session.restRemainingS = remaining;
+		r.session.lastSet = {
+			eventId: 'e1',
+			blockId: 'b1',
+			setIndex: 1,
+			result: { mode: 'load_reps', reps: 8 }
+		};
+		r.session.skipRest = async () => {
+			r.session.calls.push('skipRest');
+			r.session.phase = 'set';
+			r.session.draft = { reps: null };
+			r.session.current = { block: { blockId: 'b1' }, setIndex: 2 };
+			return true;
+		};
+		r.bridge.sync();
+		return r;
+	}
+
+	it('"un" past zero starts the set and counts rep 1', async () => {
+		const r = restPast(-20);
+		r.say('un', true);
+		await vi.waitFor(() => expect(r.bridge.state.count).toBe(1));
+		expect(r.session.calls).toEqual(['skipRest']);
+		expect(r.session.draft.reps).toBe(1);
+		expect(r.phases.at(-1)).toBe('set');
+		r.say('deux', false);
+		expect(r.bridge.state.count).toBe(2);
+	});
+
+	it('"un" with 1:00 left or another number is ignored', () => {
+		const r = restPast(60);
+		r.say('un', true);
+		r.say('trois', true);
+		expect(r.session.calls).toEqual([]);
+		const q = restPast(5);
+		q.say('trois', true);
+		expect(q.session.calls).toEqual([]);
+	});
+
 	it('"stop" and "go" skip the rest, once the window has closed', () => {
 		const r = rig();
 		r.bridge.sync();

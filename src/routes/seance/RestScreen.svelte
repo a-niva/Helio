@@ -45,13 +45,19 @@
 	const remaining = $derived(ctrl.restRemainingS);
 	const total = $derived(ctrl.restTotalS);
 	const over = $derived(remaining < 0);
+	const atZero = $derived(remaining <= 0);
+	const longPause = $derived(remaining <= -300);
 	const ending = $derived(remaining >= 0 && remaining <= 10);
 	const time = $derived(over ? `+${formatDuration(-remaining)}` : formatDuration(remaining));
 	const elapsed = $derived(total > 0 ? 1 - remaining / total : 0);
 	const sub = $derived(
-		ctrl.restNote
-			? `repos ${ctrl.restNote} ${formatDuration(total)}`
-			: `sur ${formatDuration(total)}`
+		atZero
+			? longPause
+				? STR.REST.captionLong
+				: STR.REST.caption
+			: ctrl.restNote
+				? `repos ${ctrl.restNote} ${formatDuration(total)}`
+				: `sur ${formatDuration(total)}`
 	);
 	// Same cqi cap as the posed timer (RestRing): the ghost cells of the string fit 96 % of the width.
 	const fit = $derived(
@@ -78,6 +84,7 @@
 	<div class="rs" class:rs-transition={ctrl.inTransition} class:rs-chart={!!rv}>
 		<HourglassFill fraction={elapsed} />
 		<SessionHeader />
+		<div class="rs-rule" class:rs-rule-on={atZero} data-testid="rest-rule" aria-hidden="true"></div>
 		<div class="scroll rs-body" data-testid={ctrl.inTransition ? 'transition-screen' : 'rest-hand'}>
 			<!-- 1. Correction of the set just logged -->
 			{#if canFix && last}
@@ -113,6 +120,9 @@
 
 			<!-- 2. Giant timer on its ghost segments, in the top third -->
 			<div class="rs-clock">
+				<span class="label rs-label" data-testid="rest-label">
+					{atZero ? STR.REST.labelOver : STR.REST.label}
+				</span>
 				<div
 					class="rs-timer"
 					class:rs-ok={ending}
@@ -120,15 +130,21 @@
 					style:view-transition-name={VT_NAMES.heroNumber}
 					style:--rs-fit={`${fit}cqi`}
 					role="timer"
-					aria-label={`Repos : ${time} restant sur ${formatDuration(total)}`}
+					aria-label={over
+						? `Repos : ${time} après le temps prévu de ${formatDuration(total)}`
+						: `Repos : ${time} restant sur ${formatDuration(total)}`}
 					data-testid="rest-timer"
 					data-ending={ending}
 				>
-					{#key remaining}<span class="rs-digits" class:rs-pulse={ending && remaining > 0}>
+					{#key remaining}<span
+							class="rs-digits"
+							class:rs-pulse={ending && remaining > 0}
+							class:rs-zero={remaining === 0}
+						>
 							<GhostDigits text={time} />
 						</span>{/key}
 				</div>
-				<p class="rs-sub">{sub}</p>
+				<p class="rs-sub" data-testid="rest-sub">{sub}</p>
 			</div>
 
 			<!-- 2b. Rhythm of the set just counted by voice (L9, spec 07): 120 px timer above it -->
@@ -138,8 +154,13 @@
 					aria-label={`${rv.label}. ${rv.sentence}`}
 					data-testid="rhythm-block"
 				>
-					<span class="label">{rv.label}</span>
-					<p class="rs-rhythm-s" data-testid="rhythm-sentence">{rv.sentence}</p>
+					<div class="rs-rh-head">
+						<span class="label">{rv.label}</span>
+						{#if rv.figure}<span class="rs-rh-fig" data-testid="rhythm-figure">
+								{rv.figure}
+							</span>{/if}
+					</div>
+					{#if rv.line}<p class="rs-rh-line" data-testid="rhythm-sentence">{rv.line}</p>{/if}
 					<RhythmChart
 						points={rv.points}
 						baseline={rv.baseline}
@@ -196,21 +217,17 @@
 		</div>
 
 		<!-- 6. The band of the undo banner (fixed at --toast-bottom): reserved, never covered content -->
-		<div class="rs-slot" aria-hidden="true"></div>
+		<div class="rs-slot" class:on={!!ctrl.notice} aria-hidden="true"></div>
 
-		<!-- 7. Dock: all outlined, no yellow during the rest -->
+		<!-- 7. Dock: one action, outlined, yellow once the planned time is reached -->
 		<div class="dock rs-dock">
-			<Button variant="ghost" testid="rest-minus" onclick={() => void ctrl.extendRest(-15)}>
-				−15&nbsp;s
+			<Button
+				variant={atZero ? 'primary' : 'ghost'}
+				testid="rest-skip"
+				onclick={() => void ctrl.startFromRest()}
+			>
+				{atZero ? STR.REST.startNow : STR.REST.startEarly}
 			</Button>
-			<Button variant="ghost" testid="rest-plus" onclick={() => void ctrl.extendRest(30)}>
-				+30&nbsp;s
-			</Button>
-			<div class="rs-skip">
-				<Button variant="ghost" testid="rest-skip" onclick={() => void ctrl.skipRest()}>
-					Passer
-				</Button>
-			</div>
 		</div>
 	</div>
 {/if}
@@ -269,8 +286,28 @@
 	.rs-timer.rs-ok {
 		color: var(--ok);
 	}
-	.rs-timer.rs-over {
+	/* Past zero: digits stay bone, only the « + » is dust */
+	.rs-over :global(.gd-live .gd-c[data-g='+'] > span) {
 		color: var(--dust);
+	}
+	.rs-label {
+		margin-bottom: var(--s-1);
+	}
+	/* the planned time is reached: a 2 px rule under the header, nothing animated */
+	.rs-rule {
+		flex: none;
+		height: 2px;
+	}
+	.rs-rule-on {
+		background: var(--bone);
+	}
+	.rs-zero {
+		animation: rs-zero var(--d-4) var(--e-out);
+	}
+	@keyframes rs-zero {
+		40% {
+			transform: scale(1.06);
+		}
 	}
 	.rs-digits {
 		display: inline-block;
@@ -285,7 +322,8 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.rs-pulse {
+		.rs-pulse,
+		.rs-zero {
 			animation: none;
 		}
 	}
@@ -296,7 +334,7 @@
 	}
 	/* The chart compresses the clock like S23: 120 px timer, tighter spacing */
 	.rs-chart .rs-clock {
-		padding: var(--s-1) 0 var(--s-2);
+		padding: var(--s-1) 0 var(--s-5);
 	}
 	.rs-chart .rs-timer {
 		font-size: min(120px, var(--rs-fit, 40cqi));
@@ -307,24 +345,35 @@
 	.rs-chart .rs-q {
 		margin-top: var(--s-3);
 	}
+	/* Groups are 24 px apart, 8 px inside; the plot takes the height that is left */
 	.rs-rhythm {
+		flex: 1;
+		min-height: 0;
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-1);
-		padding: var(--s-2) 0;
-		border-top: var(--b-1) solid var(--line);
+		gap: var(--s-2);
+		margin-bottom: var(--s-5);
 	}
-	.rs-rhythm-s {
+	.rs-rh-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.rs-rh-fig {
+		font: var(--t-h2);
+		white-space: nowrap;
+	}
+	.rs-rh-line {
 		font: var(--t-small);
-		min-height: 2.8em;
+		color: var(--dust);
 	}
 	.rs-next {
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-1);
-		padding: var(--s-3) 0;
+		padding: var(--s-3) 0 0;
 		border-top: var(--b-1) solid var(--line);
-		border-bottom: var(--b-1) solid var(--line);
 	}
 	.rs-next-row {
 		display: flex;
@@ -362,7 +411,16 @@
 	/* toast top (--toast-bottom + its 56 px) minus the dock (s-3 + 56 px + s-5) */
 	.rs-slot {
 		flex: none;
+		height: 0;
+		transition: height var(--d-3) var(--e-out);
+	}
+	.rs-slot.on {
 		height: calc(var(--toast-bottom) - var(--s-3) - var(--s-5));
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.rs-slot {
+			transition: none;
+		}
 	}
 	/* S23 compresses to fit 360 × 780: a 120 px timer and tighter spacing (S07 keeps 150 px) */
 	.rs-transition .rs-clock {
@@ -376,14 +434,5 @@
 	}
 	.rs-transition .rs-q {
 		margin-top: var(--s-3);
-	}
-	.dock.rs-dock {
-		flex-direction: row;
-	}
-	.dock.rs-dock > :global(.btn) {
-		flex: 1;
-	}
-	.rs-skip {
-		flex: 1.4;
 	}
 </style>
