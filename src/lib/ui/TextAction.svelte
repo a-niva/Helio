@@ -24,6 +24,7 @@
 </script>
 
 {#if href}
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass an already resolved href -->
 	<a class="ta-root ta-{tone} ta-{align}" {href} data-testid={testid} {onclick}>{label}</a>
 {:else}
 	<button type="button" class="ta-root ta-{tone} ta-{align}" data-testid={testid} {onclick}>
