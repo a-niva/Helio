@@ -261,6 +261,7 @@
 		display: flex;
 		gap: var(--s-1);
 		padding: 0 var(--pad);
+		margin-bottom: var(--s-5);
 	}
 	.prog i {
 		flex: 1;
