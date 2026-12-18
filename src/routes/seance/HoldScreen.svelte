@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { GhostDigits, HoldTimer, HoldToConfirm, Posture } from '$lib/ui';
+	import { FitTitle, GhostDigits, HoldTimer, HoldToConfirm, Posture } from '$lib/ui';
 	import { VT_NAMES } from '$lib/ui/motion';
 	import { formatDuration } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
@@ -42,9 +42,9 @@
 		<VoiceBanner />
 		<div class="body" data-testid="hold-screen">
 			<div class="head">
-				<span class="title name" style:view-transition-name={VT_NAMES.exerciseTitle}>
-					{cur.name}
-				</span>
+				<div class="name" style:view-transition-name={VT_NAMES.exerciseTitle}>
+					<FitTitle text={cur.name} testid="hold-title" />
+				</div>
 				<span class="data">Série {cur.setIndex + 1}/{cur.setCount}</span>
 			</div>
 			{#if ctrl.unilateral}
@@ -124,11 +124,6 @@
 	}
 	.name {
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		font: var(--t-ctx);
-		text-transform: uppercase;
 	}
 	.ctx {
 		font: var(--t-ctx);

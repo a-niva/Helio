@@ -4,6 +4,7 @@
 	 * its name as a 28 px section title, what to pick up, the target in 28 px digits and the
 	 * existing plate diagram when the load changes. Timer, reserve and dock belong to RestScreen.
 	 */
+	import { FitTitle } from '$lib/ui';
 	import { VT_NAMES } from '$lib/ui/motion';
 	import { STR, fmt } from '$lib/ui/strings.fr';
 	import {
@@ -37,13 +38,9 @@
 	<section class="ts" aria-label="Exercice suivant">
 		<span class="label">Ensuite · série {cur.setIndex + 1}/{cur.setCount}</span>
 		<div class="ts-head" bind:clientWidth={headW}>
-			<h2
-				class="ts-name"
-				data-testid="next-name"
-				style:view-transition-name={VT_NAMES.exerciseTitle}
-			>
-				{cur.name}
-			</h2>
+			<div class="ts-name" style:view-transition-name={VT_NAMES.exerciseTitle}>
+				<FitTitle text={cur.name} level={2} max={32} min={28} testid="next-name" />
+			</div>
 			{#if takeInline}<p class="ts-take m-fade" data-testid="next-take">{takeText}</p>{/if}
 			<span class="ts-probe-box" aria-hidden="true">
 				<span class="ts-probe" bind:clientWidth={probeW}>
@@ -110,7 +107,7 @@
 		white-space: nowrap;
 	}
 	.ts-probe-name {
-		font: var(--t-h2);
+		font: 800 32px/1 var(--f-num);
 		text-transform: uppercase;
 	}
 	.ts-probe-take {
@@ -118,9 +115,6 @@
 	}
 	.ts-name {
 		min-width: 0;
-		font: var(--t-h2);
-		text-transform: uppercase;
-		overflow-wrap: anywhere;
 	}
 	.ts-take {
 		flex: none;
