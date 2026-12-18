@@ -170,7 +170,7 @@ export const SETTING_GROUPS: GroupDef[] = [
 				unit: 's',
 				when: { key: 'session.rest', equals: 'fixed' }
 			},
-			{ kind: 'toggle', key: 'session.autoAdvance', label: 'Enchaîner après le repos' },
+			{ kind: 'toggle', key: 'session.autoAdvance', label: 'Démarrer la série automatiquement à la fin du repos' },
 			{ kind: 'toggle', key: 'session.autoPosture', label: 'Bascule posé / en main automatique' },
 			{ kind: 'toggle', key: 'session.notify', label: NOTIFY_STR.settings.sessionLabel },
 			{

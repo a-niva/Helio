@@ -199,7 +199,7 @@ describe('correct', () => {
 });
 
 describe('rest', () => {
-	it('skip writes RestEnded(skipped) and moves on', async () => {
+	it('an early start writes RestEnded(skipped: false) with the real time and moves on', async () => {
 		const c = await started();
 		await c.validate();
 		advance(12_000);
@@ -207,25 +207,33 @@ describe('rest', () => {
 		const ev = (await journal.allEvents()).at(-1);
 		expect(ev).toMatchObject({
 			type: 'RestEnded',
-			payload: { plannedS: 75, actualS: 12, skipped: true }
+			payload: { plannedS: 75, actualS: 12, skipped: false }
 		});
 		expect(c.phase).toBe('set');
 	});
 
-	it('extends and shortens', async () => {
+	it('has no way to add time to a rest', async () => {
 		const c = await started();
 		await c.validate();
-		await c.extendRest(30);
-		expect(c.restTotalS).toBe(105);
-		await c.extendRest(-15);
-		expect(c.restTotalS).toBe(90);
-		expect(c.restRemainingS).toBe(90);
-		advance(30_000);
-		c.tick();
-		expect(c.restRemainingS).toBe(60);
+		expect('extendRest' in c).toBe(false);
+		expect(c.restTotalS).toBe(75);
 	});
 
-	it('ends naturally with RestEnded and a sound', async () => {
+	it('cuts the rest with skipped: true when the exercise is skipped', async () => {
+		const c = await started();
+		await c.validate();
+		advance(5000);
+		expect(await c.skipExercise(null)).toBe(true);
+		const ev = (await journal.allEvents()).filter((e) => e.type === 'RestEnded').at(-1);
+		expect(ev).toMatchObject({ payload: { skipped: true, actualS: 5 } });
+		expect(c.phase).not.toBe('rest');
+	});
+
+	it('ends by itself at zero when autoAdvance is on, with a sound', async () => {
+		await journal.append({
+			type: 'SettingChanged',
+			payload: { key: 'session.autoAdvance', value: true }
+		});
 		const play = vi.fn();
 		const pulse = vi.fn();
 		const c = await mk({
@@ -249,17 +257,59 @@ describe('rest', () => {
 		expect(pulse).toHaveBeenCalledWith('rest_end');
 	});
 
-	it('goes over without advancing when autoAdvance is off', async () => {
-		await journal.append({
-			type: 'SettingChanged',
-			payload: { key: 'session.autoAdvance', value: false }
+	it('goes over without advancing by default and signals zero once', async () => {
+		const play = vi.fn();
+		const pulse = vi.fn();
+		const c = await mk({
+			device: { sounds: { play, enabled: true }, haptics: { pulse, enabled: true } }
 		});
-		const c = await started();
+		await c.startDemo();
 		await c.validate();
-		advance(80_000);
+		advance(75_000);
 		c.tick();
 		expect(c.phase).toBe('rest');
-		expect(c.restRemainingS).toBe(-5);
+		expect(play).toHaveBeenCalledWith('rest_end');
+		expect(c.restEndSignal).toBe(1);
+		advance(42_000);
+		c.tick();
+		advance(1000);
+		c.tick();
+		expect(c.restRemainingS).toBe(-43);
+		expect(play.mock.calls.filter((x) => x[0] === 'rest_end')).toHaveLength(1);
+		expect(pulse.mock.calls.filter((x) => x[0] === 'rest_end')).toHaveLength(1);
+		expect(c.restEndSignal).toBe(1);
+	});
+
+	it('writes the real elapsed time, overtime included, at a start at +3:00', async () => {
+		const c = await started();
+		await c.validate();
+		advance(255_000);
+		c.tick();
+		expect(c.restRemainingS).toBe(-180);
+		await c.startFromRest();
+		const ev = (await journal.allEvents()).at(-1);
+		expect(ev).toMatchObject({
+			type: 'RestEnded',
+			payload: { plannedS: 75, actualS: 255, skipped: false }
+		});
+		expect(c.phase).toBe('set');
+	});
+
+	it('does not count the paused time in the rest', async () => {
+		const c = await started();
+		await c.validate();
+		advance(10_000);
+		c.tick();
+		c.pause();
+		advance(60_000);
+		c.tick();
+		c.resume();
+		advance(5000);
+		c.tick();
+		await c.startFromRest();
+		expect((await journal.allEvents()).at(-1)).toMatchObject({
+			payload: { actualS: 15, skipped: false }
+		});
 	});
 
 	it('follows the fixed rest setting', async () => {
@@ -408,7 +458,6 @@ describe('resume after reload', () => {
 	it('rebuilds a running rest from the journal', async () => {
 		const first = await started();
 		await first.validate();
-		await first.extendRest(0);
 		advance(20_000);
 		first.detach();
 		const second = await mk();
@@ -421,6 +470,10 @@ describe('resume after reload', () => {
 	});
 
 	it('settles a rest that ended while the page was closed, silently', async () => {
+		await journal.append({
+			type: 'SettingChanged',
+			payload: { key: 'session.autoAdvance', value: true }
+		});
 		const play = vi.fn();
 		const first = await started();
 		await first.validate();

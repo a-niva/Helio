@@ -96,13 +96,13 @@ describe('sounds and haptics', () => {
 		expect(pulsed).toEqual(['validate', 'cancel']);
 	});
 
-	it('rest end: rest_end sound, rest_end haptic, veil signal', async () => {
+	it('zero of the rest: rest_end sound, rest_end haptic, veil signal, no phase change', async () => {
 		const c = await mk();
 		await c.validate();
 		played.length = 0;
 		advance(76_000);
 		c.tick();
-		await vi.waitFor(() => expect(c.phase).toBe('set'));
+		expect(c.phase).toBe('rest');
 		expect(played).toContain('rest_end');
 		expect(pulsed).toContain('rest_end');
 		expect(c.restEndSignal).toBe(1);
@@ -275,8 +275,6 @@ describe('transition between exercises (N-02)', () => {
 		expect(base).toBeGreaterThan(0);
 		expect(c.inTransition).toBe(true);
 		expect(c.restTotalS).toBe(exerciseById('push-up')!.defaultRestS + TRANSITION_REST_BONUS_S);
-		await c.extendRest(15);
-		expect(c.restTotalS).toBe(exerciseById('push-up')!.defaultRestS + TRANSITION_REST_BONUS_S + 15);
 	});
 });
 

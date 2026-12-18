@@ -50,7 +50,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	session: {
 		rest: 'learned',
 		fixedRestS: 90,
-		autoAdvance: true,
+		autoAdvance: false,
 		autoPosture: true,
 		holdCountdownS: 3,
 		loadDisplay: 'per_implement'
