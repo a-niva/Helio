@@ -328,6 +328,10 @@ export interface MainChange {
 	exerciseName: string;
 	/** "Plus lourd : Squat gobelet, +2 kg" */
 	text: string;
+	/** The sentence without its delta ("Plus lourd : Squat gobelet"), shown beside the badge. */
+	lead: string;
+	/** The delta alone ("+2 kg", "+2 reps"), shown in a CoachBadge. */
+	badge: string;
 }
 
 function loadKg(l: Load): number | null {
@@ -360,13 +364,17 @@ export function mainChange(items: readonly ChangeInput[]): MainChange | null {
 		return {
 			kind: 'load',
 			exerciseName: load.it.name,
-			text: `Plus lourd\u00a0: ${load.it.name}, +${fmtKg(load.diff)}`
+			text: `Plus lourd\u00a0: ${load.it.name}, +${fmtKg(load.diff)}`,
+			lead: `Plus lourd\u00a0: ${load.it.name}`,
+			badge: `+${fmtKg(load.diff)}`
 		};
 	if (reps)
 		return {
 			kind: 'reps',
 			exerciseName: reps.it.name,
-			text: `Plus de reps\u00a0: ${reps.it.name}, +${reps.diff}\u00a0${reps.diff > 1 ? 'reps' : 'rep'}`
+			text: `Plus de reps\u00a0: ${reps.it.name}, +${reps.diff}\u00a0${reps.diff > 1 ? 'reps' : 'rep'}`,
+			lead: `Plus de reps\u00a0: ${reps.it.name}`,
+			badge: `+${reps.diff}\u00a0${reps.diff > 1 ? 'reps' : 'rep'}`
 		};
 	return null;
 }
