@@ -27,7 +27,7 @@
 </script>
 
 {#if href}
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass an already resolved href -->
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass an already resolved href -->
 	<a
 		class="ta-root ta-{tone} ta-{align}"
 		{href}
@@ -37,6 +37,7 @@
 	>
 		{label}
 	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
 	<button
 		type="button"

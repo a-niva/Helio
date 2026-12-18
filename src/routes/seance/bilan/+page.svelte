@@ -87,7 +87,7 @@
 </script>
 
 {#if session && summary && view}
-	<div class="scroll" data-testid="bilan" data-variant={view.variant}>
+	<div class="scroll bl-scroll" data-testid="bilan" data-variant={view.variant}>
 		<div class="label bl-top">{session.plan.name} · {date}</div>
 		<h1 class="title bl-title" data-testid="bilan-title">{view.title}</h1>
 
@@ -158,6 +158,10 @@
 {/if}
 
 <style>
+	.bl-scroll {
+		display: flex;
+		flex-direction: column;
+	}
 	.bl-top {
 		padding-top: var(--s-4);
 	}
