@@ -1,6 +1,6 @@
 import type { Alternative, Exercise, Load, SwapReason } from '../../domain';
 import { affinities } from '../estimators/habits';
-import type { Env } from '../env';
+import { type Env, preferencePriors } from '../env';
 import { fmtLoad } from '../explain';
 import { clamp } from '../util';
 import { MUSCLE_LABEL, ZONE_LABEL, zonesOf } from '../zones';
@@ -43,7 +43,7 @@ export function alternatives(
 ): Alternative[] {
 	const orig = env.port.byId(exerciseId);
 	if (!orig) return [];
-	const aff = affinities(env.j);
+	const aff = affinities(env.j, preferencePriors(env));
 	let painZone = null as ReturnType<typeof zonesOf>[number] | null;
 	if (reason === 'pain') {
 		const recent = [...env.j.cautions]

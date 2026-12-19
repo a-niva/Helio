@@ -1,10 +1,11 @@
 import type { Equipment, Experience, Goal, NewEvent, Profile } from '$lib/domain';
 import { PREFERRED_DAYS_KEY, type WeekDay } from '$lib/domain/ext-l11';
+import { FAMILY_PREFS_KEY, type FamilyId, type FamilyPrefs } from '$lib/domain/ext-prefs';
 import { DEFAULT_SETTINGS } from '$lib/domain';
 import { draftToEquipment, emptyDraft, type EquipmentDraft } from './equipment-draft';
 
-export const STEP_COUNT = 4;
-export type Step = 1 | 2 | 3 | 4;
+export const STEP_COUNT = 5;
+export type Step = 1 | 2 | 3 | 4 | 5;
 export const DURATIONS = [20, 30, 45, 60] as const;
 export type Duration = (typeof DURATIONS)[number];
 
@@ -47,6 +48,7 @@ export interface Answers {
 	goal: Goal;
 	experience: Experience;
 	equipment: EquipmentDraft;
+	likes: FamilyPrefs;
 	days: WeekDay[];
 	minutes: Duration;
 }
@@ -57,6 +59,7 @@ export function defaultAnswers(): Answers {
 		goal: 'fitness',
 		experience: 'beginner',
 		equipment: emptyDraft(),
+		likes: {},
 		days: [0, 2, 4],
 		minutes: 45
 	};
@@ -64,6 +67,16 @@ export function defaultAnswers(): Answers {
 
 export function nextStep(step: Step): Step | null {
 	return step === STEP_COUNT ? null : ((step + 1) as Step);
+}
+
+/** Neutral -> likes -> avoids -> neutral. */
+export function cycleLike(likes: FamilyPrefs, id: FamilyId): FamilyPrefs {
+	const out = { ...likes };
+	const v = likes[id];
+	if (v === undefined) out[id] = 1;
+	else if (v === 1) out[id] = -1;
+	else delete out[id];
+	return out;
 }
 
 export function toggleDay(days: readonly WeekDay[], day: WeekDay): WeekDay[] {
@@ -93,6 +106,8 @@ export function onboardingEvents(a: Answers): NewEvent[] {
 			payload: { key: PREFERRED_DAYS_KEY, value: a.days.length > 0 ? a.days : [0, 2, 4] }
 		}
 	];
+	if (Object.keys(a.likes).length > 0)
+		events.push({ type: 'SettingChanged', payload: { key: FAMILY_PREFS_KEY, value: a.likes } });
 	if (profile.sessionsPerWeek !== DEFAULT_SETTINGS.engagement.weeklyGoal)
 		events.push({
 			type: 'SettingChanged',
@@ -105,7 +120,8 @@ export function answersFrom(
 	profile: Profile | null,
 	equipment: Equipment | null,
 	days: WeekDay[] | null,
-	draft: EquipmentDraft
+	draft: EquipmentDraft,
+	likes: FamilyPrefs = {}
 ): Answers {
 	const base = defaultAnswers();
 	if (!profile) return { ...base, equipment: draft };
@@ -117,6 +133,7 @@ export function answersFrom(
 		goal: profile.goal,
 		experience: profile.experience,
 		equipment: draft,
+		likes: { ...likes },
 		days: days ?? base.days,
 		minutes
 	};

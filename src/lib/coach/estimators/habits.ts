@@ -30,9 +30,15 @@ export function habits(j: Journal, now: number): Habits {
 	};
 }
 
-/** Affinity per exercise in [-1, 1] from what was done, swapped or skipped. */
-export function affinities(j: Journal): Map<string, number> {
-	const out = new Map<string, number>();
+/**
+ * Affinity per exercise in [-1, 1] from what was done, swapped or skipped,
+ * starting from `prior` (preferences declared at onboarding).
+ */
+export function affinities(
+	j: Journal,
+	prior: ReadonlyMap<string, number> = new Map()
+): Map<string, number> {
+	const out = new Map<string, number>(prior);
 	const add = (id: string, v: number) => out.set(id, (out.get(id) ?? 0) + v);
 	const seen = new Set<string>();
 	for (const s of j.sets) {

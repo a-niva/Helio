@@ -10,7 +10,7 @@ import { MUSCLES } from '../../domain';
 import type { PlanDetail } from '../../domain/ext-l5';
 import { affinities, habits } from '../estimators/habits';
 import { usefulRest } from '../estimators/rest';
-import { type Env, isBodyweightEx } from '../env';
+import { type Env, isBodyweightEx, preferencePriors } from '../env';
 import { MUSCLE_LABEL, ZONE_LABEL } from '../zones';
 import { DAY_MS, clamp, hash, weekStartOf } from '../util';
 import { applyGuards } from './guards';
@@ -146,7 +146,7 @@ export function planDetailed(
 	const fatigue = env.fatigue();
 	const dl = env.deload();
 	const week = weeklyVolume(env);
-	const aff = affinities(j);
+	const aff = affinities(j, preferencePriors(env));
 	const sessionsLeft = Math.max(1, env.profile.sessionsPerWeek - week.sessionsDone);
 
 	// Weekly volume targets (never more than ref + 1 per muscle).

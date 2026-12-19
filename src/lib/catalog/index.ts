@@ -9,4 +9,5 @@ export {
 	nearestAchievable,
 	loadValueKg
 } from './equipment';
+export { FAMILIES, familyOf, familyPrefs, preferencePrior, type Family } from './families';
 export { nextHarder, nextEasier, variantChain } from './variants';

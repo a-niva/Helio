@@ -289,6 +289,30 @@ describe('catalog ports', () => {
 	});
 });
 
+describe('declared preferences', () => {
+	it('an avoided family leaves the plan', () => {
+		const fam = (prefs: object): HelioEvent =>
+			({
+				id: 'p',
+				at: T0 - 1,
+				type: 'SettingChanged',
+				payload: { key: 'preferences.families', value: prefs }
+			}) as unknown as HelioEvent;
+		const base = { ...ctxOf([], T0), catalog: EXERCISES };
+		const engine = createCoachEngine();
+		const plain = engine.planSession(base, { availableMin: 45, readiness: null });
+		const p = createCatalogPort(EXERCISES, eq);
+		const squatIn = (blocks: typeof plain.blocks) =>
+			blocks.some((b) => p.byId(b.exerciseId)!.pattern === 'squat');
+		expect(squatIn(plain.blocks)).toBe(true);
+		const avoided = engine.planSession(
+			{ ...base, events: [fam({ squat: -1 })] },
+			{ availableMin: 45, readiness: null }
+		);
+		expect(squatIn(avoided.blocks)).toBe(false);
+	});
+});
+
 describe('simple catalog port', () => {
 	it('lists achievable loads and the maximum', () => {
 		const row = port.byId('one-arm-row')!;

@@ -15,6 +15,7 @@ import { replayModels, type Models } from './estimators/replay';
 import { buildJournal, type Journal } from './journal';
 import type { CatalogPort, PortFactory } from './ports';
 import { createCatalogPort } from './catalog-port';
+import { familyPrefs, preferencePrior } from '../catalog/families';
 import { DAY_MS, HOUR_MS, clamp, weekStartOf } from './util';
 import { zonesOf } from './zones';
 import { MUSCLES, type BodyZone } from '../domain';
@@ -299,4 +300,21 @@ function overloadSignal(env: Env): boolean {
 	if (env.loadRatio().level !== 'high') return false;
 	const ids = env.j.sessionIds.filter((id) => env.j.sessions.get(id)?.endedAt != null).slice(-2);
 	return ids.length === 2 && ids.every((id) => env.j.sessions.get(id)?.feeling === 'hard');
+}
+
+const priorCache = new WeakMap<object, { len: number; m: Map<string, number> }>();
+
+/** Starting affinity per exercise from the families liked or avoided at onboarding. */
+export function preferencePriors(env: Env): Map<string, number> {
+	const events = env.ctx.events;
+	const hit = priorCache.get(events);
+	if (hit && hit.len === events.length) return hit.m;
+	const prefs = familyPrefs(events);
+	const m = new Map<string, number>();
+	for (const ex of env.port.all()) {
+		const v = preferencePrior(prefs, ex);
+		if (v) m.set(ex.id, v);
+	}
+	priorCache.set(events, { len: events.length, m });
+	return m;
 }

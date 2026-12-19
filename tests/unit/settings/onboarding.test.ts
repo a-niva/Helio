@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { familyPrefs } from '$lib/catalog';
+import { FAMILY_PREFS_KEY } from '$lib/domain/ext-prefs';
 import { currentSettings } from '$lib/db';
 import type { HelioEvent } from '$lib/domain';
 import {
 	defaultAnswers,
 	draftToEquipment,
 	nextStep,
+	cycleLike,
 	onboardingEvents,
 	preferredDays,
 	toProfile,
@@ -15,10 +18,25 @@ const full = (events: ReturnType<typeof onboardingEvents>): HelioEvent[] =>
 	events.map((e, i) => ({ ...e, id: String(i), at: i, v: 1 }) as HelioEvent);
 
 describe('onboarding', () => {
-	it('has four steps', () => {
+	it('has five steps', () => {
 		expect(nextStep(1)).toBe(2);
-		expect(nextStep(3)).toBe(4);
-		expect(nextStep(4)).toBeNull();
+		expect(nextStep(4)).toBe(5);
+		expect(nextStep(5)).toBeNull();
+	});
+
+	it('stores liked and avoided families, nothing when all neutral', () => {
+		const a = defaultAnswers();
+		expect(familyPrefs(full(onboardingEvents(a)))).toEqual({});
+		expect(
+			onboardingEvents(a).some(
+				(e) => e.type === 'SettingChanged' && e.payload.key === FAMILY_PREFS_KEY
+			)
+		).toBe(false);
+		a.likes = cycleLike(cycleLike(a.likes, 'squat'), 'squat');
+		a.likes = cycleLike(a.likes, 'pullup');
+		expect(a.likes).toEqual({ squat: -1, pullup: 1 });
+		expect(familyPrefs(full(onboardingEvents(a)))).toEqual({ squat: -1, pullup: 1 });
+		expect(cycleLike({ squat: -1 }, 'squat')).toEqual({});
 	});
 
 	it('everything skipped gives a bodyweight full body, 3 days a week', () => {
