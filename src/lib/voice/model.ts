@@ -1,12 +1,14 @@
 /** Vosk model state and download (Cache Storage). No DOM dependency beyond injectable `fetch`/`caches`. */
 
+import { BASE_PATH } from '$lib/base';
+
 export type ModelState =
 	| { status: 'absent' }
 	| { status: 'downloading'; progress: number }
 	| { status: 'ready' }
 	| { status: 'error'; message: string };
 
-export const DEFAULT_MODEL_URL = '/models/vosk-model-small-fr.tar.gz';
+export const DEFAULT_MODEL_URL = `${BASE_PATH}/models/vosk-model-small-fr.tar.gz`;
 export const MODEL_CACHE_NAME = 'helio-models';
 
 export interface ModelManagerOptions {

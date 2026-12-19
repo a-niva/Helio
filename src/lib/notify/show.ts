@@ -1,4 +1,5 @@
 /* Page side: permission, display and Periodic Background Sync registration. */
+import { BASE_PATH } from '$lib/base';
 import type { NotifText } from './policy';
 
 export type NotifTag = 'rest' | 'paused' | 'reminder';
@@ -59,9 +60,9 @@ export async function show(tag: NotifTag, text: NotifText, url: string): Promise
 		await reg.showNotification(text.title, {
 			body: text.body,
 			tag,
-			icon: '/icons/icon-192.png',
-			badge: '/icons/icon-192.png',
-			data: { url },
+			icon: `${BASE_PATH}/icons/icon-192.png`,
+			badge: `${BASE_PATH}/icons/icon-192.png`,
+			data: { url: BASE_PATH + url },
 			renotify: false
 		} as NotificationOptions);
 		return true;

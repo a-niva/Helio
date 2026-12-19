@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { asRoute } from '$lib/settings/nav';
+	import { routePath } from '$lib/nav/route-path';
 	import { VT_NAMES } from '$lib/ui/motion';
 	import '$lib/today/l10.css';
 
@@ -27,7 +28,7 @@
 		style:view-transition-name={VT_NAMES.tabs}
 	>
 		{#each TABS as t (t.href)}
-			{@const on = page.url.pathname.startsWith(t.href)}
+			{@const on = routePath(page.url.pathname).startsWith(t.href)}
 			<a
 				href={resolve(asRoute(t.href))}
 				class="press-c"

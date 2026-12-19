@@ -25,6 +25,7 @@ export default ts.config(
 		ignores: [
 			'.claude/',
 			'build/',
+			'build-gonzokraft/',
 			'.svelte-kit/',
 			'node_modules/',
 			'static/',

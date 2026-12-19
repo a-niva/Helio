@@ -6,6 +6,7 @@
 	import { requestPersistentStorage } from '$lib/device/storage';
 	import Banner from '$lib/ui/Banner.svelte';
 	import { canOfferUpdate, shouldRequestPersist, UPDATE_TEXT } from './logic';
+	import { routePath } from '$lib/nav/route-path';
 	import { registerServiceWorker, type PwaHandle } from './register';
 
 	const ASKED_KEY = 'helio.persist.asked';
@@ -14,7 +15,7 @@
 	let waiting = $state(false);
 	let handle: PwaHandle | null = null;
 
-	const visible = $derived(waiting && canOfferUpdate(page.url.pathname, events));
+	const visible = $derived(waiting && canOfferUpdate(routePath(page.url.pathname), events));
 
 	function asked(): boolean {
 		try {

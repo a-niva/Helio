@@ -20,15 +20,18 @@ test('manifest servi et valide', async ({ page, request }) => {
 	const res = await request.get('/manifest.webmanifest');
 	expect(res.ok()).toBe(true);
 	const m = await res.json();
+	// Manifest URLs are relative (base-path agnostic): resolve them against the manifest URL.
+	const abs = (u: string) => new URL(u, res.url()).pathname;
 	expect(m.name).toBe('Helio');
 	expect(m.display).toBe('standalone');
-	expect(m.start_url).toBe('/');
+	expect(abs(m.start_url)).toBe('/');
 	expect(m.background_color).toBe('#000000');
 	expect(m.theme_color).toBe('#000000');
 	const sizes = m.icons.map((i: { sizes: string; purpose: string }) => `${i.sizes}:${i.purpose}`);
 	expect(sizes).toEqual(expect.arrayContaining(['192x192:any', '512x512:any', '512x512:maskable']));
-	for (const icon of m.icons) expect((await request.get(icon.src)).ok()).toBe(true);
-	expect(m.shortcuts[0]).toMatchObject({ name: 'Aujourd’hui', url: '/aujourdhui' });
+	for (const icon of m.icons) expect((await request.get(abs(icon.src))).ok()).toBe(true);
+	expect(m.shortcuts[0].name).toBe('Aujourd’hui');
+	expect(abs(m.shortcuts[0].url)).toBe('/aujourdhui');
 });
 
 test('le service worker s’enregistre et précache l’application', async ({ page }) => {

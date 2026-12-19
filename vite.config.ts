@@ -2,8 +2,13 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { LegacySvelteKitPWA } from '@vite-pwa/sveltekit/legacy';
 import { svelteTesting } from '@testing-library/svelte/vite';
 import { defineConfig } from 'vitest/config';
+import svelteConfig from './svelte.config.js';
 
 export default defineConfig({
+	define: {
+		// Same value as paths.base in svelte.config.js (see src/lib/base.ts).
+		__BASE_PATH__: JSON.stringify(svelteConfig.kit?.paths?.base ?? '')
+	},
 	plugins: [
 		sveltekit(),
 		svelteTesting(),

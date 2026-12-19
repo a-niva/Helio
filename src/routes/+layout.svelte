@@ -8,6 +8,7 @@
 	import { isReplaceNavigation, trackNavDepth } from '$lib/nav/back';
 	import { startExclusiveTransition } from '$lib/ui/motion';
 	import { classifyNav, routeTransitionAllowed } from '$lib/ui/nav-transition';
+	import { routePath } from '$lib/nav/route-path';
 	import PwaUpdate from '$lib/pwa/PwaUpdate.svelte';
 	import { onMount } from 'svelte';
 
@@ -40,8 +41,8 @@
 		}
 		if (!routeTransitionAllowed({ webdriver: navigator.webdriver === true, forced })) return;
 		const kind = classifyNav({
-			from: navigation.from?.url.pathname ?? null,
-			to: navigation.to.url.pathname,
+			from: navigation.from ? routePath(navigation.from.url.pathname) : null,
+			to: routePath(navigation.to.url.pathname),
 			type: navigation.type,
 			replace: isReplaceNavigation()
 		});

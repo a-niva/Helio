@@ -23,6 +23,7 @@ interface NotifLike {
 }
 declare const self: {
 	registration: {
+		scope: string;
 		showNotification(title: string, o: Record<string, unknown>): Promise<void>;
 	};
 	clients: {
@@ -47,20 +48,29 @@ declare const self: {
 	): void;
 };
 
+// Deployment base taken from the worker scope ("/" or "/helio/"): the worker cannot import $app/paths.
+const SCOPE = new URL(self.registration.scope).pathname;
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 cleanupOutdatedCaches();
-// The shell is precached under "/" (every static host answers it; `vite preview` does not serve /index.html).
-precacheAndRoute(self.__WB_MANIFEST.map((e) => (e.url === 'index.html' ? { ...e, url: '/' } : e)));
+// The shell is precached under the scope ("/" or "/helio/"; every static host answers it; `vite preview` does not serve /index.html).
+precacheAndRoute(
+	self.__WB_MANIFEST.map((e) => (e.url === 'index.html' ? { ...e, url: SCOPE } : e))
+);
 
 // Versioned chunks too big for the precache (the Vosk runtime): cached on first use, then served offline.
 registerRoute(
-	({ url }) => url.origin === location.origin && url.pathname.startsWith('/_app/immutable/'),
+	({ url }) => url.origin === location.origin && url.pathname.startsWith(`${SCOPE}_app/immutable/`),
 	new CacheFirst({ cacheName: 'helio-runtime' })
 );
 
 // SPA: every navigation is answered by the cached shell, except the model archive and the worker itself.
 registerRoute(
-	new NavigationRoute(createHandlerBoundToURL('/'), {
-		denylist: [/^\/models\//, /^\/service-worker\.js$/]
+	new NavigationRoute(createHandlerBoundToURL(SCOPE), {
+		denylist: [
+			new RegExp(`^${escapeRe(SCOPE)}models/`),
+			new RegExp(`^${escapeRe(SCOPE)}service-worker\\.js$`)
+		]
 	})
 );
 
@@ -75,7 +85,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 // L8 notifications. The worker only reads the small plan written by the page (src/lib/notify/store.ts).
 self.addEventListener('notificationclick', (e) => {
 	e.notification.close();
-	const url = e.notification.data?.url ?? '/aujourdhui';
+	const url = e.notification.data?.url ?? `${SCOPE}aujourdhui`;
 	e.waitUntil(
 		(async () => {
 			const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
@@ -103,9 +113,9 @@ self.addEventListener('periodicsync', (e) => {
 			await self.registration.showNotification(d.title, {
 				body: d.body,
 				tag: 'reminder',
-				icon: '/icons/icon-192.png',
-				badge: '/icons/icon-192.png',
-				data: { url: '/aujourdhui' }
+				icon: `${SCOPE}icons/icon-192.png`,
+				badge: `${SCOPE}icons/icon-192.png`,
+				data: { url: `${SCOPE}aujourdhui` }
 			});
 			await noteShown({ day: dayKey(now), at: now });
 		})()
