@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { MDI_ICONS, type MdiIconName } from './icons-mdi';
 	export const ICONS = {
 		pause: 'M8 5v14M16 5v14',
 		play: 'M7 4l13 8-13 8z',
@@ -18,7 +19,9 @@
 		square: 'M4 4h16v16H4z',
 		record: 'M12 3l2.6 6 6.4.6-4.9 4.2 1.5 6.2L12 16.7 6.4 20l1.5-6.2L3 9.6 9.4 9z'
 	} as const;
-	export type IconName = keyof typeof ICONS;
+	/** Line glyphs (stroke) plus filled pictograms from MDI. */
+	export type IconName = keyof typeof ICONS | MdiIconName;
+	const isMdi = (n: IconName): n is MdiIconName => n in MDI_ICONS;
 </script>
 
 <script lang="ts">
@@ -33,6 +36,7 @@
 <svg
 	class="icon"
 	class:filled
+	class:mdi={isMdi(name)}
 	viewBox="0 0 24 24"
 	width={size}
 	height={size}
@@ -41,7 +45,7 @@
 	aria-hidden={label ? undefined : 'true'}
 	data-icon={name}
 >
-	<path d={ICONS[name]} />
+	<path d={isMdi(name) ? MDI_ICONS[name] : ICONS[name]} />
 </svg>
 
 <style>
@@ -52,6 +56,10 @@
 		fill: none;
 		stroke-linecap: square;
 		stroke-linejoin: miter;
+	}
+	.icon.mdi {
+		stroke: none;
+		fill: currentColor;
 	}
 	.icon.filled {
 		fill: currentColor;
