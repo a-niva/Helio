@@ -58,11 +58,30 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('WebSpeechEngine', () => {
-	it('configures one sentence per listen in French with interim results', async () => {
+	it('listens continuously in French with interim results (fewer restarts, fewer mic beeps)', async () => {
 		const e = new WebSpeechEngine({ ctor: FakeRecognition });
 		await e.start([], handlers().api);
 		const r = FakeRecognition.instances[0];
-		expect([r.lang, r.continuous, r.interimResults]).toEqual(['fr-FR', false, true]);
+		expect([r.lang, r.continuous, r.interimResults]).toEqual(['fr-FR', true, true]);
+	});
+
+	it('continuous: forwards only the results after resultIndex', async () => {
+		const { h, api } = handlers();
+		const e = new WebSpeechEngine({ ctor: FakeRecognition });
+		await e.start([], api);
+		const r = FakeRecognition.instances[0];
+		const first = { 0: { transcript: 'un deux' }, isFinal: true };
+		r.onresult?.({ resultIndex: 0, results: [first] });
+		r.onresult?.({
+			resultIndex: 1,
+			results: [first, { 0: { transcript: ' trois' }, isFinal: false }]
+		});
+		r.onresult?.({
+			resultIndex: 1,
+			results: [first, { 0: { transcript: ' trois quatre' }, isFinal: true }]
+		});
+		expect(h.finals).toEqual(['un deux', 'trois quatre']);
+		expect(h.partials).toEqual(['trois']);
 	});
 
 	it('forwards partials and finals', async () => {

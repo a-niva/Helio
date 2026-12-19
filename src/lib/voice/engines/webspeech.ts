@@ -34,7 +34,7 @@ export function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
 	return g.SpeechRecognition ?? g.webkitSpeechRecognition ?? null;
 }
 
-/** Web Speech fallback: one sentence per listen, restarted after `onend` while active. */
+/** Web Speech fallback: one continuous listen, restarted after `onend` while active. */
 export class WebSpeechEngine implements VoiceEngine {
 	readonly id = 'webspeech' as const;
 	private active = false;
@@ -70,7 +70,8 @@ export class WebSpeechEngine implements VoiceEngine {
 		const rec = new Ctor();
 		this.rec = rec;
 		rec.lang = 'fr-FR';
-		rec.continuous = false;
+		// Continuous: Android plays a beep at every (re)start, so keep one listen open as long as it lasts.
+		rec.continuous = true;
 		rec.interimResults = true;
 		rec.maxAlternatives = 1;
 		let retry = this.opts.restartDelayMs ?? 150;
@@ -81,7 +82,8 @@ export class WebSpeechEngine implements VoiceEngine {
 		rec.onresult = (e) => {
 			if (!own()) return;
 			let text = '';
-			for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+			for (let i = e.resultIndex ?? 0; i < e.results.length; i++)
+				text += e.results[i][0].transcript;
 			text = text.trim();
 			if (!text) return;
 			if (e.results[e.results.length - 1].isFinal) h.onFinal(text);

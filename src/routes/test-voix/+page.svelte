@@ -86,6 +86,26 @@
 	});
 	onDestroy(() => ctl?.destroy());
 
+	const ENGINE_PROBLEM: Record<string, string> = {
+		not_allowed: 'Le micro est refusé. Autorise-le dans les réglages du navigateur, puis réessaie.',
+		model_load_failed:
+			'Le modèle de voix n’a pas pu démarrer. Recharge la page ; si ça persiste, retélécharge le modèle.',
+		model_missing: 'Le modèle de voix hors ligne n’est pas sur ce téléphone. Télécharge-le.',
+		audio_capture: 'Aucun micro utilisable. Vérifie qu’une autre app ne l’occupe pas.'
+	};
+	const engineProblem = (code: string | null) =>
+		ENGINE_PROBLEM[code ?? ''] ?? 'La voix ne peut pas écouter ici. Tout reste possible au doigt.';
+
+	// The engine gave up (crashed model, denied micro…): say so instead of a silent screen.
+	$effect(() => {
+		if (phase === 'running' && ctl?.status === 'unavailable' && ctl.error !== 'network') {
+			problem = engineProblem(ctl.error);
+			ctl.destroy();
+			ctl = null;
+			phase = 'consigne';
+		}
+	});
+
 	function reset() {
 		ctl?.destroy();
 		ctl = null;
@@ -121,9 +141,18 @@
 			});
 			ctl = c;
 			await c.start();
+			if (c.status === 'unavailable') {
+				problem = engineProblem(c.error);
+				c.destroy();
+				ctl = null;
+				return;
+			}
 			c.resetStats();
 			c.setPhase('set');
 			phase = 'running';
+		} catch (e) {
+			problem = engineProblem(null);
+			console.error(e);
 		} finally {
 			starting = false;
 		}

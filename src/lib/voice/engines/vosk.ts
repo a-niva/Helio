@@ -27,6 +27,8 @@ registerProcessor('helio-capture', HelioCapture);
 `;
 
 const SAMPLE_RATE = 16000;
+/** A crashed Vosk worker never answers: give up instead of hanging the screen. */
+export const MODEL_LOAD_TIMEOUT_MS = 60_000;
 
 export interface VoskEngineOptions {
 	models: Pick<ModelManager, 'getObjectUrl' | 'url'>;
@@ -217,7 +219,19 @@ export class VoskEngine implements VoiceEngine, LevelProvider {
 		if (!url) throw new Error('model_missing');
 		if (sharedModel?.key === url) return sharedModel.promise;
 		const vosk = await (this.opts.loadVosk ?? (() => import('vosk-browser')))();
-		const promise = vosk.createModel(url, -2);
+		const promise = new Promise<Model>((resolve, reject) => {
+			const timer = setTimeout(() => reject(new Error('model_timeout')), MODEL_LOAD_TIMEOUT_MS);
+			vosk.createModel(url, -2).then(
+				(m) => {
+					clearTimeout(timer);
+					resolve(m);
+				},
+				(err) => {
+					clearTimeout(timer);
+					reject(err);
+				}
+			);
+		});
 		sharedModel = { key: url, promise };
 		promise.catch(() => {
 			if (sharedModel?.promise === promise) sharedModel = null;
