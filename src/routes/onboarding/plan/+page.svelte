@@ -34,6 +34,7 @@
 <div class="l11 l11-fit" data-testid="ton-plan">
 	{#if view && store.profile}
 		<main class="scroll m-slide" use:scrollFade={{ axis: 'y' }}>
+			<span class="np-hero"><Icon name="calendar-check" size={36} /></span>
 			<h1 class="t-h1 np-title" data-testid="plan-title">{STR['L-26'].title}</h1>
 			<p class="np-intro" data-testid="plan-body">
 				{fmt(STR['L-26'].body, {
@@ -55,11 +56,11 @@
 
 			<Zone label="Pris en compte">
 				<div class="np-check">
-					<span class="np-ok"><Icon name="check" size={20} /></span>
+					<span class="np-ok"><Icon name="equipment" size={22} /></span>
 					<span data-testid="taken-equipment">{equipmentSummary(equipment)}</span>
 				</div>
 				<div class="np-check">
-					<span class="np-ok"><Icon name="check" size={20} /></span>
+					<span class="np-ok"><Icon name="idea" size={22} /></span>
 					<span>Première séance prudente : Helio apprend tes charges</span>
 				</div>
 			</Zone>
@@ -83,20 +84,26 @@
 </div>
 
 <style>
-	.np-title {
+	.np-hero {
+		display: grid;
 		padding-top: var(--s-5);
+		color: var(--current);
+	}
+	.np-title {
+		padding-top: var(--s-3);
 	}
 	.np-intro {
-		margin: var(--s-3) 0 var(--s-5);
+		margin: var(--s-3) 0 var(--gap-out);
+		line-height: 1.5;
 		font: var(--t-body);
 		color: var(--dust);
 	}
 	.np-check {
 		display: flex;
 		gap: var(--s-3);
-		align-items: flex-start;
-		min-height: 48px;
-		padding: var(--s-2) 0;
+		min-height: 56px;
+		align-items: center;
+		padding: var(--s-3) 0;
 		border-bottom: 1px solid var(--line);
 		font: var(--t-body);
 	}

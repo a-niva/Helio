@@ -16,6 +16,7 @@ async function onboard(page: Page) {
 	await page.getByTestId('exp-intermediate').click();
 	await page.getByTestId('eq-dumbbells-toggle').click();
 	await page.getByTestId('continue').click();
+	await page.getByTestId('continue').click();
 	for (const d of [1, 3, 5, 6]) await page.getByTestId(`day-${d}`).click();
 	await page.getByTestId('min-45').click();
 	await page.getByTestId('continue').click();

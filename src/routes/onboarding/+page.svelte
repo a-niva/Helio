@@ -3,7 +3,9 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { appendMany } from '$lib/db';
+	import { feasibleExercises, familyOf, familyPrefs } from '$lib/catalog';
 	import { Button, Chip, Icon, TextAction, scrollFade } from '$lib/ui';
+	import type { IconName } from '$lib/ui';
 	import { goReplace } from '$lib/nav/back';
 	import {
 		DURATIONS,
@@ -27,6 +29,7 @@
 	import { createEventsStore } from '$lib/settings/store.svelte';
 	import { resolve } from '$app/paths';
 	import EquipmentEditor from '$lib/settings/EquipmentEditor.svelte';
+	import FamilyPicker from '$lib/settings/FamilyPicker.svelte';
 	import { prefersReducedMotion } from '$lib/ui/motion';
 	import RollingCount from '$lib/settings/RollingCount.svelte';
 	import '$lib/settings/l11.css';
@@ -40,6 +43,22 @@
 	let checkedProfile = false;
 
 	const count = $derived(feasibleCount(draftToEquipment(answers.equipment)));
+	const visibleFamilies = $derived([
+		...new Set(
+			feasibleExercises(draftToEquipment(answers.equipment)).flatMap((x) => familyOf(x) ?? [])
+		)
+	]);
+
+	const GOAL_ICON: Record<string, IconName> = {
+		strength: 'trophy',
+		hypertrophy: 'muscle',
+		fitness: 'energy'
+	};
+	const EXPERIENCE_ICON: Record<string, IconName> = {
+		beginner: 'start',
+		intermediate: 'trend-up',
+		advanced: 'medal'
+	};
 
 	onMount(() => {
 		const stop = store.attach();
@@ -66,7 +85,8 @@
 			store.profile,
 			store.equipment,
 			preferredDays(store.events),
-			equipmentToDraft(store.equipment) ?? emptyDraft()
+			equipmentToDraft(store.equipment) ?? emptyDraft(),
+			familyPrefs(store.events)
 		);
 	});
 
@@ -141,12 +161,12 @@
 			</button>
 		{/if}
 		<span class="t-label lbl" data-testid="step-label">
-			Étape {step} sur {STEP_COUNT}{step === 3 ? ' · matériel' : ''}
+			Étape {step} sur {STEP_COUNT}{step === 3 ? ' · matériel' : step === 4 ? ' · goûts' : ''}
 		</span>
 		<button type="button" class="skip" data-testid="skip" onclick={advance}>Passer</button>
 	</header>
 	<div class="prog" aria-hidden="true">
-		{#each [1, 2, 3, 4] as i (i)}<i class:on={i <= step}></i>{/each}
+		{#each [1, 2, 3, 4, 5] as i (i)}<i class:on={i <= step}></i>{/each}
 	</div>
 
 	{#key step}
@@ -166,8 +186,11 @@
 							data-testid={`goal-${c.value}`}
 							onclick={() => pickGoal(c.value)}
 						>
-							<span class="t-h2">{c.title}</span>
-							<span class="sub">{c.sub}</span>
+							<span class="ico"><Icon name={GOAL_ICON[c.value]} size={32} /></span>
+							<span class="txt">
+								<span class="t-h2">{c.title}</span>
+								<span class="sub">{c.sub}</span>
+							</span>
 						</button>
 					{/each}
 				</div>
@@ -182,8 +205,11 @@
 							data-testid={`exp-${c.value}`}
 							onclick={() => pickExperience(c.value)}
 						>
-							<span class="t-h2">{c.title}</span>
-							{#if c.sub}<span class="sub">{c.sub}</span>{/if}
+							<span class="ico"><Icon name={EXPERIENCE_ICON[c.value]} size={32} /></span>
+							<span class="txt">
+								<span class="t-h2">{c.title}</span>
+								{#if c.sub}<span class="sub">{c.sub}</span>{/if}
+							</span>
 						</button>
 					{/each}
 				</div>
@@ -195,9 +221,17 @@
 					<RollingCount value={count} testid="feasible-count" />
 					{count > 1 ? 'exercices faisables' : 'exercice faisable'} avec ce matériel
 				</p>
+			{:else if step === 4}
+				<h1 class="t-h1">Qu’aimes-tu faire&nbsp;?</h1>
+				<p class="dust">Touche pour aimer, retouche pour éviter. Rien n’est obligatoire.</p>
+				<FamilyPicker
+					likes={answers.likes}
+					visible={visibleFamilies}
+					onchange={(l) => (answers.likes = l)}
+				/>
 			{:else}
 				<h1 class="t-h1">Ton rythme</h1>
-				<div class="t-label">Jours habituels</div>
+				<div class="t-label lab"><Icon name="week" size={18} />Jours habituels</div>
 				<div class="days" role="group" aria-label="Jours habituels">
 					{#each WEEK_LETTERS as letter, i (i)}
 						<button
@@ -213,7 +247,7 @@
 						</button>
 					{/each}
 				</div>
-				<div class="t-label">Durée d’une séance</div>
+				<div class="t-label lab"><Icon name="clock" size={18} />Durée d’une séance</div>
 				<div class="chips" role="radiogroup" aria-label="Durée d’une séance">
 					{#each DURATIONS as m (m)}
 						<Chip
@@ -231,12 +265,12 @@
 		</main>
 	{/key}
 
-	{#if step === 3 || step === 4}
+	{#if step >= 3}
 		<div class="dock">
 			<Button
 				variant="primary"
 				testid="continue"
-				disabled={saving || (step === 4 && answers.days.length === 0)}
+				disabled={saving || (step === 5 && answers.days.length === 0)}
 				onclick={advance}
 			>
 				Continuer
@@ -279,7 +313,7 @@
 	}
 	.scroll {
 		padding-top: var(--s-5);
-		--gap: var(--s-3);
+		--gap: var(--s-4);
 	}
 	.scroll.fill {
 		display: flex;
@@ -295,14 +329,33 @@
 	}
 	.big {
 		display: flex;
-		flex-direction: column;
-		justify-content: center;
+		align-items: center;
+		gap: var(--s-4);
 		text-align: left;
 		width: 100%;
-		min-height: 88px;
-		padding: var(--s-3) var(--s-4);
+		min-height: 96px;
+		padding: var(--s-4);
 		border: 2px solid var(--line);
 		border-radius: var(--r-2);
+	}
+	.big .ico {
+		flex: none;
+		display: grid;
+		color: var(--dust);
+	}
+	.big .txt {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.big.chosen .ico {
+		color: var(--floor);
+	}
+	.lab {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-top: var(--s-3);
 	}
 	.big .sub {
 		font: var(--t-small);

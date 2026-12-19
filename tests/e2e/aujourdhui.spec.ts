@@ -13,6 +13,7 @@ async function onboard(page: Page, opts: { restToday?: boolean } = {}) {
 	await page.getByTestId('eq-dumbbells-toggle').tap();
 	await page.getByTestId('eq-pullup-toggle').tap();
 	await page.getByTestId('continue').tap();
+	await page.getByTestId('continue').tap();
 	for (const d of [1, 3, 5, 6]) await page.getByTestId(`day-${d}`).tap();
 	if (opts.restToday) await page.getByTestId(`day-${(new Date().getDay() + 6) % 7}`).tap();
 	await page.getByTestId('min-45').tap();

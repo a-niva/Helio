@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { append } from '$lib/db';
+	import { familyPrefs } from '$lib/catalog';
+	import { FAMILY_PREFS_KEY, type FamilyPrefs } from '$lib/domain/ext-prefs';
 	import { exportReminderDue, shareOrDownload } from '$lib/backup';
 	import { readPersistedVoiceLog } from '$lib/voice';
 	import { fmt, NOTIFY_STR } from '$lib/ui/strings.fr';
@@ -42,6 +44,7 @@
 	import { asRoute } from '$lib/settings/nav';
 	import MiniStepper from '$lib/settings/MiniStepper.svelte';
 	import Segmented from '$lib/settings/Segmented.svelte';
+	import FamilyPicker from '$lib/settings/FamilyPicker.svelte';
 	import SwitchRow from '$lib/settings/SwitchRow.svelte';
 	import TopBar from '$lib/settings/TopBar.svelte';
 	import '$lib/settings/l11.css';
@@ -72,6 +75,12 @@
 	let pending = $state.raw<Extract<PreparedImport, { ok: true }> | null>(null);
 	let importOpen = $state(false);
 	let eraseOpen = $state(false);
+	let likesOpen = $state(false);
+	const likes = $derived(familyPrefs(store.events));
+	const likesCount = $derived(Object.keys(likes).length);
+	function saveLikes(next: FamilyPrefs) {
+		void append({ type: 'SettingChanged', payload: { key: FAMILY_PREFS_KEY, value: next } });
+	}
 	let undoErase = $state<(() => Promise<void>) | null>(null);
 	let fileInput: HTMLInputElement | undefined = $state();
 
@@ -304,6 +313,13 @@
 				testid="link-equipment"
 			/>
 			<ListRow
+				icon="like"
+				title="Exercices préférés"
+				sub={likesCount === 0 ? 'Aucune préférence' : `${likesCount} choisies`}
+				onclick={() => (likesOpen = true)}
+				testid="link-likes"
+			/>
+			<ListRow
 				icon="mic"
 				title="Test de la voix"
 				sub={learned === 0
@@ -404,6 +420,13 @@
 			<Button variant="text" testid="notify-later" onclick={later}>
 				{NOTIFY_STR.sheet.later}
 			</Button>
+		</div>
+	</Sheet>
+
+	<Sheet bind:open={likesOpen} label="Exercices préférés" title="Qu’aimes-tu faire ?">
+		<div class="sheet-body" data-testid="likes-sheet">
+			<p class="dust">Touche pour aimer, retouche pour éviter.</p>
+			<FamilyPicker {likes} onchange={saveLikes} />
 		</div>
 	</Sheet>
 

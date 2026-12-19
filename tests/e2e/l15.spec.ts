@@ -77,7 +77,7 @@ test('séance complète au tap hors ligne', async ({ page, context }) => {
 	expect(await journal(page, 'SessionEnded')).toHaveLength(1);
 	// The shell still loads from the cache when offline.
 	await page.reload();
-	await expect(page.locator('body')).toContainText(/Étape 1 sur 4|Aujourd/i);
+	await expect(page.locator('body')).toContainText(/Étape 1 sur 5|Aujourd/i);
 	expect(errors.filter((e) => !/Failed to load resource|net::ERR/.test(e))).toEqual([]);
 });
 

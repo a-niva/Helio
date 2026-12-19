@@ -16,17 +16,31 @@ test('11-1 onboarding au tap, du début à Ton plan, sans clavier ni permission'
 	const started = Date.now();
 	await page.goto('/onboarding');
 
-	await expect(page.getByTestId('step-label')).toContainText('Étape 1 sur 4');
+	await expect(page.getByTestId('step-label')).toContainText('Étape 1 sur 5');
 	await page.getByTestId('goal-hypertrophy').tap();
-	await expect(page.getByTestId('step-label')).toContainText('Étape 2 sur 4');
+	await expect(page.getByTestId('step-label')).toContainText('Étape 2 sur 5');
 	await page.getByTestId('exp-intermediate').tap();
-	await expect(page.getByTestId('step-label')).toContainText('Étape 3 sur 4');
+	await expect(page.getByTestId('step-label')).toContainText('Étape 3 sur 5');
 
 	await page.getByTestId('eq-dumbbells-toggle').tap();
 	await page.getByTestId('eq-pullup-toggle').tap();
 	await page.getByTestId('continue').tap();
 
-	await expect(page.getByTestId('step-label')).toContainText('Étape 4 sur 4');
+	await expect(page.getByTestId('step-label')).toContainText('Étape 4 sur 5');
+	await expect(page.getByTestId('family-picker')).toBeVisible();
+	const squat = page.getByTestId('family-squat');
+	await expect(squat).toHaveAttribute('data-state', 'none');
+	await squat.tap();
+	await expect(squat).toHaveAttribute('data-state', 'like');
+	await expect(squat).toHaveAttribute('aria-label', 'Squats : j’aime');
+	await squat.tap();
+	await expect(squat).toHaveAttribute('data-state', 'avoid');
+	await squat.tap();
+	await expect(squat).toHaveAttribute('data-state', 'none');
+	await squat.tap();
+	await page.getByTestId('continue').tap();
+
+	await expect(page.getByTestId('step-label')).toContainText('Étape 5 sur 5');
 	await page.getByTestId('day-1').tap();
 	await page.getByTestId('min-30').tap();
 	await page.getByTestId('continue').tap();
@@ -48,10 +62,33 @@ test('11-1 onboarding au tap, du début à Ton plan, sans clavier ni permission'
 		}
 	});
 	expect(events.some((e) => e.type === 'EquipmentChanged')).toBe(true);
+	expect(
+		events.some(
+			(e) =>
+				e.type === 'SettingChanged' &&
+				e.payload.key === 'preferences.families' &&
+				(e.payload.value as Record<string, number>).squat === 1
+		)
+	).toBe(true);
 	expect(errors).toEqual([]);
 
 	await page.getByTestId('start').tap();
 	await expect(page).toHaveURL(/\/aujourdhui$/);
+});
+
+test('étape 4 : les familles tiennent à 360 px, sans débordement', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 780 });
+	await page.goto('/onboarding?etape=4');
+	const first = page.getByTestId('family-squat');
+	await expect
+		.poll(async () => {
+			const b = await first.boundingBox();
+			return b ? b.x + b.width : 999;
+		})
+		.toBeLessThanOrEqual(360);
+	await expect
+		.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+		.toBeLessThanOrEqual(360);
 });
 
 test('11-2 haltères Fixes : paires en pastilles, le compteur change', async ({ page }) => {
@@ -81,6 +118,7 @@ test('11-3 Ton plan ne contient aucun exercice infaisable', async ({ page }) => 
 	await page.getByTestId('eq-bench-toggle').tap();
 	await page.getByTestId('continue').tap();
 	await page.getByTestId('continue').tap();
+	await page.getByTestId('continue').tap();
 	await expect(page).toHaveURL(/\/onboarding\/plan$/);
 
 	const eq: Equipment = {
@@ -105,6 +143,7 @@ test('tout passé : plan poids du corps, 3 jours', async ({ page }) => {
 	await page.getByTestId('skip').tap();
 	await page.getByTestId('skip').tap();
 	await page.getByTestId('skip').tap();
+	await page.getByTestId('skip').tap();
 	await expect(page).toHaveURL(/\/onboarding\/plan$/);
 	await expect(page.getByTestId('plan-day')).toHaveCount(3);
 	await expect(page.getByTestId('taken-equipment')).toHaveText('Poids du corps');
@@ -118,10 +157,11 @@ test('Modifier ramène à l’étape matériel avec les choix faits', async ({ p
 	await page.getByTestId('eq-pullup-toggle').tap();
 	await page.getByTestId('continue').tap();
 	await page.getByTestId('continue').tap();
+	await page.getByTestId('continue').tap();
 	await expect(page).toHaveURL(/\/onboarding\/plan$/);
 	await page.getByTestId('modify').tap();
 	await expect(page).toHaveURL(/etape=3/);
-	await expect(page.getByTestId('step-label')).toContainText('Étape 3 sur 4');
+	await expect(page.getByTestId('step-label')).toContainText('Étape 3 sur 5');
 	await expect(page.getByTestId('eq-pullup')).toHaveAttribute('data-on', 'true');
 });
 
@@ -129,12 +169,13 @@ test('« Rien de tout ça » passe à l’étape suivante sans matériel', async
 	await page.goto('/onboarding?etape=3');
 	await page.getByTestId('eq-pullup-toggle').tap();
 	await page.getByTestId('no-equipment').tap();
-	await expect(page.getByTestId('step-label')).toContainText('Étape 4 sur 4');
+	await expect(page.getByTestId('step-label')).toContainText('Étape 4 sur 5');
+	await page.getByTestId('continue').tap();
 	await page.getByTestId('continue').tap();
 	await expect(page.getByTestId('taken-equipment')).toHaveText('Poids du corps');
 });
 
-test('retour aux étapes 2 à 4 en gardant les réponses', async ({ page }) => {
+test('retour aux étapes 2 à 5 en gardant les réponses', async ({ page }) => {
 	await page.goto('/onboarding');
 	await expect(page.getByTestId('onboarding-back')).toHaveCount(0);
 	await page.getByTestId('goal-hypertrophy').tap();
@@ -142,18 +183,18 @@ test('retour aux étapes 2 à 4 en gardant les réponses', async ({ page }) => {
 	await page.getByTestId('exp-intermediate').tap();
 	await page.getByTestId('eq-pullup-toggle').tap();
 	await page.getByTestId('continue').tap();
-	await expect(page.getByTestId('step-label')).toContainText('Étape 4 sur 4');
+	await expect(page.getByTestId('step-label')).toContainText('Étape 4 sur 5');
 	await page.getByTestId('onboarding-back').tap();
-	await expect(page.getByTestId('step-label')).toContainText('Étape 3 sur 4');
+	await expect(page.getByTestId('step-label')).toContainText('Étape 3 sur 5');
 	await expect(page.getByTestId('eq-pullup')).toHaveAttribute('data-on', 'true');
 	await page.getByTestId('onboarding-back').tap();
 	await page.getByTestId('onboarding-back').tap();
-	await expect(page.getByTestId('step-label')).toContainText('Étape 1 sur 4');
+	await expect(page.getByTestId('step-label')).toContainText('Étape 1 sur 5');
 });
 
-test('étape 4 : les 7 jours tiennent en une ligne à 360 px', async ({ page }) => {
+test('étape 5 : les 7 jours tiennent en une ligne à 360 px', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 780 });
-	await page.goto('/onboarding?etape=4');
+	await page.goto('/onboarding?etape=5');
 	// Wait for the step entry slide to settle before measuring (it starts a few px off).
 	await expect
 		.poll(async () => {
@@ -177,26 +218,26 @@ test('étape 4 : les 7 jours tiennent en une ligne à 360 px', async ({ page }) 
 
 test('avec un profil, /onboarding renvoie vers Aujourd’hui sauf avec etape=', async ({ page }) => {
 	await page.goto('/onboarding');
-	for (let i = 0; i < 4; i++) await page.getByTestId('skip').tap();
+	for (let i = 0; i < 5; i++) await page.getByTestId('skip').tap();
 	await expect(page).toHaveURL(/\/onboarding\/plan$/);
 	await page.getByTestId('start').tap();
 	await expect(page).toHaveURL(/\/aujourdhui$/);
 	await page.goto('/onboarding');
 	await expect(page).toHaveURL(/\/aujourdhui$/);
 	await page.goto('/onboarding?etape=2');
-	await expect(page.getByTestId('step-label')).toContainText('Étape 2 sur 4');
+	await expect(page.getByTestId('step-label')).toContainText('Étape 2 sur 5');
 });
 
 test('une carte touchée passe en état choisi avant d’avancer', async ({ page }) => {
 	await page.goto('/onboarding');
 	await page.getByTestId('goal-hypertrophy').tap();
 	await expect(page.getByTestId('goal-hypertrophy')).toHaveClass(/chosen/);
-	await expect(page.getByTestId('step-label')).toContainText('Étape 2 sur 4');
+	await expect(page.getByTestId('step-label')).toContainText('Étape 2 sur 5');
 });
 
 test('mouvement réduit : la carte avance sans délai', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/onboarding');
 	await page.getByTestId('goal-hypertrophy').tap();
-	await expect(page.getByTestId('step-label')).toContainText('Étape 2 sur 4');
+	await expect(page.getByTestId('step-label')).toContainText('Étape 2 sur 5');
 });

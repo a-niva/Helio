@@ -14,6 +14,7 @@ async function onboard(page: Page) {
 	await page.getByTestId('eq-dumbbells-toggle').tap();
 	await page.getByTestId('eq-pullup-toggle').tap();
 	await page.getByTestId('continue').tap();
+	await page.getByTestId('continue').tap();
 	for (const d of [1, 3, 5, 6]) await page.getByTestId(`day-${d}`).tap();
 	await page.getByTestId('min-45').tap();
 	await page.getByTestId('continue').tap();
