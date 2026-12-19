@@ -118,6 +118,20 @@ export class TodayStore {
 	}
 
 	/** « Régénérer » : back to the coach's proposal for the current time and form. */
+	/** « Proposer une autre séance »: a new plan steering away from every exercise proposed so far. */
+	regenerate(): void {
+		const proposed = this.view?.plan.blocks.map((b) => b.exerciseId) ?? [];
+		const avoid = [...(this.edits.avoid ?? []), ...proposed].slice(-40);
+		this.edits = { avoid };
+	}
+
+	/** Swipe: replace this block by the coach's next alternative. */
+	swapNext(blockId: string): void {
+		const replaced = { ...(this.edits.replaced ?? {}) };
+		replaced[blockId] = (replaced[blockId] ?? 0) + 1;
+		this.edits = { ...this.edits, replaced };
+	}
+
 	resetEdits(): void {
 		this.edits = {};
 	}

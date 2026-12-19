@@ -134,7 +134,7 @@ function superseded(env: Env, ex: Exercise): boolean {
 
 export function planDetailed(
 	env: Env,
-	opts: { availableMin: number; readiness: Readiness | null }
+	opts: { availableMin: number; readiness: Readiness | null; avoid?: readonly string[] }
 ): PlanDetail {
 	const { port, j, now } = env;
 	const avail = clamp(opts.availableMin, 10, 120);
@@ -147,6 +147,7 @@ export function planDetailed(
 	const dl = env.deload();
 	const week = weeklyVolume(env);
 	const aff = affinities(j, preferencePriors(env));
+	const avoid = opts.avoid ?? [];
 	const sessionsLeft = Math.max(1, env.profile.sessionsPerWeek - week.sessionsDone);
 
 	// Weekly volume targets (never more than ref + 1 per muscle).
@@ -219,6 +220,9 @@ export function planDetailed(
 		const sess = j.exSessions(ex.id);
 		if (sess.length && now - sess[sess.length - 1].at < 21 * DAY_MS) s += 0.3;
 		s -= (0.25 * recentIds.filter((id) => id === ex.id).length) / 1;
+		// « Proposer une autre séance »: each time it was proposed halves its appeal (never below zero).
+		const seen = avoid.filter((id) => id === ex.id).length;
+		if (seen && s > 0) s *= 0.5 ** seen;
 		return s;
 	};
 

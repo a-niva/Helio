@@ -141,6 +141,40 @@ describe('Aujourd’hui (S02)', () => {
 	});
 });
 
+describe('Préparer: another session and swipe swaps', () => {
+	const ids = (p: SessionPlan) => p.blocks.map((b) => b.exerciseId);
+
+	it('« Proposer une autre séance » steers away from what was proposed', () => {
+		const { input } = setup();
+		const first = buildToday(input).plan;
+		const second = buildToday({ ...input, edits: { avoid: ids(first) } }).plan;
+		const changed = ids(second).filter((id) => !ids(first).includes(id));
+		expect(changed.length).toBeGreaterThanOrEqual(Math.ceil(first.blocks.length / 2));
+		const third = buildToday({ ...input, edits: { avoid: [...ids(first), ...ids(second)] } }).plan;
+		expect(ids(third)).not.toEqual(ids(second));
+	});
+
+	it('a swipe replaces one block by the next alternative, others untouched', () => {
+		const { input } = setup();
+		const plan = buildToday(input).plan;
+		const target = plan.blocks[1];
+		const once = buildToday({ ...input, edits: { replaced: { [target.blockId]: 1 } } });
+		const b1 = once.plan.blocks.find((b) => b.blockId === target.blockId)!;
+		expect(b1.exerciseId).not.toBe(target.exerciseId);
+		expect(b1.sets).toHaveLength(target.sets.length);
+		expect(
+			once.plan.blocks.filter((b) => b.blockId !== target.blockId).map((b) => b.exerciseId)
+		).toEqual(plan.blocks.filter((b) => b.blockId !== target.blockId).map((b) => b.exerciseId));
+		// no duplicate exercise in the session
+		expect(new Set(ids(once.plan)).size).toBe(once.plan.blocks.length);
+		const row = once.rows.find((r) => r.blockId === target.blockId)!;
+		expect(row.exerciseId).toBe(b1.exerciseId);
+		const twice = buildToday({ ...input, edits: { replaced: { [target.blockId]: 2 } } }).plan;
+		const b2 = twice.blocks.find((b) => b.blockId === target.blockId)!;
+		expect(b2.exerciseId).not.toBe(b1.exerciseId);
+	});
+});
+
 describe('Préparer (S03) edits', () => {
 	it('removes and reorders blocks, scaling the duration', () => {
 		const plan = buildToday(setup().input).plan;

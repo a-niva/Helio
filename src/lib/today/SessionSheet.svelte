@@ -196,7 +196,7 @@
 				<TextAction
 					label="Proposer une autre séance"
 					testid="regenerate"
-					onclick={() => store.resetEdits()}
+					onclick={() => store.regenerate()}
 				/>
 			</div>
 

@@ -20,7 +20,7 @@ export interface CoachEngineX extends CoachEngine {
 	/** Same as `planSession`, with the suggestions the plan refers to. */
 	planSessionDetailed(
 		ctx: CoachContext,
-		opts: { availableMin: number; readiness: Readiness | null }
+		opts: { availableMin: number; readiness: Readiness | null; avoid?: readonly string[] }
 	): PlanDetail;
 }
 

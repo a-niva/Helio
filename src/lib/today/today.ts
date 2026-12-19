@@ -18,9 +18,11 @@ import type {
 	Suggestion
 } from '$lib/domain';
 import { MUSCLES } from '$lib/domain';
+import type { PlanDetail } from '$lib/domain/ext-l5';
 import type { WeekDay } from '$lib/domain/ext-l11';
 import { formatLoad } from '$lib/session/format';
 import { preferredDays } from '$lib/settings/change';
+import { swapRows } from '$lib/coach-view/swap';
 import { fmt, STR } from '$lib/ui/strings.fr';
 import { fmtKg, fmtRange, formatNumber } from '$lib/ui/format';
 
@@ -49,6 +51,10 @@ export interface PlanEdits {
 	order?: string[];
 	/** Blocks taken out of the session (shown struck through, with « Remettre »). */
 	removed?: string[];
+	/** « Proposer une autre séance »: exercises already proposed, steered away from. */
+	avoid?: string[];
+	/** Swipe to swap: block id -> how many times swapped (n-th alternative, cycling). */
+	replaced?: Record<string, number>;
 }
 
 export interface TodayInput {
@@ -445,14 +451,41 @@ function nextPlannedDay(now: number, days: readonly WeekDay[]): string {
 	return 'bientôt';
 }
 
+/** Swipe swaps: each replaced block takes the n-th coach alternative not already in the session. */
+export function applyReplacements(
+	ctx: CoachContext,
+	detail: PlanDetail,
+	replaced: Record<string, number> | undefined,
+	equipment: Equipment
+): PlanDetail {
+	if (!replaced || !Object.values(replaced).some((n) => n > 0)) return detail;
+	const blocks = [...detail.plan.blocks];
+	const suggestions = [...detail.suggestions];
+	for (let k = 0; k < blocks.length; k++) {
+		const n = replaced[blocks[k].blockId] ?? 0;
+		if (n <= 0) continue;
+		const others = new Set(blocks.filter((_, x) => x !== k).map((b) => b.exerciseId));
+		const rows = swapRows(ctx, blocks[k].exerciseId, 'not_today', blocks[k].sets, equipment).filter(
+			(r) => !others.has(r.exerciseId)
+		);
+		if (!rows.length) continue;
+		const row = rows[(n - 1) % rows.length];
+		blocks[k] = { ...blocks[k], exerciseId: row.exerciseId, sets: row.sets };
+		suggestions.push(row.suggestion);
+	}
+	return { ...detail, plan: { ...detail.plan, blocks }, suggestions };
+}
+
 /** Everything S02 (and S03 through the edits) shows. Pure: same input, same view. */
 export function buildToday(i: TodayInput): TodayView {
 	const ctx = coachContext(i);
 	const env = createEnv(ctx);
-	const detail = coachEngine.planSessionDetailed(ctx, {
+	const planned = coachEngine.planSessionDetailed(ctx, {
 		availableMin: i.availableMin ?? i.profile.sessionMinutes,
-		readiness: i.readiness
+		readiness: i.readiness,
+		avoid: i.edits?.avoid
 	});
+	const detail = applyReplacements(ctx, planned, i.edits?.replaced, i.equipment);
 	const { plan, ordered } = applyEdits(detail.plan, i.edits);
 	const removed = new Set(i.edits?.removed ?? []);
 	const keptSug = new Set(
