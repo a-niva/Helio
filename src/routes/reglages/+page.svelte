@@ -14,7 +14,6 @@
 		Banner,
 		Button,
 		Icon,
-		ListRow,
 		Sheet,
 		Toast,
 		Zone,
@@ -22,7 +21,7 @@
 		setTheme,
 		subscribeTheme
 	} from '$lib/ui';
-	import type { ThemeMode } from '$lib/ui';
+	import type { IconName, ThemeMode } from '$lib/ui';
 	import {
 		SETTING_GROUPS,
 		groupSummary,
@@ -40,6 +39,7 @@
 	import { previewVolume } from '$lib/settings/feedback';
 	import { resolve } from '$app/paths';
 	import { asRoute } from '$lib/settings/nav';
+	import IconRow from '$lib/settings/IconRow.svelte';
 	import MiniStepper from '$lib/settings/MiniStepper.svelte';
 	import Segmented from '$lib/settings/Segmented.svelte';
 	import SwitchRow from '$lib/settings/SwitchRow.svelte';
@@ -50,6 +50,14 @@
 		...g,
 		rows: g.rows.filter((r) => r.kind !== 'link')
 	}));
+	const GROUP_ICON: Record<string, IconName> = {
+		affichage: 'tune',
+		voix: 'mic',
+		sons: 'sound',
+		seance: 'timer',
+		coach: 'coach',
+		engagement: 'bell'
+	};
 	const UNDO_ERASE_MS = 10_000;
 	const THEMES = [
 		{ value: 'dark', label: 'Sombre' },
@@ -223,6 +231,7 @@
 			{#each ACCORDION_GROUPS as group (group.id)}
 				<details class="rg" data-testid={`group-${group.id}`}>
 					<summary class="rg-sum" data-testid={`group-${group.id}-summary`}>
+						<span class="rg-ico"><Icon name={GROUP_ICON[group.id] ?? 'tune'} size={22} /></span>
 						<span class="rg-text">
 							<span class="rg-title">{group.label}</span>
 							<span class="rg-sub" data-testid={`group-${group.id}-sub`}>
@@ -288,8 +297,14 @@
 		</Zone>
 
 		<Zone label="Plus">
-			<ListRow title="Mon matériel" href={resolve(asRoute('/materiel'))} testid="link-equipment" />
-			<ListRow
+			<IconRow
+				icon="equipment"
+				title="Mon matériel"
+				href={resolve(asRoute('/materiel'))}
+				testid="link-equipment"
+			/>
+			<IconRow
+				icon="mic"
 				title="Test de la voix"
 				sub={learned === 0
 					? 'Aucun mot appris'
@@ -299,7 +314,8 @@
 				href={resolve(asRoute('/test-voix'))}
 				testid="link-voice-test"
 			/>
-			<ListRow
+			<IconRow
+				icon="coach"
 				title="Journal du coach"
 				href={resolve(asRoute('/journal-coach'))}
 				testid="link-coach-journal"
@@ -314,7 +330,8 @@
 					</Banner>
 				</div>
 			{/if}
-			<ListRow
+			<IconRow
+				icon="sync"
 				title="Exporter mes données"
 				sub={settings.data.lastExportAt === null
 					? 'Jamais exporté'
@@ -323,14 +340,20 @@
 				testid="export"
 			/>
 			{#if settings.voice.log}
-				<ListRow
+				<IconRow
+					icon="list"
 					title="Exporter le journal vocal"
 					sub="Pour régler la voix"
 					onclick={exportVoiceLog}
 					testid="export-voice-log"
 				/>
 			{/if}
-			<ListRow title="Importer une sauvegarde" onclick={() => fileInput?.click()} testid="import" />
+			<IconRow
+				icon="add"
+				title="Importer une sauvegarde"
+				onclick={() => fileInput?.click()}
+				testid="import"
+			/>
 			<input
 				bind:this={fileInput}
 				type="file"
@@ -354,7 +377,7 @@
 				data-testid="erase"
 				onclick={() => (eraseOpen = true)}
 			>
-				Tout effacer
+				<Icon name="delete" size={20} />Tout effacer
 			</button>
 			<p class="erase-sub">Annulable pendant 10 s</p>
 		</div>
@@ -447,6 +470,11 @@
 	.rg-sum::-webkit-details-marker {
 		display: none;
 	}
+	.rg-ico {
+		flex: none;
+		display: grid;
+		color: var(--dust);
+	}
 	.rg-text {
 		flex: 1;
 		min-width: 0;
@@ -493,11 +521,14 @@
 		color: var(--dust);
 	}
 	.erase {
-		margin-top: var(--s-5);
-		padding-top: var(--s-4);
+		margin-top: var(--gap-out);
+		padding-top: var(--s-5);
 		border-top: 1px solid var(--line);
 	}
 	.erase-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
 		min-height: 44px;
 		font: var(--t-body);
 		font-weight: 600;

@@ -8,12 +8,13 @@
     chevron?   trailing ›, default true for href/onclick rows
     trailing?  snippet replacing value/chevron (switch, chip, small button)
     wrap?      let the title wrap (default false)
+    icon?      leading pictogram (IconName), 24 px, --dust
     testid?, label? (accessible name override), subTestid? (test id on the sub line)
   Min height 56 px, 1 px --line rule below. The pressed overlay comes from press.css.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import Icon from '../Icon.svelte';
+	import Icon, { type IconName } from '../Icon.svelte';
 
 	let {
 		title,
@@ -24,6 +25,7 @@
 		chevron,
 		trailing,
 		wrap = false,
+		icon,
 		testid,
 		label,
 		subTestid
@@ -36,6 +38,7 @@
 		chevron?: boolean;
 		trailing?: Snippet;
 		wrap?: boolean;
+		icon?: IconName;
 		testid?: string;
 		label?: string;
 		subTestid?: string;
@@ -46,6 +49,7 @@
 </script>
 
 {#snippet inner()}
+	{#if icon}<span class="lr-icon" aria-hidden="true"><Icon name={icon} size={24} /></span>{/if}
 	<span class="lr-text">
 		<span class="lr-title" class:lr-wrap={wrap}>{title}</span>
 		{#if sub}<span class="lr-sub" data-testid={subTestid}>{sub}</span>{/if}
@@ -115,6 +119,11 @@
 		font: 800 22px/1 var(--f-num);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
+	}
+	.lr-icon {
+		flex: none;
+		display: grid;
+		color: var(--dust);
 	}
 	.lr-chev {
 		flex: none;

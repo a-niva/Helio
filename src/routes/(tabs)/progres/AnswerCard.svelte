@@ -1,11 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { Icon } from '$lib/ui';
+	import { Icon, type IconName } from '$lib/ui';
 	import { asRoute } from '$lib/settings/nav';
 
 	let {
 		id,
+		icon,
 		href,
 		question,
 		figure,
@@ -14,6 +15,7 @@
 		chart
 	}: {
 		id: string;
+		icon: IconName;
 		href: string;
 		/** Short question, as a zone label. */
 		question: string;
@@ -30,7 +32,7 @@
 
 <a class="ac" href={resolve(asRoute(href))} data-testid={`q-${id}`}>
 	<span class="ac-head">
-		<span class="ac-q">{question}</span>
+		<span class="ac-q"><Icon name={icon} size={20} />{question}</span>
 		<Icon name="forward" />
 	</span>
 	<span class="ac-figure" data-testid={`q-${id}-figure`}>
@@ -43,8 +45,8 @@
 <style>
 	.ac {
 		display: grid;
-		gap: var(--s-1);
-		padding: var(--s-4) 0 var(--s-5);
+		gap: var(--s-2);
+		padding: var(--s-5) 0 var(--s-6);
 		border-bottom: 1px solid var(--line);
 		text-decoration: none;
 		color: var(--bone);
@@ -64,6 +66,9 @@
 		color: var(--dust);
 	}
 	.ac-q {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
 		font: var(--t-label);
 		letter-spacing: var(--t-label-tracking);
 		text-transform: uppercase;
@@ -82,7 +87,7 @@
 	}
 	.ac-chart {
 		display: block;
-		margin-top: var(--s-3);
+		margin-top: var(--s-4);
 		min-height: 56px;
 	}
 </style>

@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { goReplace } from '$lib/nav/back';
 	import type { SessionFeeling } from '$lib/domain';
-	import { Button, Chip, GhostDigits, RecordStamp, TextAction } from '$lib/ui';
+	import { Button, Chip, GhostDigits, Icon, RecordStamp, TextAction, type IconName } from '$lib/ui';
 	import { celebrate, prefersReducedMotion, durationToken } from '$lib/ui/motion';
 	import { STR } from '$lib/ui/strings.fr';
 	import { findRecords, getSessionController, summarize } from '$lib/session';
@@ -24,10 +24,10 @@
 	const date = $derived(fmtDateLong(ctrl.nowMs));
 	const incomplete = $derived(!!session?.position);
 
-	const FEELINGS: { id: SessionFeeling; text: string; testid: string }[] = [
-		{ id: 'easy', text: STR['L-22'].easy, testid: 'feel-easy' },
-		{ id: 'ok', text: STR['L-22'].ok, testid: 'feel-ok' },
-		{ id: 'hard', text: STR['L-22'].hard, testid: 'feel-hard' }
+	const FEELINGS: { id: SessionFeeling; text: string; testid: string; icon: IconName }[] = [
+		{ id: 'easy', text: STR['L-22'].easy, testid: 'feel-easy', icon: 'mood-good' },
+		{ id: 'ok', text: STR['L-22'].ok, testid: 'feel-ok', icon: 'done' },
+		{ id: 'hard', text: STR['L-22'].hard, testid: 'feel-hard', icon: 'fire' }
 	];
 
 	let summaryAsked = false;
@@ -124,7 +124,7 @@
 
 			{#each view.records as r (r.exerciseId)}
 				<div class="bl-rec" data-testid="record">
-					<b class="bl-rec-name">{r.name}</b>
+					<b class="bl-rec-name"><Icon name="trophy" size={20} />{r.name}</b>
 					<span class="bl-rec-val">{r.text}</span>
 					<span class="data dust bl-rec-before">{r.before}</span>
 				</div>
@@ -149,7 +149,7 @@
 					label={f.text}
 					onclick={() => toggle(f.id)}
 				>
-					{f.text}
+					<span class="bl-feel"><Icon name={f.icon} size={24} />{f.text}</span>
 				</Chip>
 			{/each}
 		</div>
@@ -210,13 +210,23 @@
 		grid-template-columns: 1fr auto;
 		align-items: baseline;
 		column-gap: var(--s-3);
-		padding: var(--s-3) 0;
+		padding: var(--s-4) 0;
 		border-top: 1px solid var(--line);
 	}
 	.bl-kpi + .bl-rec {
 		margin-top: var(--s-5);
 	}
+	.bl-feel {
+		display: inline-flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--s-1);
+	}
 	.bl-rec-name {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		color: var(--pr);
 		font: 600 17px var(--f-txt);
 	}
 	.bl-rec-val {
@@ -228,7 +238,8 @@
 	}
 	.bl-chips {
 		display: flex;
-		gap: var(--s-2);
+		gap: var(--s-3);
+		margin-block: var(--s-2) var(--s-3);
 	}
 	.bl-back {
 		margin-top: var(--s-4);

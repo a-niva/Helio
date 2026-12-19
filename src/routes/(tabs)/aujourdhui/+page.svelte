@@ -70,10 +70,10 @@
 	let deloadOpen = $state(false);
 
 	const MENU = [
-		{ href: '/reglages', label: 'Réglages' },
-		{ href: '/materiel', label: 'Mon matériel' },
-		{ href: '/test-voix', label: 'Test de la voix' },
-		{ href: '/historique', label: 'Historique' }
+		{ href: '/reglages', label: 'Réglages', icon: 'settings' },
+		{ href: '/materiel', label: 'Mon matériel', icon: 'equipment' },
+		{ href: '/test-voix', label: 'Test de la voix', icon: 'mic' },
+		{ href: '/historique', label: 'Historique', icon: 'history' }
 	] as const;
 </script>
 
@@ -89,7 +89,7 @@
 				data-testid="deload-toggle"
 				onclick={() => (deloadOpen = !deloadOpen)}
 			>
-				<span>Semaine plus légère proposée</span>
+				<span class="tj-lead"><Icon name="energy" size={20} />Semaine plus légère proposée</span>
 				<span class="tj-chev" class:open={deloadOpen} aria-hidden="true">
 					<Icon name="forward" size={20} />
 				</span>
@@ -160,7 +160,9 @@
 
 		{#if recap}
 			<section class="recap" data-testid="recap">
-				<div class="t-label coach">{RECAP_TITLE}</div>
+				<div class="t-label coach recap-title">
+					<Icon name="trophy" size={18} />{RECAP_TITLE}
+				</div>
 				<p class="t-small" data-testid="recap-text">{recap.summary}</p>
 			</section>
 		{/if}
@@ -169,6 +171,7 @@
 
 		{#if view.state.kind === 'rest'}
 			<section class="tj-rest" data-testid="rest-day">
+				<div class="tj-restico"><Icon name="rest" size={36} /></div>
 				<div class="t-label">Aujourd’hui</div>
 				<h1 class="tj-name">Repos aujourd’hui</h1>
 				<p class="tj-meta">Prochaine&nbsp;: {view.state.nextDay} · {view.plan.name}</p>
@@ -190,7 +193,7 @@
 						aria-label={`Reprendre la séance : ${view.plan.name}${view.state.sub ? `, ${view.state.sub}` : ''}`}
 						onclick={() => goto(resolve('/seance'))}
 					>
-						<span class="tj-kicker">Séance en cours</span>
+						<span class="tj-kicker"><Icon name="timer" size={18} />Séance en cours</span>
 						<span class="tj-name" data-testid="session-name">{view.plan.name}</span>
 						<span class="tj-meta">{view.state.sub ?? `${view.plan.estimatedMin}\u00a0min`}</span>
 						<span class="tj-go">
@@ -207,7 +210,7 @@
 						aria-label={`Démarrer : ${view.plan.name}, ${view.plan.estimatedMin} min, ${exCount} ${exCount > 1 ? 'exercices' : 'exercice'}`}
 						onclick={start}
 					>
-						<span class="tj-kicker">Prochaine séance</span>
+						<span class="tj-kicker"><Icon name="dumbbell" size={18} />Prochaine séance</span>
 						<span class="tj-name" data-testid="session-name">{view.plan.name}</span>
 						<span class="tj-meta">
 							{view.plan.estimatedMin}&nbsp;min · {exCount}&nbsp;{exCount > 1
@@ -242,7 +245,9 @@
 						{@render deloadBlock()}
 						<div class="tj-form">
 							<div class="tj-formhead">
-								<span class="t-label">Ta forme aujourd’hui</span>
+								<span class="t-label tj-icon">
+									<Icon name="energy" size={18} />Ta forme aujourd’hui
+								</span>
 								<span class="t-label">facultatif</span>
 							</div>
 							<div class="forms" role="radiogroup" aria-label="Forme du jour">
@@ -264,7 +269,7 @@
 							data-testid="prepare"
 							onclick={() => (sessionOpen = true)}
 						>
-							<span>Voir et ajuster la séance</span>
+							<span class="tj-lead"><Icon name="tune" size={20} />Voir et ajuster la séance</span>
 							<Icon name="forward" size={20} />
 						</button>
 					</div>
@@ -281,7 +286,8 @@
 		<nav class="menu" data-testid="menu">
 			{#each MENU as m (m.href)}
 				<a href={resolve(asRoute(m.href))} onclick={() => (menuOpen = false)}>
-					<span>{m.label}</span><Icon name="forward" size={20} />
+					<span class="m-lead"><Icon name={m.icon} size={22} />{m.label}</span>
+					<Icon name="forward" size={20} />
 				</a>
 			{/each}
 		</nav>
@@ -305,7 +311,7 @@
 		justify-content: space-between;
 		align-items: flex-end;
 		gap: var(--s-3);
-		padding: var(--s-3) 0 var(--s-4);
+		padding: var(--s-4) 0 var(--s-5);
 	}
 	.head .t-label,
 	.rhythm {
@@ -318,7 +324,7 @@
 		display: grid;
 		grid-template-columns: repeat(7, minmax(0, 1fr));
 		gap: var(--s-1);
-		padding-bottom: var(--s-4);
+		padding-bottom: var(--s-5);
 	}
 	.week b {
 		height: 40px;
@@ -356,8 +362,22 @@
 	}
 	.recap {
 		display: grid;
-		gap: var(--s-1);
-		margin-bottom: var(--s-4);
+		gap: var(--s-2);
+		margin-bottom: var(--s-5);
+		line-height: 1.5;
+	}
+	.recap-title,
+	.tj-icon,
+	.tj-lead,
+	.tj-kicker,
+	.m-lead {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.tj-restico {
+		color: var(--dust);
+		margin-bottom: var(--s-2);
 	}
 	.recap .coach {
 		color: var(--coach);
@@ -492,8 +512,8 @@
 	}
 	.tj-form {
 		display: grid;
-		gap: var(--s-2);
-		padding: var(--s-3) var(--s-4);
+		gap: var(--s-3);
+		padding: var(--s-4);
 	}
 	.forms {
 		display: flex;

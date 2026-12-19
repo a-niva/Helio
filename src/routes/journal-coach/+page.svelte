@@ -8,7 +8,7 @@
 	import type { HelioEvent } from '$lib/domain';
 	import TopBar from '$lib/settings/TopBar.svelte';
 	import '$lib/settings/l11.css';
-	import { ListRow, Skeleton, TextAction, Zone } from '$lib/ui';
+	import { Icon, ListRow, Skeleton, TextAction, Zone } from '$lib/ui';
 
 	let events = $state.raw<HelioEvent[]>([]);
 	let ready = $state(false);
@@ -60,7 +60,8 @@
 		{#if ready && entries.length === 0}
 			<Skeleton variant="list" label="Journal vide" />
 			<p class="jc-empty" data-testid="journal-empty">
-				Les propositions du coach apparaîtront ici.
+				<Icon name="coach" size={32} />
+				<span>Les propositions du coach apparaîtront ici.</span>
 			</p>
 		{:else}
 			<div data-testid="journal-list">
@@ -93,6 +94,9 @@
 	.jc-empty {
 		font: var(--t-body);
 		color: var(--dust);
-		margin-top: var(--s-4);
+		margin-top: var(--s-5);
+		display: grid;
+		justify-items: start;
+		gap: var(--s-3);
 	}
 </style>

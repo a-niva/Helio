@@ -3,7 +3,7 @@
 	 * Full-screen countdown between the two sides of a unilateral set (lot V1 item 7): the seconds
 	 * in giant digits on their ghost « 8 », « GAUCHE → DROITE » in bone above. A tap skips it.
 	 */
-	import { GhostDigits } from '$lib/ui';
+	import { GhostDigits, Icon } from '$lib/ui';
 	import { formatNumber } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
@@ -19,7 +19,7 @@
 	aria-label={STR['L-20'].switch}
 	onclick={() => ctrl.skipSideSwitch()}
 >
-	<span class="ssw-dir">Gauche → droite</span>
+	<span class="ssw-dir"><Icon name="swap" size={32} />Gauche → droite</span>
 	<span class="ssw-count" data-testid="side-count">
 		<GhostDigits text={String(ctrl.sideSwitchRemainingS)} />
 	</span>
@@ -50,6 +50,9 @@
 		font: var(--t-ctx);
 		text-transform: uppercase;
 		color: var(--bone);
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-3);
 	}
 	.ssw-count {
 		font: var(--t-giant);

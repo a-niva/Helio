@@ -14,7 +14,7 @@
 		getTodayStore
 	} from '$lib/today';
 	import { WEEK_SHORT, preferredDays, sessionNames } from '$lib/settings';
-	import { ListRow, Zone } from '$lib/ui';
+	import { Icon, ListRow, Zone } from '$lib/ui';
 	import { asRoute } from '$lib/settings/nav';
 	import '$lib/settings/l11.css';
 
@@ -87,11 +87,14 @@
 		{#if cycle && profile && view}
 			<Zone label="Cycle en cours">
 				<h2 class="t-h2 cyc" data-testid="cycle-title">
-					{#if cycle.deload}
-						Semaine d’allègement
-					{:else}
-						Semaine {cycle.week} sur {cycle.total}, puis allègement
-					{/if}
+					<Icon name={cycle.deload ? 'rest' : 'repeat'} size={26} />
+					<span>
+						{#if cycle.deload}
+							Semaine d’allègement
+						{:else}
+							Semaine {cycle.week} sur {cycle.total}, puis allègement
+						{/if}
+					</span>
 				</h2>
 				<div class="cycle" data-testid="cycle" aria-hidden="true">
 					{#each cycle.cells as c, i (i)}<i class={c} data-cell={c}></i>{/each}
@@ -102,7 +105,10 @@
 
 				{#if proposal && kept !== proposalKey}
 					<div class="note" data-testid="frequency-proposal">
-						<b class="coachtxt">Tu t’entraînes plutôt {proposal.to}&nbsp;fois par semaine.</b>
+						<b class="coachtxt">
+							<Icon name="coach" size={18} /> Tu t’entraînes plutôt {proposal.to}&nbsp;fois par
+							semaine.
+						</b>
 						On passe à {proposal.to}&nbsp;séances&nbsp;?
 						<div class="btns">
 							<button type="button" class="yes" data-testid="frequency-accept" onclick={accept}>
@@ -157,7 +163,13 @@
 		flex: 1;
 	}
 	.cyc {
-		margin-top: var(--s-1);
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+	}
+	.plan :global(.cz) {
+		margin-top: var(--gap-out);
 	}
 	.cycle {
 		display: flex;
@@ -186,7 +198,8 @@
 		margin-top: var(--s-2);
 	}
 	.note {
-		margin-top: var(--s-5);
+		margin-top: var(--s-6);
+		line-height: 1.5;
 		border-left: 3px solid var(--bone);
 		padding-left: var(--s-3);
 		font: var(--t-small);

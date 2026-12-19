@@ -151,6 +151,7 @@
 	<div class="scroll">
 		{#if store.ready && sessions.length === 0}
 			<div class="empty" data-testid="history-empty">
+				<span class="empty-ico"><Icon name="history" size={40} /></span>
 				<Skeleton variant="list" rows={3} label="Aucune séance pour le moment" />
 				<p class="body">Tes séances apparaîtront ici.</p>
 			</div>
@@ -231,13 +232,19 @@
 
 			{#if picked}
 				<section class="zone" data-testid="day-detail">
-					<h2 class="zone-title">{fmtDateLong(picked.at)}</h2>
+					<h2 class="zone-title">
+						<Icon name="calendar-check" size={20} />{fmtDateLong(picked.at)}
+					</h2>
 					{#each picked.sessions as s (s.sessionId)}
 						<div class="sess" data-testid="session-detail">
 							<div class="sess-head">
 								<b>{s.name}</b>
-								<span class="sub t-data">
-									{s.minutes}{NBSP}min · {s.setCount}{NBSP}{plural(s.setCount, 'série', 'séries')}
+								<span class="sub t-data meta">
+									<Icon name="clock" size={16} />{s.minutes}{NBSP}min · {s.setCount}{NBSP}{plural(
+										s.setCount,
+										'série',
+										'séries'
+									)}
 								</span>
 								{#if s.records > 0}
 									<span class="rec" data-testid="session-records">
@@ -247,6 +254,7 @@
 							</div>
 							{#each s.exercises as ex (ex.exerciseId)}
 								<div class="row">
+									<span class="ex-ico"><Icon name="dumbbell" size={20} /></span>
 									<span class="grow">
 										<b>{ex.name}</b>
 										<span class="sub t-data">
@@ -312,8 +320,8 @@
 <style>
 	.cal {
 		display: grid;
-		gap: var(--s-3);
-		padding-top: var(--s-2);
+		gap: var(--s-4);
+		padding-top: var(--s-3);
 	}
 	.cal-nav {
 		display: flex;
@@ -476,13 +484,29 @@
 	}
 	.zone {
 		display: grid;
-		gap: var(--s-2);
-		margin-top: var(--s-4);
+		gap: var(--s-3);
+		margin-top: var(--gap-out);
 	}
 	.zone-title {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
 		font: var(--t-label);
 		letter-spacing: var(--t-label-tracking);
 		text-transform: uppercase;
+		color: var(--dust);
+	}
+	.meta {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+	}
+	.ex-ico {
+		flex: none;
+		display: grid;
+		color: var(--dust);
+	}
+	.empty-ico {
 		color: var(--dust);
 	}
 	.sess {

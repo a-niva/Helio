@@ -42,9 +42,9 @@
 		`Objectif${NBSP}: ${goal}${NBSP}${goal > 1 ? 'séances' : 'séance'} par semaine`
 	);
 	const LINKS = [
-		{ href: '/historique', label: 'Historique', id: 'historique' },
-		{ href: '/bibliotheque', label: 'Bibliothèque', id: 'bibliotheque' }
-	];
+		{ href: '/historique', label: 'Historique', id: 'historique', icon: 'history' },
+		{ href: '/bibliotheque', label: 'Bibliothèque', id: 'bibliotheque', icon: 'library' }
+	] as const;
 	const detail = (q: string) => `/progres/detail?q=${q}`;
 </script>
 
@@ -55,6 +55,7 @@
 
 	{#if !data.enough}
 		<div class="pg-empty" data-testid="progres-empty">
+			<div class="pg-emptyico"><Icon name="trend-up" size={40} /></div>
 			<Skeleton label="Aucun progrès à afficher pour le moment" />
 			<p class="pg-body">Tes progrès apparaîtront ici après quelques séances.</p>
 		</div>
@@ -63,6 +64,7 @@
 		<div class="pg-cards">
 			<AnswerCard
 				id="progress"
+				icon="trend-up"
 				href={detail('progression')}
 				question="Je progresse&nbsp;?"
 				figure={series ? seriesFigure(series.points, series.unit) : '—'}
@@ -76,6 +78,7 @@
 			</AnswerCard>
 			<AnswerCard
 				id="balance"
+				icon="muscle"
 				href={detail('equilibre')}
 				question="Équilibré&nbsp;?"
 				figure={bal.enough ? `${bal.inTarget}/${bal.rows.length}` : '—'}
@@ -93,6 +96,7 @@
 			</AnswerCard>
 			<AnswerCard
 				id="regular"
+				icon="calendar-check"
 				href={detail('regularite')}
 				question="Régulier&nbsp;?"
 				figure={data.weeksCount ? `${data.weeksMet}/${data.weeksCount}` : '—'}
@@ -112,6 +116,7 @@
 			</AnswerCard>
 			<AnswerCard
 				id="coach"
+				icon="coach"
 				href={detail('coach')}
 				question="Coach juste&nbsp;?"
 				figure={trust.keptPct !== null ? `${formatNumber(trust.keptPct)}${NBSP}%` : '—'}
@@ -128,7 +133,7 @@
 	<nav class="pg-more" aria-label="Plus">
 		{#each LINKS as l (l.id)}
 			<a class="pg-link" href={resolve(asRoute(l.href))} data-testid={`link-${l.id}`}>
-				{l.label}
+				<span class="pg-lead"><Icon name={l.icon} size={22} />{l.label}</span>
 				<Icon name="forward" />
 			</a>
 		{/each}
@@ -140,8 +145,8 @@
 		flex: 1;
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-4);
-		padding: var(--s-4) var(--pad);
+		gap: var(--s-5);
+		padding: var(--s-4) var(--pad) var(--s-6);
 	}
 	.pg-title {
 		font: var(--t-h1);
@@ -158,8 +163,17 @@
 	.pg-cards {
 		border-top: 1px solid var(--line);
 	}
+	.pg-emptyico {
+		color: var(--dust);
+	}
+	.pg-lead {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
 	.pg-more {
 		display: grid;
+		margin-top: var(--s-3);
 	}
 	.pg-link {
 		display: flex;

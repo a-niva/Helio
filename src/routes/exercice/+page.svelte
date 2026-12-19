@@ -9,7 +9,8 @@
 	import { MUSCLE_LABEL } from '$lib/coach/zones';
 	import { exerciseById } from '$lib/catalog';
 	import { MUSCLES } from '$lib/domain';
-	import { Skeleton } from '$lib/ui';
+	import { Icon, Skeleton } from '$lib/ui';
+	import { exerciseIcon } from '../bibliotheque/exercise-icon';
 	import { coachContext, getTodayStore } from '$lib/today';
 	import {
 		RUNG_LABEL,
@@ -136,22 +137,25 @@
 						</li>
 					{/each}
 				</ul>
-				<p class="t-small dust" data-testid="mode">{modeText(ex)} · {equipmentText(ex)}</p>
+				<p class="t-small dust mode" data-testid="mode">
+					<Icon name={exerciseIcon(ex)} size={20} />
+					<span>{modeText(ex)} · {equipmentText(ex)}</span>
+				</p>
 			</section>
 
 			<section class="facts" data-testid="facts">
 				<div>
-					<div class="t-label">Meilleure série</div>
+					<div class="t-label lbl"><Icon name="trophy" size={16} />Meilleure série</div>
 					<div class="val" data-testid="best-set">
 						{best ? formatResult(best.result, store.equipment) : '—'}
 					</div>
 				</div>
 				<div>
-					<div class="t-label">Séances</div>
+					<div class="t-label lbl"><Icon name="history" size={16} />Séances</div>
 					<div class="val" data-testid="session-count">{sessionCount}</div>
 				</div>
 				<div>
-					<div class="t-label">Progression</div>
+					<div class="t-label lbl"><Icon name="trend-up" size={16} />Progression</div>
 					<div class="val" data-testid="rung">
 						{coach?.rung ? RUNG_LABEL[coach.rung].toLowerCase() : '—'}
 					</div>
@@ -178,12 +182,12 @@
 			{/if}
 
 			<section>
-				<div class="t-label">Consigne</div>
+				<div class="t-label lbl"><Icon name="idea" size={16} />Consigne</div>
 				<p class="body" data-testid="cue">{ex.cue}</p>
 			</section>
 
 			<section>
-				<div class="t-label">Dernières séances</div>
+				<div class="t-label lbl"><Icon name="clock" size={16} />Dernières séances</div>
 				{#if recent.length === 0}
 					<div class="empty">
 						<Skeleton variant="list" rows={2} label="Aucune séance pour cet exercice" />
@@ -203,7 +207,7 @@
 			</section>
 
 			<section>
-				<div class="t-label">Réglages du coach</div>
+				<div class="t-label lbl"><Icon name="coach" size={16} />Réglages du coach</div>
 				<SwitchRow
 					label="Ne plus ajuster cet exercice"
 					sub={`Helio garde tes valeurs${NBSP}: ni hausse ni baisse proposée.`}
@@ -219,8 +223,8 @@
 <style>
 	.stack {
 		display: grid;
-		gap: var(--s-5);
-		padding-top: var(--s-3);
+		gap: var(--gap-out);
+		padding-top: var(--s-4);
 	}
 	.muscles {
 		display: flex;
@@ -229,6 +233,17 @@
 		list-style: none;
 		padding: 0;
 		margin: 0 0 var(--s-2);
+	}
+	.mode {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.lbl {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-bottom: var(--s-2);
 	}
 	.muscle {
 		font: var(--t-body);

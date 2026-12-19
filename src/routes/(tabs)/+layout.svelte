@@ -4,18 +4,15 @@
 	import { asRoute } from '$lib/settings/nav';
 	import { routePath } from '$lib/nav/route-path';
 	import { VT_NAMES } from '$lib/ui/motion';
+	import { Icon } from '$lib/ui';
 	import '$lib/today/l10.css';
 
 	let { children } = $props();
 
 	const TABS = [
-		{
-			href: '/aujourdhui',
-			label: 'Aujourd’hui',
-			icon: 'M2 12h3M19 12h3M5 7v10M19 7v10M8 5v14M16 5v14M8 12h8'
-		},
-		{ href: '/progres', label: 'Progrès', icon: 'M3 20h18M4 16l5-5 4 3 7-8' },
-		{ href: '/plan', label: 'Plan', icon: 'M4 4h16v16H4zM4 9h16M9 9v11' }
+		{ href: '/aujourdhui', label: 'Aujourd’hui', icon: 'today' },
+		{ href: '/progres', label: 'Progrès', icon: 'progress' },
+		{ href: '/plan', label: 'Plan', icon: 'plan' }
 	] as const;
 </script>
 
@@ -36,7 +33,7 @@
 				aria-current={on ? 'page' : undefined}
 				data-testid={`tab-${t.href.slice(1)}`}
 			>
-				<svg viewBox="0 0 24 24" aria-hidden="true"><path d={t.icon} /></svg>
+				<Icon name={t.icon} size={26} />
 				{t.label}
 			</a>
 		{/each}
@@ -68,7 +65,7 @@
 	}
 	.tabs a {
 		flex: 1;
-		min-height: 62px;
+		min-height: 66px;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -83,13 +80,5 @@
 	.tabs a.on {
 		color: var(--bone);
 		box-shadow: inset 0 3px 0 var(--bone);
-	}
-	.tabs svg {
-		width: 24px;
-		height: 24px;
-		stroke: currentColor;
-		stroke-width: 2;
-		fill: none;
-		stroke-linecap: square;
 	}
 </style>

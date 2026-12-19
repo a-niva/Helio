@@ -92,6 +92,7 @@
 
 	{#if !data.enough}
 		<div class="dv-empty" data-testid="progres-empty">
+			<div class="dv-emptyico"><Icon name="trend-up" size={40} /></div>
 			<Skeleton label="Aucun progrès à afficher pour le moment" />
 			<p class="dv-body">Tes progrès apparaîtront ici après quelques séances.</p>
 		</div>
@@ -143,7 +144,7 @@
 				{/if}
 				{#if data.stalls.length > 1}
 					<section class="dv-zone" data-testid="stall-list">
-						<h2 class="dv-label">Ça progresse, ça stagne</h2>
+						<h2 class="dv-label"><Icon name="trend-up" size={18} />Ça progresse, ça stagne</h2>
 						<ul class="st">
 							{#each data.stalls as r (r.exerciseId)}
 								{@const pts = sparkPoints(r.values, 96, 24, 3)}
@@ -177,7 +178,9 @@
 					</section>
 				{/if}
 				<section class="dv-zone">
-					<h2 class="dv-label">Séances {PERIOD_PHRASE[chartPeriod.value]}</h2>
+					<h2 class="dv-label">
+						<Icon name="history" size={18} />Séances {PERIOD_PHRASE[chartPeriod.value]}
+					</h2>
 					{#each listed.slice(0, RECENT_SESSIONS) as p (p.id)}
 						<a
 							class="dv-row"
@@ -298,6 +301,7 @@
 				</ChartTable>
 			{/if}
 			<a class="dv-row" href={resolve(asRoute('/historique'))} data-testid="to-calendar">
+				<Icon name="calendar-check" size={22} />
 				<span class="dv-grow"><b>Voir le calendrier</b></span>
 				<Icon name="forward" />
 			</a>
@@ -324,7 +328,7 @@
 			</ChartTable>
 			{#if trust.running.length > 1}
 				<section class="dv-zone" data-testid="trust-curve">
-					<h2 class="dv-label">Part de suggestions gardées</h2>
+					<h2 class="dv-label"><Icon name="coach" size={18} />Part de suggestions gardées</h2>
 					<MiniLine
 						values={trust.running.map((v) => Math.round(v))}
 						reference={100}
@@ -335,7 +339,7 @@
 				</section>
 			{/if}
 			<section class="dv-zone">
-				<h2 class="dv-label">Dernières suggestions</h2>
+				<h2 class="dv-label"><Icon name="idea" size={18} />Dernières suggestions</h2>
 				{#each trust.recent as s (s.id)}
 					<div class="dv-row" data-testid="recent-suggestion">
 						<span class="dv-grow">
@@ -349,6 +353,7 @@
 				{/each}
 			</section>
 			<a class="dv-row" href={resolve(asRoute('/journal-coach'))} data-testid="to-coach-journal">
+				<Icon name="coach" size={22} />
 				<span class="dv-grow"><b>Journal du coach</b></span>
 				<Icon name="forward" />
 			</a>
@@ -361,7 +366,7 @@
 		flex: 1;
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-4);
+		gap: var(--s-5);
 		padding: 0 var(--pad) var(--s-6);
 		min-width: 0;
 	}
@@ -395,6 +400,9 @@
 	.dv-empty {
 		display: grid;
 		gap: var(--s-5);
+	}
+	.dv-emptyico {
+		color: var(--dust);
 	}
 	.dv-body {
 		font: var(--t-body);
@@ -435,14 +443,17 @@
 	.dv-zone {
 		display: grid;
 		border-top: 1px solid var(--line);
-		padding-top: var(--s-3);
+		padding-top: var(--s-4);
 	}
 	.dv-label {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
 		font: var(--t-label);
 		letter-spacing: var(--t-label-tracking);
 		text-transform: uppercase;
 		color: var(--dust);
-		padding-bottom: var(--s-1);
+		padding-bottom: var(--s-2);
 	}
 	.dv-row {
 		display: flex;

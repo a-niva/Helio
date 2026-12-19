@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { markSeen, readSeen, repriseDue, REPRISE } from '$lib/engagement';
 	import { getTodayStore } from '$lib/today';
-	import { Button, ExerciseRow, TextAction, Zone, fmt, scrollFade } from '$lib/ui';
+	import { Button, ExerciseRow, Icon, TextAction, Zone, fmt, scrollFade } from '$lib/ui';
 	import { coachDelta } from '../seance/seance-view';
 	import '$lib/today/l10.css';
 
@@ -55,7 +55,7 @@
 {#if shown && view}
 	<div class="l10 shell" data-testid="reprise">
 		<main class="scroll" use:scrollFade={{ axis: 'y' }}>
-			<div class="t-label top">{view.dateLabel}</div>
+			<div class="t-label top"><Icon name="calendar-check" size={18} />{view.dateLabel}</div>
 			<h1 class="t-h1 title" data-testid="reprise-title">{REPRISE.title}</h1>
 			<p class="body" data-testid="reprise-body">{REPRISE.body}</p>
 			<Zone label={fmt(REPRISE.listLabel, { min: view.plan.estimatedMin })} testid="reprise-label">
@@ -75,7 +75,7 @@
 		</main>
 		<div class="dock">
 			<Button size="xl" testid="reprise-go" disabled={store.starting} onclick={go}>
-				{REPRISE.go}
+				<Icon name="start" size={22} />{REPRISE.go}
 			</Button>
 			<TextAction label={REPRISE.back} testid="reprise-back" onclick={back} />
 		</div>
@@ -96,6 +96,9 @@
 		padding: 0 var(--pad) var(--s-3);
 	}
 	.top {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
 		padding-top: var(--s-4);
 	}
 	.title {
@@ -108,7 +111,8 @@
 	}
 	.body {
 		color: var(--dust);
-		margin-bottom: var(--s-6);
+		margin-bottom: var(--gap-out);
+		line-height: 1.5;
 	}
 	.dock > :global(.ta-root) {
 		align-self: center;
