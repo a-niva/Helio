@@ -245,6 +245,12 @@
 		gap: var(--s-2);
 		margin-bottom: var(--s-2);
 	}
+	/* Narrow fact columns at 360 px: pictogram above the label, not beside it */
+	.facts .lbl {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--s-1);
+	}
 	.muscle {
 		font: var(--t-body);
 		font-weight: 600;
