@@ -154,6 +154,13 @@ test('retour aux étapes 2 à 4 en gardant les réponses', async ({ page }) => {
 test('étape 4 : les 7 jours tiennent en une ligne à 360 px', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 780 });
 	await page.goto('/onboarding?etape=4');
+	// Wait for the step entry slide to settle before measuring (it starts a few px off).
+	await expect
+		.poll(async () => {
+			const b = await page.getByTestId('day-6').boundingBox();
+			return b!.x + b!.width;
+		})
+		.toBeLessThanOrEqual(360);
 	const boxes = await Promise.all(
 		[0, 1, 2, 3, 4, 5, 6].map((i) => page.getByTestId(`day-${i}`).boundingBox())
 	);

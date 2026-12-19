@@ -4,6 +4,11 @@ import { readEvents, watch } from './helpers-l11';
 
 test.use({ hasTouch: true });
 
+// Pin a training day: on a rest day Aujourd’hui has no « Voir et ajuster la séance ».
+test.beforeEach(async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-12-14T10:00:00'));
+});
+
 async function openSheet(page: import('@playwright/test').Page) {
 	await page.goto('/aujourdhui');
 	await page.getByTestId('prepare').tap();
