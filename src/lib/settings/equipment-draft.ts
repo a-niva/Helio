@@ -3,7 +3,12 @@ import type { BandLevel, Equipment, EquipmentItem, Exercise } from '$lib/domain'
 
 /** Editable view of `Equipment` used by onboarding (S01) and "Mon matériel" (S18). */
 
-export type DumbbellMode = 'adjustable' | 'fixed';
+export type DumbbellMode = 'adjustable' | 'fixed' | 'plates';
+
+export interface PlateStock {
+	kg: number;
+	count: number;
+}
 
 export interface EquipmentDraft {
 	dumbbells: {
@@ -13,6 +18,10 @@ export interface EquipmentDraft {
 		maxKg: number;
 		stepKg: number;
 		fixedKg: number[];
+		/** Plate-loaded handles: weight of one empty handle. */
+		handleKg: number;
+		/** Plates owned for both handles together. */
+		plates: PlateStock[];
 	};
 	bench: { on: boolean; incline: boolean };
 	pullupBar: boolean;
@@ -46,11 +55,28 @@ export const DEFAULT_PLATES = [
 	{ kg: 1.25, count: 2 }
 ];
 export const BAR_KG = 20;
+export const HANDLE_KG = 2;
+/** Common plate sizes for dumbbell handles, offered in the editor. */
+export const DUMBBELL_PLATE_CHOICES: readonly number[] = [0.5, 1, 1.25, 2, 2.5, 5];
+export const DEFAULT_DUMBBELL_PLATES: PlateStock[] = [
+	{ kg: 2.5, count: 4 },
+	{ kg: 1.25, count: 4 },
+	{ kg: 0.5, count: 4 }
+];
 export const VEST_KG = [5, 10];
 
 export function emptyDraft(): EquipmentDraft {
 	return {
-		dumbbells: { on: false, mode: 'adjustable', minKg: 2, maxKg: 24, stepKg: 2, fixedKg: [] },
+		dumbbells: {
+			on: false,
+			mode: 'adjustable',
+			minKg: 2,
+			maxKg: 24,
+			stepKg: 2,
+			fixedKg: [],
+			handleKg: HANDLE_KG,
+			plates: DEFAULT_DUMBBELL_PLATES.map((p) => ({ ...p }))
+		},
 		bench: { on: false, incline: true },
 		pullupBar: false,
 		bands: [],
@@ -74,6 +100,21 @@ export function draftToEquipment(d: EquipmentDraft): Equipment {
 				maxKg: Math.max(minKg, maxKg),
 				stepKg: Math.max(0.5, stepKg),
 				count: 2
+			});
+		} else if (d.dumbbells.mode === 'plates') {
+			const plates = d.dumbbells.plates
+				.filter((p) => p.kg > 0 && p.count > 0)
+				.map((p) => ({ kg: round(p.kg), count: Math.floor(p.count) }))
+				.sort((a, b) => b.kg - a.kg);
+			const handle = Math.max(0, d.dumbbells.handleKg);
+			const all = plates.reduce((s, p) => s + p.kg * 2 * Math.floor(p.count / 2), 0);
+			items.push({
+				kind: 'dumbbell_adjustable',
+				minKg: handle,
+				maxKg: round(handle + all),
+				stepKg: 0,
+				count: 2,
+				plates
 			});
 		} else if (d.dumbbells.fixedKg.length > 0) {
 			items.push({
@@ -103,7 +144,8 @@ export function equipmentToDraft(eq: Equipment | null): EquipmentDraft {
 				d.dumbbells = {
 					...d.dumbbells,
 					on: true,
-					mode: 'adjustable',
+					mode: it.plates ? 'plates' : 'adjustable',
+					...(it.plates ? { handleKg: it.minKg, plates: it.plates.map((p) => ({ ...p })) } : {}),
 					minKg: it.minKg,
 					maxKg: it.maxKg,
 					stepKg: it.stepKg
@@ -111,7 +153,7 @@ export function equipmentToDraft(eq: Equipment | null): EquipmentDraft {
 				break;
 			case 'dumbbell_fixed':
 				// An adjustable item wins when both exist: the draft edits one kind at a time.
-				if (!(d.dumbbells.on && d.dumbbells.mode === 'adjustable'))
+				if (!(d.dumbbells.on && d.dumbbells.mode !== 'fixed'))
 					d.dumbbells = { ...d.dumbbells, on: true, mode: 'fixed', fixedKg: [...it.weightsKg] };
 				break;
 			case 'bench':
@@ -171,7 +213,11 @@ export function equipmentSummary(eq: Equipment): string {
 	for (const it of eq.items) {
 		switch (it.kind) {
 			case 'dumbbell_adjustable':
-				parts.push(`haltères ${kgText(it.minKg)} à ${kgText(it.maxKg)}\u00a0kg`);
+				parts.push(
+					it.plates
+						? `haltères à disques (poignée ${kgText(it.minKg)}\u00a0kg)`
+						: `haltères ${kgText(it.minKg)} à ${kgText(it.maxKg)}\u00a0kg`
+				);
 				break;
 			case 'dumbbell_fixed':
 				parts.push(`haltères ${it.weightsKg.map(kgText).join(', ')}\u00a0kg`);

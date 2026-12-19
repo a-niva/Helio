@@ -81,3 +81,43 @@ describe('equipment draft', () => {
 		);
 	});
 });
+
+describe('plate-loaded dumbbells', () => {
+	it('round-trips handle and plate inventory', () => {
+		const d = emptyDraft();
+		d.dumbbells = {
+			...d.dumbbells,
+			on: true,
+			mode: 'plates',
+			handleKg: 2,
+			plates: [
+				{ kg: 1.25, count: 4 },
+				{ kg: 2.5, count: 8 },
+				{ kg: 0.5, count: 0 }
+			]
+		};
+		const eq = draftToEquipment(d);
+		expect(eq.items).toEqual([
+			{
+				kind: 'dumbbell_adjustable',
+				minKg: 2,
+				maxKg: 27,
+				stepKg: 0,
+				count: 2,
+				plates: [
+					{ kg: 2.5, count: 8 },
+					{ kg: 1.25, count: 4 }
+				]
+			}
+		]);
+		const back = equipmentToDraft(eq);
+		expect(back.dumbbells.mode).toBe('plates');
+		expect(back.dumbbells.handleKg).toBe(2);
+		expect(back.dumbbells.plates).toEqual([
+			{ kg: 2.5, count: 8 },
+			{ kg: 1.25, count: 4 }
+		]);
+		expect(dumbbellLoads(d)).toEqual([2, 4.5, 7, 9.5, 12, 14.5]);
+		expect(equipmentSummary(eq)).toBe('Haltères à disques (poignée 2\u00a0kg)');
+	});
+});
