@@ -67,6 +67,137 @@
 		if (next) store.reorder(next);
 	}
 
+	// --- Swipe (left: change, right: remove) and drag handle (reorder) ---
+	const SWIPE_RATIO = 0.35;
+	const FLING_PX_MS = 0.6;
+	let swipe = $state<{ id: string; dx: number } | null>(null);
+	let swiped = false;
+	let live = $state('');
+	let sw: {
+		id: string;
+		pid: number;
+		x: number;
+		y: number;
+		t: number;
+		w: number;
+		locked: boolean;
+	} | null = null;
+
+	function swDown(e: PointerEvent, id: string) {
+		if (editing || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+		const el = e.currentTarget as HTMLElement;
+		sw = {
+			id,
+			pid: e.pointerId,
+			x: e.clientX,
+			y: e.clientY,
+			t: e.timeStamp,
+			w: el.offsetWidth || 1,
+			locked: false
+		};
+	}
+	function swMove(e: PointerEvent) {
+		if (!sw || e.pointerId !== sw.pid) return;
+		const dx = e.clientX - sw.x;
+		const dy = e.clientY - sw.y;
+		if (!sw.locked) {
+			if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+			if (Math.abs(dy) >= Math.abs(dx)) {
+				sw = null;
+				return;
+			}
+			sw.locked = true;
+			(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+		}
+		swipe = { id: sw.id, dx };
+	}
+	function swUp(e: PointerEvent) {
+		const s = sw;
+		sw = null;
+		if (!s || e.pointerId !== s.pid || !s.locked) return;
+		swiped = true;
+		setTimeout(() => (swiped = false), 0);
+		const dx = e.clientX - s.x;
+		const v = Math.abs(dx) / Math.max(1, e.timeStamp - s.t);
+		const far = Math.abs(dx) >= s.w * SWIPE_RATIO || (Math.abs(dx) > 40 && v > FLING_PX_MS);
+		swipe = null;
+		if (e.type === 'pointercancel' || !far) return;
+		const haptics = store.settings.feedback.haptics;
+		if (dx < 0) {
+			const before = rows.find((r) => r.blockId === s.id)?.name;
+			store.swapNext(s.id);
+			const after = store.view?.rows.find((r) => r.blockId === s.id)?.name;
+			if (after && after !== before) {
+				live = `Remplacé par ${after}`;
+				pulseWith(haptics, 'validate');
+			} else {
+				live = 'Pas d’autre exercice à proposer';
+				pulseWith(haptics, 'refused');
+			}
+		} else {
+			const name = rows.find((r) => r.blockId === s.id)?.name ?? '';
+			store.remove(s.id);
+			live = `${name} retiré`;
+			pulseWith(haptics, 'tap');
+		}
+	}
+	function swClick(e: MouseEvent) {
+		if (swiped) {
+			e.stopPropagation();
+			e.preventDefault();
+		}
+	}
+
+	let itemEls = $state<Record<string, HTMLElement | undefined>>({});
+	let drag = $state<{ id: string; dy: number; from: number; to: number; h: number } | null>(null);
+	let dragStart: { y: number; mids: number[]; pid: number } | null = null;
+
+	function dragDown(e: PointerEvent, id: string) {
+		if (editing || e.button > 0) return;
+		const els = kept.map((r) => itemEls[r.blockId]);
+		if (els.some((x) => !x)) return;
+		const rects = els.map((x) => (x as HTMLElement).getBoundingClientRect());
+		const from = kept.findIndex((r) => r.blockId === id);
+		e.preventDefault();
+		(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+		dragStart = { y: e.clientY, mids: rects.map((r) => r.top + r.height / 2), pid: e.pointerId };
+		drag = { id, dy: 0, from, to: from, h: rects[from].height };
+		pulseWith(store.settings.feedback.haptics, 'tap');
+	}
+	function dragMove(e: PointerEvent) {
+		if (!drag || !dragStart || e.pointerId !== dragStart.pid) return;
+		const dy = e.clientY - dragStart.y;
+		const center = dragStart.mids[drag.from] + dy;
+		let to = drag.from;
+		dragStart.mids.forEach((m, i) => {
+			if (i < drag!.from && center < m) to = Math.min(to, i);
+			if (i > drag!.from && center > m) to = Math.max(to, i);
+		});
+		if (to !== drag.to) pulseWith(store.settings.feedback.haptics, 'slider');
+		drag = { ...drag, dy, to };
+	}
+	function dragUp(e: PointerEvent) {
+		const d = drag;
+		drag = null;
+		dragStart = null;
+		if (!d || d.from === d.to || e.type === 'pointercancel') return;
+		const ids = kept.map((r) => r.blockId);
+		const [moved] = ids.splice(d.from, 1);
+		ids.splice(d.to, 0, moved);
+		const keptSet = new Set(ids);
+		let k = 0;
+		store.reorder(rows.map((r) => r.blockId).map((id) => (keptSet.has(id) ? ids[k++] : id)));
+		const name = rows.find((r) => r.blockId === d.id)?.name ?? '';
+		live = `${name} déplacé en position ${d.to + 1}`;
+	}
+	function dragShift(i: number): number {
+		if (!drag) return 0;
+		if (i === drag.from) return drag.dy;
+		if (drag.from < drag.to && i > drag.from && i <= drag.to) return -drag.h;
+		if (drag.from > drag.to && i < drag.from && i >= drag.to) return drag.h;
+		return 0;
+	}
+
 	function openWhy(r: TodayRow) {
 		whyRow = r;
 		whyOpen = true;
@@ -116,60 +247,107 @@
 				/>
 				<div role="list" data-testid="prep-list">
 					{#each kept as r, i (r.blockId)}
-						<div role="listitem" data-testid="prep-item">
-							<ListRow icon={rowIcon(r)} title={r.name} sub={r.scheme} wrap testid="sheet-row">
-								{#snippet trailing()}
-									{#if editing}
-										<span class="ss-acts">
-											<button
-												type="button"
-												class="ss-act"
-												style:visibility={i === 0 ? 'hidden' : 'visible'}
-												aria-label={`Monter ${r.name}`}
-												data-testid="up"
-												onclick={() => shift(r.blockId, -1)}
-											>
-												<span class="ss-flip"><Icon name="down" size={20} /></span>
-											</button>
-											<button
-												type="button"
-												class="ss-act"
-												style:visibility={i === kept.length - 1 ? 'hidden' : 'visible'}
-												aria-label={`Descendre ${r.name}`}
-												data-testid="down"
-												onclick={() => shift(r.blockId, 1)}
-											>
-												<Icon name="down" size={20} />
-											</button>
-											<button
-												type="button"
-												class="ss-act"
-												aria-label={`Retirer ${r.name}`}
-												data-testid="remove"
-												onclick={() => store.remove(r.blockId)}
-											>
-												<Icon name="close" size={20} />
-											</button>
-										</span>
-									{:else}
-										<button
-											type="button"
-											class="ss-val"
-											aria-label={`${r.value}, pourquoi cette valeur ?`}
-											data-testid="row-why"
-											onclick={() => openWhy(r)}
-										>
-											{r.value}
-										</button>
-										{#if delta(r)}
-											<CoachBadge text={delta(r) ?? ''} onclick={() => openWhy(r)} />
-										{/if}
-									{/if}
-								{/snippet}
-							</ListRow>
+						{@const dx = swipe?.id === r.blockId ? swipe.dx : 0}
+						<div
+							role="listitem"
+							data-testid="prep-item"
+							class="sw"
+							class:sw-dragging={drag?.id === r.blockId}
+							class:sw-moving={!!drag}
+							style:transform={`translateY(${dragShift(i)}px)`}
+							bind:this={itemEls[r.blockId]}
+						>
+							<div class="sw-bg sw-remove" class:sw-on={dx > 0} aria-hidden="true">
+								<Icon name="delete" size={24} /><span>Retirer</span>
+							</div>
+							<div class="sw-bg sw-swap" class:sw-on={dx < 0} aria-hidden="true">
+								<span>Changer</span><Icon name="swap" size={24} />
+							</div>
+							<div class="sw-line">
+								<!-- svelte-ignore a11y_no_static_element_interactions -->
+								<div
+									class="sw-row"
+									class:sw-live={swipe?.id === r.blockId}
+									style:transform={dx ? `translateX(${dx}px)` : undefined}
+									onpointerdown={(e) => swDown(e, r.blockId)}
+									onpointermove={swMove}
+									onpointerup={swUp}
+									onpointercancel={swUp}
+									onclickcapture={swClick}
+								>
+									<ListRow icon={rowIcon(r)} title={r.name} sub={r.scheme} wrap testid="sheet-row">
+										{#snippet trailing()}
+											{#if editing}
+												<span class="ss-acts">
+													<button
+														type="button"
+														class="ss-act"
+														style:visibility={i === 0 ? 'hidden' : 'visible'}
+														aria-label={`Monter ${r.name}`}
+														data-testid="up"
+														onclick={() => shift(r.blockId, -1)}
+													>
+														<span class="ss-flip"><Icon name="down" size={20} /></span>
+													</button>
+													<button
+														type="button"
+														class="ss-act"
+														style:visibility={i === kept.length - 1 ? 'hidden' : 'visible'}
+														aria-label={`Descendre ${r.name}`}
+														data-testid="down"
+														onclick={() => shift(r.blockId, 1)}
+													>
+														<Icon name="down" size={20} />
+													</button>
+													<button
+														type="button"
+														class="ss-act"
+														aria-label={`Retirer ${r.name}`}
+														data-testid="remove"
+														onclick={() => store.remove(r.blockId)}
+													>
+														<Icon name="close" size={20} />
+													</button>
+												</span>
+											{:else}
+												<button
+													type="button"
+													class="ss-val"
+													aria-label={`${r.value}, pourquoi cette valeur ?`}
+													data-testid="row-why"
+													onclick={() => openWhy(r)}
+												>
+													{r.value}
+												</button>
+												{#if delta(r)}
+													<CoachBadge text={delta(r) ?? ''} onclick={() => openWhy(r)} />
+												{/if}
+											{/if}
+										{/snippet}
+									</ListRow>
+								</div>
+								{#if !editing}
+									<button
+										type="button"
+										class="sw-grip"
+										aria-label={`Déplacer ${r.name} (glisser)`}
+										data-testid="drag-handle"
+										onpointerdown={(e) => dragDown(e, r.blockId)}
+										onpointermove={dragMove}
+										onpointerup={dragUp}
+										onpointercancel={dragUp}
+									>
+										<Icon name="list" size={20} />
+									</button>
+								{/if}
+							</div>
 						</div>
 					{/each}
 				</div>
+				<p class="ss-hint" data-testid="swipe-hint">
+					Glisse à gauche pour changer, à droite pour retirer. Fais glisser ≡ pour déplacer.
+				</p>
+				<p class="ss-live" role="status" aria-live="polite" data-testid="sheet-live">{live}</p>
 
 				{#if gone.length}
 					<Zone label="Retirés" icon="delete" testid="removed-zone">
@@ -287,6 +465,85 @@
 	.ss-flip {
 		display: grid;
 		transform: rotate(180deg);
+	}
+	.ss-hint {
+		margin: var(--s-2) 0;
+		font: var(--t-small);
+		color: var(--dust);
+	}
+	.ss-live {
+		margin: 0;
+		min-height: 1.4em;
+		font: var(--t-small);
+		color: var(--dust);
+	}
+	.sw {
+		position: relative;
+		overflow: hidden;
+		background: var(--slab);
+	}
+	.sw-moving:not(.sw-dragging) {
+		transition: transform var(--dur-2, 150ms) ease;
+	}
+	.sw-dragging {
+		z-index: 2;
+		background: var(--slab-2);
+		box-shadow: 0 0 0 2px var(--bone);
+	}
+	.sw-bg {
+		position: absolute;
+		inset: 0;
+		display: none;
+		align-items: center;
+		gap: var(--s-2);
+		padding: 0 var(--s-4);
+		font: 700 15px/1 var(--f-txt);
+		text-transform: uppercase;
+	}
+	.sw-bg.sw-on {
+		display: flex;
+	}
+	.sw-remove {
+		justify-content: flex-start;
+		background: color-mix(in srgb, var(--pr) 22%, var(--slab));
+		color: var(--pr-text);
+	}
+	.sw-swap {
+		justify-content: flex-end;
+		background: color-mix(in srgb, var(--coach) 22%, var(--slab));
+		color: var(--coach);
+	}
+	.sw-line {
+		position: relative;
+		display: flex;
+		align-items: center;
+		background: var(--slab);
+	}
+	.sw-row {
+		flex: 1;
+		min-width: 0;
+		touch-action: pan-y;
+		background: var(--slab);
+		transition: transform 180ms ease;
+	}
+	.sw-row.sw-live {
+		transition: none;
+	}
+	.sw-grip {
+		flex: none;
+		width: var(--hit-min);
+		height: var(--hit-min);
+		display: grid;
+		place-items: center;
+		color: var(--dust);
+		touch-action: none;
+		cursor: grab;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sw-row,
+		.sw-moving:not(.sw-dragging) {
+			transition: none;
+		}
 	}
 	.ss-dock {
 		flex: none;
