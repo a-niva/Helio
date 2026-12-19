@@ -144,11 +144,10 @@ export function equipmentToDraft(eq: Equipment | null): EquipmentDraft {
 				d.dumbbells = {
 					...d.dumbbells,
 					on: true,
-					mode: it.plates ? 'plates' : 'adjustable',
-					...(it.plates ? { handleKg: it.minKg, plates: it.plates.map((p) => ({ ...p })) } : {}),
-					minKg: it.minKg,
-					maxKg: it.maxKg,
-					stepKg: it.stepKg
+					// Plate-loaded handles keep the default dial range, so switching mode stays sane.
+					...(it.plates
+						? { mode: 'plates', handleKg: it.minKg, plates: it.plates.map((p) => ({ ...p })) }
+						: { mode: 'adjustable', minKg: it.minKg, maxKg: it.maxKg, stepKg: it.stepKg })
 				};
 				break;
 			case 'dumbbell_fixed':

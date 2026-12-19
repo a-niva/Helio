@@ -76,9 +76,12 @@
 	let importOpen = $state(false);
 	let eraseOpen = $state(false);
 	let likesOpen = $state(false);
-	const likes = $derived(familyPrefs(store.events));
+	// Local copy: quick taps chain on the last choice, not on a store that has not caught up yet.
+	let likesLocal = $state<FamilyPrefs | null>(null);
+	const likes = $derived(likesLocal ?? familyPrefs(store.events));
 	const likesCount = $derived(Object.keys(likes).length);
 	function saveLikes(next: FamilyPrefs) {
+		likesLocal = next;
 		void append({ type: 'SettingChanged', payload: { key: FAMILY_PREFS_KEY, value: next } });
 	}
 	let undoErase = $state<(() => Promise<void>) | null>(null);

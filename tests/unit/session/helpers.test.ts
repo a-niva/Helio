@@ -54,7 +54,11 @@ describe('loadingAdvice', () => {
 				}
 			]
 		};
-		expect(loadingAdvice(eq, goblet, one(9.5), one(12)).detail).toBe('+ 1 × 1,25 kg par côté');
+		expect(loadingAdvice(eq, goblet, one(9.5), one(12)).detail).toBe('Par côté : 2 × 2,5 kg');
+		expect(loadingAdvice(eq, goblet, one(12), one(11.5)).detail).toBe(
+			'Par côté : 1 × 2,5 kg + 1 × 1,25 kg + 2 × 0,5 kg'
+		);
+		expect(loadingAdvice(eq, goblet, one(4), one(2)).detail).toBe('Poignée nue.');
 		expect(plateBreakdown(3.75, [2.5, 1.25, 0.5])).toEqual([
 			{ n: 1, kg: 2.5 },
 			{ n: 1, kg: 1.25 }

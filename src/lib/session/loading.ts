@@ -1,4 +1,5 @@
 import type { Equipment, Exercise, Load } from '$lib/domain';
+import { plateComposition } from '$lib/catalog/equipment';
 import { fmtKg, formatNumber } from '$lib/ui/format';
 import { bandLabel } from './format';
 
@@ -37,11 +38,9 @@ function isAdjustable(equipment: Equipment): boolean {
 	return equipment.items.some((i) => i.kind === 'dumbbell_adjustable');
 }
 
-/** Plate sizes of the user's adjustable dumbbells, standard sizes when not declared. */
-function plateSizes(equipment: Equipment): number[] {
-	for (const i of equipment.items)
-		if (i.kind === 'dumbbell_adjustable' && i.plates?.length) return i.plates.map((p) => p.kg);
-	return PLATES;
+function plateLoaded(equipment: Equipment) {
+	for (const i of equipment.items) if (i.kind === 'dumbbell_adjustable' && i.plates) return i;
+	return null;
 }
 
 /** What to change on the equipment to go from `from` (null = nothing in hand) to `to`. */
@@ -102,8 +101,23 @@ export function loadingAdvice(
 					detail: `Prends l’haltère de ${kg(to.kg)}.`,
 					dumbbell: null
 				};
+			const loaded = plateLoaded(equipment);
+			if (loaded) {
+				// Plate-loaded handles: say what goes on each side, exact and within the inventory.
+				const comp = plateComposition(loaded, to.kg, to.count === 2);
+				return {
+					same: false,
+					headline: `${formatNumber(prev)} → ${kg(to.kg)}`,
+					detail: !comp
+						? `Monte ${kg(to.kg)}.`
+						: comp.length === 0
+							? 'Poignée nue.'
+							: `Par côté : ${comp.map((p) => `${p.n} × ${formatNumber(p.kg)} kg`).join(' + ')}`,
+					dumbbell: null
+				};
+			}
 			const perSideKg = Math.abs(to.kg - prev) / 2;
-			const perSide = plateBreakdown(perSideKg, plateSizes(equipment));
+			const perSide = plateBreakdown(perSideKg);
 			const sign = to.kg > prev ? '+' : '−';
 			const parts = perSide.map((p) => `${p.n} × ${formatNumber(p.kg)} kg`).join(' + ');
 			return {

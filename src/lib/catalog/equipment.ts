@@ -73,6 +73,43 @@ export function adjustableDumbbellWeights(
 	return sortedUnique(plateSums(item.plates, share).map((s) => kg(g(item.minKg) + s)));
 }
 
+/**
+ * Plates to put on each side of one plate-loaded handle to reach `targetKg`, fewest plates first,
+ * within the inventory (`pair`: both handles loaded alike). Null when unreachable.
+ */
+export function plateComposition(
+	item: Extract<EquipmentItem, { kind: 'dumbbell_adjustable' }>,
+	targetKg: number,
+	pair: boolean
+): { n: number; kg: number }[] | null {
+	if (!item.plates) return null;
+	const side = g(targetKg) - g(item.minKg);
+	if (side < 0 || side % 2 !== 0) return null;
+	const share = pair ? item.count : 1;
+	const sizes = item.plates
+		.map((p) => ({ g: g(p.kg), max: Math.floor(p.count / (2 * share)) }))
+		.filter((p) => p.g > 0 && p.max > 0)
+		.sort((a, b) => b.g - a.g);
+	let best: number[] | null = null;
+	const counts: number[] = [];
+	const walk = (i: number, rest: number, used: number) => {
+		if (rest === 0) {
+			if (!best || used < best.reduce((a, b) => a + b, 0)) best = [...counts];
+			return;
+		}
+		if (i === sizes.length) return;
+		for (let n = Math.min(sizes[i].max, Math.floor(rest / sizes[i].g)); n >= 0; n--) {
+			counts[i] = n;
+			walk(i + 1, rest - n * sizes[i].g, used + n);
+		}
+		counts[i] = 0;
+	};
+	walk(0, side / 2, 0);
+	if (!best) return null;
+	const found: number[] = best;
+	return sizes.flatMap((s, i) => (found[i] ? [{ n: found[i], kg: kg(s.g) }] : []));
+}
+
 function dumbbellWeights(equipment: Equipment, pair: boolean): number[] {
 	const out: number[] = [];
 	for (const d of items(equipment, 'dumbbell_adjustable')) {

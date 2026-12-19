@@ -113,6 +113,7 @@ describe('plate-loaded dumbbells', () => {
 		const back = equipmentToDraft(eq);
 		expect(back.dumbbells.mode).toBe('plates');
 		expect(back.dumbbells.handleKg).toBe(2);
+		expect(back.dumbbells.stepKg).toBe(emptyDraft().dumbbells.stepKg);
 		expect(back.dumbbells.plates).toEqual([
 			{ kg: 2.5, count: 8 },
 			{ kg: 1.25, count: 4 }

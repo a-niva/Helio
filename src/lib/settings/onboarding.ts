@@ -106,8 +106,8 @@ export function onboardingEvents(a: Answers): NewEvent[] {
 			payload: { key: PREFERRED_DAYS_KEY, value: a.days.length > 0 ? a.days : [0, 2, 4] }
 		}
 	];
-	if (Object.keys(a.likes).length > 0)
-		events.push({ type: 'SettingChanged', payload: { key: FAMILY_PREFS_KEY, value: a.likes } });
+	// Always written: a redone onboarding that clears every preference must override the old ones.
+	events.push({ type: 'SettingChanged', payload: { key: FAMILY_PREFS_KEY, value: a.likes } });
 	if (profile.sessionsPerWeek !== DEFAULT_SETTINGS.engagement.weeklyGoal)
 		events.push({
 			type: 'SettingChanged',
