@@ -12,9 +12,17 @@
 	import { appendMany } from '$lib/db';
 	import type { BodyZone, SwapReason } from '$lib/domain';
 	import { getSessionController } from '$lib/session';
-	import { Button, Chip, Sheet, STR, TextAction, fmt } from '$lib/ui';
+	import { Button, Chip, Icon, Sheet, STR, TextAction, fmt } from '$lib/ui';
 
 	const ctrl = getSessionController();
+
+	const REASON_ICON = {
+		no_equipment: 'equipment',
+		pain: 'alert',
+		not_today: 'clock',
+		too_hard: 'intensity',
+		other: 'more'
+	} as const;
 
 	let open = $state(true);
 	let reason = $state<SwapReason | null>(null);
@@ -118,7 +126,7 @@
 						testid={`reason-${r.id}`}
 						onclick={() => pickReason(r.id)}
 					>
-						{r.label}
+						<span class="rp-chip"><Icon name={REASON_ICON[r.id]} size={18} />{r.label}</span>
 					</Chip>
 				{/each}
 			</div>
@@ -211,6 +219,12 @@
 	.rp-chips > :global(*) {
 		flex: 1 1 40%;
 		min-height: 48px;
+	}
+	.rp-chip {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-2);
 	}
 	.rp-zones {
 		display: grid;

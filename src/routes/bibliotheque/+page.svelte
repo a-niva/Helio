@@ -6,7 +6,7 @@
 	import { MUSCLE_LABEL } from '$lib/coach/zones';
 	import { MUSCLES, type Muscle } from '$lib/domain';
 	import { Button, Chip, Icon } from '$lib/ui';
-	import { exerciseIcon } from './exercise-icon';
+	import { exerciseIcon } from '$lib/catalog/exercise-icon';
 	import { getTodayStore } from '$lib/today';
 	import { filterLibrary, modeText, plural } from '$lib/progress';
 	import { asRoute } from '$lib/settings/nav';

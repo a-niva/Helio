@@ -22,6 +22,13 @@
 		void ctrl.goToBlock(row.blockId).then(() => (ctrl.planOpen = false));
 	}
 
+	const STATUS_ICON = {
+		done: 'done',
+		current: 'start',
+		todo: 'timer',
+		skipped: 'close'
+	} as const;
+
 	function sub(r: PlanRow): string {
 		if (r.status === 'current') return `En cours · ${r.detail}`;
 		if (r.status === 'done')
@@ -43,6 +50,7 @@
 								{#if r.canGo}
 									<ListRow
 										wrap
+										icon={STATUS_ICON[r.status]}
 										title={r.name}
 										sub={sub(r)}
 										chevron={false}
@@ -50,7 +58,7 @@
 										onclick={() => go(r)}
 									/>
 								{:else}
-									<ListRow wrap title={r.name} sub={sub(r)} />
+									<ListRow wrap icon={STATUS_ICON[r.status]} title={r.name} sub={sub(r)} />
 								{/if}
 								{#if r.status === 'todo' || r.status === 'current'}
 									<TextAction

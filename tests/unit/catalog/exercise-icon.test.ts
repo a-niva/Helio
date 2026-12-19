@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exerciseIcon } from './exercise-icon';
+import { exerciseIcon } from '../../../src/lib/catalog/exercise-icon';
 
 describe('exerciseIcon', () => {
 	it('maps each load kind to its implement', () => {

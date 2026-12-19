@@ -10,7 +10,7 @@
 	import { exerciseById } from '$lib/catalog';
 	import { MUSCLES } from '$lib/domain';
 	import { Icon, Skeleton } from '$lib/ui';
-	import { exerciseIcon } from '../bibliotheque/exercise-icon';
+	import { exerciseIcon } from '$lib/catalog/exercise-icon';
 	import { coachContext, getTodayStore } from '$lib/today';
 	import {
 		RUNG_LABEL,

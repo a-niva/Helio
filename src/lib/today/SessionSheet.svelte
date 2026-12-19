@@ -22,6 +22,8 @@
 		Zone,
 		fmt
 	} from '$lib/ui';
+	import { exerciseById } from '$lib/catalog';
+	import { exerciseIcon } from '$lib/catalog/exercise-icon';
 	import { coachDelta } from '../../routes/seance/seance-view';
 	import { shiftOrder } from './reorder';
 	import type { TodayStore } from './store.svelte';
@@ -70,6 +72,11 @@
 		whyOpen = true;
 	}
 
+	function rowIcon(r: TodayRow) {
+		const ex = exerciseById(r.exerciseId);
+		return ex ? exerciseIcon(ex) : 'dumbbell';
+	}
+
 	function delta(r: TodayRow): string | null {
 		const s = view?.suggestions.find((x) => x.id === r.suggestionId);
 		return coachDelta(s, store.equipment);
@@ -110,7 +117,7 @@
 				<div role="list" data-testid="prep-list">
 					{#each kept as r, i (r.blockId)}
 						<div role="listitem" data-testid="prep-item">
-							<ListRow title={r.name} sub={r.scheme} wrap testid="sheet-row">
+							<ListRow icon={rowIcon(r)} title={r.name} sub={r.scheme} wrap testid="sheet-row">
 								{#snippet trailing()}
 									{#if editing}
 										<span class="ss-acts">
@@ -165,7 +172,7 @@
 				</div>
 
 				{#if gone.length}
-					<Zone label="Retirés" testid="removed-zone">
+					<Zone label="Retirés" icon="delete" testid="removed-zone">
 						{#each gone as r (r.blockId)}
 							<ListRow
 								title={r.name}

@@ -122,9 +122,10 @@
 				{/if}
 			</Zone>
 
-			<Zone label="Semaine type" testid="week">
+			<Zone label="Semaine type" icon="week" testid="week">
 				{#each week as r (r.day)}
 					<ListRow
+						icon="calendar-check"
 						title={`${WEEK_SHORT[r.day]} · ${r.name}`}
 						sub={`${view.plan.blocks.length}\u00a0exercices · ~${view.plan.estimatedMin}\u00a0min`}
 						testid="plan-day"
@@ -132,8 +133,8 @@
 				{/each}
 			</Zone>
 
-			<Zone label="Objectif de la semaine">
-				<ListRow title="Séances par semaine">
+			<Zone label="Objectif de la semaine" icon="goal">
+				<ListRow icon="target" title="Séances par semaine">
 					{#snippet trailing()}
 						<span class="goal" data-testid="weekly-goal">{profile.sessionsPerWeek}</span>
 					{/snippet}
@@ -142,6 +143,7 @@
 
 			<Zone>
 				<ListRow
+					icon="library"
 					title="Bibliothèque d’exercices"
 					href={resolve(asRoute('/bibliotheque'))}
 					testid="to-library"

@@ -14,6 +14,7 @@
 		Banner,
 		Button,
 		Icon,
+		ListRow,
 		Sheet,
 		Toast,
 		Zone,
@@ -39,7 +40,6 @@
 	import { previewVolume } from '$lib/settings/feedback';
 	import { resolve } from '$app/paths';
 	import { asRoute } from '$lib/settings/nav';
-	import IconRow from '$lib/settings/IconRow.svelte';
 	import MiniStepper from '$lib/settings/MiniStepper.svelte';
 	import Segmented from '$lib/settings/Segmented.svelte';
 	import SwitchRow from '$lib/settings/SwitchRow.svelte';
@@ -297,13 +297,13 @@
 		</Zone>
 
 		<Zone label="Plus">
-			<IconRow
+			<ListRow
 				icon="equipment"
 				title="Mon matériel"
 				href={resolve(asRoute('/materiel'))}
 				testid="link-equipment"
 			/>
-			<IconRow
+			<ListRow
 				icon="mic"
 				title="Test de la voix"
 				sub={learned === 0
@@ -314,7 +314,7 @@
 				href={resolve(asRoute('/test-voix'))}
 				testid="link-voice-test"
 			/>
-			<IconRow
+			<ListRow
 				icon="coach"
 				title="Journal du coach"
 				href={resolve(asRoute('/journal-coach'))}
@@ -330,28 +330,31 @@
 					</Banner>
 				</div>
 			{/if}
-			<IconRow
+			<ListRow
 				icon="sync"
 				title="Exporter mes données"
 				sub={settings.data.lastExportAt === null
 					? 'Jamais exporté'
 					: `Dernier export : ${date(settings.data.lastExportAt)}`}
 				onclick={doExport}
+				chevron={false}
 				testid="export"
 			/>
 			{#if settings.voice.log}
-				<IconRow
+				<ListRow
 					icon="list"
 					title="Exporter le journal vocal"
 					sub="Pour régler la voix"
 					onclick={exportVoiceLog}
+					chevron={false}
 					testid="export-voice-log"
 				/>
 			{/if}
-			<IconRow
+			<ListRow
 				icon="add"
 				title="Importer une sauvegarde"
 				onclick={() => fileInput?.click()}
+				chevron={false}
 				testid="import"
 			/>
 			<input
