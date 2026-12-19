@@ -1,15 +1,18 @@
 <script lang="ts">
 	import { fmtKg } from '$lib/ui/format';
 	import type { Snippet } from 'svelte';
-	import { Chip, Zone } from '$lib/ui';
+	import { Chip, Icon, Zone, type IconName } from '$lib/ui';
 	import {
 		BAND_CHOICES,
 		BAND_TOKEN,
+		DUMBBELL_PLATE_CHOICES,
+		HANDLE_KG,
 		FIXED_DUMBBELL_CHOICES,
 		KETTLEBELL_CHOICES,
 		dumbbellLoads,
 		toggleBand,
 		toggleWeight,
+		type DumbbellMode,
 		type EquipmentDraft
 	} from './equipment-draft';
 	import MiniStepper from './MiniStepper.svelte';
@@ -32,6 +35,19 @@
 	const kg = fmtKg;
 	const loads = $derived(dumbbellLoads(draft));
 	const d = $derived(draft.dumbbells);
+	const freeSizes = $derived(
+		DUMBBELL_PLATE_CHOICES.filter((s) => !d.plates.some((p) => p.kg === s))
+	);
+
+	function setPlateCount(i: number, count: number) {
+		draft.dumbbells.plates[i].count = count;
+	}
+	function removePlate(i: number) {
+		draft.dumbbells.plates = d.plates.filter((_, j) => j !== i);
+	}
+	function addPlate(size: number) {
+		draft.dumbbells.plates = [...d.plates, { kg: size, count: 2 }].sort((a, b) => b.kg - a.kg);
+	}
 </script>
 
 {#snippet section(
@@ -40,6 +56,7 @@
 	on: boolean,
 	toggle: () => void,
 	wide: boolean,
+	icon: IconName,
 	body?: Snippet
 )}
 	{#if variant === 'cards'}
@@ -53,6 +70,7 @@
 				data-testid={`eq-${id}-toggle`}
 				onclick={toggle}
 			>
+				<span class="ico"><Icon name={icon} size={22} /></span>
 				<b>{label}</b>
 			</button>
 			{#if on && body}<div class="body">{@render body()}</div>{/if}
@@ -60,7 +78,10 @@
 	{:else}
 		<Zone>
 			<div class="item" data-testid={`eq-${id}`} data-on={on}>
-				<SwitchRow {label} checked={on} testid={`eq-${id}-toggle`} onchange={toggle} />
+				<div class="irow">
+					<span class="ico"><Icon name={icon} size={24} /></span>
+					<SwitchRow {label} checked={on} testid={`eq-${id}-toggle`} onchange={toggle} />
+				</div>
 				{#if on && body}<div class="body">{@render body()}</div>{/if}
 			</div>
 		</Zone>
@@ -74,10 +95,21 @@
 		value={d.mode}
 		options={[
 			{ value: 'adjustable', label: 'Réglables' },
-			{ value: 'fixed', label: 'Fixes' }
+			{ value: 'fixed', label: 'Fixes' },
+			{ value: 'plates', label: 'À disques' }
 		]}
-		onchange={(v) => (draft.dumbbells.mode = v as 'adjustable' | 'fixed')}
+		onchange={(v) => (draft.dumbbells.mode = v as DumbbellMode)}
 	/>
+	<p class="hint">
+		{#if d.mode === 'adjustable'}
+			Charge réglée par molette ou sélecteur. Si tu charges des disques sur une poignée, choisis « À
+			disques ».
+		{:else if d.mode === 'fixed'}
+			Des haltères d’un seul bloc, chacun avec son poids.
+		{:else}
+			Indique tes disques : Helio ne proposera que des charges que tu peux monter.
+		{/if}
+	</p>
 	{#if d.mode === 'adjustable'}
 		<div class="mrow">
 			<span class="t-data dust">Minimum</span>
@@ -118,6 +150,55 @@
 				onchange={(v) => (draft.dumbbells.stepKg = v)}
 			/>
 		</div>
+	{:else if d.mode === 'plates'}
+		<div class="mrow">
+			<span class="t-data dust">Poignée</span>
+			<MiniStepper
+				label="Poids d’une poignée"
+				value={d.handleKg ?? HANDLE_KG}
+				min={0}
+				max={10}
+				step={0.5}
+				unit="kg"
+				{haptics}
+				onchange={(v) => (draft.dumbbells.handleKg = v)}
+			/>
+		</div>
+		<div class="t-label">Disques que tu possèdes</div>
+		<div class="plates" data-testid="plate-rows">
+			{#each d.plates as p, i (p.kg)}
+				<div class="mrow" data-testid={`plate-${p.kg}`}>
+					<span class="t-data dust plate-size"><Icon name="weight" size={16} />{kg(p.kg)}</span>
+					<MiniStepper
+						label={`Disques de ${kg(p.kg)}`}
+						value={p.count}
+						min={0}
+						max={40}
+						step={2}
+						{haptics}
+						onchange={(v) => setPlateCount(i, v)}
+					/>
+					<button
+						type="button"
+						class="rm"
+						aria-label={`Retirer les disques de ${kg(p.kg)}`}
+						data-testid={`plate-remove-${p.kg}`}
+						onclick={() => removePlate(i)}
+					>
+						<Icon name="close" size={18} />
+					</button>
+				</div>
+			{/each}
+		</div>
+		<p class="hint">Nombre de disques pour les deux poignées ensemble, par deux.</p>
+		{#if freeSizes.length > 0}
+			<div class="t-label">Ajouter une taille</div>
+			<div class="pills" data-testid="plate-add">
+				{#each freeSizes as s (s)}
+					<Chip text testid={`plate-add-${s}`} onclick={() => addPlate(s)}>+ {kg(s)}</Chip>
+				{/each}
+			</div>
+		{/if}
 	{:else}
 		<div class="t-label">Paires que tu possèdes</div>
 		<div class="pills" data-testid="fixed-pairs">
@@ -134,7 +215,7 @@
 			{/each}
 		</div>
 	{/if}
-	{#if variant === 'rows'}
+	{#if variant === 'rows' || d.mode === 'plates'}
 		<div class="t-label">Charges possibles par haltère</div>
 		<div class="loads" data-testid="loads">
 			{#each loads as w (w)}<span>{String(w).replace('.', ',')}</span>{:else}<span>
@@ -196,6 +277,7 @@
 		d.on,
 		() => (draft.dumbbells.on = !d.on),
 		true,
+		'dumbbell',
 		dumbbellBody
 	)}
 	{@render section(
@@ -204,6 +286,7 @@
 		draft.bench.on,
 		() => (draft.bench.on = !draft.bench.on),
 		false,
+		'bench',
 		benchBody
 	)}
 	{@render section(
@@ -211,7 +294,8 @@
 		'Barre de traction',
 		draft.pullupBar,
 		() => (draft.pullupBar = !draft.pullupBar),
-		false
+		false,
+		'pullup'
 	)}
 	{@render section(
 		'bands',
@@ -219,6 +303,7 @@
 		draft.bands.length > 0,
 		() => (draft.bands = draft.bands.length > 0 ? [] : [BAND_CHOICES[1]]),
 		true,
+		'band',
 		bandsBody
 	)}
 	{@render section(
@@ -227,6 +312,7 @@
 		draft.kettlebell.on,
 		() => (draft.kettlebell.on = !draft.kettlebell.on),
 		true,
+		'kettlebell',
 		kettlebellBody
 	)}
 	{@render section(
@@ -234,10 +320,18 @@
 		'Barre et disques',
 		draft.barbell,
 		() => (draft.barbell = !draft.barbell),
-		false
+		false,
+		'barbell'
 	)}
 	{#if showVest}
-		{@render section('vest', 'Gilet lesté', draft.vest, () => (draft.vest = !draft.vest), false)}
+		{@render section(
+			'vest',
+			'Gilet lesté',
+			draft.vest,
+			() => (draft.vest = !draft.vest),
+			false,
+			'vest'
+		)}
 	{/if}
 </div>
 
@@ -245,7 +339,12 @@
 	.editor.cards {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: var(--s-2);
+		gap: var(--s-3);
+	}
+	.editor.rows {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-out);
 	}
 	.card {
 		border: 2px solid var(--line);
@@ -266,7 +365,8 @@
 	.head {
 		display: flex;
 		justify-content: space-between;
-		align-items: flex-start;
+		align-items: center;
+		justify-content: flex-start;
 		gap: var(--s-2);
 		width: calc(100% + 2 * var(--s-3));
 		min-height: var(--hit-min);
@@ -277,6 +377,49 @@
 	.sel .head {
 		background: var(--selected);
 		color: var(--floor);
+	}
+	.ico {
+		display: inline-flex;
+		flex: none;
+		color: var(--dust);
+	}
+	.sel .ico {
+		color: inherit;
+	}
+	.irow {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.irow :global(.row) {
+		flex: 1;
+	}
+	.hint {
+		font: var(--t-small);
+		line-height: 1.5;
+		color: var(--dust);
+	}
+	.plates {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+	}
+	.plate-size {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+	}
+	.rm {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: var(--hit-min);
+		height: var(--hit-min);
+		color: var(--dust);
+	}
+	.rm:focus-visible {
+		outline: 3px solid var(--coach);
+		outline-offset: 2px;
 	}
 	.body {
 		display: flex;

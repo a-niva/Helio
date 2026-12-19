@@ -9,6 +9,7 @@
 		type EquipmentDraft
 	} from '$lib/settings';
 	import { createEventsStore } from '$lib/settings/store.svelte';
+	import { Icon } from '$lib/ui';
 	import EquipmentEditor from '$lib/settings/EquipmentEditor.svelte';
 	import RollingCount from '$lib/settings/RollingCount.svelte';
 	import TopBar from '$lib/settings/TopBar.svelte';
@@ -61,8 +62,9 @@
 <div class="l11" data-testid="materiel">
 	<TopBar title="Mon matériel" backHref="/reglages" />
 	{#if ready}
-		<main class="scroll stack" style="--gap: var(--s-3)">
+		<main class="scroll stack" style="--gap: var(--gap-out)">
 			<p class="m-count" data-testid="feasible">
+				<Icon name="muscle" size={24} />
 				<RollingCount value={count} testid="feasible-count" />
 				{count > 1 ? 'exercices faisables' : 'exercice faisable'}
 			</p>
@@ -82,7 +84,7 @@
 <style>
 	.m-count {
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		gap: var(--s-2);
 		font: var(--t-body);
 		color: var(--dust);
