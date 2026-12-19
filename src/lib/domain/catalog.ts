@@ -60,7 +60,15 @@ export interface BandLevel {
 }
 
 export type EquipmentItem =
-	| { kind: 'dumbbell_adjustable'; minKg: number; maxKg: number; stepKg: number; count: 1 | 2 }
+	| {
+			kind: 'dumbbell_adjustable';
+			minKg: number;
+			maxKg: number;
+			stepKg: number;
+			count: 1 | 2;
+			/** Plate-loaded handles: real plate inventory (all handles together); minKg is the handle weight. */
+			plates?: { kg: number; count: number }[];
+	  }
 	| { kind: 'dumbbell_fixed'; weightsKg: number[]; pairs: boolean }
 	| { kind: 'kettlebell'; weightsKg: number[] }
 	| { kind: 'barbell'; barKg: number; plates: { kg: number; count: number }[] }

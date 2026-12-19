@@ -51,10 +51,32 @@ function adjustableRange(item: { minKg: number; maxKg: number; stepKg: number })
 	return out;
 }
 
+/** Symmetric per-side sums, `share` handles splitting the inventory. */
+function plateSums(plates: { kg: number; count: number }[], share: number): number[] {
+	let sums = new Set<number>([0]);
+	for (const plate of plates) {
+		const pairs = Math.floor(plate.count / (2 * share));
+		const next = new Set<number>();
+		for (const s of sums) for (let n = 0; n <= pairs; n++) next.add(s + n * 2 * g(plate.kg));
+		sums = next;
+	}
+	return [...sums];
+}
+
+/** Weights of one adjustable dumbbell; `pair` when both hands are loaded at once. */
+export function adjustableDumbbellWeights(
+	item: Extract<EquipmentItem, { kind: 'dumbbell_adjustable' }>,
+	pair: boolean
+): number[] {
+	if (!item.plates) return adjustableRange(item);
+	const share = pair ? item.count : 1;
+	return sortedUnique(plateSums(item.plates, share).map((s) => kg(g(item.minKg) + s)));
+}
+
 function dumbbellWeights(equipment: Equipment, pair: boolean): number[] {
 	const out: number[] = [];
 	for (const d of items(equipment, 'dumbbell_adjustable')) {
-		if (!pair || d.count === 2) out.push(...adjustableRange(d));
+		if (!pair || d.count === 2) out.push(...adjustableDumbbellWeights(d, pair));
 	}
 	for (const d of items(equipment, 'dumbbell_fixed')) {
 		if (!pair || d.pairs) out.push(...d.weightsKg);

@@ -1,5 +1,6 @@
 import type { Equipment, EquipmentItem, EquipmentKind, Exercise, Load } from '../domain';
 import type { CatalogPort } from './ports';
+import { adjustableDumbbellWeights } from '../catalog/equipment';
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
@@ -12,8 +13,7 @@ function dumbbellWeights(eq: Equipment, pair: boolean): number[] {
 	for (const it of eq.items) {
 		if (it.kind === 'dumbbell_adjustable') {
 			if (pair && it.count < 2) continue;
-			const n = Math.round((it.maxKg - it.minKg) / it.stepKg);
-			for (let i = 0; i <= n; i++) out.push(it.minKg + i * it.stepKg);
+			out.push(...adjustableDumbbellWeights(it, pair));
 		} else if (it.kind === 'dumbbell_fixed') {
 			if (pair && !it.pairs) continue;
 			out.push(...it.weightsKg);

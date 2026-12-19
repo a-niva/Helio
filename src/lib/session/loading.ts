@@ -5,10 +5,13 @@ import { bandLabel } from './format';
 const PLATES = [5, 2, 1, 0.5];
 
 /** Greedy plate list for one side: 3 kg -> [{ n: 1, kg: 2 }, { n: 1, kg: 1 }]. */
-export function plateBreakdown(perSideKg: number): { n: number; kg: number }[] {
+export function plateBreakdown(
+	perSideKg: number,
+	sizes: number[] = PLATES
+): { n: number; kg: number }[] {
 	let rest = Math.round(perSideKg * 1000);
 	const out: { n: number; kg: number }[] = [];
-	for (const kg of PLATES) {
+	for (const kg of [...sizes].sort((a, b) => b - a)) {
 		const g = Math.round(kg * 1000);
 		const n = Math.floor(rest / g);
 		if (n > 0) {
@@ -32,6 +35,13 @@ const kg = fmtKg;
 
 function isAdjustable(equipment: Equipment): boolean {
 	return equipment.items.some((i) => i.kind === 'dumbbell_adjustable');
+}
+
+/** Plate sizes of the user's adjustable dumbbells, standard sizes when not declared. */
+function plateSizes(equipment: Equipment): number[] {
+	for (const i of equipment.items)
+		if (i.kind === 'dumbbell_adjustable' && i.plates?.length) return i.plates.map((p) => p.kg);
+	return PLATES;
 }
 
 /** What to change on the equipment to go from `from` (null = nothing in hand) to `to`. */
@@ -93,7 +103,7 @@ export function loadingAdvice(
 					dumbbell: null
 				};
 			const perSideKg = Math.abs(to.kg - prev) / 2;
-			const perSide = plateBreakdown(perSideKg);
+			const perSide = plateBreakdown(perSideKg, plateSizes(equipment));
 			const sign = to.kg > prev ? '+' : '−';
 			const parts = perSide.map((p) => `${p.n} × ${formatNumber(p.kg)} kg`).join(' + ');
 			return {

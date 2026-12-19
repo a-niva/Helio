@@ -137,6 +137,35 @@ describe('achievable loads', () => {
 		).toEqual([8, 16]);
 	});
 
+	it('builds plate-loaded dumbbell weights from the real plate inventory', () => {
+		const eq: Equipment = {
+			items: [
+				{
+					kind: 'dumbbell_adjustable',
+					minKg: 2,
+					maxKg: 2,
+					stepKg: 0,
+					count: 2,
+					plates: [
+						{ kg: 2.5, count: 8 },
+						{ kg: 1.25, count: 4 },
+						{ kg: 0.5, count: 4 }
+					]
+				}
+			]
+		};
+		const kgs = (id: string) =>
+			achievableLoads(eq, ex(id)).map((l) => (l.kind === 'implement' ? l.kg : NaN));
+		// Pair: plates shared by two dumbbells, symmetric -> per side {0,2.5,5}+{0,1.25}+{0,0.5}.
+		expect(kgs('dumbbell-curl')).toEqual([2, 3, 4.5, 5.5, 7, 8, 9.5, 10.5, 12, 13, 14.5, 15.5]);
+		// Single: one dumbbell may take every plate.
+		const single = kgs('goblet-squat');
+		expect(single[0]).toBe(2);
+		expect(single[single.length - 1]).toBe(2 + 20 + 5 + 2);
+		expect(single).toContain(11.5);
+		expect(single).not.toContain(11);
+	});
+
 	it('builds symmetric barbell totals from plates', () => {
 		const eq: Equipment = {
 			items: [

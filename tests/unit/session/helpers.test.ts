@@ -37,6 +37,29 @@ describe('loadingAdvice', () => {
 			'Prends 20\u00a0kg'
 		);
 	});
+	it('plate-loaded dumbbells: uses the real plate sizes', () => {
+		const eq: Equipment = {
+			items: [
+				{
+					kind: 'dumbbell_adjustable',
+					minKg: 2,
+					maxKg: 2,
+					stepKg: 0,
+					count: 2,
+					plates: [
+						{ kg: 2.5, count: 8 },
+						{ kg: 1.25, count: 4 },
+						{ kg: 0.5, count: 4 }
+					]
+				}
+			]
+		};
+		expect(loadingAdvice(eq, goblet, one(9.5), one(12)).detail).toBe('+ 1 × 1,25 kg par côté');
+		expect(plateBreakdown(3.75, [2.5, 1.25, 0.5])).toEqual([
+			{ n: 1, kg: 2.5 },
+			{ n: 1, kg: 1.25 }
+		]);
+	});
 	it('breaks plates down', () => {
 		expect(plateBreakdown(3)).toEqual([
 			{ n: 1, kg: 2 },
