@@ -204,7 +204,7 @@ Les prudences actives (« Douleur », allègement en cours) s'appliquent : charg
 
 ### 6.2 Nombre de séries et repos
 
-- **Séries** : celles que le planificateur donnerait à cet exercice dans une séance proposée (`planDetailed`), sinon **3**. On ne choisit pas le nombre de séries dans S27, pour tenir le « 1 tap ». On en ajoute avec « Série bonus » (S07, S10) et on s'arrête avant avec « Passer ».
+- **Séries** : celles du planificateur pour les exercices proposés ; sinon le nombre de séries de la dernière séance de l'exercice (entre 2 et 5), 3 par défaut. On ne choisit pas le nombre de séries dans S27, pour tenir le « 1 tap ». On en ajoute avec « Série bonus » (S07, S10) et on s'arrête avant avec « Passer ».
 - **Repos** : repos appris de l'exercice (`rest.ts`), comme en séance proposée.
 
 ### 6.3 « Proposé »
