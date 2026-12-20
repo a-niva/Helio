@@ -27,8 +27,26 @@ function state(blocks: B[]): SessionState {
 }
 
 describe('exerciseProgress (pure)', () => {
+	it('free session: open-ended, the label counts the exercise being picked', () => {
+		const s = {
+			...state([
+				{ id: 'x1', ex: 'a', planned: 2, logged: 2 },
+				{ id: 'x2', ex: 'b', planned: 2, logged: 2 }
+			]),
+			free: true
+		} as SessionState;
+		expect(exerciseProgress(s)).toEqual({ done: 2, total: 2, current: 3, open: true });
+		const busy = {
+			...state([
+				{ id: 'x1', ex: 'a', planned: 2, logged: 2 },
+				{ id: 'x2', ex: 'b', planned: 2, logged: 1 }
+			]),
+			free: true
+		} as SessionState;
+		expect(exerciseProgress(busy)).toEqual({ done: 1, total: 2, current: 2, open: true });
+	});
 	it('no session: nothing to show', () => {
-		expect(exerciseProgress(null)).toEqual({ done: 0, total: 0, current: 0 });
+		expect(exerciseProgress(null)).toEqual({ done: 0, total: 0, current: 0, open: false });
 	});
 
 	it('start, middle of an exercise, end', () => {
@@ -38,10 +56,30 @@ describe('exerciseProgress (pure)', () => {
 				{ id: 'b2', ex: 'b', planned: 3, logged: l[1] },
 				{ id: 'b3', ex: 'c', planned: 3, logged: l[2] }
 			]);
-		expect(exerciseProgress(plan([0, 0, 0]))).toEqual({ done: 0, total: 3, current: 1 });
-		expect(exerciseProgress(plan([2, 0, 0]))).toEqual({ done: 0, total: 3, current: 1 });
-		expect(exerciseProgress(plan([3, 1, 0]))).toEqual({ done: 1, total: 3, current: 2 });
-		expect(exerciseProgress(plan([3, 3, 3]))).toEqual({ done: 3, total: 3, current: 3 });
+		expect(exerciseProgress(plan([0, 0, 0]))).toEqual({
+			done: 0,
+			total: 3,
+			current: 1,
+			open: false
+		});
+		expect(exerciseProgress(plan([2, 0, 0]))).toEqual({
+			done: 0,
+			total: 3,
+			current: 1,
+			open: false
+		});
+		expect(exerciseProgress(plan([3, 1, 0]))).toEqual({
+			done: 1,
+			total: 3,
+			current: 2,
+			open: false
+		});
+		expect(exerciseProgress(plan([3, 3, 3]))).toEqual({
+			done: 3,
+			total: 3,
+			current: 3,
+			open: false
+		});
 	});
 
 	it('a skipped exercise counts as finished; a put-back one is counted at its new place', () => {
@@ -52,7 +90,7 @@ describe('exerciseProgress (pure)', () => {
 			{ id: 'b3+1', ex: 'c', planned: 3, logged: 0 }
 		]);
 		// b3 has a copy, so only b1 (skipped), b2 and b3+1 are shown
-		expect(exerciseProgress(s)).toEqual({ done: 1, total: 3, current: 2 });
+		expect(exerciseProgress(s)).toEqual({ done: 1, total: 3, current: 2, open: false });
 	});
 
 	it('a bonus set right after an exercise belongs to that exercise', () => {
@@ -61,7 +99,7 @@ describe('exerciseProgress (pure)', () => {
 			{ id: 'b1+1', ex: 'a', planned: 1, logged: 0 },
 			{ id: 'b2', ex: 'b', planned: 3, logged: 0 }
 		]);
-		expect(exerciseProgress(s)).toEqual({ done: 0, total: 2, current: 1 });
+		expect(exerciseProgress(s)).toEqual({ done: 0, total: 2, current: 1, open: false });
 	});
 });
 
@@ -99,19 +137,19 @@ describe('exerciseProgress from the controller state', () => {
 
 	it('follows validations, bonus sets and skips', async () => {
 		const c = await mk();
-		expect(exerciseProgress(c.session)).toEqual({ done: 0, total: 3, current: 1 });
+		expect(exerciseProgress(c.session)).toEqual({ done: 0, total: 3, current: 1, open: false });
 		for (let i = 0; i < 3; i++) {
 			await c.validate();
 			await c.skipRest();
 		}
-		expect(exerciseProgress(c.session)).toEqual({ done: 1, total: 3, current: 2 });
+		expect(exerciseProgress(c.session)).toEqual({ done: 1, total: 3, current: 2, open: false });
 		await c.addBonusSet();
 		expect(exerciseProgress(c.session).total).toBe(3);
 		// goToBlock puts the bonus set and the squat back after the row: the bonus push-up set is
 		// no longer next to its exercise, so it is a stop of its own
 		await c.goToBlock('b3');
 		expect(c.current?.block.blockId).toBe('b3');
-		expect(exerciseProgress(c.session)).toEqual({ done: 1, total: 4, current: 2 });
+		expect(exerciseProgress(c.session)).toEqual({ done: 1, total: 4, current: 2, open: false });
 	});
 });
 

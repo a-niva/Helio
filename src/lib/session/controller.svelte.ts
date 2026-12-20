@@ -916,8 +916,9 @@ export class SessionController {
 			let n = s.blocks.filter((b) => /^x\d+$/.test(b.block.blockId.split('+')[0])).length + 1;
 			while (s.blocks.some((b) => b.block.blockId.split('+')[0] === `x${n}`)) n++;
 			const after = s.position?.blockId ?? s.blocks.at(-1)?.block.blockId ?? null;
-			if (pick.suggestion)
-				await this.#append({ type: 'SuggestionShown', payload: { suggestion: pick.suggestion } });
+			// Rows computed before the session existed (?libre=<id>) carry no real session id.
+			const suggestion = pick.suggestion ? { ...pick.suggestion, sessionId: s.sessionId } : null;
+			if (suggestion) await this.#append({ type: 'SuggestionShown', payload: { suggestion } });
 			await this.#append({
 				type: 'BlockAdded',
 				payload: {
@@ -928,7 +929,7 @@ export class SessionController {
 						sets: pick.sets.map((x, index) => ({ ...x, index })),
 						restS: pick.restS,
 						supersetWith: null,
-						rung: pick.suggestion?.rung ?? 'reps'
+						rung: suggestion?.rung ?? 'reps'
 					},
 					afterBlockId: after
 				}
