@@ -30,6 +30,11 @@ export function habits(j: Journal, now: number): Habits {
 	};
 }
 
+/** Block ids written by the exercise picker (`x3`, and its copies `x3+1`). */
+const PICKED_BLOCK = /^x\d+(\+\d+)?$/;
+/** Extra affinity for an exercise picked freely and done, on top of the plain "done" one. */
+export const PICKED_BONUS = 0.15;
+
 /**
  * Affinity per exercise in [-1, 1] from what was done, swapped or skipped,
  * starting from `prior` (preferences declared at onboarding).
@@ -46,6 +51,8 @@ export function affinities(
 		if (seen.has(k)) continue;
 		seen.add(k);
 		add(s.exerciseId, 0.15);
+		// Picked freely in the exercise picker (blocks `x<n>`, SEANCE-LIBRE.md §6.4) and done.
+		if (PICKED_BLOCK.test(s.blockId)) add(s.exerciseId, PICKED_BONUS);
 	}
 	for (const w of j.swaps) {
 		const weight = w.reason === 'pain' || w.reason === 'no_equipment' ? 0.1 : 0.4;

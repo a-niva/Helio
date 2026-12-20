@@ -13,7 +13,7 @@ export const NOT_UNDERSTOOD_MIN_MS = 3000;
 /** How long a rejected number (« 14 ? ») stays on the posed screen. */
 export const REJECTED_SHOW_MS = 1000;
 
-type SessionPhase = 'idle' | 'set' | 'rest' | 'hold_ready' | 'hold' | 'summary';
+type SessionPhase = 'idle' | 'set' | 'rest' | 'hold_ready' | 'hold' | 'pick' | 'summary';
 
 /** The part of `SessionController` the bridge drives; the controller satisfies it structurally. */
 export interface BridgeSession {

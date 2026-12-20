@@ -52,6 +52,16 @@ const NOTICE_MS = 5000;
 export const SIDE_SWITCH_MS = 5000;
 /** Back in the foreground after this long: ask before resuming (L-18). */
 export const AWAY_PROMPT_MS = 30 * 60 * 1000;
+/** Name of a free session (Séance libre). */
+export const FREE_SESSION_NAME = 'Séance libre';
+
+/** An exercise chosen in the picker (S27), with the coach's starting values (`PickRow` fits). */
+export interface PickedExercise {
+	exerciseId: string;
+	sets: PlannedSet[];
+	restS: number;
+	suggestion: Suggestion | null;
+}
 /** Screen lock missing this long during a session on screen: show the warning. */
 export const SCREEN_WARN_MS = 4000;
 /** Delay between two lock requests while it stays missing. */
@@ -63,7 +73,7 @@ export const TRANSITION_GUARD_MS = 400;
 const DEFAULT_TICK_MS = 250;
 
 /** `idle` = no running session. */
-export type SessionPhase = 'idle' | 'set' | 'rest' | 'hold_ready' | 'hold' | 'summary';
+export type SessionPhase = 'idle' | 'set' | 'rest' | 'hold_ready' | 'hold' | 'pick' | 'summary';
 
 /** Values entered for a set; anything missing falls back to the on-screen draft. */
 export interface SetValues {
@@ -251,13 +261,14 @@ export class SessionController {
 	#rest = $derived.by(() => {
 		const s = this.session;
 		const last = this.lastSet;
-		if (!s?.position || !last || this.#forceSummary || this.#endedRests.has(last.eventId))
-			return null;
+		if (!s || !last || this.#forceSummary || this.#endedRests.has(last.eventId)) return null;
+		// A free session keeps the rest after its last exercise: the next one is picked meanwhile.
+		if (!s.position && !s.free) return null;
 		const block = s.blocks.find((b) => b.block.blockId === last.blockId)?.block;
 		const fixed = this.settings.session.rest === 'fixed';
 		const baseS = fixed ? this.settings.session.fixedRestS : (block?.restS ?? 90);
 		const shift = this.#restShift.setId === last.eventId ? this.#restShift.ms : 0;
-		const transition = last.blockId !== s.position.blockId;
+		const transition = !s.position || last.blockId !== s.position.blockId;
 		const bonus = transition ? TRANSITION_REST_BONUS_S : 0;
 		return {
 			afterSetEventId: last.eventId,
@@ -271,7 +282,9 @@ export class SessionController {
 	phase = $derived.by<SessionPhase>(() => {
 		const s = this.session;
 		if (!s) return 'idle';
-		if (!s.position || this.#forceSummary) return 'summary';
+		if (this.#forceSummary) return 'summary';
+		// Free session with nothing left: rest after the last exercise, then pick the next (S28).
+		if (!s.position) return !s.free ? 'summary' : this.#rest ? 'rest' : 'pick';
 		if (this.#rest) return 'rest';
 		if (this.current?.planned.mode === 'isometric')
 			return this.#holdMode === 'running' ? 'hold' : 'hold_ready';
@@ -491,6 +504,33 @@ export class SessionController {
 				payload: { sessionId: plan.sessionId, plan, readiness }
 			});
 			this.justFinished = false;
+			return true;
+		});
+	}
+
+	/**
+	 * Free session (SEANCE-LIBRE.md §7.1): an empty plan; exercises come from the picker. With
+	 * `first`, the session opens straight on that exercise (S13 « Faire maintenant »).
+	 */
+	async startFree(first: PickedExercise | null = null): Promise<boolean> {
+		const ok = await this.startSession({
+			sessionId: `F${this.#now().toString(36)}`,
+			name: FREE_SESSION_NAME,
+			blocks: [],
+			estimatedMin: 0,
+			checks: []
+		});
+		if (ok && first) await this.addExercise(first);
+		return ok;
+	}
+
+	/** Free session left before any set (« Annuler la séance »): no bilan, no trace in the history. */
+	async discardEmpty(): Promise<boolean> {
+		return this.#run(async () => {
+			const s = this.session;
+			if (!s || !s.free || s.sets.length > 0) return false;
+			await this.#append({ type: 'SessionAbandoned', payload: { sessionId: s.sessionId } });
+			this.notice = null;
 			return true;
 		});
 	}
@@ -863,6 +903,38 @@ export class SessionController {
 	}
 
 	// ----- plan edits (N-06) -----
+
+	/**
+	 * Add a picked exercise (S27): right after the current exercise, or at the end when everything
+	 * is done (free session). A rest in progress keeps running (spec F6).
+	 */
+	async addExercise(pick: PickedExercise): Promise<boolean> {
+		return this.#run(async () => {
+			const s = this.session;
+			if (!s || pick.sets.length === 0 || !exerciseById(pick.exerciseId)) return false;
+			let n = s.blocks.filter((b) => /^x\d+$/.test(b.block.blockId.split('+')[0])).length + 1;
+			while (s.blocks.some((b) => b.block.blockId.split('+')[0] === `x${n}`)) n++;
+			const after = s.position?.blockId ?? s.blocks.at(-1)?.block.blockId ?? null;
+			if (pick.suggestion)
+				await this.#append({ type: 'SuggestionShown', payload: { suggestion: pick.suggestion } });
+			await this.#append({
+				type: 'BlockAdded',
+				payload: {
+					sessionId: s.sessionId,
+					block: {
+						blockId: `x${n}`,
+						exerciseId: pick.exerciseId,
+						sets: pick.sets.map((x, index) => ({ ...x, index })),
+						restS: pick.restS,
+						supersetWith: null,
+						rung: pick.suggestion?.rung ?? 'reps'
+					},
+					afterBlockId: after
+				}
+			});
+			return true;
+		});
+	}
 
 	/** One more set after the current exercise (or the one just done). */
 	async addBonusSet(blockId?: string): Promise<boolean> {
