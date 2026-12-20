@@ -1352,6 +1352,400 @@ const RAW: Exercise[] = [
 		90,
 		'Épaules basses, buste droit, marche avec contrôle.',
 		ISO
+	),
+	// Expansion: chest / push horizontal
+	e(
+		'incline-barbell-press',
+		'Développé incliné barre',
+		['chest', 'shoulders'],
+		['triceps'],
+		'push_horizontal',
+		'barbell',
+		[BB, BENCH],
+		150,
+		'Barre vers le haut de la poitrine, coudes sous les poignets.'
+	),
+	e(
+		'dumbbell-squeeze-press',
+		'Développé haltères serrés',
+		['chest'],
+		['triceps', 'shoulders'],
+		'push_horizontal',
+		'dumbbell_pair',
+		[DB, BENCH],
+		105,
+		'Plaque les haltères l’un contre l’autre et garde la pression.'
+	),
+	e(
+		'close-grip-bench-press',
+		'Développé couché prise serrée',
+		['triceps', 'chest'],
+		['shoulders'],
+		'push_horizontal',
+		'barbell',
+		[BB, BENCH],
+		150,
+		'Mains à largeur d’épaules, coudes près du corps.'
+	),
+	e(
+		'barbell-floor-press',
+		'Développé au sol barre',
+		['chest', 'triceps'],
+		['shoulders'],
+		'push_horizontal',
+		'barbell',
+		[BB],
+		150,
+		'Allongé au sol, pose les triceps avant de repousser.'
+	),
+	e(
+		'spiderman-push-up',
+		'Pompes Spiderman',
+		['chest'],
+		['core', 'triceps', 'shoulders'],
+		'push_horizontal',
+		'bodyweight_plus',
+		[],
+		90,
+		'À la descente, amène un genou vers le coude, en alternant.'
+	),
+	// Expansion: shoulders / push vertical
+	e(
+		'dumbbell-push-press',
+		'Push press haltères',
+		['shoulders'],
+		['triceps', 'quads'],
+		'push_vertical',
+		'dumbbell_pair',
+		[DB],
+		120,
+		'Fléchis légèrement les jambes, puis pousse en t’aidant de l’impulsion.'
+	),
+	e(
+		'kettlebell-bottom-up-press',
+		'Développé kettlebell renversé',
+		['shoulders'],
+		['core', 'triceps'],
+		'push_vertical',
+		'kettlebell',
+		[KB],
+		90,
+		'Cloche vers le haut, poignet droit, pousse en restant stable.',
+		UNI
+	),
+	// Expansion: rows
+	e(
+		'pendlay-row',
+		'Rowing Pendlay',
+		['back'],
+		['biceps', 'glutes_hams'],
+		'pull_horizontal',
+		'barbell',
+		[BB],
+		150,
+		'Dos à plat, tire la barre du sol vers le bas de la poitrine, repose à chaque rep.'
+	),
+	e(
+		'renegade-row',
+		'Rowing renégat',
+		['back'],
+		['core', 'biceps', 'chest'],
+		'pull_horizontal',
+		'dumbbell_pair',
+		[DB],
+		105,
+		'En appui sur les haltères, tire un coude sans pivoter le bassin.',
+		UNI
+	),
+	e(
+		'band-pull-apart',
+		'Écartement élastique',
+		['back', 'shoulders'],
+		[],
+		'pull_horizontal',
+		'band',
+		[BANDS],
+		45,
+		'Bras tendus devant toi, écarte l’élastique en serrant les omoplates.'
+	),
+	e(
+		'upright-row',
+		'Rowing menton barre',
+		['shoulders'],
+		['back', 'biceps'],
+		'isolation',
+		'barbell',
+		[BB],
+		90,
+		'Monte la barre le long du corps, coudes plus hauts que les mains, sans dépasser le sternum.'
+	),
+	e(
+		'incline-y-raise',
+		'Élévations en Y banc incliné',
+		['shoulders', 'back'],
+		[],
+		'isolation',
+		'dumbbell_pair',
+		[DB, BENCH],
+		60,
+		'Allongé sur le ventre, monte les bras en Y, pouces vers le haut.'
+	),
+	// Expansion: pull-up
+	e(
+		'neutral-grip-pull-up',
+		'Tractions prise neutre',
+		['back', 'biceps'],
+		['core'],
+		'pull_vertical',
+		'bodyweight_plus',
+		[BAR],
+		120,
+		'Paumes face à face, tire les coudes vers les hanches.'
+	),
+	// Expansion: squat
+	e(
+		'barbell-front-squat',
+		'Squat avant barre',
+		['quads'],
+		['glutes_hams', 'core'],
+		'squat',
+		'barbell',
+		[BB],
+		150,
+		'Barre sur l’avant des épaules, coudes hauts, buste vertical.'
+	),
+	e(
+		'sumo-goblet-squat',
+		'Squat sumo haltère',
+		['quads', 'glutes_hams'],
+		['core'],
+		'squat',
+		'dumbbell_single',
+		[DB],
+		90,
+		'Pieds larges, pointes ouvertes, haltère entre les jambes, genoux dans l’axe.'
+	),
+	// Expansion: hinge
+	e(
+		'sumo-deadlift',
+		'Soulevé de terre sumo',
+		['glutes_hams', 'quads'],
+		['back', 'core'],
+		'hinge',
+		'barbell',
+		[BB],
+		180,
+		'Pieds larges, dos neutre, pousse le sol en écartant les genoux.'
+	),
+	e(
+		'barbell-romanian-deadlift',
+		'Soulevé de terre roumain barre',
+		['glutes_hams'],
+		['back', 'core'],
+		'hinge',
+		'barbell',
+		[BB],
+		150,
+		'Recule les hanches, barre collée aux jambes, dos plat.'
+	),
+	e(
+		'kettlebell-deadlift',
+		'Soulevé de terre kettlebell',
+		['glutes_hams'],
+		['back', 'quads', 'core'],
+		'hinge',
+		'kettlebell',
+		[KB],
+		90,
+		'Kettlebell entre les pieds, pousse les hanches vers l’avant en te redressant.'
+	),
+	e(
+		'one-arm-kettlebell-swing',
+		'Swing kettlebell une main',
+		['glutes_hams'],
+		['core', 'shoulders', 'back'],
+		'hinge',
+		'kettlebell',
+		[KB],
+		75,
+		'Propulse avec les hanches, bras relâché, bassin stable.',
+		UNI
+	),
+	e(
+		'barbell-good-morning',
+		'Good morning barre',
+		['glutes_hams'],
+		['back', 'core'],
+		'hinge',
+		'barbell',
+		[BB],
+		120,
+		'Barre sur les trapèzes, bascule le buste en reculant les hanches, dos plat.'
+	),
+	// Expansion: lunge
+	e(
+		'cossack-squat',
+		'Squat cosaque',
+		['quads', 'glutes_hams'],
+		['core'],
+		'lunge',
+		'bodyweight_plus',
+		[],
+		75,
+		'Descends sur une jambe, l’autre tendue, talon au sol.',
+		UNI
+	),
+	e(
+		'dumbbell-forward-lunge',
+		'Fentes avant haltères',
+		['quads', 'glutes_hams'],
+		['core'],
+		'lunge',
+		'dumbbell_pair',
+		[DB],
+		90,
+		'Grand pas en avant, genou avant au-dessus du pied, pousse pour revenir.',
+		UNI
+	),
+	// Expansion: core
+	e(
+		'v-up',
+		'V-ups',
+		['core'],
+		['quads'],
+		'core_flexion',
+		'bodyweight',
+		[],
+		60,
+		'Monte buste et jambes en même temps pour toucher les pieds.'
+	),
+	e(
+		'weighted-crunch',
+		'Crunch lesté',
+		['core'],
+		[],
+		'core_flexion',
+		'dumbbell_single',
+		[DB],
+		60,
+		'Haltère contre la poitrine, enroule les côtes vers le bassin.'
+	),
+	e(
+		'kettlebell-halo',
+		'Halo kettlebell',
+		['core', 'shoulders'],
+		['back'],
+		'core_rotation',
+		'kettlebell',
+		[KB],
+		60,
+		'Fais passer la cloche autour de la tête, côtes basses, sans cambrer.'
+	),
+	e(
+		'plank-shoulder-tap',
+		'Planche avec tape-épaule',
+		['core'],
+		['shoulders', 'chest'],
+		'core_anti_extension',
+		'bodyweight',
+		[],
+		60,
+		'Pieds écartés, touche l’épaule opposée sans balancer le bassin.'
+	),
+	// Expansion: arms, shoulders, glutes isolation
+	e(
+		'barbell-skull-crusher',
+		'Barre au front',
+		['triceps'],
+		['shoulders'],
+		'isolation',
+		'barbell',
+		[BB, BENCH],
+		90,
+		'Coudes fixes, fléchis les avant-bras jusqu’au front.'
+	),
+	e(
+		'zottman-curl',
+		'Curl Zottman',
+		['biceps'],
+		['shoulders'],
+		'isolation',
+		'dumbbell_pair',
+		[DB],
+		75,
+		'Monte en supination, tourne les poignets en haut, redescends en pronation.'
+	),
+	e(
+		'spider-curl',
+		'Curl araignée',
+		['biceps'],
+		[],
+		'isolation',
+		'dumbbell_pair',
+		[DB, BENCH],
+		75,
+		'Poitrine sur le banc incliné, bras pendants, curl sans balancer.'
+	),
+	e(
+		'band-external-rotation',
+		'Rotation externe élastique',
+		['shoulders'],
+		['back'],
+		'isolation',
+		'band',
+		[BANDS],
+		45,
+		'Coude collé au flanc à 90 degrés, ouvre l’avant-bras vers l’extérieur.',
+		UNI
+	),
+	e(
+		'band-hip-abduction',
+		'Abduction de hanche élastique',
+		['glutes_hams'],
+		['core'],
+		'isolation',
+		'band',
+		[BANDS],
+		45,
+		'Élastique au-dessus des genoux, écarte la jambe sans pencher le buste.',
+		UNI
+	),
+	e(
+		'band-leg-curl',
+		'Curl ischio-jambiers élastique',
+		['glutes_hams'],
+		[],
+		'isolation',
+		'band',
+		[BANDS],
+		60,
+		'Allongé sur le ventre, ramène le talon vers les fessiers contre l’élastique.',
+		UNI
+	),
+	// Expansion: carries
+	e(
+		'suitcase-carry',
+		'Marche de la valise',
+		['core'],
+		['back', 'shoulders'],
+		'carry',
+		'dumbbell_single',
+		[DB],
+		75,
+		'Un haltère d’un seul côté, reste droit sans t’incliner.',
+		{ mode: 'isometric', uni: true }
+	),
+	e(
+		'kettlebell-rack-carry',
+		'Marche kettlebell en rack',
+		['core'],
+		['shoulders', 'quads'],
+		'carry',
+		'kettlebell',
+		[KB],
+		75,
+		'Cloche contre la poitrine, coude collé, marche gainé.',
+		{ mode: 'isometric', uni: true }
 	)
 ];
 
@@ -1385,7 +1779,8 @@ const CHAINS: string[][] = [
 	['knee-plank', 'plank', 'long-lever-plank'],
 	['side-plank', 'side-plank-leg-lift'],
 	['tucked-hollow-hold', 'hollow-hold'],
-	['reverse-crunch', 'lying-leg-raise', 'hanging-knee-raise', 'hanging-leg-raise']
+	['reverse-crunch', 'lying-leg-raise', 'hanging-knee-raise', 'hanging-leg-raise'],
+	['kettlebell-swing', 'one-arm-kettlebell-swing']
 ];
 
 function link(list: Exercise[]): readonly Exercise[] {
