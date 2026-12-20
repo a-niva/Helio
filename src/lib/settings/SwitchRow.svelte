@@ -40,7 +40,9 @@
 		width: 100%;
 		min-height: 56px;
 		text-align: left;
-		border-bottom: 1px solid var(--line);
+	}
+	:global(.row) + .row {
+		background: var(--rule-full);
 	}
 	.grow {
 		flex: 1;

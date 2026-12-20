@@ -344,7 +344,38 @@
 	.editor.rows {
 		display: flex;
 		flex-direction: column;
-		gap: var(--gap-out);
+		margin-top: var(--s-2);
+	}
+	/* UI-HIERARCHIE.md R2-R3: one list of equipment, one inset rule between items; an item switched
+	   on with settings becomes one card (its row and its settings), bleeding by --s-2 so its icon
+	   and label stay in the list's columns, with no rule touching it */
+	.rows > :global(.cz) {
+		margin-top: 0;
+	}
+	.rows > :global(.cz + .cz) {
+		background: var(--rule-inset);
+	}
+	.rows > :global(.cz:has(.item > .body)) {
+		margin: var(--s-3) calc(-1 * var(--s-2));
+		padding: 0 var(--s-2);
+		background: var(--slab);
+		border: 1px solid var(--line);
+		border-radius: var(--r-2);
+	}
+	.rows > :global(.cz:has(.item > .body) + .cz) {
+		background: none;
+	}
+	.rows .irow {
+		gap: var(--lead-gap);
+	}
+	.rows .irow .ico {
+		width: var(--lead);
+	}
+	.rows .irow :global(.row) {
+		min-height: 64px;
+	}
+	.rows .irow :global(.lbl) {
+		font: var(--t-item);
 	}
 	.card {
 		border: 2px solid var(--line);
@@ -427,7 +458,7 @@
 		gap: var(--s-3);
 	}
 	.rows .body {
-		padding: var(--s-2) 0 var(--s-3);
+		padding: 0 0 var(--s-4);
 	}
 	.mrow {
 		display: flex;
@@ -477,9 +508,9 @@
 		font: var(--t-data);
 		font-size: 13px;
 		padding: 0 var(--s-3);
-		border: 1px solid var(--line);
+		background: var(--slab-2);
 		border-radius: var(--r-1);
-		color: var(--dust);
+		color: var(--bone);
 	}
 	.t-label {
 		font: var(--t-label);
