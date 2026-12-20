@@ -1,8 +1,9 @@
 <!--
-  Calm-screen zone (vision v4 §5.9): a ruled section with an optional mono label.
-  Props: label? (uppercase mono, --dust), icon? (pictogram before the label), aside? (snippet at the right of the label row,
-  e.g. a count or a small action), testid?, children (usually ListRow items).
-  No card, no fill: zones are separated by a 1 px --line rule above them.
+  Calm-screen section (UI-HIERARCHIE.md R1-R2).
+  Props: label? (section title: icon in the lead column + display 24, --bone), icon?, aside? (snippet
+  at the right of the title: a count, a goal, a small action), kicker? (true: the label is a small
+  mono kicker instead, for sheets and dense pickers), testid?, children (usually ListRow items).
+  No card, no rule: a section is delimited by its title and the space above it (--gap-section).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -11,22 +12,24 @@
 		label,
 		icon,
 		aside,
+		kicker = false,
 		testid,
 		children
 	}: {
 		label?: string;
 		icon?: IconName;
 		aside?: Snippet;
+		kicker?: boolean;
 		testid?: string;
 		children: Snippet;
 	} = $props();
 </script>
 
-<section class="cz" data-testid={testid} aria-label={label}>
+<section class="cz" class:kicker data-testid={testid} aria-label={label}>
 	{#if label || aside}
 		<div class="cz-head">
 			{#if label}<h2 class="cz-label">
-					{#if icon}<Icon name={icon} size={18} />{/if}{label}
+					{#if icon}<Icon name={icon} size={kicker ? 18 : 24} />{/if}{label}
 				</h2>{/if}
 			{#if aside}<div class="cz-aside">{@render aside()}</div>{/if}
 		</div>
@@ -35,36 +38,41 @@
 </section>
 
 <style>
-	.cz {
-		border-top: 1px solid var(--line);
-		padding-top: var(--s-4);
-	}
-	.cz + :global(.cz) {
-		margin-top: var(--gap-out);
+	.cz:not(:first-child) {
+		margin-top: var(--gap-section);
 	}
 	.cz-head {
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		justify-content: space-between;
 		gap: var(--s-3);
-		margin-bottom: var(--s-2);
+		margin-bottom: var(--s-1);
 	}
+	/* N2: the icon hangs in the lead column, the title stands out of the rows' text column */
 	.cz-label {
-		font: var(--t-label);
-		letter-spacing: var(--t-label-tracking);
-		text-transform: uppercase;
-		color: var(--dust);
 		margin: 0;
 		display: inline-flex;
 		align-items: center;
-		gap: var(--s-2);
+		gap: calc(var(--lead) - 24px + var(--lead-gap));
+		font: var(--t-section);
+		text-transform: uppercase;
+		color: var(--bone);
 	}
-	/* The next zone's rule closes this one: no second line under the last row */
-	.cz-body > :global(:last-child) {
-		border-bottom: 0;
+	.kicker .cz-label {
+		gap: var(--s-2);
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
+		color: var(--dust);
+	}
+	.kicker:not(:first-child) {
+		margin-top: var(--gap-out);
 	}
 	.cz-aside {
 		font: var(--t-small);
 		color: var(--dust);
+	}
+	.cz-aside :global(b) {
+		font: 800 20px/1 var(--f-num);
+		color: var(--bone);
 	}
 </style>

@@ -106,6 +106,12 @@
 	--t-section: 800 24px/1.1 var(--f-num);
 	--gap-section: var(--s-6);
 	--gap-title: var(--s-3);
+	/* R2 grid: a lead column (icon, short datum), then the text; thin rules start at the text */
+	--lead: 36px;
+	--lead-gap: var(--s-3);
+	--inset: calc(var(--lead) + var(--lead-gap));
+	--rule-inset: linear-gradient(var(--line), var(--line)) no-repeat var(--inset) 0 / 100% 1px;
+	--rule-full: linear-gradient(var(--line), var(--line)) no-repeat 0 0 / 100% 1px;
 
 	/* Motion */
 	--d-1: 80ms;

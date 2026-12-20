@@ -83,14 +83,20 @@
 	.lr {
 		display: flex;
 		align-items: center;
-		gap: var(--s-3);
+		gap: var(--lead-gap);
 		width: 100%;
 		min-height: 56px;
 		padding: var(--s-2) 0;
-		border-bottom: 1px solid var(--line);
 		color: var(--bone);
 		text-align: left;
 		text-decoration: none;
+	}
+	/* R2: one thin rule between two rows, owned by the second, inset to the text column */
+	:global(.lr) + .lr {
+		background: var(--rule-full);
+	}
+	:global(.lr:has(> .lr-icon)) + .lr:has(> .lr-icon) {
+		background: var(--rule-inset);
 	}
 	.lr-text {
 		flex: 1;
@@ -100,8 +106,7 @@
 		gap: 2px;
 	}
 	.lr-title {
-		font: var(--t-body);
-		font-weight: 600;
+		font: var(--t-item);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -120,14 +125,21 @@
 	}
 	.lr-value {
 		flex: none;
-		font: 800 22px/1 var(--f-num);
+		font: 800 24px/1 var(--f-num);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
 	.lr-icon {
 		flex: none;
+		width: var(--lead);
 		display: grid;
+		justify-items: start;
 		color: var(--dust);
+	}
+	/* a short datum (day) sits on the first line of the title */
+	.lr-lead {
+		align-self: flex-start;
+		padding-top: 4px;
 	}
 	.lr-chev {
 		flex: none;

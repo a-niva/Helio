@@ -14,7 +14,7 @@
 		getTodayStore
 	} from '$lib/today';
 	import { WEEK_SHORT, preferredDays, sessionNames } from '$lib/settings';
-	import { Icon, ListRow, Zone } from '$lib/ui';
+	import { Card, Icon, ListRow, Zone } from '$lib/ui';
 	import { asRoute } from '$lib/settings/nav';
 	import '$lib/settings/l11.css';
 
@@ -81,14 +81,13 @@
 
 <svelte:head><title>Helio — plan</title></svelte:head>
 
-<div class="l11 plan hier" data-testid="plan">
+<div class="l11 plan" data-testid="plan">
 	<header class="top"><h1 class="t-h1 big">Plan</h1></header>
 	<main class="scroll">
 		{#if cycle && profile && view}
 			<!-- The state of the cycle is the hero of Plan: a card, set apart from the lists -->
-			<section class="cyc-card" aria-label="Cycle en cours">
-				<p class="cyc-kicker"><Icon name="repeat" size={18} />Cycle en cours</p>
-				<p class="cyc" data-testid="cycle-title">
+			<Card kicker="Cycle en cours" icon="repeat">
+				<p class="card-hero" data-testid="cycle-title">
 					{#if cycle.deload}
 						Semaine d’allègement
 					{:else}
@@ -119,7 +118,7 @@
 						</div>
 					</div>
 				{/if}
-			</section>
+			</Card>
 
 			<Zone label="Semaine type" icon="week" testid="week">
 				{#snippet aside()}
@@ -160,26 +159,8 @@
 	.big {
 		flex: 1;
 	}
-	.cyc-card {
+	.plan :global(.card) {
 		margin-top: var(--s-4);
-		padding: var(--s-4);
-		background: var(--slab);
-		border: 1px solid var(--line);
-		border-radius: var(--r-2);
-	}
-	.cyc-kicker {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		font: var(--t-label);
-		letter-spacing: var(--t-label-tracking);
-		text-transform: uppercase;
-		color: var(--dust);
-	}
-	.cyc {
-		margin-top: var(--s-2);
-		font: var(--t-ctx);
-		text-transform: uppercase;
 	}
 	.day {
 		font: var(--t-label);
