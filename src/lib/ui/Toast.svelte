@@ -38,6 +38,8 @@
 	 */
 	function clearDock(node: HTMLElement) {
 		if (contained || variant !== 'default') return;
+		// The session reserves its own band (NoticeSlot sets --toast-at, maybe after this mounts).
+		if (node.closest('.seance')) return;
 		if (getComputedStyle(node).getPropertyValue('--toast-at').trim()) return;
 		const docks = document.querySelectorAll<HTMLElement>('.dock, nav.tabs, [data-dock]');
 		let top = Infinity;
