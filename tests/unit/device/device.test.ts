@@ -6,7 +6,7 @@ import {
 	STEPPER_MIN_INTERVAL_MS
 } from '../../../src/lib/device/haptics';
 import { createSoundPlayer, VOLUME_GAIN } from '../../../src/lib/device/sounds';
-import { browserWakeLock } from '../../../src/lib/device/wakelock';
+import { browserWakeLock, WAKE_RETRY_MS } from '../../../src/lib/device/wakelock';
 import { requestPersistentStorage } from '../../../src/lib/device/storage';
 import { createSpeaker } from '../../../src/lib/device/speaker';
 import { createDevice } from '../../../src/lib/device';
@@ -189,12 +189,26 @@ describe('wake lock', () => {
 		const w = browserWakeLock();
 		await w.acquire();
 		expect(w.held).toBe(true);
+		doc.visibilityState = 'hidden';
 		sentinels[0].fire(); // browser drops it when the page is hidden
 		expect(w.held).toBe(false);
 		doc.visibilityState = 'visible';
 		doc.dispatchEvent(new Event('visibilitychange'));
 		await vi.waitFor(() => expect(w.held).toBe(true));
 		expect(request).toHaveBeenCalledTimes(2);
+	});
+
+	it('asks again when the system drops it while the page stays visible', async () => {
+		vi.useFakeTimers();
+		const { request, sentinels } = setup();
+		const w = browserWakeLock();
+		await w.acquire();
+		sentinels[0].fire(); // battery saver, system overlay…
+		expect(w.held).toBe(false);
+		await vi.advanceTimersByTimeAsync(WAKE_RETRY_MS);
+		expect(request).toHaveBeenCalledTimes(2);
+		expect(w.held).toBe(true);
+		vi.useRealTimers();
 	});
 
 	it('does not re-request after release()', async () => {

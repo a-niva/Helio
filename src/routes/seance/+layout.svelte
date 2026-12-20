@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { Button, Sheet, UndoToast } from '$lib/ui';
+	import { Banner, Button, Sheet, UndoToast } from '$lib/ui';
 	import { VT_NAMES } from '$lib/ui/motion';
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
@@ -71,6 +71,14 @@
 				/>
 			</div>
 		{/key}
+	{/if}
+	{#if ctrl.session && !ctrl.screenAwake}
+		<!-- informative only: never steals a tap from the session controls -->
+		<div class="awake-warn">
+			<Banner variant="warning" testid="screen-awake-warn">
+				{STR['L-31']}
+			</Banner>
+		</div>
 	{/if}
 	<CorrectionSheet />
 	<PauseSheet />
@@ -155,6 +163,14 @@
 	.seance :global(.title) {
 		font: var(--t-h1);
 		text-transform: uppercase;
+	}
+	.awake-warn {
+		position: absolute;
+		left: var(--pad);
+		right: var(--pad);
+		top: calc(env(safe-area-inset-top, 0px) + var(--s-8, 64px));
+		z-index: 30;
+		pointer-events: none;
 	}
 	.prompt {
 		font: var(--t-body);

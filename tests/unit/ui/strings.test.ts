@@ -4,8 +4,8 @@ import { allTexts, fmt, LEXICON_RULES, STR } from '$lib/ui/strings.fr';
 describe('lexicon', () => {
 	const texts = allTexts();
 
-	it('has the 30 referenced entries', () => {
-		expect(Object.keys(STR)).toHaveLength(30);
+	it('has the 31 referenced entries', () => {
+		expect(Object.keys(STR)).toHaveLength(31);
 		expect(texts.length).toBeGreaterThan(30);
 	});
 

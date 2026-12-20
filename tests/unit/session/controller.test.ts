@@ -496,3 +496,35 @@ describe('resume after reload', () => {
 		expect(second.phase).toBe('set');
 	});
 });
+
+describe('screen wake lock', () => {
+	it('asks again for a lost lock and warns only once it stays lost', async () => {
+		let held = true;
+		const acquire = vi.fn(async () => {});
+		const wakeLock = {
+			acquire,
+			release: vi.fn(async () => {}),
+			get held() {
+				return held;
+			}
+		};
+		const c = await mk({ device: { wakeLock } });
+		await c.startDemo();
+		expect(acquire).toHaveBeenCalledTimes(1);
+		c.tick();
+		expect(c.screenAwake).toBe(true);
+		held = false; // the system dropped it
+		c.tick();
+		expect(acquire).toHaveBeenCalledTimes(2);
+		expect(c.screenAwake).toBe(true);
+		advance(4000);
+		c.tick();
+		expect(c.screenAwake).toBe(false);
+		advance(1000);
+		c.tick();
+		expect(acquire).toHaveBeenCalledTimes(3);
+		held = true;
+		c.tick();
+		expect(c.screenAwake).toBe(true);
+	});
+});

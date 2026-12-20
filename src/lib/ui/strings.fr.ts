@@ -113,7 +113,9 @@ export const STR = {
 	'L-29': {
 		question: 'Où as-tu mal\u00a0?',
 		effect: '{zone}\u00a0: exercices allégés pendant 2 semaines.'
-	}
+	},
+	/** The screen lock is lost during a session (Android battery saver, unsupported browser). */
+	'L-31': 'L’écran peut s’éteindre\u00a0: allonge la mise en veille.'
 } as const;
 
 /* L8 notifications (refonte/05-notifications.md): word for word. Kept apart from STR (29 fixed entries). */

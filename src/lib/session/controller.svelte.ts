@@ -52,6 +52,10 @@ const NOTICE_MS = 5000;
 export const SIDE_SWITCH_MS = 5000;
 /** Back in the foreground after this long: ask before resuming (L-18). */
 export const AWAY_PROMPT_MS = 30 * 60 * 1000;
+/** Screen lock missing this long during a session on screen: show the warning. */
+export const SCREEN_WARN_MS = 4000;
+/** Delay between two lock requests while it stays missing. */
+export const WAKE_RETRY_EVERY_MS = 5000;
 /** Extra rest after the last set of an exercise (N-02). */
 export const TRANSITION_REST_BONUS_S = 30;
 /** The loop never waits longer than this for a view transition (effort: stay responsive). */
@@ -162,6 +166,8 @@ export class SessionController {
 	/** Unilateral: side being done, and end of the 5 s change-of-side pause (0 = none). */
 	side = $state<'left' | 'right'>('left');
 	sideSwitchEnd = $state(0);
+	/** False when the screen lock has been missing for a while during a session on screen. */
+	screenAwake = $state(true);
 
 	#journal: Journal;
 	#now: () => number;
@@ -186,6 +192,8 @@ export class SessionController {
 	#draftKey = '';
 	#settling = false;
 	#lockWanted = false;
+	#lockMissSince = 0;
+	#lockRetryAt = 0;
 	#forceSummary = $state(false);
 	#zeroed = '';
 	#holdMode = $state<HoldMode>('ready');
@@ -364,6 +372,7 @@ export class SessionController {
 	/** Refresh the clock; ends a rest that ran out, advances isometric countdown and notices. */
 	tick(): void {
 		this.nowMs = this.#now();
+		this.#tickWakeLock();
 		if (this.#hiddenAt && !this.resumePrompt && this.session && !this.paused)
 			if (this.nowMs - this.#hiddenAt > AWAY_PROMPT_MS) this.resumePrompt = true;
 		if (
@@ -380,6 +389,23 @@ export class SessionController {
 			this.#tickZero(false);
 		}
 		void this.#settleRest(false);
+	}
+
+	/** Keeps the screen on during a session: asks again for a lost lock, warns if it stays lost. */
+	#tickWakeLock(): void {
+		const lock = this.#device.wakeLock;
+		const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+		if (!lock || !this.#lockWanted || hidden || lock.held) {
+			this.#lockMissSince = 0;
+			this.screenAwake = true;
+			return;
+		}
+		if (!this.#lockMissSince) this.#lockMissSince = this.nowMs;
+		if (this.nowMs >= this.#lockRetryAt) {
+			this.#lockRetryAt = this.nowMs + WAKE_RETRY_EVERY_MS;
+			void lock.acquire();
+		}
+		this.screenAwake = this.nowMs - this.#lockMissSince < SCREEN_WARN_MS;
 	}
 
 	// ----- pause and absence (N-05) -----
