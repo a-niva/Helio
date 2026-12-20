@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { appendMany } from '$lib/db';
 	import type { NewEvent } from '$lib/domain';
-	import { Button, Icon, Sheet, Skeleton, Stepper, TextAction, Toast } from '$lib/ui';
+	import { Button, Icon, Sheet, Skeleton, Stepper, TextAction, Toast, Zone } from '$lib/ui';
 	import { getTodayStore } from '$lib/today';
 	import {
 		addMonths,
@@ -231,10 +231,7 @@
 			</section>
 
 			{#if picked}
-				<section class="zone" data-testid="day-detail">
-					<h2 class="zone-title">
-						<Icon name="calendar-check" size={20} />{fmtDateLong(picked.at)}
-					</h2>
+				<Zone label={fmtDateLong(picked.at)} icon="calendar-check" testid="day-detail">
 					{#each picked.sessions as s (s.sessionId)}
 						<div class="sess" data-testid="session-detail">
 							<div class="sess-head">
@@ -254,7 +251,6 @@
 							</div>
 							{#each s.exercises as ex (ex.exerciseId)}
 								<div class="row">
-									<span class="ex-ico"><Icon name="dumbbell" size={20} /></span>
 									<span class="grow">
 										<b>{ex.name}</b>
 										<span class="sub t-data">
@@ -284,7 +280,7 @@
 							{picked.planned ? 'Séance prévue ce jour-là.' : 'Aucune séance ce jour-là.'}
 						</p>
 					{/each}
-				</section>
+				</Zone>
 			{/if}
 		{/if}
 	</div>
@@ -480,31 +476,11 @@
 	.cal-summary {
 		font: var(--t-body);
 		padding: var(--s-3) 0 0;
-		border-top: 1px solid var(--line);
-	}
-	.zone {
-		display: grid;
-		gap: var(--s-3);
-		margin-top: var(--gap-out);
-	}
-	.zone-title {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		font: var(--t-label);
-		letter-spacing: var(--t-label-tracking);
-		text-transform: uppercase;
-		color: var(--dust);
 	}
 	.meta {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-1);
-	}
-	.ex-ico {
-		flex: none;
-		display: grid;
-		color: var(--dust);
 	}
 	.empty-ico {
 		color: var(--dust);

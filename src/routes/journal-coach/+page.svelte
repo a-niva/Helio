@@ -66,9 +66,9 @@
 		{:else}
 			<div data-testid="journal-list">
 				{#each days as day (day.key)}
-					<Zone label={day.label}>
+					<Zone label={day.label} icon="calendar-check">
 						{#each day.entries as e (e.key)}
-							<div data-testid="journal-entry" data-status={e.status}>
+							<div class="jc-entry" data-testid="journal-entry" data-status={e.status}>
 								<ListRow title={e.title} sub={e.sub} wrap>
 									{#snippet trailing()}
 										{#if e.undo}
@@ -91,6 +91,10 @@
 </div>
 
 <style>
+	/* the entries are wrapped for their test id: the rule between two rows is drawn here */
+	.jc-entry + .jc-entry > :global(.lr) {
+		background: var(--rule-full);
+	}
 	.jc-empty {
 		font: var(--t-body);
 		color: var(--dust);

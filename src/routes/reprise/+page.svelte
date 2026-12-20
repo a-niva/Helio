@@ -58,7 +58,11 @@
 			<div class="t-label top"><Icon name="calendar-check" size={18} />{view.dateLabel}</div>
 			<h1 class="t-h1 title" data-testid="reprise-title">{REPRISE.title}</h1>
 			<p class="body" data-testid="reprise-body">{REPRISE.body}</p>
-			<Zone label={fmt(REPRISE.listLabel, { min: view.plan.estimatedMin })} testid="reprise-label">
+			<Zone
+				label={fmt(REPRISE.listLabel, { min: view.plan.estimatedMin })}
+				icon="list"
+				testid="reprise-label"
+			>
 				<div data-testid="reprise-list">
 					{#each view.rows.filter((r) => !r.removed) as r (r.blockId)}
 						<ExerciseRow

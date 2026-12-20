@@ -15,6 +15,7 @@
 	import {
 		Banner,
 		Button,
+		Card,
 		Icon,
 		ListRow,
 		Sheet,
@@ -243,7 +244,7 @@
 			{#each ACCORDION_GROUPS as group (group.id)}
 				<details class="rg" data-testid={`group-${group.id}`}>
 					<summary class="rg-sum" data-testid={`group-${group.id}-summary`}>
-						<span class="rg-ico"><Icon name={GROUP_ICON[group.id] ?? 'tune'} size={22} /></span>
+						<span class="rg-ico"><Icon name={GROUP_ICON[group.id] ?? 'tune'} size={24} /></span>
 						<span class="rg-text">
 							<span class="rg-title">{group.label}</span>
 							<span class="rg-sub" data-testid={`group-${group.id}-sub`}>
@@ -253,62 +254,64 @@
 						<span class="rg-chev"><Icon name="down" size={20} /></span>
 					</summary>
 					<div class="rg-body">
-						{#each group.rows as row (row.kind === 'theme' || row.kind === 'data' ? row.id : row.key)}
-							{#if row.kind === 'theme'}
-								<div class="field">
-									<div class="fl">{row.label}</div>
-									<Segmented
-										label={row.label}
-										testid="theme"
-										value={theme}
-										options={THEMES}
-										onchange={(v) => setTheme(v as ThemeMode)}
-									/>
-								</div>
-							{:else if row.kind === 'toggle'}
-								<SwitchRow
-									label={row.label}
-									sub={subOf(row.key, row.sub)}
-									checked={settingAt(settings, row.key) as boolean}
-									disabled={row.key === 'engagement.reminders' && !syncOk}
-									testid={`set-${row.key}`}
-									onchange={(v) => toggle(row.key, v)}
-								/>
-							{:else if row.kind === 'choice'}
-								<div class="field">
-									<div class="fl">{row.label}</div>
-									<Segmented
-										label={row.label}
-										testid={`set-${row.key}`}
-										value={settingAt(settings, row.key) as string | number}
-										options={row.options}
-										onchange={(v) => pick(row.key, v)}
-									/>
-								</div>
-							{:else if row.kind === 'stepper' && visible(row)}
-								<div class="row">
-									<div class="grow fl">{row.label}</div>
-									<div class="side" data-testid={`set-${row.key}`}>
-										<MiniStepper
+						<Card>
+							{#each group.rows as row (row.kind === 'theme' || row.kind === 'data' ? row.id : row.key)}
+								{#if row.kind === 'theme'}
+									<div class="field">
+										<div class="fl">{row.label}</div>
+										<Segmented
 											label={row.label}
-											value={settingAt(settings, row.key) as number}
-											min={row.min}
-											max={row.max}
-											step={row.step}
-											unit={row.unit}
-											haptics={settings.feedback.haptics}
-											onchange={(v) => change(row.key, v)}
+											testid="theme"
+											value={theme}
+											options={THEMES}
+											onchange={(v) => setTheme(v as ThemeMode)}
 										/>
 									</div>
-								</div>
-							{/if}
-						{/each}
+								{:else if row.kind === 'toggle'}
+									<SwitchRow
+										label={row.label}
+										sub={subOf(row.key, row.sub)}
+										checked={settingAt(settings, row.key) as boolean}
+										disabled={row.key === 'engagement.reminders' && !syncOk}
+										testid={`set-${row.key}`}
+										onchange={(v) => toggle(row.key, v)}
+									/>
+								{:else if row.kind === 'choice'}
+									<div class="field">
+										<div class="fl">{row.label}</div>
+										<Segmented
+											label={row.label}
+											testid={`set-${row.key}`}
+											value={settingAt(settings, row.key) as string | number}
+											options={row.options}
+											onchange={(v) => pick(row.key, v)}
+										/>
+									</div>
+								{:else if row.kind === 'stepper' && visible(row)}
+									<div class="step">
+										<div class="grow fl">{row.label}</div>
+										<div class="side" data-testid={`set-${row.key}`}>
+											<MiniStepper
+												label={row.label}
+												value={settingAt(settings, row.key) as number}
+												min={row.min}
+												max={row.max}
+												step={row.step}
+												unit={row.unit}
+												haptics={settings.feedback.haptics}
+												onchange={(v) => change(row.key, v)}
+											/>
+										</div>
+									</div>
+								{/if}
+							{/each}
+						</Card>
 					</div>
 				</details>
 			{/each}
 		</Zone>
 
-		<Zone label="Plus">
+		<Zone label="Plus" icon="list">
 			<ListRow
 				icon="equipment"
 				title="Mon matériel"
@@ -341,7 +344,7 @@
 			/>
 		</Zone>
 
-		<Zone label="Données">
+		<Zone label="Données" icon="sync">
 			{#if reminder}
 				<div class="field">
 					<Banner testid="export-reminder" actionLabel="Exporter" onaction={() => void doExport()}>
@@ -392,17 +395,16 @@
 			{#if message}<p class="msg" role="status" data-testid="data-message">{message}</p>{/if}
 		</Zone>
 
-		<div class="erase">
-			<button
-				type="button"
-				class="erase-btn"
-				data-testid="erase"
+		<Zone>
+			<ListRow
+				icon="delete"
+				title="Tout effacer"
+				sub="Annulable pendant 10 s"
 				onclick={() => (eraseOpen = true)}
-			>
-				<Icon name="delete" size={20} />Tout effacer
-			</button>
-			<p class="erase-sub">Annulable pendant 10 s</p>
-		</div>
+				chevron={false}
+				testid="erase"
+			/>
+		</Zone>
 	</main>
 
 	<Sheet
@@ -484,13 +486,14 @@
 </div>
 
 <style>
-	.rg {
-		border-bottom: 1px solid var(--line);
+	/* R2: one inset rule between two groups, owned by the second */
+	.rg + .rg > .rg-sum {
+		background: var(--rule-inset);
 	}
 	.rg-sum {
 		display: flex;
 		align-items: center;
-		gap: var(--s-3);
+		gap: var(--lead-gap);
 		min-height: 56px;
 		padding: var(--s-2) 0;
 		cursor: pointer;
@@ -501,7 +504,9 @@
 	}
 	.rg-ico {
 		flex: none;
+		width: var(--lead);
 		display: grid;
+		justify-items: start;
 		color: var(--dust);
 	}
 	.rg-text {
@@ -512,8 +517,7 @@
 		gap: 2px;
 	}
 	.rg-title {
-		font: var(--t-body);
-		font-weight: 600;
+		font: var(--t-item);
 	}
 	.rg-sub {
 		font: var(--t-small);
@@ -527,8 +531,19 @@
 	.rg[open] .rg-chev {
 		transform: rotate(180deg);
 	}
+	/* the open detail is a card right under its header: no rule between them */
 	.rg-body {
 		padding-bottom: var(--s-3);
+	}
+	/* same property as l11's .row + .row: never two rules */
+	.rg-body :global(.card > * + *) {
+		border-top: 1px solid var(--line);
+	}
+	.step {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 56px;
 	}
 	.fl {
 		font: var(--t-small);
@@ -542,28 +557,10 @@
 	}
 	.side {
 		flex: none;
-		width: 190px;
+		width: auto;
 	}
 	.msg {
 		padding: var(--s-2) 0;
-		font: var(--t-small);
-		color: var(--dust);
-	}
-	.erase {
-		margin-top: var(--gap-out);
-		padding-top: var(--s-5);
-		border-top: 1px solid var(--line);
-	}
-	.erase-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: 44px;
-		font: var(--t-body);
-		font-weight: 600;
-		color: var(--pr-text);
-	}
-	.erase-sub {
 		font: var(--t-small);
 		color: var(--dust);
 	}

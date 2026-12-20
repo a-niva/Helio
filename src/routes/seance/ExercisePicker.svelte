@@ -206,14 +206,14 @@
 		{:else}
 			{#if proposed.length}
 				<div class="xp-zone xp-prop">
-					<Zone label="Proposé" icon="coach" testid="pick-proposed">
+					<Zone kicker label="Proposé" icon="coach" testid="pick-proposed">
 						{#each proposed as row (row.exerciseId)}{@render line(row, true)}{/each}
 					</Zone>
 				</div>
 			{/if}
 			{#if recent.length}
 				<div class="xp-zone">
-					<Zone label="Récents" icon="history" testid="pick-recent">
+					<Zone kicker label="Récents" icon="history" testid="pick-recent">
 						{#each recent as row (row.exerciseId)}{@render line(row, false)}{/each}
 					</Zone>
 				</div>
@@ -317,9 +317,9 @@
 		outline-offset: 2px;
 	}
 	.xp-zone + .xp-zone {
-		margin-top: var(--s-6);
+		margin-top: var(--gap-section);
 	}
-	.xp-prop :global(.cz-label) {
+	.xp-prop :global(.cz.kicker .cz-label) {
 		color: var(--coach);
 	}
 	.xp-fams {
@@ -327,7 +327,7 @@
 		gap: var(--s-2);
 		overflow-x: auto;
 		scrollbar-width: none;
-		margin: var(--s-6) 0 var(--s-3);
+		margin: var(--gap-section) 0 var(--s-3);
 	}
 	.xp-fams::-webkit-scrollbar {
 		display: none;
@@ -343,13 +343,16 @@
 	.xp-row {
 		display: flex;
 		align-items: center;
-		gap: var(--s-3);
+		gap: var(--lead-gap);
 		width: 100%;
 		min-height: var(--hit-session);
 		padding: var(--s-2) 0;
-		border-bottom: 1px solid var(--line);
 		color: var(--bone);
 		text-align: left;
+	}
+	/* R2: thin rule between two rows, owned by the second, inset to the text column */
+	.xp-row + .xp-row {
+		background: var(--rule-inset);
 	}
 	.xp-row:focus-visible {
 		outline: 3px solid var(--bone);
@@ -357,7 +360,9 @@
 	}
 	.xp-ico {
 		flex: none;
+		width: var(--lead);
 		display: grid;
+		justify-items: start;
 		color: var(--dust);
 	}
 	.xp-text {
@@ -368,8 +373,7 @@
 		gap: 2px;
 	}
 	.xp-name {
-		font: var(--t-body);
-		font-weight: 600;
+		font: var(--t-item);
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;

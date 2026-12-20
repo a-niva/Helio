@@ -12,7 +12,7 @@
 	import { appendMany } from '$lib/db';
 	import type { BodyZone, SwapReason } from '$lib/domain';
 	import { getSessionController } from '$lib/session';
-	import { Button, Chip, Icon, ListRow, Sheet, STR, TextAction, fmt } from '$lib/ui';
+	import { Button, Chip, Icon, ListRow, Sheet, STR, TextAction, Zone, fmt } from '$lib/ui';
 	import ExercisePicker from '../ExercisePicker.svelte';
 
 	const ctrl = getSessionController();
@@ -157,33 +157,36 @@
 				</div>
 			{/if}
 
-			<div class="rp-label rp-gap">Faisables avec ton matériel</div>
-			<!-- the "faisable avec ton matériel" tail is the zone header, said once -->
-			<div class="rp-list" data-testid="alternatives">
-				{#each rows as row (row.exerciseId)}
-					<button
-						type="button"
-						class="rp-alt"
-						disabled={busy}
-						data-testid="alt-row"
-						onclick={() => void swap(row)}
-					>
-						<span class="rp-grow">
-							<b>{row.name}</b>
-							<span class="rp-note">{row.why.replace(/, faisable avec ton matériel\.$/, '.')}</span>
-						</span>
-						<span class="rp-value" data-testid="alt-value">{row.value}</span>
-					</button>
-				{:else}
-					<p class="rp-note">Rien de faisable avec ton matériel pour le moment.</p>
-				{/each}
-				<ListRow
-					icon="search"
-					title={STR['L-34'].other}
-					testid="swap-other"
-					onclick={() => (otherOpen = true)}
-				/>
-			</div>
+			<Zone kicker label="Faisables avec ton matériel">
+				<!-- the "faisable avec ton matériel" tail is the zone header, said once -->
+				<div class="rp-list" data-testid="alternatives">
+					{#each rows as row (row.exerciseId)}
+						<button
+							type="button"
+							class="rp-alt"
+							disabled={busy}
+							data-testid="alt-row"
+							onclick={() => void swap(row)}
+						>
+							<span class="rp-grow">
+								<b>{row.name}</b>
+								<span class="rp-note">
+									{row.why.replace(/, faisable avec ton matériel\.$/, '.')}
+								</span>
+							</span>
+							<span class="rp-value" data-testid="alt-value">{row.value}</span>
+						</button>
+					{:else}
+						<p class="rp-note">Rien de faisable avec ton matériel pour le moment.</p>
+					{/each}
+					<ListRow
+						icon="search"
+						title={STR['L-34'].other}
+						testid="swap-other"
+						onclick={() => (otherOpen = true)}
+					/>
+				</div>
+			</Zone>
 
 			<div class="rp-actions">
 				<Button variant="ghost" testid="skip" disabled={busy} onclick={skip}>Passer</Button>
@@ -234,9 +237,6 @@
 		color: var(--dust-on-slab);
 		margin-top: var(--s-4);
 	}
-	.rp-gap {
-		margin-top: var(--s-5);
-	}
 	.rp-chips {
 		display: flex;
 		flex-wrap: wrap;
@@ -269,8 +269,10 @@
 		padding-left: var(--s-3);
 		border-left: 3px solid var(--pr);
 	}
-	.rp-list {
-		margin-top: var(--s-2);
+	/* R2: thin rule between two rows, owned by the second */
+	.rp-alt + .rp-alt,
+	.rp-alt + :global(.lr) {
+		background: var(--rule-full);
 	}
 	.rp-alt {
 		display: flex;
@@ -279,10 +281,12 @@
 		width: 100%;
 		min-height: 64px;
 		padding: var(--s-2) 0;
-		border-bottom: 1px solid var(--line);
 		text-align: left;
 		color: var(--bone);
 		font: var(--t-body);
+	}
+	.rp-grow b {
+		font: var(--t-item);
 	}
 	.rp-alt:disabled {
 		opacity: 0.5;
@@ -298,7 +302,7 @@
 		color: var(--dust-on-slab);
 	}
 	.rp-value {
-		font: 800 22px/1.1 var(--f-num);
+		font: 800 24px/1.1 var(--f-num);
 		font-variant-numeric: tabular-nums;
 		color: var(--bone);
 		text-align: right;

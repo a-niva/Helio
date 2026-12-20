@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { Icon, Skeleton } from '$lib/ui';
+	import { Icon, ListRow, Skeleton, Zone } from '$lib/ui';
 	import { getTodayStore } from '$lib/today';
 	import { MUSCLE_SHORT, seriesFigure } from '$lib/progress';
 	import { asRoute } from '$lib/settings/nav';
@@ -130,14 +130,16 @@
 		</div>
 	{/if}
 
-	<nav class="pg-more" aria-label="Plus">
+	<Zone>
 		{#each LINKS as l (l.id)}
-			<a class="pg-link" href={resolve(asRoute(l.href))} data-testid={`link-${l.id}`}>
-				<span class="pg-lead"><Icon name={l.icon} size={22} />{l.label}</span>
-				<Icon name="forward" />
-			</a>
+			<ListRow
+				icon={l.icon}
+				title={l.label}
+				href={resolve(asRoute(l.href))}
+				testid={`link-${l.id}`}
+			/>
 		{/each}
-	</nav>
+	</Zone>
 </main>
 
 <style>
@@ -160,33 +162,7 @@
 		display: grid;
 		gap: var(--s-5);
 	}
-	.pg-cards {
-		border-top: 1px solid var(--line);
-	}
 	.pg-emptyico {
 		color: var(--dust);
-	}
-	.pg-lead {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-3);
-	}
-	.pg-more {
-		display: grid;
-		margin-top: var(--s-3);
-	}
-	.pg-link {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		min-height: var(--hit-session);
-		border-bottom: 1px solid var(--line);
-		font: var(--t-body);
-		font-weight: 600;
-		text-decoration: none;
-	}
-	.pg-link:focus-visible {
-		outline: 3px solid var(--coach);
-		outline-offset: 2px;
 	}
 </style>

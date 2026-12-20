@@ -211,7 +211,10 @@
 		align-items: baseline;
 		column-gap: var(--s-3);
 		padding: var(--s-4) 0;
-		border-top: 1px solid var(--line);
+	}
+	/* R2: a thin rule only between two records */
+	.bl-rec + .bl-rec {
+		background: var(--rule-full);
 	}
 	.bl-kpi + .bl-rec {
 		margin-top: var(--s-5);

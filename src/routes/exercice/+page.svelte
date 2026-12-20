@@ -10,7 +10,7 @@
 	import { exerciseById } from '$lib/catalog';
 	import { isFeasible } from '$lib/catalog/equipment';
 	import { MUSCLES } from '$lib/domain';
-	import { Button, Icon, Skeleton } from '$lib/ui';
+	import { Button, Icon, Skeleton, Zone } from '$lib/ui';
 	import { exerciseIcon } from '$lib/catalog/exercise-icon';
 	import { coachContext, getTodayStore } from '$lib/today';
 	import {
@@ -179,31 +179,34 @@
 			</section>
 
 			{#if fullSeries}
-				<section class="curve" data-testid="exercise-curve">
-					<div class="t-label">{CURVE[fullSeries.kind]} ({fullSeries.unit})</div>
-					<PeriodChips bind:value={chartPeriod.value} />
-					<ChartPro
-						{points}
-						unit={fullSeries.unit}
-						label={series?.answer ?? fullSeries.answer}
-						haptics={store.settings.feedback.haptics}
-						diamonds="records"
-						onopen={openSession}
-						fadeKey={chartPeriod.value}
-						deloadWeeks={deloads}
-						testid="exercise-chart"
-						exerciseName={ex.name}
-					/>
-				</section>
+				<Zone
+					label={`${CURVE[fullSeries.kind]} (${fullSeries.unit})`}
+					icon="trend-up"
+					testid="exercise-curve"
+				>
+					<div class="curve">
+						<PeriodChips bind:value={chartPeriod.value} />
+						<ChartPro
+							{points}
+							unit={fullSeries.unit}
+							label={series?.answer ?? fullSeries.answer}
+							haptics={store.settings.feedback.haptics}
+							diamonds="records"
+							onopen={openSession}
+							fadeKey={chartPeriod.value}
+							deloadWeeks={deloads}
+							testid="exercise-chart"
+							exerciseName={ex.name}
+						/>
+					</div>
+				</Zone>
 			{/if}
 
-			<section>
-				<div class="t-label lbl"><Icon name="idea" size={16} />Consigne</div>
+			<Zone label="Consigne" icon="idea">
 				<p class="body" data-testid="cue">{ex.cue}</p>
-			</section>
+			</Zone>
 
-			<section>
-				<div class="t-label lbl"><Icon name="clock" size={16} />Dernières séances</div>
+			<Zone label="Dernières séances" icon="clock">
 				{#if recent.length === 0}
 					<div class="empty">
 						<Skeleton variant="list" rows={2} label="Aucune séance pour cet exercice" />
@@ -220,10 +223,9 @@
 						</div>
 					{/each}
 				{/if}
-			</section>
+			</Zone>
 
-			<section>
-				<div class="t-label lbl"><Icon name="coach" size={16} />Réglages du coach</div>
+			<Zone label="Réglages du coach" icon="coach">
 				<SwitchRow
 					label="Ne plus ajuster cet exercice"
 					sub={`Helio garde tes valeurs${NBSP}: ni hausse ni baisse proposée.`}
@@ -231,7 +233,7 @@
 					testid="lock"
 					onchange={(v) => void setLocked(v)}
 				/>
-			</section>
+			</Zone>
 		{/if}
 	</div>
 </div>
@@ -239,8 +241,12 @@
 <style>
 	.stack {
 		display: grid;
-		gap: var(--gap-out);
+		gap: var(--gap-section);
 		padding-top: var(--s-4);
+	}
+	/* the gap spaces the sections: no Zone margin on top of it */
+	.stack > :global(.cz) {
+		margin-top: 0;
 	}
 	.muscles {
 		display: flex;

@@ -32,7 +32,7 @@
 
 <a class="ac" href={resolve(asRoute(href))} data-testid={`q-${id}`}>
 	<span class="ac-head">
-		<span class="ac-q"><Icon name={icon} size={20} />{question}</span>
+		<span class="ac-q"><Icon name={icon} size={24} />{question}</span>
 		<Icon name="forward" />
 	</span>
 	<span class="ac-figure" data-testid={`q-${id}-figure`}>
@@ -47,7 +47,6 @@
 		display: grid;
 		gap: var(--s-2);
 		padding: var(--s-5) 0 var(--s-6);
-		border-bottom: 1px solid var(--line);
 		text-decoration: none;
 		color: var(--bone);
 		-webkit-tap-highlight-color: transparent;
@@ -68,10 +67,13 @@
 	.ac-q {
 		display: inline-flex;
 		align-items: center;
-		gap: var(--s-2);
-		font: var(--t-label);
-		letter-spacing: var(--t-label-tracking);
-		text-transform: uppercase;
+		gap: var(--lead-gap);
+		font: var(--t-item);
+		color: var(--bone);
+	}
+	/* R2: one thin rule between two answers, owned by the second */
+	:global(.ac) + .ac {
+		border-top: 1px solid var(--line);
 	}
 	.ac-figure {
 		font: 800 40px/1 var(--f-num);

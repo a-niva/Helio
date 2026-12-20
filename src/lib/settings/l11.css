@@ -81,17 +81,22 @@
 	align-items: center;
 	gap: var(--s-3);
 	min-height: 56px;
-	border-bottom: 1px solid var(--line);
+}
+/* UI-HIERARCHIE.md R2: one thin rule between two rows, owned by the second; none after the last */
+.l11 .row + .row {
+	border-top: 1px solid var(--line);
 }
 .l11 .row .grow {
 	flex: 1;
 	min-width: 0;
 }
-.l11 .group-label {
+/* a short datum (a day) in the lead column of a ListRow, like Plan's week */
+.l11 .lead-day {
 	font: var(--t-label);
+	font-weight: 700;
 	letter-spacing: var(--t-label-tracking);
 	text-transform: uppercase;
-	color: var(--dust);
+	color: var(--bone);
 }
 .l11 a:focus-visible,
 .l11 button:focus-visible,
