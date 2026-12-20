@@ -356,7 +356,7 @@
 				<p class="ss-live" role="status" aria-live="polite" data-testid="sheet-live">{live}</p>
 
 				{#if gone.length}
-					<Zone label="Retirés" icon="delete" testid="removed-zone">
+					<Zone kicker label="Retirés" icon="delete" testid="removed-zone">
 						{#each gone as r (r.blockId)}
 							<ListRow
 								title={r.name}

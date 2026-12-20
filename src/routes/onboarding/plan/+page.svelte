@@ -43,26 +43,30 @@
 				})}
 			</p>
 
-			<Zone label="Ta semaine type" testid="week">
+			<Zone label="Ta semaine type" icon="week" testid="week">
 				{#each view.week as r (r.day)}
 					<ListRow
-						title={`${WEEK_SHORT[r.day]} · ${r.title}`}
+						title={r.title}
 						sub={r.sub}
+						label={`${WEEK_SHORT[r.day]} · ${r.title}`}
 						testid="plan-day"
 						subTestid="plan-sub"
-					/>
+					>
+						{#snippet lead()}<span class="lead-day">
+								{WEEK_SHORT[r.day].replace('.', '')}
+							</span>{/snippet}
+					</ListRow>
 				{/each}
 			</Zone>
 
-			<Zone label="Pris en compte">
-				<div class="np-check">
-					<span class="np-ok"><Icon name="equipment" size={22} /></span>
-					<span data-testid="taken-equipment">{equipmentSummary(equipment)}</span>
-				</div>
-				<div class="np-check">
-					<span class="np-ok"><Icon name="idea" size={22} /></span>
-					<span>Première séance prudente : Helio apprend tes charges</span>
-				</div>
+			<Zone label="Pris en compte" icon="done">
+				<ListRow
+					icon="equipment"
+					title={equipmentSummary(equipment)}
+					wrap
+					testid="taken-equipment"
+				/>
+				<ListRow icon="idea" title="Première séance prudente : Helio apprend tes charges" wrap />
 			</Zone>
 		</main>
 		<div class="dock">
@@ -97,19 +101,5 @@
 		line-height: 1.5;
 		font: var(--t-body);
 		color: var(--dust);
-	}
-	.np-check {
-		display: flex;
-		gap: var(--s-3);
-		min-height: 56px;
-		align-items: center;
-		padding: var(--s-3) 0;
-		border-bottom: 1px solid var(--line);
-		font: var(--t-body);
-	}
-	.np-ok {
-		flex: none;
-		display: grid;
-		color: var(--ok);
 	}
 </style>

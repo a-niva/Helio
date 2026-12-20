@@ -60,7 +60,7 @@
 			{#each SECTIONS as sec (sec.key)}
 				{@const rows = groups[sec.key]}
 				{#if rows.length > 0}
-					<Zone label={sec.title} testid={`plan-${sec.key}`}>
+					<Zone kicker label={sec.title} testid={`plan-${sec.key}`}>
 						{#each rows as r (r.blockId)}
 							<div class="ps-line {r.status}" data-testid="plan-row">
 								{#if r.canGo}
@@ -122,14 +122,17 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
-		border-bottom: 1px solid var(--line);
+	}
+	/* R2: one inset rule between two rows, owned by the second */
+	.ps-line + .ps-line {
+		background: var(--rule-inset);
 	}
 	.ps-line :global(.lr) {
 		flex: 1;
 		width: auto;
 		min-width: 0;
 		min-height: var(--hit-session);
-		border-bottom: 0;
+		background: none;
 	}
 	.ps-line.skipped :global(.lr-title) {
 		text-decoration: line-through;

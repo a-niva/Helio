@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { Chip, Icon, Skeleton, scrollFade } from '$lib/ui';
+	import { Chip, Icon, ListRow, Skeleton, Zone, scrollFade } from '$lib/ui';
 	import { getTodayStore } from '$lib/today';
 	import {
 		formatDay,
@@ -143,8 +143,7 @@
 					</p>
 				{/if}
 				{#if data.stalls.length > 1}
-					<section class="dv-zone" data-testid="stall-list">
-						<h2 class="dv-label"><Icon name="trend-up" size={18} />Ça progresse, ça stagne</h2>
+					<Zone label="Ça progresse, ça stagne" icon="trend-up" testid="stall-list">
 						<ul class="st">
 							{#each data.stalls as r (r.exerciseId)}
 								{@const pts = sparkPoints(r.values, 96, 24, 3)}
@@ -175,36 +174,33 @@
 								</li>
 							{/each}
 						</ul>
-					</section>
+					</Zone>
 				{/if}
-				<section class="dv-zone">
-					<h2 class="dv-label">
-						<Icon name="history" size={18} />Séances {PERIOD_PHRASE[chartPeriod.value]}
-					</h2>
+				<Zone label={`Séances ${PERIOD_PHRASE[chartPeriod.value]}`} icon="history">
 					{#each listed.slice(0, RECENT_SESSIONS) as p (p.id)}
-						<a
-							class="dv-row"
+						<ListRow
+							title={formatDay(p.at)}
+							sub={p.detail ?? undefined}
 							href={resolve(asRoute(sessionHref(p.id)))}
-							data-testid="period-session"
+							testid="period-session"
 						>
-							<span class="dv-grow">
-								<b>{formatDay(p.at)}</b>
-								<span class="dv-sub">{p.detail ?? ''}</span>
-							</span>
-							<span class="dv-val">{formatNumber(p.y)}&nbsp;{series.unit}</span>
-							{#if p.record}<span class="dv-rec" aria-label="record">◆</span>{/if}
-							<Icon name="forward" />
-						</a>
+							{#snippet trailing()}
+								<span class="dv-val">{formatNumber(p.y)}&nbsp;{series.unit}</span>
+								{#if p.record}<span class="dv-rec" aria-label="record">◆</span>{/if}
+								<Icon name="forward" />
+							{/snippet}
+						</ListRow>
 					{:else}
 						<p class="dv-body">Aucune séance de cet exercice sur cette période.</p>
 					{/each}
 					{#if listed.length > RECENT_SESSIONS}
-						<a class="dv-row" href={resolve(asRoute('/historique'))} data-testid="all-sessions">
-							<span class="dv-grow"><b>Toutes les séances ({listed.length})</b></span>
-							<Icon name="forward" />
-						</a>
+						<ListRow
+							title={`Toutes les séances (${listed.length})`}
+							href={resolve(asRoute('/historique'))}
+							testid="all-sessions"
+						/>
 					{/if}
-				</section>
+				</Zone>
 			{/if}
 		{:else if q === 'equilibre'}
 			<p class="dv-answer" data-testid="q-balance-answer">{bal.headline}</p>
@@ -300,11 +296,14 @@
 					/>
 				</ChartTable>
 			{/if}
-			<a class="dv-row" href={resolve(asRoute('/historique'))} data-testid="to-calendar">
-				<Icon name="calendar-check" size={22} />
-				<span class="dv-grow"><b>Voir le calendrier</b></span>
-				<Icon name="forward" />
-			</a>
+			<Zone>
+				<ListRow
+					icon="calendar-check"
+					title="Voir le calendrier"
+					href={resolve(asRoute('/historique'))}
+					testid="to-calendar"
+				/>
+			</Zone>
 		{:else}
 			<p class="dv-answer" data-testid="q-coach-answer">{trust.answer}</p>
 			<ChartTable
@@ -327,8 +326,7 @@
 				<SegmentBar parts={TRUST_PARTS(trust)} size="tall" testid="coach-bars" />
 			</ChartTable>
 			{#if trust.running.length > 1}
-				<section class="dv-zone" data-testid="trust-curve">
-					<h2 class="dv-label"><Icon name="coach" size={18} />Part de suggestions gardées</h2>
+				<Zone label="Part de suggestions gardées" icon="coach" testid="trust-curve">
 					<MiniLine
 						values={trust.running.map((v) => Math.round(v))}
 						reference={100}
@@ -336,27 +334,32 @@
 						unit={`${NBSP}%`}
 						label={`Part de suggestions gardées au fil du temps, ${Math.round(trust.running[0])}${NBSP}% puis ${Math.round(trust.running.at(-1) ?? 0)}${NBSP}%`}
 					/>
-				</section>
+				</Zone>
 			{/if}
-			<section class="dv-zone">
-				<h2 class="dv-label"><Icon name="idea" size={18} />Dernières suggestions</h2>
+			<Zone label="Dernières suggestions" icon="idea">
 				{#each trust.recent as s (s.id)}
-					<div class="dv-row" data-testid="recent-suggestion">
-						<span class="dv-grow">
-							<b>{s.name ?? 'Séance'}</b>
-							<span class="dv-sub">{formatDay(s.at)}{s.reason ? ` · ${s.reason}` : ''}</span>
-						</span>
-						<span class="dv-out {s.outcome}">{OUTCOME[s.outcome]}</span>
-					</div>
+					<ListRow
+						title={s.name ?? 'Séance'}
+						sub={`${formatDay(s.at)}${s.reason ? ` · ${s.reason}` : ''}`}
+						wrap
+						testid="recent-suggestion"
+					>
+						{#snippet trailing()}
+							<span class="dv-out {s.outcome}">{OUTCOME[s.outcome]}</span>
+						{/snippet}
+					</ListRow>
 				{:else}
 					<p class="dv-body">Aucune suggestion sur cette période.</p>
 				{/each}
-			</section>
-			<a class="dv-row" href={resolve(asRoute('/journal-coach'))} data-testid="to-coach-journal">
-				<Icon name="coach" size={22} />
-				<span class="dv-grow"><b>Journal du coach</b></span>
-				<Icon name="forward" />
-			</a>
+			</Zone>
+			<Zone>
+				<ListRow
+					icon="coach"
+					title="Journal du coach"
+					href={resolve(asRoute('/journal-coach'))}
+					testid="to-coach-journal"
+				/>
+			</Zone>
 		{/if}
 	{/if}
 </main>
@@ -366,9 +369,13 @@
 		flex: 1;
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-5);
+		gap: var(--gap-section);
 		padding: 0 var(--pad) var(--s-6);
 		min-width: 0;
+	}
+	/* the gap spaces the sections: no Zone margin on top of it */
+	.dv > :global(.cz) {
+		margin-top: 0;
 	}
 	.dv-top {
 		min-height: 56px;
@@ -387,7 +394,6 @@
 		border-radius: var(--r-2);
 	}
 	.dv-back:focus-visible,
-	.dv-row:focus-visible,
 	.bl-row:focus-visible {
 		outline: 3px solid var(--coach);
 		outline-offset: 2px;
@@ -440,40 +446,6 @@
 		height: var(--hit-min);
 		white-space: nowrap;
 	}
-	.dv-zone {
-		display: grid;
-		border-top: 1px solid var(--line);
-		padding-top: var(--s-4);
-	}
-	.dv-label {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		font: var(--t-label);
-		letter-spacing: var(--t-label-tracking);
-		text-transform: uppercase;
-		color: var(--dust);
-		padding-bottom: var(--s-2);
-	}
-	.dv-row {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		min-height: var(--hit-session);
-		padding: var(--s-2) 0;
-		border-bottom: 1px solid var(--line);
-		text-decoration: none;
-	}
-	.dv-grow {
-		flex: 1;
-		min-width: 0;
-		display: grid;
-		gap: 2px;
-	}
-	.dv-grow b {
-		font: var(--t-body);
-		font-weight: 600;
-	}
 	.dv-sub {
 		font: var(--t-small);
 		color: var(--dust);
@@ -510,8 +482,10 @@
 		gap: var(--s-1) var(--s-3);
 		min-height: var(--hit-session);
 		padding: var(--s-2) 0;
-		border-bottom: 1px solid var(--line);
 		text-align: left;
+	}
+	.st li + li {
+		border-top: 1px solid var(--line);
 	}
 	.st-sub {
 		grid-column: 1 / -1;
@@ -569,10 +543,9 @@
 	.bl {
 		list-style: none;
 		display: grid;
-		border-top: 1px solid var(--line);
 	}
-	.bl-item {
-		border-bottom: 1px solid var(--line);
+	.bl-item + .bl-item {
+		border-top: 1px solid var(--line);
 	}
 	.bl-row {
 		width: 100%;

@@ -5,7 +5,7 @@
 	import { EXERCISES } from '$lib/catalog';
 	import { MUSCLE_LABEL } from '$lib/coach/zones';
 	import { MUSCLES, type Muscle } from '$lib/domain';
-	import { Button, Chip, Icon } from '$lib/ui';
+	import { Button, Chip, Icon, ListRow, Zone } from '$lib/ui';
 	import { exerciseIcon } from '$lib/catalog/exercise-icon';
 	import { getTodayStore } from '$lib/today';
 	import { filterLibrary, modeText, plural } from '$lib/progress';
@@ -101,16 +101,17 @@
 				</Button>
 			</div>
 		{:else}
-			{#each list as x (x.id)}
-				<button type="button" class="lib-row" data-testid="library-row" onclick={() => open(x.id)}>
-					<span class="lib-ico"><Icon name={exerciseIcon(x)} size={24} /></span>
-					<span class="lib-text">
-						<span class="lib-title">{x.name}</span>
-						<span class="lr-sub">{MUSCLE_LABEL[x.primary[0]]} · {lower(modeText(x))}</span>
-					</span>
-					<span class="lib-chev" aria-hidden="true"><Icon name="forward" size={20} /></span>
-				</button>
-			{/each}
+			<Zone>
+				{#each list as x (x.id)}
+					<ListRow
+						icon={exerciseIcon(x)}
+						title={x.name}
+						sub={`${MUSCLE_LABEL[x.primary[0]]} · ${lower(modeText(x))}`}
+						testid="library-row"
+						onclick={() => open(x.id)}
+					/>
+				{/each}
+			</Zone>
 		{/if}
 	</div>
 </div>
@@ -161,60 +162,10 @@
 	.count {
 		margin-bottom: var(--s-3);
 	}
-	.lib-row {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		width: 100%;
-		min-height: 64px;
-		padding: var(--s-3) 0;
-		border-bottom: 1px solid var(--line);
-		color: var(--bone);
-		text-align: left;
-	}
-	.lib-ico {
-		flex: none;
-		width: 40px;
-		height: 40px;
-		display: grid;
-		place-items: center;
-		background: var(--slab-2);
-		border-radius: var(--r-2);
-		color: var(--dust);
-	}
-	.lib-text {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-	}
-	.lib-title {
-		font: var(--t-body);
-		font-weight: 600;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-	.lr-sub {
-		font: var(--t-small);
-		color: var(--dust);
-	}
-	.lib-chev {
-		flex: none;
-		display: grid;
-		color: var(--dust);
-	}
-	.lib-row:focus-visible {
-		outline: 3px solid var(--bone);
-		outline-offset: 2px;
-	}
 	.empty {
 		display: grid;
 		gap: var(--s-4);
 		margin-top: var(--s-5);
-		padding-top: var(--s-5);
-		border-top: 1px solid var(--line);
 	}
 	.empty-ico {
 		color: var(--dust);

@@ -285,7 +285,7 @@
 					</h1>
 					{@render grid()}
 					<p class="t-small dust">Encadré : comblé par le compteur.</p>
-					<Zone label="Résultats">
+					<Zone label="Résultats" icon="target">
 						<ListRow
 							title="Reconnus"
 							value={`${result.stats.recognized}\u00A0/\u00A0${TEST_TARGET}`}
@@ -308,7 +308,7 @@
 					</details>
 				{/if}
 
-				<Zone label="Mots appris" testid="learned-list">
+				<Zone label="Mots appris" icon="mic" testid="learned-list">
 					{#each saved as m (m.word)}
 						<ListRow
 							title={`«\u00A0${m.word}\u00A0» → ${m.n}`}
@@ -330,7 +330,7 @@
 				</Zone>
 
 				{#if phase === 'keywords'}
-					<Zone label="Mots-clés">
+					<Zone label="Mots-clés" icon="sound">
 						<ul class="kw" data-testid="keywords">
 							{#each KEYWORD_STEPS as s, i (s.id)}
 								<li
@@ -497,10 +497,12 @@
 	.kw li {
 		display: flex;
 		align-items: center;
-		gap: var(--s-3);
-		min-height: 48px;
-		border-bottom: 1px solid var(--line);
+		gap: var(--lead-gap);
+		min-height: 56px;
 		color: var(--dust);
+	}
+	.kw li + li {
+		background: var(--rule-inset);
 	}
 	.kw li[aria-current='step'] {
 		color: var(--bone);
@@ -509,7 +511,7 @@
 		color: var(--ok);
 	}
 	.mark {
-		width: 20px;
+		width: var(--lead);
 		height: 20px;
 		display: inline-flex;
 	}

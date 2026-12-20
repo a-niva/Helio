@@ -137,8 +137,9 @@
 	<main class="scroll" data-testid="today">
 		<header class="head">
 			<div>
-				<div class="t-label" data-testid="week-count">
-					{view.dateLabel} · {view.weekDone}/{view.weekTarget}&nbsp;cette semaine
+				<div class="t-label">{view.dateLabel}</div>
+				<div class="t-small rhythm" data-testid="week-count">
+					{view.weekDone}&nbsp;séance{view.weekDone > 1 ? 's' : ''} cette semaine · objectif {view.weekTarget}
 				</div>
 				{#if rhythmText}
 					<div class="t-small rhythm" data-testid="rhythm-weeks">{rhythmText}</div>
@@ -482,15 +483,13 @@
 		display: flex;
 		flex-direction: column;
 		background: var(--slab);
-		border-bottom: 1px solid var(--line);
 	}
-	/* R4: two rules at most (before "Ta forme", before "Voir et ajuster") */
-	.tj-zone > :global(.tj-form),
-	.tj-zone > :global(.tj-prepare) {
+	/* one group attached to the card: one thin rule between rows, owned by the second */
+	.tj-zone > :global(.tj-prepare),
+	.tj-zone > :global(.tj-form + .tj-prepare) {
 		border-top: 1px solid var(--line);
 	}
-	.tj-zone > :global(.tj-prepare:first-child),
-	.tj-zone > :global(.tj-form:first-child) {
+	.tj-zone > :global(.tj-prepare:first-child) {
 		border-top: 0;
 	}
 	.tj-free {
@@ -562,9 +561,11 @@
 		justify-content: space-between;
 		align-items: center;
 		min-height: var(--hit-session);
-		border-bottom: 1px solid var(--line);
 		font: var(--t-body);
 		color: var(--bone);
 		text-decoration: none;
+	}
+	.menu a + a {
+		border-top: 1px solid var(--line);
 	}
 </style>
