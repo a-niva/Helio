@@ -208,11 +208,11 @@
 						type="button"
 						class="tj-card"
 						data-testid="resume"
-						aria-label={`Reprendre la séance : ${view.plan.name}${view.state.sub ? `, ${view.state.sub}` : ''}`}
+						aria-label={`Reprendre la séance : ${view.state.name}${view.state.sub ? `, ${view.state.sub}` : ''}`}
 						onclick={() => goto(resolve('/seance'))}
 					>
 						<span class="tj-kicker"><Icon name="timer" size={18} />Séance en cours</span>
-						<span class="tj-name" data-testid="session-name">{view.plan.name}</span>
+						<span class="tj-name" data-testid="session-name">{view.state.name}</span>
 						<span class="tj-meta">{view.state.sub ?? `${view.plan.estimatedMin}\u00a0min`}</span>
 						<span class="tj-go">
 							{view.state.label}

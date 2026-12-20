@@ -9,6 +9,7 @@ import { suggestionOfTarget } from '$lib/coach/decisions/suggest';
 import { MUSCLE_LABEL } from '$lib/coach/zones';
 import { FAMILIES, familyOf } from '$lib/catalog/families';
 import { effectiveSets } from '$lib/db/views/sets';
+import { sessionState } from '$lib/db/views/session';
 import type { CoachContext, Equipment, Exercise, PlannedSet, Suggestion } from '$lib/domain';
 import type { FamilyId } from '$lib/domain/ext-prefs';
 import { startValue } from './format';
@@ -49,6 +50,8 @@ interface Base {
 	env: Env;
 	input: PickInput;
 	done: Map<string, number>;
+	/** Exercises of the running session, done or still to come (skipped ones excluded). */
+	inSession: Set<string>;
 }
 
 function base(input: PickInput): Base {
@@ -58,7 +61,10 @@ function base(input: PickInput): Base {
 		for (const s of effectiveSets(input.ctx.events))
 			if (s.sessionId === input.sessionId)
 				done.set(s.exerciseId, (done.get(s.exerciseId) ?? 0) + 1);
-	return { env, input, done };
+	const inSession = new Set<string>(done.keys());
+	const s = input.sessionId ? sessionState(input.ctx.events, input.sessionId) : null;
+	for (const bs of s?.blocks ?? []) if (!bs.skipped) inSession.add(bs.block.exerciseId);
+	return { env, input, done, inSession };
 }
 
 function setCountOf(env: Env, ex: Exercise): number {
@@ -153,7 +159,7 @@ export function pickRow(input: PickInput, exerciseId: string): PickRow | null {
  */
 export function proposedRows(input: PickInput): PickRow[] {
 	const b = base(input);
-	const avoid = [...b.done.keys()].flatMap((id) => Array<string>(AVOID_WEIGHT).fill(id));
+	const avoid = [...b.inSession].flatMap((id) => Array<string>(AVOID_WEIGHT).fill(id));
 	const detail = coachEngine.planSessionDetailed(input.ctx, {
 		availableMin: 60,
 		readiness: null,
@@ -165,7 +171,7 @@ export function proposedRows(input: PickInput): PickRow[] {
 	for (const block of detail.plan.blocks) {
 		if (rows.length >= PROPOSED_COUNT) break;
 		const ex = b.env.port.byId(block.exerciseId);
-		if (!ex || b.done.has(ex.id) || b.env.cautionFor(ex)) continue;
+		if (!ex || b.inSession.has(ex.id) || b.env.cautionFor(ex)) continue;
 		const fam = familyOf(ex);
 		if (families.has(fam)) continue;
 		families.add(fam);

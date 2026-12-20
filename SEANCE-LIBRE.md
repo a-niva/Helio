@@ -59,7 +59,7 @@ Non retenu : un 4e onglet ou un gros bouton « Séance libre » sur la carte d'A
 4. **S07** repos normal. Après la 3e série, **S23 adapté** : « Ensuite : à toi de choisir » avec le bouton **Choisir** ; le temps de repos continue de tourner.
 5. Sam tape **Choisir** pendant le repos → S27 en feuille. Il tape la famille **Bras**, puis **Curl marteau** → la feuille se ferme. S23 montre alors l'exercice suivant, le matériel à prendre et le chargement (S08), comme en séance proposée.
 6. Fin du repos → S04 Curl marteau.
-7. Après le dernier exercice, Sam reste sur S28 et tape **« Terminer la séance »** → **S11** Bilan, inchangé, titre « Séance libre ».
+7. Après le dernier exercice, Sam reste sur S28 et tape **« Terminer la séance »** → **S11** Bilan, inchangé.
 
 Variante : à l'étape 7, Sam ne touche plus à rien et range son téléphone. La séance reste *en cours* ; Aujourd'hui affiche ensuite la carte « Séance en cours » (S02 *interrompue*) avec **Terminer la séance**, comme pour toute séance.
 
@@ -185,11 +185,11 @@ En posture posée (S07P), la ligne « Ensuite » affiche L-37 ; rien d'autre ne 
 
 ### S11 — Bilan
 
-Inchangé. Titre « Séance libre ». Les records, « Pour la prochaine fois » et le ressenti fonctionnent tels quels, car tous sont calculés depuis le journal.
+Inchangé : même titre d'encouragement que toute séance ; « Séance libre » apparaît dans l'en-tête. Les records, « Pour la prochaine fois » et le ressenti fonctionnent tels quels, car tous sont calculés depuis le journal.
 
-### `SessionRail` (en-tête)
+### Progression de l'en-tête (`SessionProgress`)
 
-En séance libre, le rail se termine par **un segment ouvert en pointillé** `--line` (« la suite reste à choisir »). Il n'apparaît que si aucun bloc n'est en attente. Libellé accessible : « suite à choisir ».
+En séance libre, la barre de progression est **ouverte** pendant toute la séance : piste en pointillé `--slab-2`, une case de plus que les exercices ajoutés (la barre ne paraît jamais pleine), libellé « Exo 3 » sans total. Libellé accessible : « 2 exercices terminés, suite à choisir ».
 
 ## 6. Coach
 

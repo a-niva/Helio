@@ -3,6 +3,7 @@
 	 * S28: choose what comes next (free session, nothing pending). In hand the picker fills the
 	 * screen; posed (phone flat) only the session clock shows, picking needs a screen.
 	 */
+	import { goReplace } from '$lib/nav/back';
 	import { PosedLayout, Button } from '$lib/ui';
 	import { formatClock } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
@@ -22,7 +23,11 @@
 	);
 
 	function finish() {
-		if (empty) void ctrl.discardEmpty();
+		// An empty free session leaves no trace; back to Aujourd'hui right away.
+		if (empty)
+			void ctrl.discardEmpty().then((ok) => {
+				if (ok) void goReplace('/aujourdhui');
+			});
 		else ctrl.requestSummary();
 	}
 </script>

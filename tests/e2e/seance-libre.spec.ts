@@ -443,7 +443,7 @@ test('« Faire maintenant » sur une fiche exercice : séance libre ouverte sur 
 	expect((started[0].payload.plan as { blocks: unknown[] }).blocks).toHaveLength(0);
 });
 
-test.fixme('A6 la carte « Séance en cours » d’une séance libre porte le titre « Séance libre » (BUG : « Corps entier B »)', async ({
+test('A6 la carte « Séance en cours » d’une séance libre porte le titre « Séance libre »', async ({
 	page
 }) => {
 	await onboard(page);
@@ -453,9 +453,7 @@ test.fixme('A6 la carte « Séance en cours » d’une séance libre porte le ti
 	await expect(page.getByTestId('session-name')).toHaveText('Séance libre');
 });
 
-test.fixme('A5 « Annuler la séance » ramène à Aujourd’hui (BUG : écran vide sur /seance)', async ({
-	page
-}) => {
+test('A5 « Annuler la séance » ramène à Aujourd’hui', async ({ page }) => {
 	await onboard(page);
 	await startFree(page);
 	await page.getByTestId('pick-cancel').tap();
@@ -465,9 +463,7 @@ test.fixme('A5 « Annuler la séance » ramène à Aujourd’hui (BUG : écran v
 	await expect(page.getByTestId('history-empty')).toBeVisible();
 });
 
-test.fixme('S27 « Proposé » ne contient pas d’exercice déjà au plan de la séance (BUG : doublons)', async ({
-	page
-}) => {
+test('S27 « Proposé » ne contient pas d’exercice déjà au plan de la séance', async ({ page }) => {
 	await onboard(page);
 	await page.goto('/aujourdhui');
 	await page.getByTestId('start').tap();

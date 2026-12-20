@@ -23,6 +23,8 @@
 	const libre = $derived(page.url.searchParams.get('libre'));
 	const wantsFree = $derived(page.url.searchParams.has('libre'));
 	let freeHandled = false;
+	/** True only while a free session asked by ?libre is being started (the URL may keep ?libre). */
+	let freeStarting = $state(page.url.searchParams.has('libre'));
 
 	function cleanUrl() {
 		replaceState(resolve('/seance'), page.state);
@@ -32,6 +34,7 @@
 		if (!ctrl.ready || !wantsFree || freeHandled) return;
 		freeHandled = true;
 		if (ctrl.session) {
+			freeStarting = false;
 			cleanUrl();
 			return;
 		}
@@ -51,12 +54,15 @@
 					libre
 				)
 			: null;
-		void ctrl.startFree(first).finally(cleanUrl);
+		void ctrl.startFree(first).finally(() => {
+			freeStarting = false;
+			cleanUrl();
+		});
 	});
 
 	$effect(() => {
 		if (ctrl.phase === 'summary') void goReplace('/seance/bilan');
-		else if (ctrl.phase === 'idle' && ctrl.ready && !demo && !wantsFree)
+		else if (ctrl.phase === 'idle' && ctrl.ready && !demo && !freeStarting)
 			void goReplace('/aujourdhui');
 	});
 </script>
