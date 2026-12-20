@@ -62,6 +62,32 @@ describe('catalog integrity', () => {
 		expect(patterns.size).toBe(12);
 	});
 
+	it('has about 150 exercises', () => {
+		expect(EXERCISES.length).toBeGreaterThanOrEqual(145);
+	});
+
+	it('requires the implement matching its load kind', () => {
+		const needs: Record<string, string> = {
+			dumbbell_pair: 'dumbbell_adjustable',
+			dumbbell_single: 'dumbbell_adjustable',
+			kettlebell: 'kettlebell',
+			barbell: 'barbell',
+			band: 'bands'
+		};
+		for (const x of EXERCISES) {
+			const kind = needs[x.loadKind];
+			if (kind) expect(x.requires, x.id).toContain(kind);
+			else expect(x.requires, x.id).not.toContain('barbell');
+		}
+	});
+
+	it('flags isometric carries and never measures bodyweight work by load', () => {
+		for (const x of EXERCISES.filter((e) => e.pattern === 'carry'))
+			expect(x.mode).toBe('isometric');
+		for (const x of EXERCISES.filter((e) => e.loadKind === 'bodyweight_plus'))
+			expect(x.mode, x.id).not.toBe('load_reps');
+	});
+
 	it('includes isometric core holds', () => {
 		for (const id of ['plank', 'side-plank', 'hollow-hold']) expect(ex(id).mode).toBe('isometric');
 	});
