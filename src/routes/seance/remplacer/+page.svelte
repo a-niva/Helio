@@ -201,7 +201,13 @@
 				exclude={exerciseId}
 				onpick={(row) => {
 					otherOpen = false;
-					void swap(row);
+					// Same rule as the alternatives: the replaced block's remaining sets set the count.
+					const count = Math.max(1, remaining.length);
+					const sets = Array.from({ length: count }, (_, k) => ({
+						...row.sets[Math.min(k, row.sets.length - 1)],
+						index: k
+					}));
+					void swap({ ...row, sets });
 				}}
 			/>
 		</div>
