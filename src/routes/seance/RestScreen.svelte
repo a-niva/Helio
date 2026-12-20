@@ -1,11 +1,13 @@
 <script lang="ts">
-	import { Button, CoachBadge, GhostDigits, Icon, RirPills } from '$lib/ui';
+	import { Button, CoachBadge, GhostDigits, Icon, RirPills, Sheet } from '$lib/ui';
 	import HourglassFill from '$lib/ui/HourglassFill.svelte';
 	import { VT_NAMES } from '$lib/ui/motion';
 	import { formatDuration } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
 	import type { SetResultExt } from '$lib/domain/ext-l6';
 	import { formatPlanned, getSessionController, loadingAdvice } from '$lib/session';
+	import type { PickRow } from '$lib/coach-view';
+	import ExercisePicker from './ExercisePicker.svelte';
 	import LoadingPanel from './LoadingPanel.svelte';
 	import SessionHeader from './SessionHeader.svelte';
 	import TransitionScreen from './TransitionScreen.svelte';
@@ -21,6 +23,14 @@
 	const rv = $derived(ctrl.inTransition ? null : rhythm.view);
 
 	const cur = $derived(ctrl.current);
+	// Free session, rest after the last exercise: nothing is chosen yet (S23 variant)
+	const freePending = $derived(!cur && !!ctrl.session?.free);
+	let pickOpen = $state(false);
+
+	function pickNext(row: PickRow) {
+		pickOpen = false;
+		void ctrl.addExercise(row);
+	}
 	const last = $derived(ctrl.lastSet);
 	const equipment = $derived(ctrl.equipment);
 	const iso = $derived(last?.result.mode === 'isometric');
@@ -78,9 +88,9 @@
 	}
 </script>
 
-{#if cur && hf.posed}
+{#if (cur || freePending) && hf.posed}
 	<RestPosed />
-{:else if cur}
+{:else if cur || freePending}
 	<div class="rs" class:rs-transition={ctrl.inTransition} class:rs-chart={!!rv}>
 		<HourglassFill fraction={elapsed} />
 		<SessionHeader />
@@ -172,9 +182,17 @@
 			{/if}
 
 			<!-- 3. Next: a full-width line between two rules (enlarged for a new exercise, S23) -->
-			{#if ctrl.inTransition}
+			{#if freePending}
+				<div class="rs-next rs-pending" data-testid="rest-next-free">
+					<span class="label">Ensuite</span>
+					<p class="rs-pend-title" data-testid="rest-next-free-text">{STR['L-37']}</p>
+					<Button variant="ghost" testid="rest-choose" onclick={() => (pickOpen = true)}>
+						<Icon name="add" />Choisir
+					</Button>
+				</div>
+			{:else if ctrl.inTransition}
 				<TransitionScreen />
-			{:else}
+			{:else if cur}
 				<div class="rs-next" data-testid="rest-next">
 					<span class="label">Ensuite · série {cur.setIndex + 1}/{cur.setCount}</span>
 					<span class="rs-next-row">
@@ -203,7 +221,7 @@
 			{/if}
 
 			<!-- 5. Load: only when it changes (S23 shows it in its own zone) -->
-			{#if advice && !advice.same && !ctrl.inTransition}
+			{#if cur && advice && !advice.same && !ctrl.inTransition}
 				<div class="rs-load">
 					<span class="label">Charge · série {cur.setIndex + 1}</span>
 					<LoadingPanel
@@ -230,6 +248,11 @@
 			</Button>
 		</div>
 	</div>
+	<Sheet bind:open={pickOpen} detent="full" column label={STR['L-33']}>
+		<div class="rs-pick">
+			<ExercisePicker mode="next" onpick={pickNext} />
+		</div>
+	</Sheet>
 {/if}
 
 <style>
@@ -374,6 +397,20 @@
 		gap: var(--s-1);
 		padding: var(--s-3) 0 0;
 		border-top: var(--b-1) solid var(--line);
+	}
+	.rs-pending {
+		gap: var(--s-2);
+	}
+	.rs-pend-title {
+		margin: 0 0 var(--s-2);
+		font: var(--t-h1);
+		text-transform: uppercase;
+	}
+	.rs-pick {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		scrollbar-width: none;
 	}
 	.rs-next-row {
 		display: flex;

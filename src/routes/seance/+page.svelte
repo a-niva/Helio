@@ -1,8 +1,13 @@
 <script lang="ts">
 	import { goReplace } from '$lib/nav/back';
 	import { page } from '$app/state';
+	import { replaceState } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { EXERCISES } from '$lib/catalog';
+	import { pickRow } from '$lib/coach-view';
 	import { Button } from '$lib/ui';
 	import { getSessionController } from '$lib/session';
+	import PickScreen from './PickScreen.svelte';
 	import HoldScreen from './HoldScreen.svelte';
 	import RestScreen from './RestScreen.svelte';
 	import SetScreen from './SetScreen.svelte';
@@ -14,9 +19,51 @@
 			(globalThis as unknown as Record<string, unknown>).__HELIO_E2E__ === true
 	);
 
+	// ?libre starts a free session (?libre=<exerciseId>: straight on that exercise), once.
+	const libre = $derived(page.url.searchParams.get('libre'));
+	const wantsFree = $derived(page.url.searchParams.has('libre'));
+	let freeHandled = false;
+	/** True only while a free session asked by ?libre is being started (the URL may keep ?libre). */
+	let freeStarting = $state(page.url.searchParams.has('libre'));
+
+	function cleanUrl() {
+		replaceState(resolve('/seance'), page.state);
+	}
+
+	$effect(() => {
+		if (!ctrl.ready || !wantsFree || freeHandled) return;
+		freeHandled = true;
+		if (ctrl.session) {
+			freeStarting = false;
+			cleanUrl();
+			return;
+		}
+		const first = libre
+			? pickRow(
+					{
+						ctx: {
+							now: Date.now(),
+							events: ctrl.events,
+							catalog: EXERCISES,
+							equipment: ctrl.equipment,
+							settings: ctrl.settings
+						},
+						equipment: ctrl.equipment,
+						sessionId: null
+					},
+					libre
+				)
+			: null;
+		void ctrl.startFree(first).finally(() => {
+			freeStarting = false;
+			cleanUrl();
+		});
+	});
+
 	$effect(() => {
 		if (ctrl.phase === 'summary') void goReplace('/seance/bilan');
-		else if (ctrl.phase === 'idle' && ctrl.ready && !demo) void goReplace('/aujourdhui');
+		else if (ctrl.phase === 'idle' && ctrl.ready && !demo && !freeStarting)
+			void goReplace('/aujourdhui');
 	});
 </script>
 
@@ -42,6 +89,8 @@
 	<HoldScreen />
 {:else if ctrl.phase === 'rest'}
 	<RestScreen />
+{:else if ctrl.phase === 'pick'}
+	<PickScreen />
 {/if}
 
 <style>

@@ -12,7 +12,8 @@
 	import { appendMany } from '$lib/db';
 	import type { BodyZone, SwapReason } from '$lib/domain';
 	import { getSessionController } from '$lib/session';
-	import { Button, Chip, Icon, Sheet, STR, TextAction, fmt } from '$lib/ui';
+	import { Button, Chip, Icon, ListRow, Sheet, STR, TextAction, fmt } from '$lib/ui';
+	import ExercisePicker from '../ExercisePicker.svelte';
 
 	const ctrl = getSessionController();
 
@@ -28,6 +29,7 @@
 	let reason = $state<SwapReason | null>(null);
 	let zones = $state<BodyZone[]>([]);
 	let busy = $state(false);
+	let otherOpen = $state(false);
 
 	const cur = $derived(ctrl.current);
 	const exerciseId = $derived(cur?.block.exerciseId ?? '');
@@ -83,7 +85,7 @@
 		);
 	}
 
-	async function swap(row: SwapRow) {
+	async function swap(row: Pick<SwapRow, 'exerciseId' | 'sets' | 'suggestion'>) {
 		if (busy || !cur) return;
 		busy = true;
 		await writeCautions();
@@ -175,6 +177,12 @@
 				{:else}
 					<p class="rp-note">Rien de faisable avec ton matériel pour le moment.</p>
 				{/each}
+				<ListRow
+					icon="search"
+					title={STR['L-34'].other}
+					testid="swap-other"
+					onclick={() => (otherOpen = true)}
+				/>
 			</div>
 
 			<div class="rp-actions">
@@ -183,6 +191,25 @@
 					<TextAction label="Reporter en fin" testid="postpone" onclick={postpone} />
 				{/if}
 			</div>
+		</div>
+	</Sheet>
+	<Sheet bind:open={otherOpen} detent="full" column label={STR['L-34'].replace}>
+		<div class="rp-pick">
+			<ExercisePicker
+				mode="replace"
+				zones={activeZones}
+				exclude={exerciseId}
+				onpick={(row) => {
+					otherOpen = false;
+					// Same rule as the alternatives: the replaced block's remaining sets set the count.
+					const count = Math.max(1, remaining.length);
+					const sets = Array.from({ length: count }, (_, k) => ({
+						...row.sets[Math.min(k, row.sets.length - 1)],
+						index: k
+					}));
+					void swap({ ...row, sets });
+				}}
+			/>
 		</div>
 	</Sheet>
 {/if}
@@ -277,6 +304,12 @@
 		text-align: right;
 		flex: none;
 		max-width: 45%;
+	}
+	.rp-pick {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		scrollbar-width: none;
 	}
 	.rp-actions {
 		display: flex;

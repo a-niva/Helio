@@ -64,6 +64,8 @@ Trois onglets, car chaque onglet supplémentaire rétrécit les cibles. Le mode 
 | S24 | Pré-permission micro | `16-permission-micro.html` | Une fois, avant la 1re série |
 | S25 | Ton plan | `18-ton-plan.html` | Une fois, après S01 |
 | S26 | Feuille Pause | `17-pause.html` | Occasionnel |
+| S27 | Sélecteur d'exercice | — (voir [`SEANCE-LIBRE.md`](../SEANCE-LIBRE.md)) | Séance libre, ajout, remplacement |
+| S28 | Choisir la suite (séance libre) | — (voir [`SEANCE-LIBRE.md`](../SEANCE-LIBRE.md)) | Entre deux exercices d'une séance libre |
 | — | Série unilatérale (variante de S04/S05) | `26-unilateral.html` | Selon le plan |
 
 ---
@@ -100,14 +102,14 @@ Trois onglets, car chaque onglet supplémentaire rétrécit les cibles. Le mode 
 5. Au-dessus du dock : **forme du jour** (En forme · Normal · Fatigué, 48 px, facultative, aucune présélection) ; un choix recompose la liste avec animation.
 6. **Démarrer** (88 px, primaire, côté pouce) et **Préparer** (secondaire) ; dock inversé si la main dominante est la gauche.
 
-**États :** *jour de repos* (L-24) ; *séance interrompue* (L-25 + « Finir cette séance ») ; *après 10 jours d'absence* → S21.
+**États :** *jour de repos* (L-24, avec le lien « Séance libre » sous « S'entraîner quand même ») ; *séance interrompue* (L-25 + « Finir cette séance » ; une séance libre s'y appelle « Séance libre » et affiche L-33 « Exercice suivant ? » quand elle attend son prochain exercice) ; *après 10 jours d'absence* → S21.
 **Critères :** 1 tap pour démarrer ; la forme du jour n'est jamais obligatoire ; aucune valeur sans unité.
 
 ## S03 — Préparer
 
 **Objectif :** ajuster la séance au temps disponible et la comprendre.
 
-**Contenu :** temps disponible : pastilles 20 · 30 · 45 · 60 min + curseur 15–90 min à crans de 5 min (vibration à chaque cran), qui recompose la liste en direct (isolation retirée d'abord) ; note du coach sur ce qui change ; liste ordonnée en `ExerciseRow` avec poignées de 48 px ; exercice retiré : barré + L-28 « Remettre » ; **vérifications** en phrases (`✓` en `--ok`, avertissement en `--caution` avec triangle), jamais de note chiffrée ; liens « Régénérer » et « Séance libre » sous la liste ; dock : **Démarrer** seul.
+**Contenu :** temps disponible : pastilles 20 · 30 · 45 · 60 min + curseur 15–90 min à crans de 5 min (vibration à chaque cran), qui recompose la liste en direct (isolation retirée d'abord) ; note du coach sur ce qui change ; liste ordonnée en `ExerciseRow` avec poignées de 48 px ; exercice retiré : barré + L-28 « Remettre » ; **vérifications** en phrases (`✓` en `--ok`, avertissement en `--caution` avec triangle), jamais de note chiffrée ; liens « Régénérer » et « Séance libre » (→ S28, voir [`SEANCE-LIBRE.md`](../SEANCE-LIBRE.md) §3) sous la liste ; dock : **Démarrer** seul.
 **Critères :** recomposition en moins de 200 ms, animée ; aucune note chiffrée.
 
 ## S04 — Série, en main
@@ -175,6 +177,7 @@ Deux demi-séries : `CÔTÉ GAUCHE` puis `CÔTÉ DROIT` (`--t-ctx`, L-20). « S�
 
 **Quand :** repos qui suit la dernière série d'un exercice, allongé de 30 s (modifiable).
 **Contenu :** temps restant ; « Ensuite » + nom de l'exercice `--t-h1` ; « Prends : 1 haltère · banc » (L-14) ; cible en `CoachValue` + consigne de barreau ; S08 déplié ; dock `+30 s` · **Passer**.
+**Variante séance libre :** après la dernière série, « Ensuite » + L-37 « À toi de choisir » et un bouton **Choisir** qui ouvre S27 en feuille ; une fois l'exercice choisi, S23 est identique à celui d'une séance proposée. « Passer » sans choix mène à S28.
 
 ## S24 — Pré-permission micro
 
@@ -186,11 +189,12 @@ Deux demi-séries : `CÔTÉ GAUCHE` puis `CÔTÉ DROIT` (`--t-ctx`, L-20). « S�
 
 **Contenu :** **alternatives faisables** affichées d'abord (3, même muscle, même schéma moteur), chacune avec sa valeur de départ au format unique (`élastique rouge × 12`, `2 × 14 kg`, `× 6`) ; au-dessus, motif facultatif **Pas le matériel** · **Douleur** · **Pas envie** · **Trop dur** ; « Douleur » déplie L-29 et une silhouette en 9 zones de 48 px (choix multiple) ; **Reporter en fin** · **Passer** ; bouton Fermer.
 **Logique :** « Douleur » → prudence pendant 2 semaines sur la zone ; « Pas envie », 3 fois → proposition de remplacement permanent au bilan.
+Sous les 3 alternatives, la ligne **« Autre exercice »** ouvre S27 en mode *remplacement* (le motif choisi reste appliqué ; voir [`SEANCE-LIBRE.md`](../SEANCE-LIBRE.md) §5).
 **Critères :** remplacement en 2 taps sans motif, 4 avec douleur et zone.
 
 ## S10 — Feuille Plan de séance
 
-Groupes **Fait** · **En cours** (`--current`) · **À venir** (poignées de 48 px, « Y aller ») · **Passé** (« Reprendre ») ; « + Série bonus » · « + Exercice ». Ouverte depuis Pause › Voir la séance ou `⋯` dans S04.
+Groupes **Fait** · **En cours** (`--current`) · **À venir** (poignées de 48 px, « Y aller ») · **Passé** (« Reprendre ») ; « + Série bonus » · « + Exercice » (ouvre S27 en mode *ajout* : l'exercice choisi se place après l'exercice en cours). En séance libre, une ligne fantôme « Ensuite : à toi de choisir » termine la liste quand aucun exercice n'est en attente. Ouverte depuis Pause › Voir la séance ou `⋯` dans S04.
 
 ## S26 — Feuille Pause
 
@@ -216,7 +220,7 @@ Quatre questions ; chacune est une ligne entière tappable (56 px, chevron) qui 
 
 ## S13 — Fiche exercice
 
-Nom, muscles (pastille + nom), matériel ; meilleure série, nombre de séances, barreau actuel ; consigne courte ; dernières séances (records `◆`) ; **réglages du coach** pour cet exercice : stratégie (Fixe · Variable), Ne plus ajuster, Repartir de zéro ; favori.
+Nom, muscles (pastille + nom), matériel ; meilleure série, nombre de séances, barreau actuel ; consigne courte ; dernières séances (records `◆`) ; **réglages du coach** pour cet exercice : stratégie (Fixe · Variable), Ne plus ajuster, Repartir de zéro ; favori ; bouton secondaire **« Faire maintenant »** (hors séance) qui démarre une séance libre ouverte sur cet exercice (voir [`SEANCE-LIBRE.md`](../SEANCE-LIBRE.md) §3).
 
 ## S14 — Pourquoi ? et Journal
 
@@ -228,7 +232,7 @@ Cycle en cours (`Semaine 3 sur 5, puis allègement`, frise des semaines), semain
 
 ## S16 — Bibliothèque
 
-Environ 80 exercices **réalisables à la maison** ; recherche ; filtres en pastilles de 44 px (« Faisable chez moi » actif par défaut, muscles, favoris) ; lignes en `ExerciseRow` avec mode (chargé, poids du corps, isométrique, unilatéral) ; création d'exercice.
+Environ 80 exercices **réalisables à la maison** ; recherche ; filtres en pastilles de 44 px (« Faisable chez moi » actif par défaut, muscles, favoris) ; lignes en `ExerciseRow` avec mode (chargé, poids du corps, isométrique, unilatéral) ; création d'exercice. Le filtre de recherche est partagé avec S27.
 
 ## S17 — Historique
 
@@ -265,3 +269,17 @@ Déclencheur : 10 jours ou plus sans séance. « Content de te revoir. On repren
 | Voix coupée | Micro barré, « VOIX COUPÉE », `Banner` L-12 ; au retour du réseau : L-13 pendant 2 s | — |
 
 **Critères :** voir [voix](04-assistant-vocal.md#critères-dacceptation).
+
+## S27 — Sélecteur d'exercice
+
+**Objectif :** trouver et lancer l'exercice voulu en 1 tap s'il est proposé ou récent, en 2 taps sinon, sans clavier.
+**Contenu :** titre (L-32 à L-34 selon le mode : démarrage, suite, ajout, remplacement) et bouton Chercher ; zone **Proposé** (3 exercices du coach, en `--coach`) ; zone **Récents** ; pastilles de **familles** de 56 px (une seule active, la liste de la famille se déplie dessous) ; recherche repliée. Chaque ligne (≥ 56 px) porte sa valeur de départ au format de S09 ; un tap ajoute l'exercice et lance la série.
+**Formes :** plein écran dans S28 ; feuille basse depuis S23, S10 et S09.
+**États :** *famille vide* (L-35 + « Mon matériel ») ; *recherche sans résultat* ; *matériel non renseigné* (poids du corps seulement).
+**Critères :** aucun exercice infaisable ; aucun `--action` ; voir [`SEANCE-LIBRE.md`](../SEANCE-LIBRE.md) §5 et §6 pour le détail et le coach.
+
+## S28 — Choisir la suite (séance libre)
+
+**Quand :** séance libre, aucun exercice en attente, aucun repos en cours.
+**Contenu :** S27 en plein écran sous l'en-tête de séance ; dock **Terminer la séance** (→ S11) ou, avant le premier exercice, **Annuler la séance** (séance vide effacée sans bilan). Posé : « SÉANCE LIBRE », chrono, L-36.
+**Critères :** jamais de passage automatique au bilan ; voir [`SEANCE-LIBRE.md`](../SEANCE-LIBRE.md) §5.

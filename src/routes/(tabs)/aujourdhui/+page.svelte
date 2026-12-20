@@ -18,7 +18,7 @@
 	import SessionSheet from '$lib/today/SessionSheet.svelte';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
-	import { Banner, Button, Chip, CoachBadge, Icon, Sheet, STR } from '$lib/ui';
+	import { Banner, Button, Chip, CoachBadge, Icon, Sheet, STR, TextAction } from '$lib/ui';
 
 	const store = getTodayStore();
 	onMount(() => store.attach());
@@ -32,6 +32,12 @@
 		if (page.url.searchParams.get('seance') !== '1') return;
 		sessionOpen = true;
 		replaceState(resolve('/aujourdhui'), page.state);
+	});
+	// PWA shortcut « Séance libre » (?libre=1): a free session, or back to the one running.
+	$effect(() => {
+		if (page.url.searchParams.get('libre') !== '1' || !store.ready || !view) return;
+		if (view.state.kind === 'interrupted') void goto(resolve('/seance'), { replaceState: true });
+		else void goFree(true);
 	});
 	const exCount = $derived(view?.plan.blocks.length ?? 0);
 
@@ -60,6 +66,11 @@
 
 	async function start() {
 		if (await store.start()) await goto(resolve('/seance'));
+	}
+
+	async function goFree(replace = false) {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus a query string
+		await goto(`${resolve('/seance')}?libre`, { replaceState: replace });
 	}
 
 	function finishInterrupted() {
@@ -182,6 +193,13 @@
 				<Button variant="ghost" testid="train-anyway" onclick={() => (store.trainAnyway = true)}>
 					{STR['L-24'].action}
 				</Button>
+				<div class="tj-free">
+					<TextAction
+						label={STR['L-34'].free}
+						testid="free-session-rest"
+						onclick={() => goFree()}
+					/>
+				</div>
 			</div>
 		{:else}
 			<section data-testid="session-card" class="tj-wrap">
@@ -190,11 +208,11 @@
 						type="button"
 						class="tj-card"
 						data-testid="resume"
-						aria-label={`Reprendre la séance : ${view.plan.name}${view.state.sub ? `, ${view.state.sub}` : ''}`}
+						aria-label={`Reprendre la séance : ${view.state.name}${view.state.sub ? `, ${view.state.sub}` : ''}`}
 						onclick={() => goto(resolve('/seance'))}
 					>
 						<span class="tj-kicker"><Icon name="timer" size={18} />Séance en cours</span>
-						<span class="tj-name" data-testid="session-name">{view.plan.name}</span>
+						<span class="tj-name" data-testid="session-name">{view.state.name}</span>
 						<span class="tj-meta">{view.state.sub ?? `${view.plan.estimatedMin}\u00a0min`}</span>
 						<span class="tj-go">
 							{view.state.label}
@@ -464,6 +482,9 @@
 	.tj-zone > :global(.tj-prepare:first-child),
 	.tj-zone > :global(.tj-form:first-child) {
 		border-top: 0;
+	}
+	.tj-free {
+		padding: 0 var(--s-4) var(--s-2);
 	}
 	.tj-line {
 		display: flex;

@@ -55,7 +55,7 @@ test('10-3 La séance : 30 min, retirer puis remettre, démarrer', async ({ page
 	expect(errors).toEqual([]);
 });
 
-test('R2-10 La séance : commandes impossibles masquées, plus de « Séance libre »', async ({
+test('R2-10 La séance : commandes impossibles masquées, « Séance libre » en bas de feuille', async ({
 	page
 }) => {
 	await onboard(page);
@@ -68,7 +68,7 @@ test('R2-10 La séance : commandes impossibles masquées, plus de « Séance lib
 	await expect(items.first().getByTestId('up')).toBeHidden();
 	await expect(items.first().getByTestId('down')).toBeVisible();
 	await expect(items.last().getByTestId('down')).toBeHidden();
-	await expect(page.getByTestId('free-session')).toHaveCount(0);
+	await expect(page.getByTestId('free-session')).toHaveCount(1);
 	await expect(page.getByText('bientôt')).toHaveCount(0);
 });
 

@@ -1,0 +1,139 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { EXERCISES } from '$lib/catalog';
+import { pickRow } from '$lib/coach-view';
+import { createJournal, HelioDB, type Journal } from '$lib/db';
+import { DEFAULT_SETTINGS } from '$lib/domain';
+import { createSessionController, type SessionController } from '$lib/session/controller.svelte';
+
+let n = 0;
+let t = 1_000_000;
+let journal: Journal;
+const controllers: SessionController[] = [];
+
+beforeEach(async () => {
+	t = 1_000_000;
+	const database = new HelioDB(`free-${n++}`);
+	await database.open();
+	journal = createJournal(database, { now: () => t });
+});
+
+afterEach(() => {
+	for (const c of controllers.splice(0)) c.detach();
+});
+
+async function mk(): Promise<SessionController> {
+	const c = createSessionController({ journal, now: () => t, tickMs: 1_000_000 });
+	controllers.push(c);
+	await c.attach();
+	return c;
+}
+
+function row(c: SessionController, id: string, sets = 2) {
+	const r = pickRow(
+		{
+			ctx: {
+				now: t,
+				events: c.events,
+				catalog: EXERCISES,
+				equipment: c.equipment,
+				settings: DEFAULT_SETTINGS
+			},
+			equipment: c.equipment,
+			sessionId: c.session?.sessionId ?? null
+		},
+		id
+	)!;
+	return { ...r, sets: r.sets.slice(0, sets) };
+}
+
+async function doSets(c: SessionController, k: number) {
+	for (let i = 0; i < k; i++) {
+		if (c.phase === 'rest') await c.startFromRest();
+		expect(c.phase).toBe('set');
+		await c.validate();
+		t += 1000;
+	}
+}
+
+describe('séance libre : contrôleur', () => {
+	it('démarre vide sur la phase « choisir »', async () => {
+		const c = await mk();
+		await c.startFree();
+		expect(c.session?.free).toBe(true);
+		expect(c.session?.plan.name).toBe('Séance libre');
+		expect(c.phase).toBe('pick');
+	});
+
+	it('après le dernier exercice : repos de transition, puis « choisir », jamais le bilan', async () => {
+		const c = await mk();
+		await c.startFree(row(c, 'push-up'));
+		expect(c.phase).toBe('set');
+		expect(c.current?.block.exerciseId).toBe('push-up');
+		await doSets(c, 2);
+		expect(c.phase).toBe('rest');
+		expect(c.inTransition).toBe(true);
+		expect(c.current).toBeNull();
+		await c.startFromRest();
+		expect(c.phase).toBe('pick');
+	});
+
+	it('un exercice choisi pendant le repos devient la suite, le repos continue', async () => {
+		const c = await mk();
+		await c.startFree(row(c, 'push-up'));
+		await doSets(c, 2);
+		expect(c.phase).toBe('rest');
+		expect(await c.addExercise(row(c, 'goblet-squat'))).toBe(true);
+		expect(c.phase).toBe('rest');
+		expect(c.current?.block.exerciseId).toBe('goblet-squat');
+		expect(c.current?.block.blockId).toBe('x2');
+		await c.startFromRest();
+		expect(c.phase).toBe('set');
+	});
+
+	it('séance proposée : « + Exercice » s’insère après l’exercice en cours', async () => {
+		const c = await mk();
+		await c.startDemo();
+		const cur = c.current!.block.blockId;
+		await c.addExercise(row(c, 'goblet-squat'));
+		const ids = c.session!.blocks.map((b) => b.block.blockId);
+		expect(ids[ids.indexOf(cur) + 1]).toBe('x1');
+		expect(c.session?.free).toBe(false);
+	});
+
+	it('« Terminer la séance » mène au bilan', async () => {
+		const c = await mk();
+		await c.startFree(row(c, 'push-up', 1));
+		await doSets(c, 1);
+		await c.startFromRest();
+		expect(c.phase).toBe('pick');
+		c.requestSummary();
+		expect(c.phase).toBe('summary');
+		c.leaveSummary();
+		expect(c.phase).toBe('pick');
+	});
+
+	it('annuler une séance libre vide ne laisse aucune trace ; impossible après une série', async () => {
+		const c = await mk();
+		await c.startFree();
+		expect(await c.discardEmpty()).toBe(true);
+		expect(c.session).toBeNull();
+		expect(c.phase).toBe('idle');
+
+		await c.startFree(row(c, 'push-up', 1));
+		await doSets(c, 1);
+		expect(await c.discardEmpty()).toBe(false);
+		expect(c.session).not.toBeNull();
+	});
+
+	it('restauration : la séance libre est reconstruite depuis le journal', async () => {
+		const a = await mk();
+		await a.startFree(row(a, 'push-up', 1));
+		await doSets(a, 1);
+		await a.startFromRest();
+		a.detach();
+		const b = await mk();
+		expect(b.session?.free).toBe(true);
+		expect(b.phase).toBe('pick');
+	});
+});

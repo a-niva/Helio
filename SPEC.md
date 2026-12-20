@@ -142,8 +142,8 @@ Pendant une séance, l'utilisateur n'a jamais à chercher son téléphone. Helio
 
 | Fichier | Contenu | Il fait autorité sur |
 |---|---|---|
-| [`spec/01-ecrans.md`](spec/01-ecrans.md) | 22 écrans et surcouches : objectif, contenu, interactions, états, critères | Ce que voit et touche l'utilisateur |
-| [`spec/02-parcours.md`](spec/02-parcours.md) | 8 parcours de bout en bout à la maison | L'enchaînement des écrans dans le temps |
+| [`spec/01-ecrans.md`](spec/01-ecrans.md) | 28 écrans et surcouches : objectif, contenu, interactions, états, critères | Ce que voit et touche l'utilisateur |
+| [`spec/02-parcours.md`](spec/02-parcours.md) | 11 parcours de bout en bout à la maison | L'enchaînement des écrans dans le temps |
 | [`spec/03-coach.md`](spec/03-coach.md) | Moteur adaptatif, échelle de progression à charge plafonnée, garde-fous | Toute valeur proposée par Helio |
 | [`spec/04-assistant-vocal.md`](spec/04-assistant-vocal.md) | 30 questions de conception, vocabulaire, compteur, moteurs, boucle d'écoute, critères | Tout ce qui passe par le micro ou le haut-parleur |
 | [`spec/05-appareil.md`](spec/05-appareil.md) | Micro, mouvement, maintien de l'écran, sons, vibration ; éléments retirés | Ce que Helio utilise du téléphone |
@@ -151,6 +151,7 @@ Pendant une séance, l'utilisateur n'a jamais à chercher son téléphone. Helio
 | [`spec/07-engagement-reglages.md`](spec/07-engagement-reglages.md) | Engagement, réglages, accessibilité, critères de qualité, périmètre | Ce que l'utilisateur peut configurer |
 | [`spec/08-design-system.md`](spec/08-design-system.md) | Direction artistique, jetons, postures, composants, sons | L'apparence et la sensation |
 | [`mockups/`](mockups/README.md) | 26 écrans et états (thèmes sombre et clair) et 1 prototype de séance avec comptage vocal réel | La référence visuelle |
+| [`SEANCE-LIBRE.md`](SEANCE-LIBRE.md) | Séance libre : sélecteur d'exercice (S27), choix de la suite (S28), parcours J11, coach, données, critères A1–A12 | Tout ce qui touche à choisir soi-même ses exercices |
 | [`AUDIT-UX.md`](AUDIT-UX.md) | Audit UI/UX v3 : changements par lot, lexique d'interface | Le delta à appliquer aux lots déjà livrés |
 | [`ml/MODELE.md`](ml/MODELE.md) | Modèle du coach : choix, équations, a priori, implémentation de référence, banc d'essai | Les équations et les a priori du coach |
 | [`PLAN-DEV.md`](PLAN-DEV.md) | Lots de développement, dépendances, vagues, briefs pour agents | L'ordre de construction |

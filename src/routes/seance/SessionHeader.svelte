@@ -20,6 +20,7 @@
 	done={progress.done}
 	total={progress.total}
 	current={progress.current}
+	open={progress.open}
 	{posed}
 	voice={indicator}
 	voiceAlert={alert}

@@ -102,7 +102,14 @@ export interface Check {
 
 export type TodayState =
 	| { kind: 'plan' }
-	| { kind: 'interrupted'; sessionId: string; label: string; sub: string | null }
+	| {
+			kind: 'interrupted';
+			sessionId: string;
+			/** Name of the running session (« Séance libre » for a free one), not today's proposal. */
+			name: string;
+			label: string;
+			sub: string | null;
+	  }
 	| { kind: 'rest'; text: string; /** "ven.", "demain" */ nextDay: string };
 
 /** Why a lighter week is proposed: end of cycle, rising fatigue, or unknown. */
@@ -426,13 +433,16 @@ function interruptedState(events: readonly HelioEvent[]): TodayState | null {
 		return {
 			kind: 'interrupted',
 			sessionId: cur.sessionId,
+			name: cur.plan.name,
 			label: 'Reprendre la séance',
-			sub: null
+			// A free session waiting for its next exercise asks « Exercice suivant ? » (L-33).
+			sub: cur.free ? STR['L-33'] : null
 		};
 	const block = cur.blocks[pos.blockIndex].block;
 	return {
 		kind: 'interrupted',
 		sessionId: cur.sessionId,
+		name: cur.plan.name,
 		label: 'Reprendre la séance',
 		sub: fmt(STR['L-25'], {
 			exercise: exerciseById(block.exerciseId)?.name ?? 'Exercice retiré',

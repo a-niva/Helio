@@ -17,6 +17,7 @@
 		voice = 'off',
 		voiceText,
 		voiceAlert = false,
+		open = false,
 		posed = false,
 		paused = false,
 		onpause
@@ -27,6 +28,8 @@
 		done: number;
 		total: number;
 		current?: number;
+		/** Free session: open-ended progress (see SessionProgress). */
+		open?: boolean;
 		voice?: 'off' | 'listening' | 'heard' | 'keyword' | 'unavailable';
 		voiceText?: string;
 		/** Show the mic state (abnormal only, see micAlert in $lib/session). */
@@ -53,7 +56,7 @@
 	>
 		<Icon name={paused ? 'play' : 'pause'} />
 	</button>
-	<SessionProgress {done} {total} {current} />
+	<SessionProgress {done} {total} {current} {open} />
 	<span class="shead-mic" data-testid="voice-state" data-state={voice} hidden={!voiceAlert}>
 		{#if voiceAlert}<MicIndicator state={voice} text={voiceText} size="sm" />{/if}
 	</span>

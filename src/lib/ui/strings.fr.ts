@@ -115,7 +115,21 @@ export const STR = {
 		effect: '{zone}\u00a0: exercices allégés pendant 2 semaines.'
 	},
 	/** The screen lock is lost during a session (Android battery saver, unsupported browser). */
-	'L-31': 'L’écran peut s’éteindre\u00a0: allonge la mise en veille.'
+	'L-31': 'L’écran peut s’éteindre\u00a0: allonge la mise en veille.',
+	/* Free session (SEANCE-LIBRE.md §8). */
+	'L-32': 'Par quoi commences-tu\u00a0?',
+	'L-33': 'Exercice suivant\u00a0?',
+	'L-34': {
+		add: 'Ajouter un exercice',
+		replace: 'Remplacer par…',
+		free: 'Séance libre',
+		other: 'Autre exercice',
+		end: 'Terminer la séance',
+		cancel: 'Annuler la séance'
+	},
+	'L-35': 'Rien de faisable ici avec ton matériel.',
+	'L-36': 'Reprends le téléphone pour choisir.',
+	'L-37': 'À toi de choisir'
 } as const;
 
 /* L8 notifications (refonte/05-notifications.md): word for word. Kept apart from STR (29 fixed entries). */

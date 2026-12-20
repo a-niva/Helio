@@ -6,11 +6,14 @@
 <script lang="ts">
 	let {
 		groups,
-		label = 'Séries de la séance'
+		label = 'Séries de la séance',
+		open = false
 	}: {
 		/** One array per exercise, one status per set of the whole session. */
 		groups: RailStatus[][];
 		label?: string;
+		/** Free session with no block waiting: ends the rail on a dashed segment (« suite à choisir »). */
+		open?: boolean;
 	} = $props();
 
 	const total = $derived(groups.reduce((n, g) => n + g.length, 0));
@@ -35,6 +38,11 @@
 			{/each}
 		</span>
 	{/each}
+	{#if open}
+		<span class="g">
+			<i class="open" data-testid="rail-open" role="img" aria-label="suite à choisir"></i>
+		</span>
+	{/if}
 </div>
 
 <style>
@@ -63,6 +71,10 @@
 		outline: 2px solid var(--current);
 		outline-offset: -2px;
 		animation: m-now 1.6s var(--e-inout) infinite alternate;
+	}
+	i.open {
+		background: none;
+		border: 2px dashed var(--line);
 	}
 	i.skipped {
 		background: linear-gradient(var(--dust), var(--dust)) center / 100% 2px no-repeat var(--line);

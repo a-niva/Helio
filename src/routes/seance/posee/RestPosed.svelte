@@ -17,6 +17,8 @@
 	const rv = $derived(rhythm.view);
 
 	const cur = $derived(ctrl.current);
+	// Free session, nothing chosen after the last exercise: « Ensuite » reads L-37
+	const free = $derived(!cur && !!ctrl.session?.free);
 	const last = $derived(ctrl.lastSet);
 	const iso = $derived(last?.result.mode === 'isometric');
 	const showCorrection = $derived(ctrl.canCorrect && !!last && !iso);
@@ -25,7 +27,7 @@
 	const elapsed = $derived(ctrl.restTotalS > 0 ? 1 - ctrl.restRemainingS / ctrl.restTotalS : 0);
 </script>
 
-{#if cur}
+{#if cur || free}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="fill" data-testid="rest-posed" onpointerdown={() => hf.noteTap()}>
 		<!-- the same rising background as S07: progress reads from the floor (vision v4 §5.3) -->
@@ -43,12 +45,16 @@
 					<VoiceBanner />
 				{/snippet}
 				{#snippet context()}
-					<span class="name" style:view-transition-name={VT_NAMES.exerciseTitle}>
-						{cur.name}
-					</span>
-					<span class="set" data-testid="posed-next-set">
-						série {cur.setIndex + 1}<span class="dust">/{cur.setCount}</span>
-					</span>
+					{#if cur}
+						<span class="name" style:view-transition-name={VT_NAMES.exerciseTitle}>
+							{cur.name}
+						</span>
+						<span class="set" data-testid="posed-next-set">
+							série {cur.setIndex + 1}<span class="dust">/{cur.setCount}</span>
+						</span>
+					{:else}
+						<span class="name">{STR['L-34'].free}</span>
+					{/if}
 				{/snippet}
 				{#snippet main()}
 					<div style:view-transition-name={VT_NAMES.heroNumber}>
@@ -87,7 +93,7 @@
 						</section>
 					{/if}
 					<div class="data next" data-testid="rest-next">
-						Ensuite · <b>{formatPlanned(cur.planned, ctrl.equipment)}</b>
+						Ensuite · <b>{cur ? formatPlanned(cur.planned, ctrl.equipment) : STR['L-37']}</b>
 					</div>
 					{#if showCorrection}
 						<p class="dust correction" data-testid="correction-hint">

@@ -191,4 +191,4 @@ Trait de 2 px, extrémités carrées, grille de 24 px, jeu restreint d'environ 3
 - Le coach parle à la 1re personne seulement dans ses notes ; l'interface reste directe.
 - Jargon interdit : « PDC », « RIR », « 1RM » (hors S12) ; dire « poids du corps », « réserve », « force estimée ».
 
-**Textes de référence** : les 30 textes `L-01` à `L-30` vivent dans `src/lib/ui/strings.fr.ts` (source : `AUDIT-UX.md` §1.9). Tout texte de séance passe par ce fichier ; la liste des mots interdits est vérifiée par test (L14).
+**Textes de référence** : les 37 textes `L-01` à `L-37` vivent dans `src/lib/ui/strings.fr.ts` (source : `AUDIT-UX.md` §1.9). Tout texte de séance passe par ce fichier ; la liste des mots interdits est vérifiée par test (L14).

@@ -107,3 +107,18 @@ Développé couché aux haltères stable depuis 3 séances : le coach propose un
 | 2 | « Change de côté » : décompte de 5 s, sans repos | Auto |
 | 3 | `CÔTÉ DROIT` (rappel « Gauche : 11 ») : compte, dit « stop » | Voix |
 | 4 | Une seule série journalisée (11 / 11), puis repos | Auto |
+
+## J11 — Séance libre
+
+Un jour de repos, Sam a 15 minutes et choisit ses exercices au fur et à mesure.
+
+| # | Action | Voie |
+|---|---|---|
+| 1 | S02 (jour de repos) : **Séance libre** → S28 « Par quoi commences-tu ? » | Tap |
+| 2 | Tape un exercice dans « Proposé » (ou une famille, puis l'exercice) → S04 | Tap |
+| 3 | Après la dernière série, S23 : « À toi de choisir » ; **Choisir** pendant le repos, puis un exercice | Tap |
+| 4 | Fin du repos → S04 de l'exercice choisi ; à la fin, S28 « Exercice suivant ? » | Auto |
+| 5 | **Terminer la séance** → S11 | Tap |
+
+**Critère :** aucun passage automatique au bilan. Détail : [`SEANCE-LIBRE.md`](../SEANCE-LIBRE.md) §4.
+

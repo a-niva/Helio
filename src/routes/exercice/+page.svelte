@@ -8,8 +8,9 @@
 	import { deloadWeeks } from '$lib/engagement/rhythm';
 	import { MUSCLE_LABEL } from '$lib/coach/zones';
 	import { exerciseById } from '$lib/catalog';
+	import { isFeasible } from '$lib/catalog/equipment';
 	import { MUSCLES } from '$lib/domain';
-	import { Icon, Skeleton } from '$lib/ui';
+	import { Button, Icon, Skeleton } from '$lib/ui';
 	import { exerciseIcon } from '$lib/catalog/exercise-icon';
 	import { coachContext, getTodayStore } from '$lib/today';
 	import {
@@ -108,6 +109,15 @@
 		void goto(resolve(asRoute(`/historique?s=${encodeURIComponent(p.id)}`)));
 	}
 
+	// « Faire maintenant »: a free session opened on this exercise, only when none is running.
+	const canDoNow = $derived(
+		!!ex && isFeasible(store.equipment, ex) && store.view?.state.kind !== 'interrupted'
+	);
+	function doNow() {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus a query string
+		void goto(`${resolve('/seance')}?libre=${encodeURIComponent(id)}`);
+	}
+
 	async function setLocked(locked: boolean) {
 		await append({ type: 'CoachOverride', payload: { exerciseId: id, locked } });
 	}
@@ -142,6 +152,12 @@
 					<span>{modeText(ex)} · {equipmentText(ex)}</span>
 				</p>
 			</section>
+
+			{#if canDoNow}
+				<Button variant="ghost" testid="do-now" onclick={doNow}>
+					<Icon name="play" size={20} />Faire maintenant
+				</Button>
+			{/if}
 
 			<section class="facts" data-testid="facts">
 				<div>

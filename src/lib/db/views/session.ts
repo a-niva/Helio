@@ -22,6 +22,8 @@ export interface RestInfo {
 export interface SessionState {
 	sessionId: string;
 	status: SessionStatus;
+	/** Free session (Séance libre): started with an empty plan, exercises picked one by one. */
+	free: boolean;
 	startedAt: number;
 	endedAt: number | null;
 	/** Plan with swaps and added blocks applied; skipped blocks stay (see `blocks[].skipped`). */
@@ -118,6 +120,7 @@ export function sessionState(
 	return {
 		sessionId,
 		status,
+		free: start.payload.plan.blocks.length === 0,
 		startedAt: start.at,
 		endedAt,
 		plan: { ...start.payload.plan, blocks },

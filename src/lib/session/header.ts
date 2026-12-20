@@ -6,6 +6,8 @@ export interface ExerciseProgress {
 	done: number;
 	total: number;
 	current: number;
+	/** Free session: no fixed total, the next exercise is still to be picked. */
+	open: boolean;
 }
 
 /**
@@ -15,7 +17,7 @@ export interface ExerciseProgress {
  * `current` is the exercise of the next set, or `total` once everything is done.
  */
 export function exerciseProgress(session: SessionState | null): ExerciseProgress {
-	if (!session) return { done: 0, total: 0, current: 0 };
+	if (!session) return { done: 0, total: 0, current: 0, open: false };
 	const groups: { finished: boolean; blockIds: string[] }[] = [];
 	let lastExercise: string | null = null;
 	for (const b of visibleBlocks(session)) {
@@ -33,8 +35,9 @@ export function exerciseProgress(session: SessionState | null): ExerciseProgress
 	const done = groups.filter((g) => g.finished).length;
 	const pos = session.position?.blockId;
 	const at = pos ? groups.findIndex((g) => g.blockIds.includes(pos)) : -1;
+	if (session.free) return { done, total, current: at >= 0 ? at + 1 : total + 1, open: true };
 	const current = at >= 0 ? at + 1 : total === 0 ? 0 : pos ? Math.min(done + 1, total) : total;
-	return { done, total, current };
+	return { done, total, current, open: false };
 }
 
 export type MicPermission = 'unknown' | 'granted' | 'later' | 'denied';
