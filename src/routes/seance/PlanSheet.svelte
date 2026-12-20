@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { Button, ListRow, Sheet, TextAction, Zone, scrollFade } from '$lib/ui';
+	import { Button, Icon, ListRow, Sheet, TextAction, Zone, scrollFade } from '$lib/ui';
+	import { STR } from '$lib/ui/strings.fr';
+	import type { PickRow } from '$lib/coach-view';
+	import ExercisePicker from './ExercisePicker.svelte';
 	import { getSessionController, planGroups, type PlanRow } from '$lib/session';
 
 	const ctrl = getSessionController();
@@ -17,6 +20,19 @@
 		{ key: 'todo', title: 'À venir' },
 		{ key: 'skipped', title: 'Passé' }
 	] as const;
+
+	let addOpen = $state(false);
+	// Free session with no block waiting: the list ends on a ghost line
+	const openEnd = $derived(!!ctrl.session?.free && groups.todo.length === 0);
+	const openText = $derived(
+		`Ensuite : ${STR['L-37'].charAt(0).toLowerCase()}${STR['L-37'].slice(1)}`
+	);
+
+	function add(row: PickRow) {
+		addOpen = false;
+		ctrl.planOpen = false;
+		void ctrl.addExercise(row);
+	}
 
 	function go(row: PlanRow) {
 		void ctrl.goToBlock(row.blockId).then(() => (ctrl.planOpen = false));
@@ -80,12 +96,24 @@
 					</Zone>
 				{/if}
 			{/each}
+			{#if openEnd}
+				<p class="ps-open" data-testid="plan-open-end">{openText}</p>
+			{/if}
 		</div>
 		<div class="ps-more">
+			<Button variant="text" testid="plan-add-exercise" onclick={() => (addOpen = true)}>
+				<Icon name="add" size={20} />Exercice
+			</Button>
 			<Button variant="text" testid="plan-bonus" onclick={() => void ctrl.addBonusSet()}>
 				+ Série bonus
 			</Button>
 		</div>
+	</div>
+</Sheet>
+
+<Sheet bind:open={addOpen} detent="full" column label={STR['L-34'].add}>
+	<div class="ps-pick">
+		<ExercisePicker mode="add" onpick={add} />
 	</div>
 </Sheet>
 
@@ -124,5 +152,27 @@
 		margin-top: var(--s-3);
 		display: flex;
 		justify-content: center;
+		gap: var(--s-3);
+	}
+	.ps-more :global(.btn) {
+		width: auto;
+		flex: 1;
+	}
+	.ps-open {
+		margin: var(--s-4) 0 0;
+		padding: var(--s-3);
+		min-height: var(--hit-session);
+		display: flex;
+		align-items: center;
+		border: var(--b-1) dashed var(--line);
+		border-radius: var(--r-1);
+		font: var(--t-body);
+		color: var(--dust);
+	}
+	.ps-pick {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		scrollbar-width: none;
 	}
 </style>
