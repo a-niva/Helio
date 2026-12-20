@@ -514,7 +514,8 @@ export class SessionController {
 	 */
 	async startFree(first: PickedExercise | null = null): Promise<boolean> {
 		const ok = await this.startSession({
-			sessionId: `F${this.#now().toString(36)}`,
+			// time + random part: two free sessions started in the same millisecond never collide
+			sessionId: `F${this.#now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
 			name: FREE_SESSION_NAME,
 			blocks: [],
 			estimatedMin: 0,
