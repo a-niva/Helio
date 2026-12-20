@@ -28,10 +28,41 @@ export class TodayStore {
 	trainAnyway = $state(false);
 	starting = $state(false);
 
-	settings = $derived<Settings>(currentSettings(this.events));
-	profile = $derived<Profile | null>(currentProfile(this.events));
-	equipment = $derived<Equipment>(currentEquipment(this.events) ?? NO_EQUIPMENT);
-	onboarding = $derived(this.ready && needsOnboarding(this.events));
+	// Plain getters over the journal, cached per events array. Not `$derived`: this singleton outlives
+	// the component that first read it, and an unowned `$derived` went inert (stale) once that
+	// component was destroyed — after « Tout effacer » Aujourd'hui kept seeing no profile and
+	// bounced with the onboarding forever (derived_inert).
+	#facts: {
+		events: HelioEvent[];
+		settings: Settings;
+		profile: Profile | null;
+		equipment: Equipment;
+		onboarding: boolean;
+	} | null = null;
+	#journalFacts() {
+		const events = this.events;
+		if (this.#facts?.events !== events)
+			this.#facts = {
+				events,
+				settings: currentSettings(events),
+				profile: currentProfile(events),
+				equipment: currentEquipment(events) ?? NO_EQUIPMENT,
+				onboarding: needsOnboarding(events)
+			};
+		return this.#facts;
+	}
+	get settings(): Settings {
+		return this.#journalFacts().settings;
+	}
+	get profile(): Profile | null {
+		return this.#journalFacts().profile;
+	}
+	get equipment(): Equipment {
+		return this.#journalFacts().equipment;
+	}
+	get onboarding(): boolean {
+		return this.ready && this.#journalFacts().onboarding;
+	}
 
 	// A plain getter with a one-entry cache: an unowned singleton `$derived` went stale after
 	// leaving and re-entering a screen (Préparer, then back), so « Fatigué » did nothing.

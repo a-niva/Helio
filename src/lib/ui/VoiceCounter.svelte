@@ -60,7 +60,7 @@
 			<span class="n" class:pulse={mode !== 'ghost'}>{value}</span>
 		{/key}
 	{/if}
-	{#if mode === 'ghost'}<span class="vc-planned">prévu</span>{/if}
+	{#if mode === 'ghost'}<span class="vc-planned">objectif</span>{/if}
 </div>
 
 <style>

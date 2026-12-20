@@ -1,0 +1,105 @@
+/*
+  Calm-screen hierarchy (UI-HIERARCHIE.md). Opt-in with class="hier" on a screen root while the
+  rules are validated on two screens (Plan, Mon matériel); then folded into Zone / ListRow.
+  Grid: a 36 px lead column (icon, day) then the text. Section titles start at the margin with
+  their icon; row text and the thin rules between rows start at the text column, so a title
+  stands out from what it heads instead of lining up with it.
+*/
+.hier {
+	--lead: 36px;
+	--lead-gap: var(--s-3);
+	--inset: calc(var(--lead) + var(--lead-gap));
+}
+
+/* Sections: delimited by their title and space, never by a full-width rule */
+.hier .cz.cz {
+	border-top: 0;
+	padding-top: 0;
+	margin-top: var(--gap-section);
+}
+.hier .cz .cz-head {
+	align-items: center;
+	margin-bottom: var(--s-1);
+}
+.hier .cz .cz-label {
+	gap: var(--lead-gap);
+	font: var(--t-section);
+	letter-spacing: 0;
+	color: var(--bone);
+}
+.hier .cz .cz-label svg {
+	width: 24px;
+	height: 24px;
+	margin-right: calc(var(--lead) - 24px);
+}
+.hier .cz .cz-aside b {
+	font: 800 20px/1 var(--f-num);
+	color: var(--bone);
+}
+
+/* Rows: lead column, item title above the text, rules inset to the text column */
+.hier .lr .lr-icon {
+	width: var(--lead);
+	justify-items: start;
+}
+.hier .lr .lr-lead {
+	align-self: flex-start;
+	padding-top: 4px; /* the day sits on the first line of the title */
+}
+.hier .lr .lr-title {
+	font: var(--t-item);
+}
+.hier .lr .lr-value {
+	font: 800 24px/1 var(--f-num);
+}
+.hier .cz-body > .lr {
+	border-bottom: 0;
+}
+.hier .cz-body > .lr + .lr {
+	background: linear-gradient(var(--line), var(--line)) no-repeat var(--inset) 0 / 100% 1px;
+}
+
+/* Mon matériel: one list of equipment, one inset rule between items */
+.hier .editor.rows.rows {
+	gap: 0;
+	margin-top: var(--s-2);
+}
+.hier .editor.rows > .cz.cz {
+	margin-top: 0;
+}
+.hier .editor.rows > .cz + .cz {
+	background: linear-gradient(var(--line), var(--line)) no-repeat var(--inset) 0 / 100% 1px;
+}
+.hier .editor.rows .irow {
+	gap: var(--lead-gap);
+}
+.hier .editor.rows .irow .ico {
+	width: var(--lead);
+}
+.hier .editor.rows .irow .row {
+	min-height: 64px;
+	border-bottom: 0;
+}
+.hier .editor.rows .irow .lbl {
+	font: var(--t-item);
+}
+/* An item switched on with settings becomes one card: its row and its settings together */
+.hier .editor.rows > .cz:has(.item > .body) {
+	/* bleeds by --s-2 so its icon and label stay in the list's columns */
+	margin: var(--s-3) calc(-1 * var(--s-2));
+	padding: 0 var(--s-2);
+	background: var(--slab);
+	border: 1px solid var(--line);
+	border-radius: var(--r-2);
+}
+.hier .editor.rows > .cz:has(.item > .body) + .cz {
+	background: none;
+}
+.hier .editor.rows .item > .body {
+	padding: 0 0 var(--s-4);
+}
+.hier .editor .loads.loads span {
+	border: 0;
+	background: var(--slab-2);
+	color: var(--bone);
+}

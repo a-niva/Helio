@@ -31,6 +31,23 @@
 		const id = setTimeout(() => onexpire?.(), duration);
 		return () => clearTimeout(id);
 	});
+
+	/**
+	 * UI-HIERARCHIE.md R6: never over the screen's actions. Unless the screen reserved a band
+	 * (--toast-at, the session), sit just above the lowest dock / tab bar, else near the bottom.
+	 */
+	function clearDock(node: HTMLElement) {
+		if (contained || variant !== 'default') return;
+		if (getComputedStyle(node).getPropertyValue('--toast-at').trim()) return;
+		const docks = document.querySelectorAll<HTMLElement>('.dock, nav.tabs, [data-dock]');
+		let top = Infinity;
+		for (const d of docks) {
+			const r = d.getBoundingClientRect();
+			if (r.height > 0 && r.top > innerHeight / 2) top = Math.min(top, r.top);
+		}
+		if (top !== Infinity) node.style.bottom = `${Math.round(innerHeight - top + 12)}px`;
+		else node.style.bottom = 'calc(var(--s-4) + env(safe-area-inset-bottom, 0px))';
+	}
 </script>
 
 <div
@@ -40,6 +57,7 @@
 	data-testid="toast"
 	data-exit-group="toast"
 	out:exitDrop|global
+	use:clearDock
 >
 	{#if stamp}
 		<span
@@ -59,8 +77,12 @@
 <style>
 	.toast {
 		position: fixed;
-		left: var(--s-3);
-		right: var(--s-3);
+		/* R6: as wide as its content, centred, never the full width */
+		left: var(--pad);
+		right: var(--pad);
+		width: fit-content;
+		max-width: 400px;
+		margin-inline: auto;
 		/* In the band reserved above the dock (--toast-at, set by the screen) or at the default height */
 		bottom: var(--toast-at, calc(var(--toast-bottom) + env(safe-area-inset-bottom, 0px)));
 		min-height: var(--hit-session);
@@ -127,6 +149,8 @@
 	.posed {
 		left: 0;
 		right: 0;
+		width: auto;
+		max-width: none;
 		bottom: 0;
 		height: var(--btn-xl);
 		border-width: var(--b-1) 0 0;

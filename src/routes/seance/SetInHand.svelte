@@ -196,7 +196,7 @@
 
 				{#if planned.mode !== 'isometric'}
 					<div class="sih-lbl">
-						<span class="label">Répétitions</span>
+						<span class="label">Objectif · ajuste au nombre fait</span>
 						{#if repsPill}<CoachBadge text={repsPill} onclick={() => (whyOpen = true)} />{/if}
 					</div>
 					<div
@@ -266,7 +266,7 @@
 
 	<Sheet bind:open={moreOpen} label="Plus d’actions">
 		<div class="menu">
-			<Button variant="ghost" testid="posed-mode" onclick={posedMode}>Mode posé</Button>
+			<Button variant="ghost" testid="posed-mode" onclick={posedMode}>Poser le téléphone</Button>
 			<Button variant="ghost" testid="replace" onclick={replace}>Remplacer</Button>
 			<Button variant="ghost" testid="skip-exercise" onclick={skip}>Passer l’exercice</Button>
 		</div>

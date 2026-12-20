@@ -17,7 +17,12 @@
 		/>
 	</div>
 	{#if hf.forced}
-		<Button variant="ghost" testid="hand-mode" onclick={() => hf.releaseForced()}>En main</Button>
+		<!-- Fixed width: a full-width button squeezed the voice hint to one letter per line -->
+		<div class="hand">
+			<Button variant="ghost" testid="hand-mode" onclick={() => hf.releaseForced()}>
+				Reprendre en main
+			</Button>
+		</div>
 	{/if}
 </div>
 
@@ -32,6 +37,10 @@
 	.mic {
 		flex: 1;
 		min-width: 0;
+	}
+	.hand {
+		flex: none;
+		max-width: 50%;
 	}
 	/* hints may wrap, at --t-small at least, instead of being cut */
 	.mic :global(.hint) {

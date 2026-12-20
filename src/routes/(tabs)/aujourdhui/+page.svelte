@@ -290,6 +290,16 @@
 							<span class="tj-lead"><Icon name="tune" size={20} />Voir et ajuster la séance</span>
 							<Icon name="forward" size={20} />
 						</button>
+						<!-- Séance libre stays one tap away, not only behind the sheet (SEANCE-LIBRE.md §3) -->
+						<button
+							type="button"
+							class="tj-line tj-prepare"
+							data-testid="free-session-today"
+							onclick={() => void goFree(false)}
+						>
+							<span class="tj-lead"><Icon name="dumbbell" size={20} />Séance libre</span>
+							<Icon name="forward" size={20} />
+						</button>
 					</div>
 				{/if}
 			</section>

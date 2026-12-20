@@ -59,7 +59,7 @@
 
 <svelte:head><title>Helio — mon matériel</title></svelte:head>
 
-<div class="l11" data-testid="materiel">
+<div class="l11 hier" data-testid="materiel">
 	<TopBar title="Mon matériel" backHref="/reglages" />
 	{#if ready}
 		<main class="scroll stack" style="--gap: var(--gap-out)">
