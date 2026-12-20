@@ -103,7 +103,8 @@
 	--t-tag: 600 13px/1.25 var(--f-mono); /* coach pill only (vision §5.4), 13 px floor (R11) */
 	/* UI-HIERARCHIE.md R1-R2: item title (N3) and calm-screen section rhythm */
 	--t-item: 650 18px/1.3 var(--f-txt);
-	--gap-section: var(--s-7);
+	--t-section: 800 24px/1.1 var(--f-num);
+	--gap-section: var(--s-6);
 	--gap-title: var(--s-3);
 
 	/* Motion */

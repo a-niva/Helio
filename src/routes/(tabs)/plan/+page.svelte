@@ -85,15 +85,15 @@
 	<header class="top"><h1 class="t-h1 big">Plan</h1></header>
 	<main class="scroll">
 		{#if cycle && profile && view}
-			<Zone label="Cycle en cours">
+			<!-- The state of the cycle is the hero of Plan: a card, set apart from the lists -->
+			<section class="cyc-card" aria-label="Cycle en cours">
+				<p class="cyc-kicker"><Icon name="repeat" size={18} />Cycle en cours</p>
 				<p class="cyc" data-testid="cycle-title">
-					<span>
-						{#if cycle.deload}
-							Semaine d’allègement
-						{:else}
-							Semaine {cycle.week} sur {cycle.total}, puis allègement
-						{/if}
-					</span>
+					{#if cycle.deload}
+						Semaine d’allègement
+					{:else}
+						Semaine {cycle.week} sur {cycle.total}
+					{/if}
 				</p>
 				<div class="cycle" data-testid="cycle" aria-hidden="true">
 					{#each cycle.cells as c, i (i)}<i class={c} data-cell={c}></i>{/each}
@@ -119,24 +119,22 @@
 						</div>
 					</div>
 				{/if}
-			</Zone>
+			</section>
 
 			<Zone label="Semaine type" icon="week" testid="week">
+				{#snippet aside()}
+					objectif <b data-testid="weekly-goal">{profile.sessionsPerWeek}</b>&nbsp;/&nbsp;sem.
+				{/snippet}
 				{#each week as r (r.day)}
 					<ListRow
-						title={`${WEEK_SHORT[r.day]} · ${r.name}`}
+						title={r.name}
 						sub={`${view.plan.blocks.length}\u00a0exercices · ~${view.plan.estimatedMin}\u00a0min`}
+						label={`${WEEK_SHORT[r.day]} · ${r.name}`}
 						testid="plan-day"
-					/>
+					>
+						{#snippet lead()}<span class="day">{WEEK_SHORT[r.day].replace('.', '')}</span>{/snippet}
+					</ListRow>
 				{/each}
-			</Zone>
-
-			<Zone label="Objectif de la semaine" icon="goal">
-				<ListRow title="Séances par semaine">
-					{#snippet trailing()}
-						<span class="goal" data-testid="weekly-goal">{profile.sessionsPerWeek}</span>
-					{/snippet}
-				</ListRow>
 			</Zone>
 
 			<Zone>
@@ -162,8 +160,33 @@
 	.big {
 		flex: 1;
 	}
+	.cyc-card {
+		margin-top: var(--s-4);
+		padding: var(--s-4);
+		background: var(--slab);
+		border: 1px solid var(--line);
+		border-radius: var(--r-2);
+	}
+	.cyc-kicker {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
+		text-transform: uppercase;
+		color: var(--dust);
+	}
 	.cyc {
-		font: var(--t-item);
+		margin-top: var(--s-2);
+		font: var(--t-ctx);
+		text-transform: uppercase;
+	}
+	.day {
+		font: var(--t-label);
+		font-weight: 700;
+		letter-spacing: var(--t-label-tracking);
+		text-transform: uppercase;
+		color: var(--bone);
 	}
 	.cycle {
 		display: flex;
@@ -217,8 +240,5 @@
 	}
 	.no {
 		color: var(--dust);
-	}
-	.goal {
-		font: 800 24px/1 var(--f-num);
 	}
 </style>

@@ -1,5 +1,6 @@
 /* Shared layout of the L11 screens (onboarding, matériel, réglages, test de la voix). Tokens only. */
 .l11 {
+	width: 100%;
 	max-width: 480px;
 	margin: 0 auto;
 	min-height: 100dvh;

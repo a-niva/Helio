@@ -27,47 +27,57 @@ Sur l'écran **Plan** (et partout où `Zone` / `.t-label` sert d'en-tête) :
 | Niveau | Rôle | Style | Token |
 |---|---|---|---|
 | **N1** | Titre d'écran (1 par écran) | display 48, majuscules | `--t-h1` |
-| **N2** | Titre de section | display **28**, majuscules, `--bone` | `--t-h2` |
-| **N3** | Titre de ligne / d'élément | texte **18 / 650** `--bone` | nouveau `--t-item` |
+| **N2** | Titre de section | **icône 24 `--bone` + display 24**, majuscules, `--bone` | `--t-section` |
+| **N3** | Titre de ligne / d'élément | texte **18 / 650** `--bone` | `--t-item` |
 | **N4** | Texte, sous-titre, méta | 15–17 / 500, `--dust` pour le secondaire | `--t-body`, `--t-small` |
 
 - Le **label mono** (`--t-label`) n'est **jamais** un titre de section. Il reste pour : kicker
-  au-dessus d'un titre dans une carte (« PROCHAINE SÉANCE »), méta (« FACULTATIF »), légendes de
-  graphique, unités. Un label ne vit jamais seul au-dessus d'une liste.
-- Écart minimal entre deux niveaux consécutifs : **×1,5 en taille** ou **changement de famille +
-  graisse**. Si deux niveaux se ressemblent, l'un des deux est faux.
-- Une valeur en bout de ligne ne dépasse pas N3 (`--t-item` en chiffres `--f-num` 24) ; seules
-  les **valeurs héros** (une par écran, ex. compteur de séances de la semaine) peuvent monter.
+  dans une carte (« CYCLE EN COURS », « PROCHAINE SÉANCE »), méta (« FACULTATIF »), libellés de
+  champ (« Minimum »), légendes. Un label ne vit jamais seul au-dessus d'une liste.
+- N2 à 24 et non 28 : il doit dominer N3 sans crier (« OBJECTIF DE LA SEMAINE » en 28 écrasait
+  l'écran). Sa force vient de la combinaison icône + display + couleur, pas de la taille seule.
+- **Valeur héros** : une par écran au plus, dans une carte (R3), en `--t-ctx` 40 (ex. « SEMAINE 1
+  SUR 4 »). Une valeur en bout de ligne reste ≤ 24 (`--f-num`).
+- Une section **à une seule valeur** n'est pas une section : la valeur va en `aside` du titre de
+  la section voisine (« objectif 3 / sem. » à droite de « SEMAINE TYPE »).
 
-### R2 — Délimiter les sections par l'espace et le titre, pas par le trait
+### R2 — Grille : colonne de tête, titres en saillie, traits en retrait
 
-- **Entre sections : `--s-7` (48 px)** au-dessus du titre N2. **Titre → contenu : `--s-3`**.
-  **Entre lignes : 0** (la ligne porte son padding).
-- **Le trait fin (`1px --line`) est réservé aux séparations *entre lignes d'une même liste*.**
-  Une section ne commence plus par un trait : c'est son titre N2 + l'espace qui la délimitent.
-- Proximité (Gestalt) : l'espace **au-dessus** d'un titre ≥ **3×** l'espace **en dessous**.
-  Un titre doit « appartenir » à ce qui le suit.
-- Une liste ne se termine pas par un trait (déjà le cas) et ne commence pas par un trait.
-- Section sans titre (ex. liens de pied « Historique / Bibliothèque ») : groupe de lignes, séparé
-  du précédent par `--s-7`, sans en-tête.
+- Toute ligne a une **colonne de tête de 36 px** (`--lead`) : icône si les lignes sont de nature
+  différente (matériel, réglages), **donnée courte** si la liste est homogène (« LUN », « MER »…
+  plutôt qu'une icône répétée). Le texte commence à `--inset` (36 + 12 px).
+- Le **titre de section** commence à la marge avec son icône dans la colonne de tête : il **sort**
+  de la colonne de texte où vivent les lignes. C'est l'alignement différencié, pas la taille seule,
+  qui le fait ressortir.
+- **Traits** : uniquement entre deux lignes d'une même liste, **en retrait** (de `--inset` au bord
+  droit). Jamais avant le premier ni après le dernier élément, jamais entre deux sections, jamais
+  doublés (un seul propriétaire du trait : l'élément suivant).
+- **Rythme** : entre sections `--gap-section` (32 px) ; titre → première ligne `--s-1` (la ligne
+  porte son padding) ; ligne ≥ 56 px, 64 px pour une ligne à interrupteur.
 
-### R3 — Le détail appartient à son parent
+### R3 — Cartes : réservées aux parties vraiment distinctes
 
-- Contenu déplié / sous-réglages (P4) : **panneau `--slab-2`, rayon `--r-2`, padding `--s-4`**,
-  collé sous sa ligne (pas de trait entre la ligne et son panneau). Le panneau **est** la
-  délimitation ; pas de traits internes sauf entre lignes de liste.
-- Un `<details>` ouvert (Réglages) suit la même règle.
+- Une **carte** (`--slab`, bord `1px --line`, `--r-2`, padding `--s-4`) n'est utilisée que pour :
+  1. **l'état principal d'un écran** (cycle en cours sur Plan) — kicker mono + valeur héros ;
+  2. **un élément activé qui porte des réglages** (Haltères activés) : la carte englobe **la ligne
+     et ses réglages** ensemble, déborde de `--s-2` pour garder icône et libellé dans les colonnes
+     de la liste, et supprime les traits qui la touchent.
+- Pas de carte pour une simple liste, pas de carte dans une carte. Dans une carte, les éléments
+  en lecture seule perdent leur bordure (pastilles de charges : fond `--slab-2`, sans bord) ; seuls
+  les contrôles (sélecteur segmenté, steppers) gardent la leur.
 
-### R4 — Icônes : seulement là où elles aident à scanner
+### R4 — Icônes : un repère, pas une décoration
 
-- Icône de **ligne** : 24 px `--dust`, seulement si les lignes d'une même liste sont de nature
-  différente (Réglages). Liste homogène (jours de la semaine) : **pas d'icône** répétée.
-- Icône de **section** : supprimée (le titre N2 suffit) sauf écran à une seule section.
+- Icône de **section** : gardée, 24 px `--bone`, dans la colonne de tête (repère de scan, rappel
+  des onglets).
+- Icône de **ligne** : 24 px `--dust`, si les lignes diffèrent ; sinon une donnée courte (R2).
+- Icône de **kicker** : 18 px `--dust`, dans les cartes.
 
 ### R5 — Densité et largeur
 
-- Marges latérales `--pad` partout ; rien ne touche le bord sauf les bandeaux héros assumés.
-- Hauteur de ligne ≥ 56 px (cible tactile), sous-titre 2 lignes max.
+- Marges latérales `--pad` partout. Un écran remplit toujours sa colonne (`.l11 { width: 100% }` :
+  sans elle, Plan se rétrécissait à la largeur de son contenu et se centrait — marges de 40 px).
+- Sous-titre de ligne 2 lignes max ; donnée de tête alignée sur la première ligne du titre.
 
 ### R6 — Notifications (toast)
 
@@ -81,19 +91,19 @@ Sur l'écran **Plan** (et partout où `Zone` / `.t-label` sert d'en-tête) :
 
 ## 3. Méthode de correction (à appliquer dans cet ordre)
 
-**Principe : corriger les primitives d'abord, les écrans ensuite.** 80 % des cas passent par
-`Zone`, `ListRow`, `Toast` et `.l11 .t-label`.
+**Principe : corriger les primitives d'abord, les écrans ensuite.** Le pilote vit dans
+`src/lib/ui/hierarchy.css` (classe `hier` sur Plan et Mon matériel) ; la généralisation le replie
+dans les composants.
 
-1. **Tokens** (`tokens.css`) : ajouter `--t-item: 650 18px/1.3 var(--f-txt)` ; `--gap-section:
-   var(--s-7)` ; `--gap-title: var(--s-3)`. Aucune nouvelle couleur.
-2. **Primitives** (`src/lib/ui/calm/`, `Toast.svelte`) :
-   - `Zone` : titre en `--t-h2` `--bone` ; plus de `border-top` ; `margin-top: --gap-section`
-     (sauf premier enfant) ; `margin-bottom` du titre `--gap-title` ; icône de section retirée
-     (prop conservée pour compat, ignorée ou rendue seulement si `iconForced`). Nouveau prop
-     `kicker?` pour les rares cas où un label mono doit rester au-dessus.
-   - `ListRow` : `.lr-title` → `--t-item` ; `.lr-value` → `--f-num` 24 max.
-   - Nouveau `DetailPanel` (R3) : `--slab-2`, `--r-2`, `--s-4`.
-   - `Toast` : R6 (largeur au contenu, `--toast-at` par défaut au-dessus de la barre d'onglets).
+1. **Tokens** (`tokens.css`, faits) : `--t-item`, `--t-section`, `--gap-section`, `--gap-title`.
+2. **Primitives** :
+   - `Zone` : règles `.hier .cz*` de `hierarchy.css` (titre N2 + icône, pas de `border-top`,
+     `aside` avec valeur) ; prop `kicker?` pour les cas mono restants.
+   - `ListRow` : colonne `--lead`, prop `lead` (fait), titre `--t-item`, trait en retrait porté
+     par la ligne suivante.
+   - `SwitchRow` : plus de `border-bottom` (le trait appartient à la liste).
+   - Nouveau `Card` (R3) : variantes `hero` (kicker + valeur) et `expanded` (ligne + réglages).
+   - `Toast` : R6 (fait).
 3. **Écrans, un par un** (grep `t-label`, `cz-label`, `border-top: 1px`, `font: 800 .*px` dans
    `src/routes`) — chaque occurrence est classée :
    - en-tête de section → `Zone label=` (N2) ;

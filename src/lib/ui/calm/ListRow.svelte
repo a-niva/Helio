@@ -24,6 +24,7 @@
 		onclick,
 		chevron,
 		trailing,
+		lead,
 		wrap = false,
 		icon,
 		testid,
@@ -37,6 +38,8 @@
 		onclick?: (e: MouseEvent) => void;
 		chevron?: boolean;
 		trailing?: Snippet;
+		/** Leading content in the icon column (e.g. a day), instead of `icon`. */
+		lead?: Snippet;
 		wrap?: boolean;
 		icon?: IconName;
 		testid?: string;
@@ -49,7 +52,8 @@
 </script>
 
 {#snippet inner()}
-	{#if icon}<span class="lr-icon" aria-hidden="true"><Icon name={icon} size={24} /></span>{/if}
+	{#if lead}<span class="lr-icon lr-lead">{@render lead()}</span>
+	{:else if icon}<span class="lr-icon" aria-hidden="true"><Icon name={icon} size={24} /></span>{/if}
 	<span class="lr-text">
 		<span class="lr-title" class:lr-wrap={wrap}>{title}</span>
 		{#if sub}<span class="lr-sub" data-testid={subTestid}>{sub}</span>{/if}
