@@ -28,6 +28,12 @@
 			"short_name": "Aujourd’hui",
 			"url": "aujourdhui",
 			"icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+		},
+		{
+			"name": "Séance libre",
+			"short_name": "Séance libre",
+			"url": "aujourdhui?libre=1",
+			"icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
 		}
 	]
 }

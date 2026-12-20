@@ -213,6 +213,12 @@
 		return coachDelta(s, store.equipment);
 	}
 
+	async function freeSession() {
+		open = false;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus a query string
+		await goto(`${resolve('/seance')}?libre`);
+	}
+
 	async function start() {
 		if (await store.start()) {
 			open = false;
@@ -376,6 +382,9 @@
 					testid="regenerate"
 					onclick={() => store.regenerate()}
 				/>
+				<button type="button" class="ss-free" data-testid="free-session" onclick={freeSession}>
+					<Icon name="tune" size={20} />{STR['L-34'].free}
+				</button>
 			</div>
 
 			<div class="ss-dock">
@@ -465,6 +474,17 @@
 	.ss-flip {
 		display: grid;
 		transform: rotate(180deg);
+	}
+	/* Same look as TextAction, with its pictogram (TextAction has no icon slot). */
+	.ss-free {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--hit-min);
+		margin-left: calc(var(--s-2) * -1);
+		padding: 0 var(--s-2);
+		font: 600 15px/1.2 var(--f-txt);
+		color: var(--bone);
 	}
 	.ss-hint {
 		margin: var(--s-2) 0;

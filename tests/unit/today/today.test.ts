@@ -113,6 +113,22 @@ describe('Aujourd’hui (S02)', () => {
 		}
 	});
 
+	it('asks « Exercice suivant ? » for a free session with no exercise pending (L-33)', () => {
+		const { input } = setup();
+		const plan = { ...buildToday(input).plan, name: 'Séance libre', blocks: [] };
+		const events = [
+			...input.events,
+			stamp(
+				{ type: 'SessionStarted', payload: { sessionId: 'free1', plan, readiness: null } },
+				1,
+				MONDAY - 60_000
+			)
+		];
+		const v = buildToday({ ...input, events });
+		expect(v.state.kind).toBe('interrupted');
+		if (v.state.kind === 'interrupted') expect(v.state.sub).toBe('Exercice suivant\u00a0?');
+	});
+
 	it('marks the days with an ended session this week', () => {
 		const { input } = setup();
 		const plan = buildToday(input).plan;

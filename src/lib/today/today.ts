@@ -427,7 +427,8 @@ function interruptedState(events: readonly HelioEvent[]): TodayState | null {
 			kind: 'interrupted',
 			sessionId: cur.sessionId,
 			label: 'Reprendre la séance',
-			sub: null
+			// A free session waiting for its next exercise asks « Exercice suivant ? » (L-33).
+			sub: cur.free ? STR['L-33'] : null
 		};
 	const block = cur.blocks[pos.blockIndex].block;
 	return {
