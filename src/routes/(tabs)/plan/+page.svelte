@@ -81,13 +81,12 @@
 
 <svelte:head><title>Helio — plan</title></svelte:head>
 
-<div class="l11 plan" data-testid="plan">
+<div class="l11 plan hier" data-testid="plan">
 	<header class="top"><h1 class="t-h1 big">Plan</h1></header>
 	<main class="scroll">
 		{#if cycle && profile && view}
 			<Zone label="Cycle en cours">
-				<h2 class="t-h2 cyc" data-testid="cycle-title">
-					<Icon name={cycle.deload ? 'rest' : 'repeat'} size={26} />
+				<p class="cyc" data-testid="cycle-title">
 					<span>
 						{#if cycle.deload}
 							Semaine d’allègement
@@ -95,7 +94,7 @@
 							Semaine {cycle.week} sur {cycle.total}, puis allègement
 						{/if}
 					</span>
-				</h2>
+				</p>
 				<div class="cycle" data-testid="cycle" aria-hidden="true">
 					{#each cycle.cells as c, i (i)}<i class={c} data-cell={c}></i>{/each}
 				</div>
@@ -125,7 +124,6 @@
 			<Zone label="Semaine type" icon="week" testid="week">
 				{#each week as r (r.day)}
 					<ListRow
-						icon="calendar-check"
 						title={`${WEEK_SHORT[r.day]} · ${r.name}`}
 						sub={`${view.plan.blocks.length}\u00a0exercices · ~${view.plan.estimatedMin}\u00a0min`}
 						testid="plan-day"
@@ -134,7 +132,7 @@
 			</Zone>
 
 			<Zone label="Objectif de la semaine" icon="goal">
-				<ListRow icon="target" title="Séances par semaine">
+				<ListRow title="Séances par semaine">
 					{#snippet trailing()}
 						<span class="goal" data-testid="weekly-goal">{profile.sessionsPerWeek}</span>
 					{/snippet}
@@ -165,13 +163,7 @@
 		flex: 1;
 	}
 	.cyc {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		margin-top: var(--s-2);
-	}
-	.plan :global(.cz) {
-		margin-top: var(--gap-out);
+		font: var(--t-item);
 	}
 	.cycle {
 		display: flex;
@@ -227,6 +219,6 @@
 		color: var(--dust);
 	}
 	.goal {
-		font: var(--t-h2);
+		font: 800 24px/1 var(--f-num);
 	}
 </style>

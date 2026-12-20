@@ -192,7 +192,7 @@ test('9-9 à 9-11 stop, correction « non onze », go', async ({ page }) => {
 	await say(page, 'go', true);
 	await expect(zone(page)).toBeVisible();
 	await expect(counter(page)).toHaveAttribute('data-state', 'ghost');
-	await expect(counter(page)).toContainText('prévu');
+	await expect(counter(page)).toContainText('objectif');
 });
 
 test('séance de 4 séries à la voix : nombre manqué, correction, annulation', async ({ page }) => {
@@ -406,7 +406,7 @@ for (const width of [360, 412]) {
 		await boot(page, { clock: true });
 		await posed(page);
 		await page.clock.runFor(1600);
-		await expect(counter(page)).toHaveText('12 prévu');
+		await expect(counter(page)).toHaveText('12 objectif');
 		await insideScreen(page, '[data-testid="counter"] .n');
 		await say(page, 'un deux trois quatre cinq six sept huit');
 		await expect(counter(page)).toHaveText('8');

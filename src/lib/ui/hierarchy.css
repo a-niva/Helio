@@ -1,0 +1,54 @@
+/*
+  Calm-screen hierarchy (UI-HIERARCHIE.md). Opt-in with class="hier" on a screen root while the
+  rules are validated on two screens (Plan, Mon matériel); then folded into Zone / ListRow.
+  R1: four levels (H1 screen, H2 section, item title, text). R2: sections delimited by space and
+  their title, the thin rule only between rows of a list. R3: unfolded detail in a panel.
+*/
+/* R2: a section starts with its title and space, no rule */
+.hier .cz.cz {
+	border-top: 0;
+	padding-top: 0;
+	margin-top: var(--gap-section);
+}
+.hier .scroll > .cz:first-child,
+.hier .scroll > :first-child .cz:first-child {
+	margin-top: var(--s-5);
+}
+/* R1: the section title is N2 (display 28, --bone); section icons go */
+.hier .cz .cz-head {
+	margin-bottom: var(--gap-title);
+}
+.hier .cz .cz-label {
+	font: var(--t-h2);
+	letter-spacing: 0;
+	color: var(--bone);
+}
+.hier .cz .cz-label :is(svg, .icon) {
+	display: none;
+}
+/* R1: item titles above the text; end-of-row values capped at item size */
+.hier .lr .lr-title {
+	font: var(--t-item);
+}
+.hier .lr .lr-value {
+	font: 800 24px/1 var(--f-num);
+}
+/* A list whose rows are zones (Mon matériel): rows keep the thin rule, no section gap */
+.hier .editor.rows .cz.cz {
+	margin-top: 0;
+	border-top: 1px solid var(--line);
+}
+.hier .editor.rows .cz .irow {
+	min-height: 64px;
+}
+.hier .editor.rows .cz .irow .row {
+	font: var(--t-item);
+}
+/* R3: the unfolded detail belongs to its row: a panel right under it */
+.hier .editor.rows .item .body {
+	background: var(--slab);
+	border: 1px solid var(--line);
+	border-radius: var(--r-2);
+	padding: var(--s-4);
+	margin-bottom: var(--s-4);
+}

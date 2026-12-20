@@ -11,7 +11,7 @@ describe('VoiceCounter', () => {
 		const el = screen.getByRole('status');
 		expect(el.dataset.state).toBe('ghost');
 		expect(el.querySelector('.n')?.textContent).toBe('12');
-		expect(el.querySelector('.vc-planned')?.textContent).toBe('prévu');
+		expect(el.querySelector('.vc-planned')?.textContent).toBe('objectif');
 		expect(el.querySelector('.pulse')).toBeNull();
 	});
 
