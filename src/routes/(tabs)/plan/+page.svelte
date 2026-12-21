@@ -4,7 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { appendMany } from '$lib/db';
-	import { createEnv } from '$lib/coach';
+	import { coachEngine, createEnv } from '$lib/coach';
 	import {
 		coachContext,
 		WEEK_LETTERS,
@@ -13,7 +13,7 @@
 		frequencyProposal,
 		getTodayStore
 	} from '$lib/today';
-	import { WEEK_SHORT, preferredDays, sessionNames } from '$lib/settings';
+	import { WEEK_SHORT, preferredDays } from '$lib/settings';
 	import { Card, Icon, ListRow, Zone } from '$lib/ui';
 	import { asRoute } from '$lib/settings/nav';
 	import '$lib/settings/l11.css';
@@ -51,11 +51,26 @@
 			: null
 	);
 	const proposalKey = $derived(proposal ? `${proposal.from}>${proposal.to}` : null);
+	// Each day of the typical week shows its own session (split by the coach), not today's repeated.
 	const week = $derived.by(() => {
-		if (!view) return [];
+		if (!view || !profile) return [];
 		const days = preferredDays(store.events) ?? [0, 2, 4];
-		const names = sessionNames(view.plan.name, days.length);
-		return days.map((d, i) => ({ day: d, letter: WEEK_LETTERS[d], name: names[i] }));
+		const plans = coachEngine.planWeek(
+			coachContext({
+				now: store.now,
+				events: store.events,
+				equipment: store.equipment,
+				settings: store.settings
+			}),
+			{ availableMin: profile.sessionMinutes, count: days.length }
+		);
+		return days.map((d, i) => ({
+			day: d,
+			letter: WEEK_LETTERS[d],
+			name: plans[i].name,
+			exercises: plans[i].blocks.length,
+			min: plans[i].estimatedMin
+		}));
 	});
 
 	$effect(() => {
@@ -127,7 +142,7 @@
 				{#each week as r (r.day)}
 					<ListRow
 						title={r.name}
-						sub={`${view.plan.blocks.length}\u00a0exercices · ~${view.plan.estimatedMin}\u00a0min`}
+						sub={`${r.exercises}\u00a0exercices · ~${r.min}\u00a0min`}
 						label={`${WEEK_SHORT[r.day]} · ${r.name}`}
 						testid="plan-day"
 					>

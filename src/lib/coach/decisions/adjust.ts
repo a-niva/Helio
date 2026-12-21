@@ -111,8 +111,9 @@ export function adjustAfterSet(env: Env, sessionId: string, setEventId: string):
 		const plannedIdx = block?.sets.length ? idxOf(loads, block.sets[0].load, env.kg) : idx;
 		const prevIdx = prev ? idxOf(loads, modalLoad(prev, env.kg), env.kg) : plannedIdx;
 		const prevFailed = prev ? statsOf(prev, range).anyFailed : false;
-		// One equipment step up per session at most, and none after a failure.
-		const canRaise = plannedIdx <= prevIdx && !prevFailed;
+		// One equipment step up per session at most (counting a raise already made on an earlier set
+		// of this session), and none after a failure.
+		const canRaise = plannedIdx <= prevIdx && idx <= prevIdx && !prevFailed;
 		const sug = (
 			field: 'load',
 			load: Load,
