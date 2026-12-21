@@ -64,6 +64,11 @@ export interface BridgeDeps {
 	now?: () => number;
 	/** Timer used for the keyword label. Default: setTimeout. Returns a cancel function. */
 	schedule?: (fn: () => void, ms: number) => () => void;
+	/**
+	 * A set validated by voice. `uncertain`: the total was announced, reps were filled in, or a
+	 * number was refused during the set; the cue « 8, c'est noté » is said only then.
+	 */
+	onVoiceSet?: (reps: number, uncertain: boolean) => void;
 }
 
 export interface BridgeState {
@@ -166,6 +171,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 	/** Time and filled reps of each count step of the set in progress (SetCadence). */
 	let steps: { n: number; at: number; filled: number[] }[] = [];
 	let announced = false;
+	let refused = false;
 	let startP: Promise<boolean> | null = null;
 	let cancelFlash: (() => void) | null = null;
 	let cancelRejected: (() => void) | null = null;
@@ -203,6 +209,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 		steps = [];
 		filledAll = [];
 		announced = false;
+		refused = false;
 		set({ count: null, numbers: [], filled: [] });
 	}
 
@@ -308,6 +315,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 					if (session.phase !== 'set' || session.sideSwitching) return;
 					const reps = session.draft.reps ?? state.count ?? 0;
 					flash(fmt(STR['L-07'], { reps }));
+					deps.onVoiceSet?.(reps, announced || filledAll.length > 0 || refused);
 					void session.validate(
 						{ reps },
 						announced ? 'voice_announced' : 'voice_counted',
@@ -374,6 +382,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 		},
 		rejectNumber(n) {
 			if (session.phase !== 'set' || session.sideSwitching) return;
+			refused = true;
 			cancelRejected?.();
 			set({ rejected: { n, at: now() } });
 			cancelRejected = schedule(() => {

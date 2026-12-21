@@ -9,6 +9,7 @@
 	import { DEFAULT_HOUR, hourLabel, reminderSub, usualHour } from '$lib/notify/policy';
 	import { remindersPaused, sessionStarts } from '$lib/notify/plan';
 	import { sessionNotifyOn } from '$lib/notify/settings';
+	import { audioPrefs } from '$lib/session/cues';
 	import { permission, periodicSyncSupported, requestPermission } from '$lib/notify/show';
 	import { readShown } from '$lib/notify/store';
 	import type { ShownReminder } from '$lib/domain/ext-l8';
@@ -57,6 +58,7 @@
 	const GROUP_ICON: Record<string, IconName> = {
 		affichage: 'tune',
 		voix: 'mic',
+		annonces: 'voice',
 		sons: 'sound',
 		seance: 'timer',
 		coach: 'coach',
@@ -88,10 +90,14 @@
 	let undoErase = $state<(() => Promise<void>) | null>(null);
 	let fileInput: HTMLInputElement | undefined = $state();
 
-	// « Prévenir en arrière-plan » lives in an L8 extension key: overlaid so that the rows read it.
+	// Extension keys (« Prévenir en arrière-plan », silent mode, spoken cues) are overlaid so
+	// that the rows read them like any setting.
+	const audio = $derived(audioPrefs(store.events));
 	const settings = $derived({
 		...store.settings,
-		session: { ...store.settings.session, notify: sessionNotifyOn(store.events) }
+		session: { ...store.settings.session, notify: sessionNotifyOn(store.events) },
+		voice: { ...store.settings.voice, cue: audio.cue },
+		feedback: { ...store.settings.feedback, silent: audio.silent }
 	});
 	let shown = $state.raw<ShownReminder[]>([]);
 	let syncOk = $state(true);
@@ -248,7 +254,7 @@
 						<span class="rg-text">
 							<span class="rg-title">{group.label}</span>
 							<span class="rg-sub" data-testid={`group-${group.id}-sub`}>
-								{groupSummary(group.id, settings, theme)}
+								{groupSummary(group.id, settings, theme, audio)}
 							</span>
 						</span>
 						<span class="rg-chev"><Icon name="down" size={20} /></span>

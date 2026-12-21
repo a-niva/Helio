@@ -1,4 +1,5 @@
 import type { Settings } from '$lib/domain';
+import type { CueId } from '$lib/domain/ext-cues';
 import { NOTIFY_STR } from '$lib/ui/strings.fr';
 
 /** Dotted keys of `Settings` that Réglages (S19) edits. */
@@ -14,6 +15,7 @@ export type SettingKey =
 	| 'voice.nextSetAnnouncement'
 	| 'voice.personalMappings'
 	| 'voice.log'
+	| `voice.cue.${CueId}`
 	| 'session.rest'
 	| 'session.fixedRestS'
 	| 'session.autoAdvance'
@@ -21,6 +23,7 @@ export type SettingKey =
 	| 'session.holdCountdownS'
 	| 'session.loadDisplay'
 	| 'session.notify'
+	| 'feedback.silent'
 	| 'feedback.sounds'
 	| 'feedback.haptics'
 	| 'feedback.volume'
@@ -115,24 +118,67 @@ export const SETTING_GROUPS: GroupDef[] = [
 					{ value: 'total_only', label: 'Total seulement' }
 				]
 			},
+			{ kind: 'link', id: 'voice-test', label: 'Test de la voix', href: '/test-voix' },
+			{ kind: 'toggle', key: 'voice.log', label: 'Journal vocal', sub: '200 derniers événements' }
+		]
+	},
+	{
+		// What the app says during a session. Each cue is short and said once, never over a set.
+		id: 'annonces',
+		label: 'Annonces vocales',
+		rows: [
 			{
 				kind: 'choice',
 				key: 'voice.nextSetAnnouncement',
-				label: 'Annonce de la série suivante',
+				label: 'Série suivante, en fin de repos',
 				options: [
 					{ value: 'voice', label: 'Voix' },
 					{ value: 'sound', label: 'Son seul' },
 					{ value: 'none', label: 'Rien' }
 				]
 			},
-			{ kind: 'link', id: 'voice-test', label: 'Test de la voix', href: '/test-voix' },
-			{ kind: 'toggle', key: 'voice.log', label: 'Journal vocal', sub: '200 derniers événements' }
+			{
+				kind: 'toggle',
+				key: 'voice.cue.restCountdown',
+				label: 'Fin du repos',
+				sub: '« Dix secondes » avant la reprise'
+			},
+			{
+				kind: 'toggle',
+				key: 'voice.cue.nextExercise',
+				label: 'Exercice suivant',
+				sub: 'Annoncé pendant le repos'
+			},
+			{
+				kind: 'toggle',
+				key: 'voice.cue.confirmTotal',
+				label: 'Total en cas de doute',
+				sub: '« 8, c’est noté » si la voix a hésité'
+			},
+			{
+				kind: 'toggle',
+				key: 'voice.cue.holdMarks',
+				label: 'Repères des maintiens',
+				sub: '« Moitié », puis 5, 4, 3, 2, 1'
+			},
+			{
+				kind: 'toggle',
+				key: 'voice.cue.sideSwitch',
+				label: 'Changement de côté',
+				sub: '« Côté droit » en unilatéral'
+			}
 		]
 	},
 	{
 		id: 'sons',
 		label: 'Sons et vibrations',
 		rows: [
+			{
+				kind: 'toggle',
+				key: 'feedback.silent',
+				label: 'Mode silencieux',
+				sub: 'Ni son ni voix, vibrations seules'
+			},
 			{ kind: 'toggle', key: 'feedback.sounds', label: 'Sons' },
 			{
 				kind: 'choice',

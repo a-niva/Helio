@@ -12,7 +12,7 @@ import type { VoiceEngineHandlersL5, VoiceLogEntryL5 } from '$lib/domain/ext-l5'
 import { hasLevel } from './engines/types';
 import { createVoiceLog, type VoiceLog } from './log';
 import { createVoiceSession, type SetPhaseOptions } from './phases';
-import { vocabulary } from './lexicon';
+import { commandOver, vocabulary } from './lexicon';
 
 export type UnavailableReason = 'offline' | 'denied' | 'unsupported';
 
@@ -32,6 +32,8 @@ export type VoiceStatus = 'off' | 'listening' | 'heard' | 'keyword' | 'unavailab
 
 export interface SpeakerLike extends Speaker {
 	onSpeakingChange?(cb: (speaking: boolean) => void): () => void;
+	/** Last announcement that muted the mic. */
+	readonly lastText?: string;
 }
 
 export interface IntentInfo {
@@ -175,7 +177,11 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 	function handle(text: string, final: boolean) {
 		const t = now();
 		if (!running) return;
-		if (muted(t)) {
+		// Over an announcement, a command still goes through (a « go » is never lost to the app's
+		// voice); numbers and the rest are ignored, they may be the announcement itself.
+		const command = muted(t) && text ? commandOver(text, opts.speaker.lastText ?? '') : null;
+		if (command) text = command;
+		else if (muted(t)) {
 			if (final) {
 				session.feed('', true, t);
 				utteranceStart = null;

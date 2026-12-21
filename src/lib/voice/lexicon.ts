@@ -96,6 +96,25 @@ const KEYWORDS: Record<Keyword, string[]> = {
 	undo: ['annule', 'annuler', 'efface']
 };
 
+/**
+ * A command said over an announcement of the app (stop, go, annule; never « non », which needs a
+ * number). Null when the announcement itself carries that sound (« gobelet » holds « go »): then
+ * what is heard may be the app's own voice.
+ */
+export function commandOver(heard: string, announcement: string): string | null {
+	const echo = normalize(announcement).split(' ');
+	const words = normalize(heard).split(' ');
+	for (let i = words.length - 1; i >= 0; i--) {
+		const kw = (Object.keys(KEYWORDS) as Keyword[]).find(
+			(k) => k !== 'no' && KEYWORDS[k].includes(words[i])
+		);
+		if (!kw) continue;
+		if (echo.some((e) => KEYWORDS[kw].some((f) => e.includes(f)))) return null;
+		return words[i];
+	}
+	return null;
+}
+
 /** Homophones: accepted only when they equal the expected next number. */
 const WEAK_WORDS: Record<number, string[]> = {
 	1: ['hein'],

@@ -21,6 +21,7 @@ function makeSpeaker() {
 	let speaking = false;
 	const subs = new Set<(s: boolean) => void>();
 	return {
+		lastText: 'Série 2 sur 3',
 		get speaking() {
 			return speaking;
 		},
@@ -233,11 +234,22 @@ describe('controller behaviour', () => {
 		expect(s.intents).toEqual([{ type: 'skip_rest', start: true }]);
 	});
 
-	it('does not process words heard in the 300 ms tail before « go »', async () => {
+	it('takes a command said over an announcement, never a number', async () => {
 		const s = await setup();
 		s.c.setPhase('rest');
 		s.speaker.set(true);
-		s.engine.emit('allez', false);
+		s.engine.emit('douze', false);
+		expect(s.intents).toEqual([]);
+		s.engine.emit('douze go', false);
+		expect(s.intents).toEqual([{ type: 'skip_rest', start: true }]);
+	});
+
+	it('ignores a command the announcement itself may have produced (« gobelet » → « go »)', async () => {
+		const s = await setup();
+		s.speaker.lastText = 'Ensuite : Squat gobelet, 16 kilos';
+		s.c.setPhase('rest');
+		s.speaker.set(true);
+		s.engine.emit('go', false);
 		s.speaker.set(false);
 		s.advance(100);
 		s.engine.emit('go', false);

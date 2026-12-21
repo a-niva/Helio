@@ -12,7 +12,14 @@ import { getSessionController } from '$lib/session';
 import { formatPlanned } from '$lib/session/format';
 import { BackgroundNotifier, type BackgroundSnapshot } from '$lib/notify/background';
 import { sessionNotifyOn } from '$lib/notify/settings';
-import { spokenNextSet } from '$lib/session/spoken';
+import { loadKg, spokenNextSet } from '$lib/session/spoken';
+import {
+	audioPrefs,
+	dueCue,
+	nextExerciseKey,
+	spokenConfirm,
+	type CueState
+} from '$lib/session/cues';
 import {
 	createVoiceBridge,
 	lockUntil,
@@ -98,6 +105,11 @@ export class HandsFree {
 	#lastReason: string | null = null;
 	#recoveredTimer: ReturnType<typeof setTimeout> | undefined;
 	#announced = 0;
+	/** Keys of the cues already said in this session (each is said at most once). */
+	// Bookkeeping only, never rendered: a plain Set on purpose.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	#fired = new Set<string>();
+	#firedSession = '';
 	#models = createModelManager();
 	#speaker = createSpeaker();
 	#notifier = new BackgroundNotifier({
@@ -115,7 +127,8 @@ export class HandsFree {
 				setPhase: (p, o) => this.voice?.setPhase(p, o),
 				setRestStart: (open) => this.voice?.setRestStart(open)
 			},
-			sounds: this.#sounds
+			sounds: this.#sounds,
+			onVoiceSet: (reps, uncertain) => this.#confirmTotal(reps, uncertain)
 		});
 		this.#bridge.subscribe((s) => (this.bridgeState = s));
 	}
@@ -222,7 +235,7 @@ export class HandsFree {
 
 		$effect(() => {
 			const s = ctrl.settings;
-			const on = s.feedback.sounds;
+			const on = s.feedback.sounds && !audioPrefs(ctrl.events).silent;
 			const volume = s.feedback.volume;
 			untrack(() => {
 				this.#sounds.enabled = on;
@@ -242,6 +255,12 @@ export class HandsFree {
 		$effect(() => {
 			const signal = ctrl.restEndSignal;
 			untrack(() => this.#announceNext(signal));
+		});
+
+		// Spoken cues: the state below changes at most 4 times a second; dueCue is a few comparisons.
+		$effect(() => {
+			const state = this.#cueState();
+			untrack(() => this.#cue(state));
 		});
 	}
 
@@ -441,15 +460,78 @@ export class HandsFree {
 		const ctrl = this.#ctrl;
 		const cur = ctrl.current;
 		if (signal === 0 || !cur || !ctrl.settings.voice.enabled) return;
-		if (ctrl.settings.voice.nextSetAnnouncement !== 'voice') return;
+		if (ctrl.settings.voice.nextSetAnnouncement !== 'voice' || audioPrefs(ctrl.events).silent)
+			return;
 		const prev = ctrl.lastSet;
+		// The name was already said during the rest (cue « Ensuite »): not again.
+		const told = !!prev && this.#fired.has(nextExerciseKey(prev.eventId));
 		void this.#speaker.say(
 			spokenNextSet(cur.setIndex, cur.planned, {
 				setCount: cur.setCount,
 				name: cur.name,
-				nameChanged: !prev || prev.blockId !== cur.block.blockId
+				nameChanged: !told && (!prev || prev.blockId !== cur.block.blockId)
 			})
 		);
+	}
+
+	/** What the cues depend on; coarse values only, so that the effect rarely reruns. */
+	#cueState(): CueState | null {
+		const ctrl = this.#ctrl;
+		const session = ctrl.session;
+		const cur = ctrl.current;
+		if (!session || !cur) return null;
+		const phase = ctrl.phase;
+		const prev = ctrl.lastSet;
+		const resting = phase === 'rest' && !!prev;
+		const setKey = `${cur.block.blockId}:${cur.setIndex}`;
+		return {
+			paused: ctrl.paused,
+			rest: resting
+				? { key: prev.eventId, totalS: ctrl.restTotalS, remainingS: ctrl.restRemainingS }
+				: null,
+			next:
+				resting && prev.blockId !== cur.block.blockId
+					? { name: cur.name, kg: loadKg(cur.planned.load) }
+					: null,
+			hold:
+				phase === 'hold'
+					? {
+							key: `${setKey}:${ctrl.side}`,
+							elapsedS: Math.floor(ctrl.holdElapsedS * 2) / 2,
+							targetS: cur.planned.holdS ?? null
+						}
+					: null,
+			sideSwitch: ctrl.sideSwitching ? setKey : null
+		};
+	}
+
+	#cue(state: CueState | null) {
+		const ctrl = this.#ctrl;
+		const sessionId = ctrl.session?.sessionId ?? '';
+		if (sessionId !== this.#firedSession) {
+			this.#firedSession = sessionId;
+			this.#fired.clear();
+		}
+		if (!state) return;
+		const prefs = audioPrefs(ctrl.events);
+		if (prefs.silent) return;
+		const cue = dueCue(state, prefs.cue, this.#fired);
+		if (!cue) return;
+		// Said once or never: a cue that would cover another announcement is dropped, not delayed.
+		this.#fired.add(cue.key);
+		if (this.#speaker.busy) return;
+		void this.#speaker.say(cue.text, { keepMic: cue.keepMic });
+	}
+
+	/** « 8, c'est noté », only when the voice count was not clean (cue confirmTotal). */
+	#confirmTotal(reps: number, uncertain: boolean) {
+		const ctrl = this.#ctrl;
+		if (!uncertain || this.#speaker.busy) return;
+		// Unilateral: the first side is not the logged total; the change of side speaks instead.
+		if (ctrl.unilateral && ctrl.side === 'left') return;
+		const prefs = audioPrefs(ctrl.events);
+		if (prefs.silent || !prefs.cue.confirmTotal) return;
+		void this.#speaker.say(spokenConfirm(reps));
 	}
 }
 

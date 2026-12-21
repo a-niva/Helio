@@ -244,6 +244,9 @@ test('séance de 4 séries à la voix : nombre manqué, correction, annulation',
 	await page.clock.runFor(2000);
 	await say(page, 'non onze', true);
 	await expect(page.getByTestId('correction-hint')).toContainText(fmt(STR['L-09'], { reps: 11 }));
+	// Next is the goblet squat: « Ensuite : Squat gobelet » is said 12 s into the rest, and a « go »
+	// heard over it may be its own echo (« gobelet »), so it waits for the end of the announcement.
+	await page.clock.runFor(8000);
 	await next();
 	// série 4 : 10 puis « annule », on recompte jusqu'à 14
 	await finish(upTo(10));
