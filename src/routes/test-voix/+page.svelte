@@ -278,7 +278,8 @@
 			</div>
 		{:else}
 			<div class="result" data-testid="state-result">
-				{#if result}
+				<!-- The keyword step stands alone: the word to say must never sit below the fold. -->
+				{#if result && phase === 'result'}
 					<h1 class="verdict" data-testid="verdict" data-verdict={result.verdict} tabindex="-1">
 						<span class="t-h1">{verdictParts.head}</span>
 						<span class="rest">{verdictParts.rest}</span>
@@ -308,29 +309,34 @@
 					</details>
 				{/if}
 
-				<Zone label="Mots appris" icon="mic" testid="learned-list">
-					{#each saved as m (m.word)}
-						<ListRow
-							title={`«\u00A0${m.word}\u00A0» → ${m.n}`}
-							sub={`accepté seulement quand ${m.n} est attendu`}
-							testid="learned-row"
-						>
-							{#snippet trailing()}
-								<TextAction
-									label="Retirer"
-									align="end"
-									testid="learned-remove"
-									onclick={() => removeWord(m.word)}
-								/>
-							{/snippet}
-						</ListRow>
-					{:else}
-						<p class="empty">Aucun mot appris pour le moment.</p>
-					{/each}
-				</Zone>
+				{#if phase === 'result'}
+					<Zone label="Mots appris" icon="mic" testid="learned-list">
+						{#each saved as m (m.word)}
+							<ListRow
+								title={`«\u00A0${m.word}\u00A0» → ${m.n}`}
+								sub={`accepté seulement quand ${m.n} est attendu`}
+								testid="learned-row"
+							>
+								{#snippet trailing()}
+									<TextAction
+										label="Retirer"
+										align="end"
+										testid="learned-remove"
+										onclick={() => removeWord(m.word)}
+									/>
+								{/snippet}
+							</ListRow>
+						{:else}
+							<p class="empty">Aucun mot appris pour le moment.</p>
+						{/each}
+					</Zone>
+				{/if}
 
 				{#if phase === 'keywords'}
 					<Zone label="Mots-clés" icon="sound">
+						<p class="kw-now t-h1" aria-live="polite" data-testid="kw-now">
+							{KEYWORD_STEPS[keywordStep]?.say ?? 'C’est bon'}
+						</p>
 						<ul class="kw" data-testid="keywords">
 							{#each KEYWORD_STEPS as s, i (s.id)}
 								<li
@@ -368,7 +374,7 @@
 				<button type="button" class="again" data-testid="again" onclick={reset}>Refaire</button>
 				{#if phase === 'result'}
 					<Button variant="primary" testid="test-keywords" onclick={startKeywords}>
-						Tester «&nbsp;stop&nbsp;», «&nbsp;go&nbsp;»
+						Tester les mots-clés
 					</Button>
 				{:else}
 					<Button variant="primary" testid="done" onclick={reset}>Terminer</Button>
@@ -514,6 +520,9 @@
 		width: var(--lead);
 		height: 20px;
 		display: inline-flex;
+	}
+	.kw-now {
+		margin-bottom: var(--s-4);
 	}
 	.verdict-kw {
 		margin-top: var(--s-3);

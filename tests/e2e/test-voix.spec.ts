@@ -150,6 +150,11 @@ test('S20 : test des mots-clés stop, go, annule', async ({ page }) => {
 	await say(page, NUMBERS.join(' '), true);
 	await page.getByTestId('test-keywords').tap();
 	await expect(page.getByTestId('kw-stop')).toHaveAttribute('aria-current', 'step');
+	// The word to say is on screen without scrolling; the results step aside.
+	await expect(page.getByTestId('kw-now')).toBeInViewport();
+	await expect(page.getByTestId('kw-now')).toHaveText('Dis « stop »');
+	await expect(page.getByTestId('learned-list')).toHaveCount(0);
+	await page.screenshot({ path: 'C:/Users/Alex/.claude/jobs/bd7506b7/tmp/hold/kw.png' });
 	await say(page, 'stop', true);
 	await expect(page.getByTestId('kw-stop')).toHaveAttribute('data-done', 'true');
 	await page.waitForTimeout(900); // keyword cooldown
