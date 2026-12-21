@@ -307,7 +307,9 @@ describe('ordering and safety signals', () => {
 		const i = r.sessions.findIndex((s) => s.suggestions.some((x) => x.field === 'deload'));
 		const anyDeload = r.sessions[i].suggestions.filter((x) => x.field === 'deload');
 		expect(i).toBeGreaterThan(0);
-		expect(r.sessions[i].week).toBeGreaterThanOrEqual(4);
+		// The 4-week threshold, unless a caution signal (drop, overload) brings it forward (spec 03).
+		const bySignal = anyDeload[0].reasonKey.startsWith('deload.signal');
+		expect(r.sessions[i].week).toBeGreaterThanOrEqual(bySignal ? 2 : 4);
 		const ctx = r.ctxAt(i);
 		const weekStart = (anyDeload[0].value as { weekStart: number }).weekStart;
 		const accepted = {
@@ -323,8 +325,13 @@ describe('ordering and safety signals', () => {
 				}
 			]
 		};
-		const normal = engine.planSession(ctx, { availableMin: 60, readiness: null });
-		const light = engine.planSession(accepted, { availableMin: 60, readiness: null });
+		// Plan inside the deload week (a signal mid-week moves it to the next week).
+		const at = Math.max(ctx.now, weekStart + 3_600_000);
+		const normal = engine.planSession({ ...ctx, now: at }, { availableMin: 60, readiness: null });
+		const light = engine.planSession(
+			{ ...accepted, now: at },
+			{ availableMin: 60, readiness: null }
+		);
 		const sets = (p: typeof normal) => p.blocks.reduce((a, b) => a + b.sets.length, 0);
 		expect(sets(light)).toBeLessThan(sets(normal));
 		expect(light.checks.some((c) => c.includes('allègement'))).toBe(true);
