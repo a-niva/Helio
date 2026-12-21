@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { feasibleExercises } from '$lib/catalog';
 import type { HelioEvent } from '$lib/domain';
 import {
-	LATER_SESSION_SUB,
 	buildTonPlan,
 	defaultAnswers,
 	draftToEquipment,
@@ -46,6 +45,12 @@ describe('Ton plan (S25)', () => {
 		expect(view.plan.blocks.length).toBeGreaterThan(0);
 		for (const b of view.plan.blocks) expect(feasible.has(b.exerciseId), b.exerciseId).toBe(true);
 		expect(view.week).toHaveLength(3);
-		expect(view.week[1].sub).toBe(LATER_SESSION_SUB);
+		// Each day is its own session: two different full-body sessions alternate at 3 days a week.
+		expect(view.week.map((w) => w.title)).toEqual([
+			'Corps entier A',
+			'Corps entier B',
+			'Corps entier A'
+		]);
+		for (const w of view.week) expect(w.sub.length).toBeGreaterThan(0);
 	});
 });

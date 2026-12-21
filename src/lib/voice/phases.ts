@@ -1,4 +1,5 @@
 import type { Keyword, LexItem, PersonalMapping, VoiceIntent, VoicePhase } from '$lib/domain/voice';
+import type { SkipRestIntent } from '$lib/domain/ext-voice-fixes';
 import { createCounter, createResync } from './counter';
 import { buildLexicon, type Lexicon } from './lexicon';
 import { parse, weakWordOf } from './parser';
@@ -175,6 +176,15 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 			if (intents.length > before) lastKeywordAt = now;
 		};
 
+		const endRest = (kw: 'stop' | 'go') => {
+			const intent: SkipRestIntent =
+				kw === 'go' ? { type: 'skip_rest', start: true } : { type: 'skip_rest' };
+			intents.push(intent);
+			log.push(`${kw} → skip rest`);
+			phase = 'idle';
+			locked = true;
+		};
+
 		const run = (kw: Keyword) => {
 			switch (phase) {
 				case 'set':
@@ -203,15 +213,11 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 						log.push(`annule → undo (count ${counter.cur})`);
 						phase = 'set';
 						locked = true;
-					} else log.push(`${kw} ignored (correction)`);
+					} else if (kw === 'stop' || kw === 'go') endRest(kw);
+					else log.push(`${kw} ignored (correction)`);
 					return;
 				case 'rest':
-					if (kw === 'stop' || kw === 'go') {
-						intents.push({ type: 'skip_rest' });
-						log.push(`${kw} → skip rest`);
-						phase = 'idle';
-						locked = true;
-					}
+					if (kw === 'stop' || kw === 'go') endRest(kw);
 					return;
 				case 'hold_ready':
 					if (kw === 'go') {
@@ -240,7 +246,9 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 		};
 
 		const number = (item: Extract<LexItem, { kind: 'number' }>, i: number) => {
-			if (phase === 'rest' && restStartOpen && item.n === 1 && !item.weak) {
+			const prevItem = items[i - 1];
+			const afterNo = prevItem?.kind === 'keyword' && prevItem.kw === 'no';
+			if (phase === 'rest' && restStartOpen && item.n === 1 && !item.weak && !afterNo) {
 				intents.push({ type: 'skip_rest' });
 				log.push('un → start set');
 				counter.reset();
@@ -286,12 +294,12 @@ export function createVoiceSession(opts: VoiceSessionOptions = {}): VoiceSession
 						} else if (first) rejected.push(r.n);
 					}
 				}
-			} else if (phase === 'correction') {
-				const prev = items[i - 1];
-				const afterNo = prev?.kind === 'keyword' && prev.kw === 'no';
+			} else if (phase === 'correction' || phase === 'rest') {
 				if (item.n < 1 || item.n > 100) return;
-				if (!afterNo) logOnce(`${i}:nonon`, `ignored: ${item.n} without "non" (correction)`);
-				else if (item.n !== counter.cur) {
+				if (!afterNo) {
+					if (phase === 'correction')
+						logOnce(`${i}:nonon`, `ignored: ${item.n} without "non" (correction)`);
+				} else if (item.n !== counter.cur) {
 					intents.push({ type: 'correct', n: item.n });
 					log.push(`correct ${item.n}`);
 					counter.set(item.n);

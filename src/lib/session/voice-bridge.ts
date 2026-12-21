@@ -1,5 +1,6 @@
 import type { SetChannel, SetResult, SoundId, VoiceIntent, VoicePhase } from '$lib/domain';
 import type { SetCadencePayload } from '$lib/domain/ext-l9';
+import type { SkipRestIntent } from '$lib/domain/ext-voice-fixes';
 import { fmt, STR } from '$lib/ui/strings.fr';
 
 /** No validation within this long after a posture change (spec 05, L8-01). */
@@ -338,9 +339,18 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 					if (session.phase !== 'rest') return;
 					flash('GO');
 					sounds?.play('keyword');
-					startP = session.skipRest().finally(() => {
-						startP = null;
-					});
+					const chain = (intent as SkipRestIntent).start === true && !session.sideSwitching;
+					startP = session
+						.skipRest()
+						.then((ok) => {
+							// « go » during the rest before a hold also starts it (one word, not two).
+							if (ok && chain && session.phase === 'hold_ready' && !session.sideSwitching)
+								session.startHold();
+							return ok;
+						})
+						.finally(() => {
+							startP = null;
+						});
 					return;
 				}
 				case 'start_hold': {

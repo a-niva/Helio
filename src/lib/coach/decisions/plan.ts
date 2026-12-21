@@ -19,12 +19,38 @@ import { progressionSignals } from './signals';
 import { makeSuggestion, suggestionOfTarget } from './suggest';
 import { targetFor } from './progression';
 import type { Target } from './types';
+import {
+	SLOT_FAVOUR_BONUS,
+	SLOT_MUSCLES,
+	SLOT_NAME,
+	type SlotId,
+	favours,
+	nextSlots,
+	shareOf,
+	templateFor
+} from './split';
 
 const MIN_EFFECTIVE = { beginner: 6, intermediate: 9, advanced: 12 } as const;
 const WEEKLY_CAP = { beginner: 12, intermediate: 16, advanced: 20 } as const;
 const MAX_EXERCISES = 9;
-const SETUP_S = 45;
 const SET_REP_S = 3;
+/** Rest added between two exercises in the live session (= TRANSITION_REST_BONUS_S, session controller). */
+export const TRANSITION_S = 30;
+/** Getting an exercise ready: walking to it, setting the bench, loading plates (by load kind). */
+const SETUP_S: Record<Exercise['loadKind'], number> = {
+	barbell: 90,
+	dumbbell_pair: 45,
+	dumbbell_single: 40,
+	kettlebell: 30,
+	band: 30,
+	bodyweight: 20,
+	bodyweight_plus: 30
+};
+/** Ramp-up sets before the first loaded compound (≈ 2 light sets of the working reps). */
+const WARMUP_SETS = 2;
+const WARMUP_REST_S = 45;
+/** Isolation slots kept for hypertrophy (arms, shoulders, legs are under-served by compounds). */
+const ISOLATION_QUOTA = (avail: number) => (avail >= 40 ? 2 : 1);
 
 type MuscleCount = Record<Muscle, number>;
 const zero = (): MuscleCount => Object.fromEntries(MUSCLES.map((m) => [m, 0])) as MuscleCount;
@@ -65,10 +91,16 @@ export function weeklyVolume(env: Env): Week {
 }
 
 function setSeconds(t: Target): number {
-	if (t.holdS !== null) return t.holdS + 5;
-	const reps = t.plannedReps ?? 10;
-	return reps * (SET_REP_S + t.tempo.eccentricS * 0.7 + t.tempo.pauseS * 0.5);
+	const one =
+		t.holdS !== null
+			? t.holdS + 5
+			: (t.plannedReps ?? 10) * (SET_REP_S + t.tempo.eccentricS * 0.7 + t.tempo.pauseS * 0.5);
+	// Unilateral sets are done once per side.
+	return t.exercise.unilateral ? 2 * one + 5 : one;
 }
+
+const loaded = (ex: Exercise) =>
+	ex.loadKind === 'barbell' || ex.loadKind === 'dumbbell_pair' || ex.loadKind === 'dumbbell_single';
 
 interface Candidate {
 	item: Item;
@@ -76,11 +108,18 @@ interface Candidate {
 	restS: number;
 }
 
+/**
+ * Session length as lived: work (both sides when unilateral), rest between sets, the longer rest
+ * between two exercises, setting up each exercise (plates take longest), and the ramp-up sets of
+ * the first loaded compound. No rest after the last set.
+ */
 function estimateSeconds(cands: readonly Candidate[], pairs: Map<number, number>): number {
 	let total = 0;
+	let units = 0;
 	const seen = new Set<number>();
 	cands.forEach((c, i) => {
 		if (seen.has(i)) return;
+		units++;
 		const partner = pairs.get(i);
 		if (partner !== undefined) {
 			const d = cands[partner];
@@ -88,13 +127,16 @@ function estimateSeconds(cands: readonly Candidate[], pairs: Map<number, number>
 			const n = Math.max(c.item.sets, d.item.sets);
 			total +=
 				n * (setSeconds(c.target) + setSeconds(d.target) + Math.max(c.restS, d.restS)) +
-				2 * SETUP_S;
+				SETUP_S[c.item.ex.loadKind] +
+				SETUP_S[d.item.ex.loadKind];
 		} else {
-			total += c.item.sets * (setSeconds(c.target) + c.restS) + SETUP_S;
+			total += c.item.sets * (setSeconds(c.target) + c.restS) + SETUP_S[c.item.ex.loadKind];
 		}
 	});
 	const lastRest = cands.length ? cands[cands.length - 1].restS : 0;
-	return Math.max(0, total - lastRest);
+	const warm = cands.find((c) => isCompound(c.item.ex) && loaded(c.item.ex));
+	const warmup = warm ? WARMUP_SETS * (setSeconds(warm.target) * 0.6 + WARMUP_REST_S) : 0;
+	return Math.max(0, total - lastRest + Math.max(0, units - 1) * TRANSITION_S + warmup);
 }
 
 function pairUp(cands: readonly Candidate[], enabled: boolean): Map<number, number> {
@@ -134,14 +176,23 @@ function superseded(env: Env, ex: Exercise): boolean {
 
 export function planDetailed(
 	env: Env,
-	opts: { availableMin: number; readiness: Readiness | null; avoid?: readonly string[] }
+	opts: {
+		availableMin: number;
+		readiness: Readiness | null;
+		avoid?: readonly string[];
+		/** Slot of the week to plan; default: the next one after the last session. */
+		slot?: SlotId;
+	}
 ): PlanDetail {
 	const { port, j, now } = env;
 	const avail = clamp(opts.availableMin, 10, 120);
 	const readiness = opts.readiness;
 	const exp = env.experience;
 	const lastEvent = env.ctx.events.length ? env.ctx.events[env.ctx.events.length - 1].id : '';
-	const sessionId = 'S' + hash(now, lastEvent, avail, readiness, j.sessionIds.length);
+	const template = templateFor(env.profile.sessionsPerWeek);
+	const slot = opts.slot ?? nextSlots(env, 1)[0];
+	const inSlot = new Set<Muscle>(SLOT_MUSCLES[slot]);
+	const sessionId = 'S' + hash(now, lastEvent, avail, readiness, j.sessionIds.length, slot);
 	const recovery = env.recovery();
 	const fatigue = env.fatigue();
 	const dl = env.deload();
@@ -177,9 +228,12 @@ export function planDetailed(
 	const room: MuscleCount = zero();
 	const need: MuscleCount = zero();
 	for (const m of MUSCLES) {
-		room[m] = recovery[m] === 2 ? 0 : Math.max(0, hardCap[m] - week.done[m]);
+		// A muscle outside this slot waits for its own session of the week.
+		room[m] = recovery[m] === 2 || !inSlot.has(m) ? 0 : Math.max(0, hardCap[m] - week.done[m]);
 		const remaining = Math.max(0, Math.min(target[m], hardCap[m]) - week.done[m]);
-		need[m] = Math.min(room[m], Math.ceil(remaining / sessionsLeft));
+		// Spread over the sessions left that train this muscle (half of them in upper / lower).
+		const left = Math.max(1, Math.round(sessionsLeft * shareOf(template, m)));
+		need[m] = Math.min(room[m], Math.ceil(remaining / left));
 		// A deload week does not fill the time: each session keeps its share of the lowered weekly volume.
 		if (dl.active) room[m] = need[m];
 	}
@@ -216,6 +270,8 @@ export function planDetailed(
 		if (!ex.primary.length || ex.primary.some((m) => budget[m] < 1)) return -1;
 		let s = ex.primary.reduce((a, m) => a + Math.min(budget[m], 3), 0);
 		if (isCompound(ex)) s += 2 + 0.5 * ex.primary.length;
+		// The slot's patterns lean the choice, never against a declared dislike.
+		if (favours(slot, ex) && (aff.get(ex.id) ?? 0) >= 0) s += SLOT_FAVOUR_BONUS;
 		s += aff.get(ex.id) ?? 0;
 		const sess = j.exSessions(ex.id);
 		if (sess.length && now - sess[sess.length - 1].at < 21 * DAY_MS) s += 0.3;
@@ -290,6 +346,36 @@ export function planDetailed(
 		else used.add(ex.id);
 	}
 
+	// Hypertrophy: a few isolation exercises, kept when the session has to shrink.
+	const protectedIso = new Set<Candidate>();
+	if (env.profile.goal === 'hypertrophy') {
+		const quota = ISOLATION_QUOTA(avail);
+		for (const c of cands)
+			if (!isCompound(c.item.ex) && protectedIso.size < quota) protectedIso.add(c);
+		for (
+			let guard = 0;
+			guard < 20 && protectedIso.size < quota && cands.length < MAX_EXERCISES;
+			guard++
+		) {
+			let best: Exercise | null = null;
+			let bs = 0;
+			for (const ex of pool) {
+				if (isCompound(ex) || used.has(ex.id) || sameChain(ex)) continue;
+				const s = score(ex, room);
+				if (s > bs + 1e-9) {
+					bs = s;
+					best = ex;
+				}
+			}
+			if (!best) break;
+			const c = build(best, room, 3);
+			if (c) {
+				commit(c, best);
+				protectedIso.add(c);
+			} else used.add(best.id);
+		}
+	}
+
 	const speedy = avail <= 30;
 	const layout = () => {
 		const ordered = orderItems(
@@ -316,8 +402,10 @@ export function planDetailed(
 			reducible[0].item.sets--;
 			for (const m of reducible[0].item.ex.primary) room[m]++;
 		} else if (cands.length > 1) {
+			// Drop the least useful exercise; protected isolation goes last.
 			const iso = [...cands].sort(
 				(a, b) =>
+					Number(protectedIso.has(a)) - Number(protectedIso.has(b)) ||
 					Number(isCompound(a.item.ex)) - Number(isCompound(b.item.ex)) ||
 					b.item.order - a.item.order
 			)[0];
@@ -389,7 +477,6 @@ export function planDetailed(
 	}
 
 	// Build the plan.
-	const letter = j.sessionIds.length % 2 === 0 ? 'A' : 'B';
 	const suggestions: Suggestion[] = [];
 	const blocks: ExerciseBlock[] = [];
 	lay.list.forEach((c, i) => {
@@ -562,7 +649,7 @@ export function planDetailed(
 	return {
 		plan: {
 			sessionId,
-			name: `Corps entier ${letter}`,
+			name: SLOT_NAME[slot],
 			blocks,
 			estimatedMin: est,
 			checks

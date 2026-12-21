@@ -568,12 +568,14 @@ export class SessionController {
 		});
 	}
 
-	/** Patch the last set within 10 s of its validation. */
+	/** Patch the last set within 10 s of its validation, or for as long as its rest is open. */
 	async correct(patch: Partial<SetResult>, channel: SetChannel = 'tap'): Promise<boolean> {
 		const t = this.#now();
 		return this.#run(async () => {
 			const last = this.lastSet;
-			if (!last || t - last.at > CORRECT_WINDOW_MS) return false;
+			if (!last) return false;
+			const restOpen = this.phase === 'rest' && this.#rest?.afterSetEventId === last.eventId;
+			if (!restOpen && t - last.at > CORRECT_WINDOW_MS) return false;
 			await this.#append({
 				type: 'SetCorrected',
 				payload: { setEventId: last.eventId, patch, channel }

@@ -32,8 +32,8 @@ Ce qui ne s'applique pas : la dictée libre d'articles (MealPrep envoie le texte
 | 1 | Faut-il des commandes riches (« huit à vingt-deux kilos, réserve deux ») ? | **Non.** Chaque mot de plus ajoute des ambiguïtés et oblige à formuler en plein effort. À la maison, la charge change rarement pendant une série : elle se règle au doigt. |
 | 2 | Jusqu'où compter ? | **0 à 100.** Couvre pompes, abdominaux, squats au poids du corps. Au-delà, rare : correction au doigt. |
 | 3 | Quel mot pour finir ? | **« stop »** : une syllabe, consonnes nettes, n'est pas un nombre. Variantes acceptées : « stoppe », « stopper », « top » (transcription fréquente d'un « stop » tronqué), « fini ». « top » n'est utilisé nulle part ailleurs, donc sans risque. |
-| 4 | Quel mot pour commencer ? | **Aucun pour les reps** : le premier nombre démarre la série. **« go »** pour l'isométrique et pour terminer un repos (variantes « gaux », « goh »). |
-| 5 | Comment corriger ? | **« non » + nombre** après la série (« non, onze ») ; **« annule »** défait la dernière action (série validée → reprise ; pendant la série → compteur remis à zéro). |
+| 4 | Quel mot pour commencer ? | **Aucun pour les reps** : le premier nombre démarre la série. **« go »** pour l'isométrique et pour terminer un repos (variantes « gaux », « goh », « gow », « gau », « gô »). Un seul « go » pendant le repos termine le repos **et** démarre l'isométrique qui suit (« stop » termine seulement le repos). |
+| 5 | Comment corriger ? | **« non » + nombre** après la série, pendant tout le repos qui suit (« non, onze ») ; **« annule »** défait la dernière action (série validée → reprise ; pendant la série → compteur remis à zéro). |
 | 6 | Faut-il « réserve deux » à la voix ? | **Non.** « deux » serait ambigu avec une correction du total. La réserve reste au doigt et facultative ; le coach la déduit sinon. |
 | 7 | Faut-il « suivant », « répète », « pause » ? | **Non.** L'enchaînement est automatique ; ces mots ne retireraient aucun geste. |
 
@@ -87,9 +87,9 @@ Ce qui ne s'applique pas : la dictée libre d'articles (MealPrep envoie le texte
 
 | Mot | Variantes acceptées | Série (comptage) | Juste après la série (10 s) | Repos | Isométrique |
 |---|---|---|---|---|---|
-| Nombre 0–100 | mots, chiffres, chiffres collés ; faibles si attendus | Compteur (règles ci-dessous) | Corrige le total **seulement si précédé de « non »** (« non onze ») | Ignoré | Ignoré |
-| `stop` | stoppe, stopper, top, fini | Valide la série **si au moins une rep est comptée** ; à 0, ignoré (valider au tap ou à l'appui maintenu) | — | Termine le repos | Arrête le chrono |
-| `go` | gaux, goh | — | — | Termine le repos | Démarre (décompte 3-2-1) |
+| Nombre 0–100 | mots, chiffres, chiffres collés ; faibles si attendus | Compteur (règles ci-dessous) | Corrige le total **seulement si précédé de « non »** (« non onze ») | Idem, pendant tout le repos (jusqu'à la série suivante) | Ignoré |
+| `stop` | stoppe, stopper, top, fini | Valide la série **si au moins une rep est comptée** ; à 0, ignoré (valider au tap ou à l'appui maintenu) | Termine le repos | Termine le repos | Arrête le chrono |
+| `go` | gaux, goh, gow, gau, gô | — | Termine le repos ; si la suite est isométrique, démarre aussi le décompte (un seul « go ») | Idem | Démarre (décompte 3-2-1) |
 | `non` | — | — | Introduit une correction | — | — |
 | `annule` | annuler, efface | Remet le compteur à zéro | Annule la validation, retour à la série | — | Annule le maintien en cours |
 

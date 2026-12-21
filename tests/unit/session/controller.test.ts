@@ -185,7 +185,7 @@ describe('undo', () => {
 });
 
 describe('correct', () => {
-	it('patches within 10 s only', async () => {
+	it('patches the last set during its rest, past 10 s too', async () => {
 		const c = await started();
 		await c.validate();
 		advance(9000);
@@ -193,8 +193,22 @@ describe('correct', () => {
 		expect(c.setsDone[0].result.reps).toBe(11);
 		expect(c.setsDone[0].corrected).toBe(true);
 		advance(1001);
-		expect(await c.correct({ reps: 10 })).toBe(false);
-		expect(c.setsDone[0].result.reps).toBe(11);
+		expect(await c.correct({ reps: 10 })).toBe(true);
+		expect(c.setsDone[0].result.reps).toBe(10);
+	});
+
+	it('keeps accepting a correction for as long as the rest of that set is open', async () => {
+		const c = await started();
+		await c.validate();
+		advance(40_000);
+		expect(c.phase).toBe('rest');
+		expect(await c.correct({ reps: 9 }, 'voice_counted')).toBe(true);
+		expect(c.setsDone[0].result.reps).toBe(9);
+		// the next set starts: the 10 s rule applies again and the old set is out of reach
+		await c.skipRest();
+		advance(11_000);
+		expect(await c.correct({ reps: 8 }, 'voice_counted')).toBe(false);
+		expect(c.setsDone[0].result.reps).toBe(9);
 	});
 });
 

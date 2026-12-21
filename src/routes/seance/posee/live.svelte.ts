@@ -152,7 +152,7 @@ export class HandsFree {
 		if (!v) return 'off';
 		if (this.bridgeState.keyword) return 'keyword';
 		if (!v.available) return 'unavailable';
-		if (v.status === 'off') return 'off';
+		if (v.status === 'off' || v.restarting) return 'off';
 		if (this.#ctrl.phase === 'set' && this.bridgeState.numbers.length > 0) return 'heard';
 		return 'listening';
 	}

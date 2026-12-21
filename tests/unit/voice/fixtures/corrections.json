@@ -271,7 +271,7 @@
 		"count": 7
 	},
 	{
-		"name": "correction after 10 s is refused",
+		"name": "correction after 10 s still applies during the rest",
 		"phase": "set",
 		"phaseEnd": "rest",
 		"events": [
@@ -293,12 +293,16 @@
 			},
 			{
 				"type": "validate"
+			},
+			{
+				"type": "correct",
+				"n": 11
 			}
 		],
-		"count": 12
+		"count": 11
 	},
 	{
-		"name": "correction at 10000 ms is refused",
+		"name": "correction at 10000 ms still applies during the rest",
 		"phase": "set",
 		"phaseEnd": "rest",
 		"events": [
@@ -320,9 +324,13 @@
 			},
 			{
 				"type": "validate"
+			},
+			{
+				"type": "correct",
+				"n": 11
 			}
 		],
-		"count": 12
+		"count": 11
 	},
 	{
 		"name": "correction at 9900 ms is accepted",
@@ -385,7 +393,7 @@
 		"count": 11
 	},
 	{
-		"name": "late correction measured from validation time",
+		"name": "late correction still applies during the rest",
 		"phase": "set",
 		"events": [
 			{
@@ -406,9 +414,14 @@
 			},
 			{
 				"type": "validate"
+			},
+			{
+				"type": "correct",
+				"n": 11
 			}
 		],
-		"count": 12
+		"count": 11,
+		"phaseEnd": "rest"
 	},
 	{
 		"name": "annule in correction window undoes",
@@ -760,9 +773,9 @@
 		"count": 11
 	},
 	{
-		"name": "stop inside the correction window is ignored",
+		"name": "stop inside the correction window ends the rest",
 		"phase": "set",
-		"phaseEnd": "correction",
+		"phaseEnd": "idle",
 		"events": [
 			{
 				"text": "douze stop",
@@ -782,6 +795,9 @@
 			},
 			{
 				"type": "validate"
+			},
+			{
+				"type": "skip_rest"
 			}
 		],
 		"count": 12
@@ -933,5 +949,76 @@
 			}
 		],
 		"count": 2
+	},
+	{
+		"name": "go inside the correction window ends the rest and chains the hold",
+		"phase": "set",
+		"phaseEnd": "idle",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "go",
+				"final": true,
+				"t": 2000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			},
+			{
+				"type": "skip_rest",
+				"start": true
+			}
+		],
+		"count": 12
+	},
+	{
+		"name": "non N works late in the rest, then go starts",
+		"phase": "set",
+		"events": [
+			{
+				"text": "douze stop",
+				"final": true,
+				"t": 0
+			},
+			{
+				"text": "non onze",
+				"final": true,
+				"t": 40000
+			},
+			{
+				"text": "go",
+				"final": true,
+				"t": 45000
+			}
+		],
+		"intents": [
+			{
+				"type": "announce_total",
+				"n": 12
+			},
+			{
+				"type": "validate"
+			},
+			{
+				"type": "correct",
+				"n": 11
+			},
+			{
+				"type": "skip_rest",
+				"start": true
+			}
+		],
+		"count": 11,
+		"phaseEnd": "idle"
 	}
 ]
