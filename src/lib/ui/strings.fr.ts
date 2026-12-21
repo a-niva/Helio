@@ -43,9 +43,20 @@ export const STR = {
 		startEarly: 'Démarrer maintenant',
 		hint: 'Dis «\u00a0un\u00a0» ou «\u00a0go\u00a0» pour démarrer.',
 		saved: 'Série enregistrée',
+		line: 'Série {set} · {result}',
+		undo: 'Annuler',
+		fix: 'Corriger',
 		startNow: 'Démarrer la série'
 	},
-	'L-11': 'Il t’en restait combien\u00a0?',
+	'L-11': {
+		text: 'Il t’en restait combien\u00a0?',
+		opt: 'facultatif',
+		0: 'à fond',
+		1: 'une de plus',
+		2: 'deux de plus',
+		3: 'trois de plus',
+		4: 'facile'
+	},
 	'L-12': 'Voix coupée\u00a0: maintiens l’écran pour valider.',
 	'L-13': 'Voix revenue.',
 	'L-14': {

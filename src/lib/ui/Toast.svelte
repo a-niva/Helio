@@ -34,13 +34,12 @@
 
 	/**
 	 * UI-HIERARCHIE.md R6: never over the screen's actions. Unless the screen reserved a band
-	 * (--toast-at, the session), sit just above the lowest dock / tab bar, else near the bottom.
+	 * (the session has its own NoticeLine), sit just above the lowest dock / tab bar, else near the bottom.
 	 */
 	function clearDock(node: HTMLElement) {
 		if (contained || variant !== 'default') return;
-		// The session reserves its own band (NoticeSlot sets --toast-at, maybe after this mounts).
+		// The session shows its notices in a NoticeLine, so a toast there is only the bilan's fallback.
 		if (node.closest('.seance')) return;
-		if (getComputedStyle(node).getPropertyValue('--toast-at').trim()) return;
 		const docks = document.querySelectorAll<HTMLElement>('.dock, nav.tabs, [data-dock]');
 		let top = Infinity;
 		for (const d of docks) {
@@ -85,8 +84,7 @@
 		width: fit-content;
 		max-width: 400px;
 		margin-inline: auto;
-		/* In the band reserved above the dock (--toast-at, set by the screen) or at the default height */
-		bottom: var(--toast-at, calc(var(--toast-bottom) + env(safe-area-inset-bottom, 0px)));
+		bottom: calc(var(--toast-bottom) + env(safe-area-inset-bottom, 0px));
 		min-height: var(--hit-session);
 		background: var(--slab-2);
 		color: var(--bone);

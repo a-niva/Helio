@@ -4,6 +4,7 @@
 	import { VT_NAMES } from '$lib/ui/motion';
 	import { STR, fmt } from '$lib/ui/strings.fr';
 	import { formatPlanned, getSessionController } from '$lib/session';
+	import NoticeLine from '../NoticeLine.svelte';
 	import SessionHeader from '../SessionHeader.svelte';
 	import VoiceBanner from './VoiceBanner.svelte';
 	import VoiceFooter from './VoiceFooter.svelte';
@@ -106,8 +107,7 @@
 				{/snippet}
 			</PosedLayout>
 		</HoldToConfirm>
-		<!-- the posed undo banner is glued to the bottom edge: the voice footer sits above it -->
-		<div class="slot" class:on={!!ctrl.notice} aria-hidden="true" data-testid="rest-slot"></div>
+		<NoticeLine posed persist />
 	</div>
 {/if}
 
@@ -123,19 +123,6 @@
 	/* The layout lets the hourglass show through; it paints after it in DOM order. */
 	.fill > :global(.hold) {
 		position: relative;
-	}
-	.slot {
-		flex: none;
-		height: 0;
-		transition: height var(--d-3) var(--e-out);
-	}
-	.slot.on {
-		height: 88px;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.slot {
-			transition: none;
-		}
 	}
 	.rule {
 		position: relative;

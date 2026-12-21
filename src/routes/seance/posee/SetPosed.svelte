@@ -13,7 +13,7 @@
 	import { STR } from '$lib/ui/strings.fr';
 	import { getSessionController } from '$lib/session';
 	import SessionHeader from '../SessionHeader.svelte';
-	import NoticeSlot from '../NoticeSlot.svelte';
+	import NoticeLine from '../NoticeLine.svelte';
 	import VoiceBanner from './VoiceBanner.svelte';
 	import VoiceFooter from './VoiceFooter.svelte';
 	import { getHandsFree } from './live.svelte';
@@ -160,8 +160,7 @@
 			</PosedLayout>
 			{#if asleep}<div class="veil" data-testid="posed-veil" aria-hidden="true"></div>{/if}
 		</HoldToConfirm>
-		<!-- the posed undo banner is glued to the bottom edge: the foot sits above it -->
-		<NoticeSlot posed />
+		<NoticeLine posed />
 	</div>
 {/if}
 

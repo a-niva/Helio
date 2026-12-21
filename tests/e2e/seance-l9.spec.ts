@@ -103,12 +103,12 @@ test('9-2 à 9-5 appui maintenu : verrou de 1,5 s, 200 ms, 300 ms, et ±', async
 	await expect(zone(page)).toBeVisible();
 	expect(await journal(page, 'SetLogged')).toHaveLength(0);
 
-	// 9-4 : 300 ms valident ; bandeau posé de 88 px
+	// 9-4 : 300 ms valident ; ligne posée de 64 px
 	await holdPress(page, zone(page), { ms: 350, clock: true });
 	await expect(page.getByTestId('rest-posed')).toBeVisible();
-	const box = await page.getByTestId('toast').boundingBox();
-	expect(Math.round(box!.height)).toBe(88);
-	await expect(page.getByTestId('toast')).toContainText(STR.REST.saved);
+	const box = await page.getByTestId('notice-line').boundingBox();
+	expect(Math.round(box!.height)).toBe(64);
+	await expect(page.getByTestId('notice-line')).toContainText(/Série 1/);
 	expect((await journal(page, 'SetLogged'))[0].payload.result).toMatchObject({ reps: 13 });
 });
 

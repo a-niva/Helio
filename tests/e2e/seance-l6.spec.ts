@@ -45,10 +45,10 @@ test('6-2 et 6-3 validation puis annulation', async ({ page }) => {
 	await startCompact(page);
 	await done(page).click();
 	await expect(page.getByTestId('rest-hand')).toBeVisible();
-	await expect(page.getByTestId('toast')).toContainText(STR.REST.saved);
+	await expect(page.getByTestId('notice-line')).toContainText(/Série 1/);
 	expect(await journal(page, 'SetLogged')).toHaveLength(1);
 	await progress(page, 0, 3, 1);
-	await page.getByTestId('toast-undo').click();
+	await page.getByTestId('notice-undo').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
 	await progress(page, 0, 3, 1);
 	await expect(page.getByTestId('counter')).toContainText('12');
@@ -63,7 +63,7 @@ test('V0-3 l’avancement compte les exercices terminés, annulation comprise', 
 		page.getByTestId('transition-screen').or(page.getByTestId('rest-hand'))
 	).toBeVisible();
 	await progress(page, 1, 3, 2);
-	await page.getByTestId('toast-undo').click();
+	await page.getByTestId('notice-undo').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
 	await progress(page, 0, 3, 1);
 });
@@ -72,11 +72,18 @@ test('6-4 corriger depuis le repos pendant 10 s', async ({ page }) => {
 	await page.clock.install({ time: new Date('2026-12-15T18:00:00') });
 	await startCompact(page);
 	await done(page).click();
-	await page.getByTestId('rest-fix-plus').click();
-	await page.getByTestId('rest-fix-plus').click();
-	await expect(page.getByTestId('rest-fix-value')).toContainText('14');
-	await page.clock.runFor(11_000);
-	await expect(page.getByTestId('rest-fix')).toHaveCount(0);
+	// within 5 s the action is « Annuler »; after that « Corriger » opens the correction sheet
+	await expect(page.getByTestId('notice-undo')).toBeVisible();
+	await page.clock.runFor(6000);
+	await expect(page.getByTestId('notice-undo')).toHaveCount(0);
+	await page.getByTestId('notice-fix').click();
+	await page.getByRole('button', { name: 'Plus une répétition' }).click();
+	await page.getByRole('button', { name: 'Plus une répétition' }).click();
+	await page.keyboard.press('Escape');
+	await expect(page.getByTestId('notice-line')).toContainText('14');
+	await page.clock.runFor(6000);
+	await expect(page.getByTestId('notice-fix')).toHaveCount(0);
+	await expect(page.getByTestId('notice-line')).toContainText(/Série 1/);
 	expect(await journal(page, 'SetCorrected')).toHaveLength(2);
 });
 
@@ -111,7 +118,7 @@ test('6-7 transition entre exercices', async ({ page }) => {
 	expect(total).toMatch(/^\d:\d\d$/);
 });
 
-test('S23 tient en 360 × 780 : la réserve reste au-dessus du bandeau d’annulation', async ({
+test('S23 tient en 360 × 780 : la réserve reste sous la ligne de confirmation', async ({
 	page
 }) => {
 	await page.setViewportSize({ width: 360, height: 780 });
@@ -121,14 +128,13 @@ test('S23 tient en 360 × 780 : la réserve reste au-dessus du bandeau d’annul
 	await doSet(page, { keepRest: true });
 	const s = page.getByTestId('transition-screen');
 	await expect(s).toBeVisible();
-	await expect(page.getByTestId('toast')).toBeVisible();
-	// one read of both boxes: the banner lives 5 s
-	const { chipsBottom, bannerTop } = await page.evaluate(() => {
+	await expect(page.getByTestId('notice-line')).toContainText(/Série 3/);
+	const { chipsTop, lineBottom } = await page.evaluate(() => {
 		const q = (id: string) =>
 			document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
-		return { chipsBottom: q('rir-chips').bottom, bannerTop: q('toast').top };
+		return { chipsTop: q('rir-chips').top, lineBottom: q('notice-line').bottom };
 	});
-	expect(chipsBottom).toBeLessThanOrEqual(bannerTop);
+	expect(lineBottom).toBeLessThanOrEqual(chipsTop);
 	// nothing scrolls inside the grid at this size, and the take line is still there
 	expect(await s.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
 	await expect(s.getByTestId('next-take')).toContainText('Prends');
@@ -152,10 +158,10 @@ test('6-8 et 6-9 pause, chrono gelé, abandon annulé', async ({ page }) => {
 
 	// A quick tap does not abandon: the button must be held.
 	await page.getByTestId('pause-abandon').click();
-	await expect(page.getByTestId('toast')).toHaveCount(0);
+	await expect(page.getByTestId('notice-line')).not.toContainText(STR['L-17'].text);
 	await page.getByTestId('pause-abandon').press('Enter');
-	await expect(page.getByTestId('toast')).toContainText(STR['L-17'].text);
-	await page.getByTestId('toast-undo').click();
+	await expect(page.getByTestId('notice-line')).toContainText(STR['L-17'].text);
+	await page.getByTestId('notice-undo').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
 	await progress(page, 0, 3, 1);
 	await page.clock.runFor(8000);
@@ -353,7 +359,7 @@ test('R2-4 le toast de série ne reste pas affiché sur le bilan', async ({ page
 	await expect(page.getByTestId('toast')).toHaveCount(0);
 });
 
-test('R2-9 cibles tactiles de 56 px en séance (Pause, Pourquoi ?, ±)', async ({ page }) => {
+test('R2-9 cibles tactiles de 56 px en séance (Pause, Pourquoi ?, Annuler)', async ({ page }) => {
 	await startCompact(page);
 	const size = async (id: string) =>
 		page
@@ -367,8 +373,7 @@ test('R2-9 cibles tactiles de 56 px en séance (Pause, Pourquoi ?, ±)', async (
 	expect(await size('coach-why')).toBeGreaterThanOrEqual(56);
 	await done(page).click();
 	await expect(page.getByTestId('rest-hand')).toBeVisible();
-	expect(await size('rest-fix-minus')).toBeGreaterThanOrEqual(56);
-	expect(await size('rest-fix-plus')).toBeGreaterThanOrEqual(56);
+	expect(await size('notice-undo')).toBeGreaterThanOrEqual(56);
 });
 
 test('pendant la séance, la feuille « pourquoi » n’a pas de lien vers le journal', async ({
