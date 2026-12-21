@@ -33,8 +33,12 @@ Options -Indexes
 <IfModule mod_rewrite.c>
 	RewriteEngine On
 	RewriteBase /helio/
-	# SPA fallback: unknown paths get the app shell.
+	# SPA fallback: unknown routes get the app shell. A missing file (path with an extension, or under
+	# _app/icons/models) gets a real 404 instead: a service worker installing mid-upload must fail, not
+	# precache the HTML shell as a JS chunk (black screen after "Mettre à jour").
 	RewriteCond %{REQUEST_FILENAME} !-f
 	RewriteCond %{REQUEST_FILENAME} !-d
+	RewriteCond %{REQUEST_URI} !^/helio/(_app|icons|models)/
+	RewriteCond %{REQUEST_URI} !\.[A-Za-z0-9]+$
 	RewriteRule . /helio/index.html [L]
 </IfModule>
