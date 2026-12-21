@@ -46,9 +46,6 @@ const SETUP_S: Record<Exercise['loadKind'], number> = {
 	bodyweight: 20,
 	bodyweight_plus: 30
 };
-/** Ramp-up sets before the first loaded compound (≈ 2 light sets of the working reps). */
-const WARMUP_SETS = 2;
-const WARMUP_REST_S = 45;
 /** Isolation slots kept for hypertrophy (arms, shoulders, legs are under-served by compounds). */
 const ISOLATION_QUOTA = (avail: number) => (avail >= 40 ? 2 : 1);
 
@@ -99,9 +96,6 @@ function setSeconds(t: Target): number {
 	return t.exercise.unilateral ? 2 * one + 5 : one;
 }
 
-const loaded = (ex: Exercise) =>
-	ex.loadKind === 'barbell' || ex.loadKind === 'dumbbell_pair' || ex.loadKind === 'dumbbell_single';
-
 interface Candidate {
 	item: Item;
 	target: Target;
@@ -110,8 +104,8 @@ interface Candidate {
 
 /**
  * Session length as lived: work (both sides when unilateral), rest between sets, the longer rest
- * between two exercises, setting up each exercise (plates take longest), and the ramp-up sets of
- * the first loaded compound. No rest after the last set.
+ * between two exercises, and setting up each exercise (plates take longest). No rest after the last
+ * set.
  */
 function estimateSeconds(cands: readonly Candidate[], pairs: Map<number, number>): number {
 	let total = 0;
@@ -134,9 +128,7 @@ function estimateSeconds(cands: readonly Candidate[], pairs: Map<number, number>
 		}
 	});
 	const lastRest = cands.length ? cands[cands.length - 1].restS : 0;
-	const warm = cands.find((c) => isCompound(c.item.ex) && loaded(c.item.ex));
-	const warmup = warm ? WARMUP_SETS * (setSeconds(warm.target) * 0.6 + WARMUP_REST_S) : 0;
-	return Math.max(0, total - lastRest + Math.max(0, units - 1) * TRANSITION_S + warmup);
+	return Math.max(0, total - lastRest + Math.max(0, units - 1) * TRANSITION_S);
 }
 
 function pairUp(cands: readonly Candidate[], enabled: boolean): Map<number, number> {
