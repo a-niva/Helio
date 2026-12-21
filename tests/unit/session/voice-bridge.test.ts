@@ -290,7 +290,7 @@ describe('stop and the correction window', () => {
 		expect(r.session.calls.some((c) => c.startsWith('skipRest'))).toBe(false);
 	});
 
-	it('a correction after 10 s is ignored', () => {
+	it('"non N" still corrects the last set after 10 s, for the whole rest', () => {
 		const r = rig();
 		r.bridge.sync();
 		r.say('un deux trois', true);
@@ -301,7 +301,10 @@ describe('stop and the correction window', () => {
 		r.bridge.sync();
 		expect(r.phases.at(-1)).toBe('rest');
 		r.say('non onze', true);
-		expect(r.session.calls.filter((c) => c.startsWith('correct'))).toEqual([]);
+		expect(r.session.calls.filter((c) => c.startsWith('correct'))).toEqual([
+			'correct 11 voice_counted'
+		]);
+		expect(r.session.calls.some((c) => c.startsWith('skipRest'))).toBe(false);
 	});
 
 	it('a number without "non" is not a correction', () => {
@@ -436,6 +439,57 @@ describe('rest', () => {
 });
 
 describe('isometric', () => {
+	function restBeforeHold() {
+		const r = rig();
+		r.session.phase = 'rest';
+		r.session.lastSet = {
+			eventId: 'e1',
+			blockId: 'b1',
+			setIndex: 1,
+			result: { mode: 'isometric', reps: 0 }
+		};
+		r.session.skipRest = async () => {
+			r.session.calls.push('skipRest');
+			r.session.phase = 'hold_ready';
+			return true;
+		};
+		r.bridge.sync();
+		return r;
+	}
+
+	it('a single "go" during the rest ends it and starts the hold', async () => {
+		const r = restBeforeHold();
+		r.say('go', true);
+		await vi.waitFor(() => expect(r.session.calls).toEqual(['skipRest', 'startHold']));
+	});
+
+	it('"stop" during the rest only ends it', async () => {
+		const r = restBeforeHold();
+		r.say('stop', true);
+		await vi.waitFor(() => expect(r.session.calls).toEqual(['skipRest']));
+		await Promise.resolve();
+		expect(r.session.calls).toEqual(['skipRest']);
+	});
+
+	it('"go" does not chain the hold while the sides switch', async () => {
+		const r = restBeforeHold();
+		r.session.sideSwitching = true;
+		r.say('go', true);
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(r.session.calls).not.toContain('startHold');
+	});
+
+	it('"go" before a normal set does not start a hold', async () => {
+		const r = rig();
+		r.session.phase = 'rest';
+		r.bridge.sync();
+		r.say('go', true);
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(r.session.calls).toEqual(['skipRest']);
+	});
+
 	it('"go" starts, "stop" stops, and "stop" during the countdown cancels it', () => {
 		const r = rig();
 		r.session.phase = 'hold_ready';

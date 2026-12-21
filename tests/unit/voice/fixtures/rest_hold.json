@@ -29,7 +29,8 @@
 		],
 		"intents": [
 			{
-				"type": "skip_rest"
+				"type": "skip_rest",
+				"start": true
 			}
 		],
 		"count": 0
@@ -309,5 +310,62 @@
 			}
 		],
 		"count": 0
+	},
+	{
+		"name": "rest: stop only ends the rest (no hold chain)",
+		"phase": "rest",
+		"phaseEnd": "idle",
+		"events": [
+			{
+				"text": "stop",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "skip_rest"
+			}
+		],
+		"count": 0
+	},
+	{
+		"name": "rest: non N after the set corrects",
+		"phase": "rest",
+		"phaseEnd": "rest",
+		"events": [
+			{
+				"text": "non onze",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "correct",
+				"n": 11
+			}
+		],
+		"count": 11
+	},
+	{
+		"name": "rest: non un is a correction even when the start window is open",
+		"phase": "rest",
+		"phaseEnd": "rest",
+		"restStart": true,
+		"events": [
+			{
+				"text": "non un",
+				"final": true,
+				"t": 0
+			}
+		],
+		"intents": [
+			{
+				"type": "correct",
+				"n": 1
+			}
+		],
+		"count": 1
 	}
 ]

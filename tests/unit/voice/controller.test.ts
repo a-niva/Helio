@@ -181,7 +181,7 @@ describe('controller behaviour', () => {
 
 	it('pauses after 3 minutes without speech outside a set, resumes on the next set', async () => {
 		const s = await setup();
-		s.c.setPhase('rest');
+		s.c.setPhase('idle');
 		s.advance(179_000);
 		s.c.tick();
 		expect(s.c.paused).toBe(false);
@@ -195,6 +195,75 @@ describe('controller behaviour', () => {
 		expect(s.c.status).toBe('listening');
 		s.engine.emit('un', false);
 		expect(s.intents).toHaveLength(1);
+	});
+
+	it.each(['rest', 'correction', 'hold_ready'] as const)(
+		'never pauses for lack of speech in %s',
+		async (phase) => {
+			const s = await setup();
+			s.c.setPhase(phase);
+			s.advance(600_000);
+			s.c.tick();
+			expect(s.c.paused).toBe(false);
+			expect(s.c.status).toBe('listening');
+		}
+	);
+
+	it('resumes when a rest starts after an idle pause', async () => {
+		const s = await setup();
+		s.c.setPhase('idle');
+		s.advance(200_000);
+		s.c.tick();
+		expect(s.c.paused).toBe(true);
+		s.c.setPhase('rest');
+		expect(s.c.paused).toBe(false);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(s.c.status).toBe('listening');
+	});
+
+	it('hears « go » right after the end-of-rest announcement (no contamination left)', async () => {
+		const s = await setup();
+		s.c.setPhase('rest');
+		s.speaker.set(true);
+		s.engine.emit('allez', false); // partial heard while the announcement plays
+		s.advance(1500);
+		s.speaker.set(false);
+		s.advance(301); // past the 300 ms tail
+		s.engine.emit('go', false);
+		expect(s.intents).toEqual([{ type: 'skip_rest', start: true }]);
+	});
+
+	it('does not process words heard in the 300 ms tail before « go »', async () => {
+		const s = await setup();
+		s.c.setPhase('rest');
+		s.speaker.set(true);
+		s.engine.emit('allez', false);
+		s.speaker.set(false);
+		s.advance(100);
+		s.engine.emit('go', false);
+		expect(s.intents).toEqual([]);
+	});
+
+	it('exposes `restarting` while the engine restarts, so the mic does not claim to listen', async () => {
+		const listeners = new Map<string, () => void>();
+		vi.stubGlobal('document', {
+			visibilityState: 'visible',
+			addEventListener: (n: string, f: () => void) => listeners.set(n, f),
+			removeEventListener: (n: string) => listeners.delete(n)
+		});
+		try {
+			const s = await setup();
+			let release: () => void = () => {};
+			vi.spyOn(s.engine, 'start').mockImplementation(() => new Promise<void>((r) => (release = r)));
+			listeners.get('visibilitychange')?.();
+			expect(s.c.restarting).toBe(true);
+			release();
+			await vi.advanceTimersByTimeAsync(0);
+			expect(s.c.restarting).toBe(false);
+			s.c.stop();
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 
 	it('does not pause during a set', async () => {
@@ -256,6 +325,7 @@ describe('controller behaviour', () => {
 			await vi.advanceTimersByTimeAsync(0);
 			expect(s.c.restarts).toBe(1);
 			expect(s.c.status).toBe('listening');
+			expect(s.c.restarting).toBe(false);
 			s.c.setPhase('set');
 			s.engine.emit('un', false);
 			expect(s.intents).toHaveLength(1);

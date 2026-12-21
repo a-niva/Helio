@@ -116,7 +116,8 @@
 		],
 		"intents": [
 			{
-				"type": "skip_rest"
+				"type": "skip_rest",
+				"start": true
 			}
 		],
 		"count": 0

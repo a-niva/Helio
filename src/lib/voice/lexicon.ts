@@ -91,7 +91,7 @@ export function numberForms(n: number): string[] {
 
 const KEYWORDS: Record<Keyword, string[]> = {
 	stop: ['stop', 'stoppe', 'stopper', 'top', 'fini'],
-	go: ['go', 'gaux', 'goh'],
+	go: ['go', 'gaux', 'goh', 'gow', 'gau', 'gô'],
 	no: ['non'],
 	undo: ['annule', 'annuler', 'efface']
 };

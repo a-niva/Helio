@@ -423,9 +423,13 @@
 				"t": 0
 			}
 		],
-		"intents": [],
+		"intents": [
+			{
+				"type": "skip_rest"
+			}
+		],
 		"count": 0,
-		"phaseEnd": "correction",
-		"note": "Pilot decision 2026-12: ambient-noise guard (stop needs count >= 1; correction needs non)."
+		"phaseEnd": "idle",
+		"note": "Pilot decision 2026-12: stop/top/go end the rest in the correction window too; correction still needs non."
 	}
 ]
