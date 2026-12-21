@@ -24,4 +24,15 @@ describe('RirPills', () => {
 		await fireEvent.click(screen.getByRole('radio', { name: 'Réserve 4+' }));
 		expect(onchange).toHaveBeenLastCalledWith(4);
 	});
+
+	it('draws the battery level and words only the chosen option', async () => {
+		render(RirPills, { value: 1 });
+		const levels = screen.getAllByTestId('reserve-gauge').map((g) => g.getAttribute('data-level'));
+		expect(levels).toEqual(['0', '1', '2', '3', '4']);
+		expect(screen.getByTestId('rir-hint').textContent).toBe('une de plus');
+		await fireEvent.click(screen.getByRole('radio', { name: 'Réserve 4+' }));
+		expect(screen.getByTestId('rir-hint').textContent).toBe('facile');
+		await fireEvent.click(screen.getByRole('radio', { name: 'Réserve 4+' }));
+		expect(screen.getByTestId('rir-hint').textContent).toBe('');
+	});
 });
