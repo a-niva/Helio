@@ -159,14 +159,14 @@ Deux demi-séries : `CÔTÉ GAUCHE` puis `CÔTÉ DROIT` (`--t-ctx`, L-20). « S�
 ## S07 — Repos, en main
 
 **Contenu, dans cet ordre :** ligne « Série 3 · 12 reps » avec `±` 48 px (correction pendant 10 s, ensuite depuis S10 ou S17) ; anneau de repos (`RestRing`), temps restant, « sur 1:30 · appris » ; « Ensuite · série 4 : × 14 » ; L-09 pendant 10 s ; réserve (L-11, pastilles 0 · 1 · 2 · 3 · 4+, facultatives ; la valeur proposée est en contour `--coach`, pleine seulement après tap) ; carte Chargement repliée sur une ligne (S08) ; dock `−15 s` · `+30 s` · **Passer** (plein `--bone`).
-**Interactions :** **Voix** — « non » + nombre dans les 10 s corrige le total ; « stop » ou « go » passe le repos. **Auto** — sons à 10 s et à 0, double vibration, voile bref, annonce de la série suivante, puis S04 ou S05.
+**Interactions :** **Voix** — « non » + nombre corrige le total pendant tout le repos ; « stop » ou « go » passe le repos (« go » démarre aussi l'isométrique qui suit). **Auto** — sons à 10 s et à 0, double vibration, voile bref, annonce de la série suivante, puis S04 ou S05.
 **États :** *repos dépassé* : `+1:12` en `--dust`, anneau plein `--line`, aucune alerte de plus.
 **Critères :** fin de repos à ±1 s ; l'annonce ne dépasse pas 3 s.
 
 ## S07P — Repos, posé
 
 **Contenu (`PosedLayout`) :** en haut, exercice et prochaine série (`3/4`) ; au centre, temps restant `--t-giant`, « Ensuite × 14 · sur 1:30 », L-09 pendant 10 s ; en bas, anneau vocal + L-10 ; anneau de repos en trait de 8 px sur le bord de l'écran (`--ok` dans les 10 dernières secondes).
-**Interactions :** « go » ou « stop » passe le repos ; appui maintenu = passer ; « non » + nombre corrige ; reprendre le téléphone → S07.
+**Interactions :** « go » ou « stop » passe le repos (« go » démarre aussi l'isométrique qui suit) ; appui maintenu = passer ; « non » + nombre corrige pendant tout le repos ; reprendre le téléphone → S07.
 
 ## S08 — Chargement
 
