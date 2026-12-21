@@ -7,3 +7,5 @@ playwright-report
 static/models/
 .env*
 refonte/captures/
+
+.claude/worktrees/
