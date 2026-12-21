@@ -325,8 +325,13 @@ describe('ordering and safety signals', () => {
 				}
 			]
 		};
-		const normal = engine.planSession(ctx, { availableMin: 60, readiness: null });
-		const light = engine.planSession(accepted, { availableMin: 60, readiness: null });
+		// Plan inside the deload week (a signal mid-week moves it to the next week).
+		const at = Math.max(ctx.now, weekStart + 3_600_000);
+		const normal = engine.planSession({ ...ctx, now: at }, { availableMin: 60, readiness: null });
+		const light = engine.planSession(
+			{ ...accepted, now: at },
+			{ availableMin: 60, readiness: null }
+		);
 		const sets = (p: typeof normal) => p.blocks.reduce((a, b) => a + b.sets.length, 0);
 		expect(sets(light)).toBeLessThan(sets(normal));
 		expect(light.checks.some((c) => c.includes('allègement'))).toBe(true);
