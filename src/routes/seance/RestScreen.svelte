@@ -4,11 +4,11 @@
 	import { VT_NAMES } from '$lib/ui/motion';
 	import { formatDuration } from '$lib/ui/format';
 	import { STR } from '$lib/ui/strings.fr';
-	import type { SetResultExt } from '$lib/domain/ext-l6';
 	import { formatPlanned, getSessionController, loadingAdvice } from '$lib/session';
 	import type { PickRow } from '$lib/coach-view';
 	import ExercisePicker from './ExercisePicker.svelte';
 	import LoadingPanel from './LoadingPanel.svelte';
+	import NoticeLine from './NoticeLine.svelte';
 	import SessionHeader from './SessionHeader.svelte';
 	import TransitionScreen from './TransitionScreen.svelte';
 	import RestPosed from './posee/RestPosed.svelte';
@@ -33,9 +33,6 @@
 	}
 	const last = $derived(ctrl.lastSet);
 	const equipment = $derived(ctrl.equipment);
-	const iso = $derived(last?.result.mode === 'isometric');
-	const twoSides = $derived(!!(last?.result as SetResultExt | undefined)?.sides);
-	const canFix = $derived(ctrl.canCorrect && !!last && !twoSides);
 	const lastPlanned = $derived(
 		ctrl.session?.blocks.find((b) => b.block.blockId === last?.blockId)?.block.sets[
 			last?.setIndex ?? 0
@@ -79,13 +76,6 @@
 			? nextChange(cur.block.sets[cur.setIndex], cur.planned, equipment)
 			: null
 	);
-
-	function fix(delta: number) {
-		if (!last) return;
-		void (iso
-			? ctrl.correct({ holdS: Math.max(0, (last.result.holdS ?? 0) + delta) })
-			: ctrl.correct({ reps: Math.max(0, (last.result.reps ?? 0) + delta) }));
-	}
 </script>
 
 {#if (cur || freePending) && hf.posed}
@@ -96,37 +86,8 @@
 		<SessionHeader />
 		<div class="rs-rule" class:rs-rule-on={atZero} data-testid="rest-rule" aria-hidden="true"></div>
 		<div class="scroll rs-body" data-testid={ctrl.inTransition ? 'transition-screen' : 'rest-hand'}>
-			<!-- 1. Correction of the set just logged -->
-			{#if canFix && last}
-				<div class="rs-fix" data-testid="rest-fix">
-					<span class="rs-grow">
-						Série {last.setIndex + 1} ·
-						<b data-testid="rest-fix-value">
-							{iso ? `${last.result.holdS ?? 0}\u00a0s` : `${last.result.reps ?? 0}\u00a0reps`}
-						</b>
-					</span>
-					<button
-						type="button"
-						class="rs-sq"
-						data-testid="rest-fix-minus"
-						aria-label={iso ? 'Moins une seconde' : 'Moins une répétition'}
-						onclick={() => fix(-1)}
-					>
-						<Icon name="minus" />
-					</button>
-					<button
-						type="button"
-						class="rs-sq"
-						data-testid="rest-fix-plus"
-						aria-label={iso ? 'Plus une seconde' : 'Plus une répétition'}
-						onclick={() => fix(1)}
-					>
-						<Icon name="plus" />
-					</button>
-				</div>
-			{:else}
-				<div class="rs-fix" aria-hidden="true"></div>
-			{/if}
+			<!-- 1. What was just logged: a fixed line, present for the whole rest -->
+			<NoticeLine persist />
 
 			<!-- 2. Giant timer on its ghost segments, in the top third -->
 			<div class="rs-clock">
@@ -210,7 +171,7 @@
 
 			<!-- 4. Reserve -->
 			{#if showRir}
-				<p class="rs-q">{STR['L-11']} <span class="rs-opt">· facultatif</span></p>
+				<p class="rs-q">{STR['L-11'].text} <span class="rs-opt">· {STR['L-11'].opt}</span></p>
 				<div class="rs-rir">
 					<RirPills
 						value={last?.result.rir ?? null}
@@ -234,10 +195,7 @@
 			{/if}
 		</div>
 
-		<!-- 6. The band of the undo banner (fixed at --toast-bottom): reserved, never covered content -->
-		<div class="rs-slot" class:on={!!ctrl.notice} aria-hidden="true"></div>
-
-		<!-- 7. Dock: one action, outlined, yellow once the planned time is reached -->
+		<!-- 6. Dock: one action, outlined, yellow once the planned time is reached -->
 		<div class="dock rs-dock">
 			<Button
 				variant={atZero ? 'primary' : 'ghost'}
@@ -271,29 +229,6 @@
 		display: flex;
 		flex-direction: column;
 		container-type: inline-size;
-	}
-	.rs-fix {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: var(--hit-session);
-		margin-top: var(--s-2);
-		font: var(--t-small);
-	}
-	.rs-grow {
-		flex: 1;
-	}
-	.rs-sq {
-		width: var(--hit-session);
-		height: var(--hit-session);
-		display: grid;
-		place-items: center;
-		border: var(--b-2) solid var(--line);
-		border-radius: var(--r-1);
-	}
-	.rs-sq:focus-visible {
-		outline: 3px solid var(--coach);
-		outline-offset: 2px;
 	}
 	.rs-clock {
 		display: flex;
@@ -444,20 +379,6 @@
 		margin-top: var(--s-5);
 		padding-top: var(--s-3);
 		border-top: var(--b-1) solid var(--line);
-	}
-	/* toast top (--toast-bottom + its 56 px) minus the dock (s-3 + 56 px + s-5) */
-	.rs-slot {
-		flex: none;
-		height: 0;
-		transition: height var(--d-3) var(--e-out);
-	}
-	.rs-slot.on {
-		height: calc(var(--toast-bottom) - var(--s-3) - var(--s-5));
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.rs-slot {
-			transition: none;
-		}
 	}
 	/* S23 compresses to fit 360 × 780: a 120 px timer and tighter spacing (S07 keeps 150 px) */
 	.rs-transition .rs-clock {

@@ -20,12 +20,15 @@ test('séance de démonstration complète au tap', async ({ page }) => {
 	// Série 1 validée puis annulée, puis validée et corrigée pendant le repos.
 	await done(page).click();
 	await expect(ring(page)).toBeVisible();
-	await page.getByTestId('toast-undo').click();
+	await page.getByTestId('notice-undo').click();
 	await expect(page.getByRole('heading', { name: 'Pompes' })).toBeVisible();
 	await done(page).click();
-	await page.getByTestId('rest-fix-plus').click();
-	await expect(page.getByTestId('rest-fix-value')).toContainText('13');
-	await page.clock.runFor(20_000);
+	await page.clock.runFor(6000);
+	await page.getByTestId('notice-fix').click();
+	await page.getByRole('button', { name: 'Plus une répétition' }).click();
+	await page.keyboard.press('Escape');
+	await expect(page.getByTestId('notice-line')).toContainText('13');
+	await page.clock.runFor(14_000);
 	await expect(ring(page)).toContainText('0:55');
 	await shot(page, 's07-repos');
 	await skip(page).click();

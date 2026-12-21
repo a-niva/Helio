@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { page } from '$app/state';
+	import { onMount, setContext } from 'svelte';
 	import { Banner, Button, Sheet, UndoToast } from '$lib/ui';
 	import { VT_NAMES } from '$lib/ui/motion';
 	import { STR } from '$lib/ui/strings.fr';
@@ -10,7 +9,6 @@
 	import PlanSheet from './PlanSheet.svelte';
 	import MicPreprompt from './posee/MicPreprompt.svelte';
 	import { getHandsFree } from './posee/live.svelte';
-	import { isRecordSet } from './seance-view';
 
 	let { children } = $props();
 
@@ -30,19 +28,10 @@
 		};
 	});
 
-	// Festive stamp on the « set logged » banner; a record gets the red one (vision v4 §6).
-	const stamp = $derived.by(() => {
-		if (ctrl.notice?.kind !== 'set') return undefined;
-		const s = ctrl.session;
-		return s && isRecordSet(ctrl.events, s, ctrl.lastSet, ctrl.equipment) ? 'record' : 'set';
-	});
-
-	function toastClick(e: MouseEvent) {
-		// A tap on the message (not on "Annuler") opens the correction of the set just logged.
-		if (ctrl.notice?.kind !== 'set' || !ctrl.canCorrect) return;
-		if ((e.target as HTMLElement).closest('button')) return;
-		ctrl.correctionOpen = true;
-	}
+	// Screens that carry a NoticeLine register here; a notice on any other screen (the bilan) falls
+	// back to a toast.
+	const lines = $state({ lines: 0 });
+	setContext('notice-lines', lines);
 </script>
 
 <svelte:head><title>Helio — séance</title></svelte:head>
@@ -56,20 +45,15 @@
 		{/if}
 	{/if}
 
-	<!-- the stale "set logged" toast stays off the bilan; only its own finish-undo notice shows there -->
-	{#if ctrl.notice && (ctrl.notice.kind === 'finish' || !page.url.pathname.endsWith('/bilan'))}
+	<!-- only the bilan has no NoticeLine: its finish-undo notice shows as a toast there -->
+	{#if ctrl.notice && ctrl.notice.kind !== 'set' && lines.lines === 0}
 		{#key ctrl.notice.id}
-			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-			<div class="toast-hit" onclick={toastClick}>
-				<UndoToast
-					message={ctrl.notice.message}
-					variant={hf.posed && ctrl.notice.kind === 'set' ? 'posed' : 'default'}
-					{stamp}
-					duration={5000}
-					onundo={() => void ctrl.undoNotice()}
-					onexpire={() => ctrl.dismissNotice(ctrl.notice?.id)}
-				/>
-			</div>
+			<UndoToast
+				message={ctrl.notice.message}
+				duration={5000}
+				onundo={() => void ctrl.undoNotice()}
+				onexpire={() => ctrl.dismissNotice(ctrl.notice?.id)}
+			/>
 		{/key}
 	{/if}
 	{#if ctrl.session && !ctrl.screenAwake}

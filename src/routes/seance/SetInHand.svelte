@@ -10,7 +10,7 @@
 	import { getSessionController, loadingAdvice, tempoCue } from '$lib/session';
 	import LoadingPanel from './LoadingPanel.svelte';
 	import LoadStepper from './LoadStepper.svelte';
-	import NoticeSlot from './NoticeSlot.svelte';
+	import NoticeLine from './NoticeLine.svelte';
 	import SessionHeader from './SessionHeader.svelte';
 	import SideSwitch from './SideSwitch.svelte';
 	import { VT_NAMES } from '$lib/ui/motion';
@@ -224,7 +224,7 @@
 		</div>
 	{/if}
 
-	<NoticeSlot />
+	<NoticeLine />
 
 	<div class="dock">
 		<div class="dock-row">

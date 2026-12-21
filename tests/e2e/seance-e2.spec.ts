@@ -15,7 +15,7 @@ async function boot(page: Page, plan: 'compact' | 'long' = 'compact') {
 
 const box = (page: Page, id: string) => page.getByTestId(id).boundingBox();
 
-test('E2 R3 : le bandeau d’annulation ne recoupe aucun bouton du dock (S04, 360 × 780)', async ({
+test('E2 R3 : la ligne de confirmation ne recoupe aucun bouton du dock (S04, 360 × 780)', async ({
 	page
 }) => {
 	const { errors } = watch(page);
@@ -24,15 +24,16 @@ test('E2 R3 : le bandeau d’annulation ne recoupe aucun bouton du dock (S04, 36
 	await done(page).click();
 	await skip(page).click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
-	await expect(page.getByTestId('toast')).toBeVisible();
-	await page.waitForTimeout(500);
-	const toast = (await box(page, 'toast'))!;
+	await expect(page.getByTestId('notice-line')).toContainText(/Série 1/);
+	const toast = (await box(page, 'notice-line'))!;
+	// the line is a fixed 56 px band of the layout, with or without text
+	expect(Math.round(toast.height)).toBe(56);
 	for (const id of ['more', 'loading-open', 'set-done']) {
 		const b = page.getByTestId(id);
 		if (!(await b.count())) continue;
 		const r = (await b.boundingBox())!;
 		const apart = toast.y + toast.height <= r.y + 0.5 || r.y + r.height <= toast.y + 0.5;
-		expect(apart, `${id} is covered by the toast`).toBe(true);
+		expect(apart, `${id} is covered by the notice line`).toBe(true);
 	}
 	expect(errors).toEqual([]);
 });

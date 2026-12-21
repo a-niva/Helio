@@ -112,7 +112,7 @@ test('repos posé : « un » à +0:10 démarre la série et le compteur vaut 1, 
 	expect(ended.skipped).toBe(false);
 });
 
-test('repos posé : le bandeau Annuler ne recouvre pas l’aide vocale (360 × 780)', async ({
+test('repos posé : la ligne Annuler ne recouvre pas l’aide vocale (360 × 780)', async ({
 	page
 }) => {
 	await boot(page, 'posed');
@@ -120,13 +120,13 @@ test('repos posé : le bandeau Annuler ne recouvre pas l’aide vocale (360 × 7
 	await page.clock.runFor(1500);
 	await say(page, 'un deux trois stop', true);
 	await expect(page.getByTestId('rest-posed')).toBeVisible();
-	await expect(page.getByTestId('toast')).toBeVisible();
+	await expect(page.getByTestId('notice-line')).toContainText(/Série 1/);
 	await page.waitForTimeout(700);
 	const { footBottom, toastTop, nextBottom } = await page.evaluate(() => {
 		const q = (id: string) =>
 			document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
 		return {
-			toastTop: q('toast').top,
+			toastTop: q('notice-line').top,
 			footBottom: q('voice-footer').bottom,
 			nextBottom: q('rest-next').bottom
 		};
@@ -134,7 +134,7 @@ test('repos posé : le bandeau Annuler ne recouvre pas l’aide vocale (360 × 7
 	expect(toastTop).toBeGreaterThanOrEqual(nextBottom - 1);
 	// the voice footer ends where the banner starts
 	expect(footBottom).toBeLessThanOrEqual(toastTop + 1);
-	await expect(page.getByTestId('toast')).toContainText('Série enregistrée');
+	await expect(page.getByTestId('notice-line')).toContainText('Série 1');
 	await expect(page.getByTestId('voice-footer')).toContainText(
 		'Dis « un » ou « go » pour démarrer.'
 	);

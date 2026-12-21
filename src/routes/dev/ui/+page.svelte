@@ -656,7 +656,7 @@
 				<RestRing remaining={rest} total={90} note="habituel" posed={false} />
 			</div>
 			<div class="t-data next-line">Ensuite · série 4 : <b class="coach">× 14</b></div>
-			<div class="t-label sec">{STR['L-11']} <span class="opt">· facultatif</span></div>
+			<div class="t-label sec">{STR['L-11'].text} <span class="opt">· {STR['L-11'].opt}</span></div>
 			<div class="rir"><RirPills bind:value={rir} label="Réserve" suggested={2} /></div>
 			<div class="lrow">
 				<span class="t-small grow">Charge · série 4</span>
