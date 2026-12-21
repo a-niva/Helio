@@ -82,6 +82,8 @@ export interface VoiceController {
 	readonly phase: VoicePhase;
 	readonly count: number;
 	readonly paused: boolean;
+	/** True while the engine restarts (page back in the foreground, back online). */
+	readonly restarting: boolean;
 	readonly error: VoiceEngineErrorCode | null;
 	/** False while the engine cannot listen; `reason` says why (null when available). */
 	readonly available: boolean;
@@ -124,6 +126,7 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 	let restOpen = false;
 	let error = $state<VoiceEngineErrorCode | null>(null);
 	let restarts = $state(0);
+	let restarting = $state(false);
 	let reason = $state<UnavailableReason | null>(null);
 	let stepsRecognized = $state(0);
 	let stepsTotal = $state(0);
@@ -137,8 +140,6 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 	let flashUntil = 0;
 	let mutedUntil = 0;
 	let speaking = false;
-	let contaminated = false;
-	let contaminatedUntil = 0;
 	let lastActivity = now();
 	let utteranceStart: number | null = null;
 	let notUnderstood = 0;
@@ -175,24 +176,12 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 		const t = now();
 		if (!running) return;
 		if (muted(t)) {
-			contaminated = !final;
 			if (final) {
 				session.feed('', true, t);
 				utteranceStart = null;
 				record(text, true, 'ignored: speaking', null);
 			}
 			return;
-		}
-		if (contaminated) {
-			if (final || t > contaminatedUntil) {
-				contaminated = false;
-				if (final) {
-					session.feed('', true, t);
-					utteranceStart = null;
-					record(text, true, 'ignored: overlapped announcement', null);
-					return;
-				}
-			} else return;
 		}
 		if (text) {
 			lastActivity = t;
@@ -269,12 +258,14 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 					everListened = true;
 					error = null;
 					reason = null;
+					restarting = false;
 					if (status === 'off' || status === 'unavailable') status = 'listening';
 				}
 			},
 			onError: (code, detail) => {
 				if (!running) return;
 				error = code;
+				restarting = false;
 				if (code === 'network') reason = 'offline';
 				else if (code === 'not_allowed') reason = 'denied';
 				else if (code !== 'aborted') reason = 'unsupported';
@@ -297,15 +288,20 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 		error = null;
 		reason = null;
 		everListened = false;
+		restart();
+	}
+
+	/** Engine restart: `restarting` tells the indicator the mic is not listening meanwhile. */
+	function restart() {
+		restarting = true;
 		engine.stop();
-		void startEngine();
+		void startEngine().finally(() => (restarting = false));
 	}
 
 	function onVisibility() {
 		if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
 		if (!running || paused) return;
-		engine.stop();
-		void startEngine();
+		restart();
 	}
 
 	function tick() {
@@ -318,6 +314,9 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 			running &&
 			!paused &&
 			session.getPhase() !== 'set' &&
+			session.getPhase() !== 'rest' &&
+			session.getPhase() !== 'correction' &&
+			session.getPhase() !== 'hold_ready' &&
 			!restOpen &&
 			t - lastActivity >= idlePauseMs
 		) {
@@ -351,6 +350,9 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 		},
 		get paused() {
 			return paused;
+		},
+		get restarting() {
+			return restarting;
 		},
 		get error() {
 			return error;
@@ -401,10 +403,7 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 			unsubSpeaker =
 				opts.speaker.onSpeakingChange?.((s) => {
 					speaking = s;
-					if (!s) {
-						mutedUntil = now() + muteTailMs;
-						contaminatedUntil = mutedUntil + 1500;
-					} else contaminatedUntil = Infinity;
+					if (!s) mutedUntil = now() + muteTailMs;
 				}) ?? null;
 			if (typeof document !== 'undefined' && !visibilityHandler) {
 				visibilityHandler = onVisibility;
@@ -447,7 +446,14 @@ export function createVoiceController(opts: VoiceControllerOptions): VoiceContro
 			if (next === 'set' && !o?.keepCount) notUnderstood = 0;
 			session.setPhase(next, t, o);
 			syncSession();
-			if (paused && (next === 'set' || next === 'hold_ready' || next === 'hold'))
+			if (
+				paused &&
+				(next === 'set' ||
+					next === 'rest' ||
+					next === 'correction' ||
+					next === 'hold_ready' ||
+					next === 'hold')
+			)
 				void this.resume();
 		},
 		tick,
