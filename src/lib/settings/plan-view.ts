@@ -25,9 +25,14 @@ export interface TonPlan {
 	week: WeekRow[];
 }
 
-export const LATER_SESSION_SUB = 'Charges ajustées après ta première séance';
+/** Sub-line of a day: its first exercises, so each day of the typical week reads as its own. */
+const exerciseList = (plan: SessionPlan) =>
+	plan.blocks
+		.map((b) => exerciseById(b.exerciseId)?.name ?? b.exerciseId)
+		.slice(0, 5)
+		.join(', ');
 
-/** First session planned by the coach, then the typical week (S25). */
+/** The typical week planned by the coach, one real session per day (S25). */
 export function buildTonPlan(input: {
 	now: number;
 	events: readonly HelioEvent[];
@@ -36,7 +41,7 @@ export function buildTonPlan(input: {
 	days: readonly WeekDay[];
 	settings?: Settings;
 }): TonPlan {
-	const plan = coachEngine.planSession(
+	const plans = coachEngine.planWeek(
 		{
 			now: input.now,
 			events: input.events,
@@ -44,18 +49,13 @@ export function buildTonPlan(input: {
 			equipment: input.equipment,
 			settings: input.settings ?? DEFAULT_SETTINGS
 		},
-		{ availableMin: input.profile.sessionMinutes, readiness: null }
+		{ availableMin: input.profile.sessionMinutes, count: Math.max(1, input.days.length) }
 	);
-	const names = sessionNames(plan.name, input.days.length);
-	const exercises = plan.blocks
-		.map((b) => exerciseById(b.exerciseId)?.name ?? b.exerciseId)
-		.slice(0, 5)
-		.join(', ');
 	const week = input.days.map((day, i) => ({
 		day,
 		letter: WEEK_LETTERS[day],
-		title: names[i],
-		sub: i === 0 ? exercises : LATER_SESSION_SUB
+		title: plans[i].name,
+		sub: exerciseList(plans[i])
 	}));
-	return { plan, week };
+	return { plan: plans[0], week };
 }
