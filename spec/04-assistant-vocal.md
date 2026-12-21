@@ -131,9 +131,22 @@ Les mots-clés ne sont exécutés qu'une fois par phrase (indice suivi). Ces rè
 2. Une reconnaissance par phrase, résultats provisoires activés.
 3. À chaque résultat : analyse de la phrase entière → compteur et mots-clés.
 4. Fin de phrase : relance après 150 ms ; indices de phrase remis à zéro.
-5. Pendant une annonce vocale : résultats ignorés jusqu'à 300 ms après la fin.
+5. Pendant une annonce vocale et 300 ms après : nombres et mots ignorés (ce peut être l'annonce elle-même) ; un mot-clé (go, stop, annule) passe, sauf si l'annonce contient ce son (« gobelet » → « go »). Les repères des maintiens laissent le micro ouvert : ils ne contiennent aucun mot-clé.
 6. Erreur de permission : voix désactivée, une seule explication.
 7. Retour au premier plan : maintien de l'écran redemandé, écoute relancée.
+
+## Annonces
+
+Courtes (moins d'une seconde), dites une seule fois, jamais pendant une série comptée ni par-dessus une autre annonce (une annonce qui tomberait sur une autre est abandonnée, pas retardée). Chacune se coupe dans Réglages · Annonces vocales ; le mode silencieux coupe tout (sons et voix, vibrations conservées). Logique pure dans `session/cues.ts`, émission unique dans la séance posée (`HandsFree`).
+
+| Annonce | Moment | Texte |
+|---|---|---|
+| Série suivante | Fin naturelle du repos | « Série 3 sur 4 : 20 kilos, 12 répétitions » (sans le nom s'il a déjà été dit pendant le repos) |
+| Fin du repos | 10 s avant la fin, repos d'au moins 30 s | « Dix secondes » (remplace le tic) |
+| Exercice suivant | Repos de transition, après la fenêtre de correction (12 s), s'il reste au moins 15 s | « Ensuite : rowing, 20 kilos » |
+| Total en cas de doute | Série validée à la voix avec un total annoncé, des reps comblées ou un nombre refusé | « 8, c'est noté » |
+| Repères des maintiens | Moitié d'une cible d'au moins 20 s ; 5 dernières secondes d'une cible d'au moins 10 s | « Moitié », « Cinq » … « Un » |
+| Changement de côté | Début de la pause de changement de côté | « Côté droit » |
 
 ## Table de correspondance personnelle
 

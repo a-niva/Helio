@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { DEFAULT_AUDIO_PREFS } from '$lib/domain/ext-cues';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createJournal, currentSettings, HelioDB } from '$lib/db';
 import { DEFAULT_SETTINGS } from '$lib/domain';
@@ -47,8 +48,14 @@ describe('definitions', () => {
 
 	it('only reference real settings and offer the default value', () => {
 		for (const r of settingRows()) {
-			// L8 extension (src/lib/domain/ext-l8.ts): not in the frozen Settings, off by default.
-			const def = r.key === 'session.notify' ? false : settingAt(DEFAULT_SETTINGS, r.key);
+			// Extensions (ext-l8, ext-cues): not in the frozen Settings, read with their own defaults.
+			const withExt = {
+				...DEFAULT_SETTINGS,
+				session: { ...DEFAULT_SETTINGS.session, notify: false },
+				voice: { ...DEFAULT_SETTINGS.voice, cue: DEFAULT_AUDIO_PREFS.cue },
+				feedback: { ...DEFAULT_SETTINGS.feedback, silent: DEFAULT_AUDIO_PREFS.silent }
+			};
+			const def = settingAt(withExt, r.key);
 			expect(def, r.key).not.toBeUndefined();
 			if (r.kind === 'choice')
 				expect(

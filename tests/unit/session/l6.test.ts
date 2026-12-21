@@ -108,8 +108,13 @@ describe('sounds and haptics', () => {
 		expect(c.restEndSignal).toBe(1);
 	});
 
-	it('rest_tick at 10 s left only with the full verbosity', async () => {
-		const c = await mk();
+	it('rest_tick at 10 s left only with the full verbosity, unless « Dix secondes » is spoken', async () => {
+		const spoken = await mk();
+		await spoken.validate();
+		advance(65_000);
+		spoken.tick();
+		expect(played).not.toContain('rest_tick');
+		const c = await mkQuiet({ key: 'voice.cue.restCountdown', value: false });
 		await c.validate();
 		advance(65_000);
 		c.tick();
@@ -121,7 +126,9 @@ describe('sounds and haptics', () => {
 		expect(played).not.toContain('rest_tick');
 	});
 
-	async function mkQuiet() {
+	async function mkQuiet(
+		setting: { key: string; value: unknown } = { key: 'voice.nextSetAnnouncement', value: 'none' }
+	) {
 		played.length = 0;
 		const database = new HelioDB(`l6-q-${n++}`);
 		await database.open();
@@ -129,7 +136,7 @@ describe('sounds and haptics', () => {
 		const c = await mk();
 		await journal.append({
 			type: 'SettingChanged',
-			payload: { key: 'voice.nextSetAnnouncement', value: 'none' }
+			payload: setting
 		});
 		await c.attach();
 		return c;

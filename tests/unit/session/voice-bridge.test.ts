@@ -66,7 +66,7 @@ function fakeSession(): Fake {
 }
 
 /** Real voice session (L4) on a manual clock, fed like the controller does. */
-function rig() {
+function rig(extra: Partial<Parameters<typeof createVoiceBridge>[0]> = {}) {
 	const session = fakeSession();
 	let t = 0;
 	const vs = createVoiceSession({ initialPhase: 'idle' });
@@ -88,7 +88,8 @@ function rig() {
 			const entry = { at: t + ms, fn };
 			timers.push(entry);
 			return () => void timers.splice(timers.indexOf(entry), 1);
-		}
+		},
+		...extra
 	});
 	const say = (text: string, final = false) => {
 		for (const intent of vs.feed(text, final, t).intents) bridge.handleIntent(intent);
@@ -590,5 +591,39 @@ describe('rejected number', () => {
 		expect(r.bridge.state.count).toBeNull();
 		expect(r.bridge.state.rejected?.n).toBe(15);
 		expect(r.sounds.filter((s) => s === 'not_understood')).toHaveLength(1);
+	});
+});
+
+describe('voice set report (cue « 8, c’est noté »)', () => {
+	const run = (feed: (r: ReturnType<typeof rig>) => void) => {
+		const got: [number, boolean][] = [];
+		const r = rig({ onVoiceSet: (reps, uncertain) => void got.push([reps, uncertain]) });
+		r.session.phase = 'set';
+		feed(r);
+		r.bridge.handleIntent({ type: 'validate' });
+		return got;
+	};
+
+	it('a clean count is certain', () => {
+		expect(
+			run((r) => {
+				for (const n of [1, 2, 3]) r.bridge.handleIntent({ type: 'count', n, filled: [] });
+			})
+		).toEqual([[3, false]]);
+	});
+
+	it('filled-in reps, an announced total or a refused number are not', () => {
+		expect(run((r) => r.bridge.handleIntent({ type: 'count', n: 3, filled: [1, 2] }))).toEqual([
+			[3, true]
+		]);
+		expect(run((r) => r.bridge.handleIntent({ type: 'announce_total', n: 8 }))).toEqual([
+			[8, true]
+		]);
+		expect(
+			run((r) => {
+				r.bridge.handleIntent({ type: 'count', n: 1, filled: [] });
+				r.bridge.rejectNumber(14);
+			})
+		).toEqual([[1, true]]);
 	});
 });

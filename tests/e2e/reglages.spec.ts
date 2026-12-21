@@ -160,3 +160,27 @@ test('S19 : tout effacer, annulable pendant 10 s', async ({ page }) => {
 	await page.getByTestId('toast-undo').tap();
 	await expect.poll(async () => (await readEvents(page)).length).toBe(1);
 });
+
+test('annonces vocales : chaque repère se coupe, le mode silencieux coupe tout', async ({
+	page
+}) => {
+	await page.goto('/reglages');
+	await expect(page.getByTestId('group-annonces-sub')).toHaveText('6 sur 6 actives');
+	await open(page, 'annonces');
+	await page.getByTestId('set-voice.cue.holdMarks').tap();
+	await expect(page.getByTestId('group-annonces-sub')).toHaveText('5 sur 6 actives');
+	await open(page, 'sons');
+	await page.getByTestId('set-feedback.silent').tap();
+	await expect(page.getByTestId('group-sons-sub')).toHaveText(
+		'Mode silencieux · vibrations actives'
+	);
+	await expect(page.getByTestId('group-annonces-sub')).toHaveText('Coupées par le mode silencieux');
+	const keys = (await readEvents(page))
+		.filter((e) => e.type === 'SettingChanged')
+		.map((e) => (e.payload as { key: string; value: unknown }).key);
+	expect(keys).toEqual(expect.arrayContaining(['voice.cue.holdMarks', 'feedback.silent']));
+	await page.reload();
+	await expect(page.getByTestId('group-sons-sub')).toHaveText(
+		'Mode silencieux · vibrations actives'
+	);
+});

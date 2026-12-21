@@ -1,11 +1,11 @@
 import type { PlannedSet } from '$lib/domain';
 
 /** Decimal comma, no grouping: what a French voice reads naturally. */
-function spokenNumber(n: number): string {
+export function spokenNumber(n: number): string {
 	return String(Math.round(n * 100) / 100).replace('.', ',');
 }
 
-function loadKg(load: PlannedSet['load']): number | null {
+export function loadKg(load: PlannedSet['load']): number | null {
 	switch (load.kind) {
 		case 'implement':
 		case 'added':

@@ -31,16 +31,22 @@ Règle : **célébrer un progrès réel, ne jamais exploiter la peur de perdre.*
 | **Voix** | Voix en séance | **Activée** · Désactivée | Comptage et mots-clés |
 | | Moteur | **Vosk (hors ligne)** · Web Speech | Voir [voix](04-assistant-vocal.md#moteurs) ; Web Speech sert aussi de repli automatique |
 | | Consigne de comptage | **Compter chaque rep** · Dire seulement le total | Texte affiché et seuil d'annonce |
-| | Annonce de la série suivante | **Voix** · Son seul · Rien | Fin de repos |
 | | Correspondances apprises | Liste (S20) | Homophones personnels |
 | | Journal vocal | Oui · **Non** | 200 derniers événements, pour régler la fluidité |
+| **Annonces vocales** | Série suivante, en fin de repos | **Voix** · Son seul · Rien | Fin de repos |
+| | Fin du repos | **Oui** · Non | « Dix secondes » (remplace le tic des 10 s) |
+| | Exercice suivant | **Oui** · Non | « Ensuite : rowing, 20 kilos » pendant le repos |
+| | Total en cas de doute | **Oui** · Non | « 8, c'est noté » |
+| | Repères des maintiens | **Oui** · Non | « Moitié », puis 5 à 1 |
+| | Changement de côté | **Oui** · Non | « Côté droit » |
 | **Séance** | Repos | **Appris** · Durée fixe | Minuteur |
 | | Enchaîner après le repos | **Oui** · Non | Un tap de moins par série |
 | | Posture automatique | **Oui** · Non | Bascule en main ⇄ posé |
 | | Décompte isométrique | **3 s** · 5 s · Aucun | Délai après « go » |
 | | Affichage des charges | **Par haltère** · Total | Valeur principale |
 | **Matériel** | Mon matériel | Voir S18 | Exercices et charges possibles |
-| **Retours** | Sons | **Oui** · Non | Sons courts |
+| **Retours** | Mode silencieux | Oui · **Non** | Ni son ni voix ; vibrations seules |
+| | Sons | **Oui** · Non | Sons courts |
 | | Volume des sons | Faible · **Moyen** · Fort | Gain relatif 0,4 · 0,7 · 1,0 |
 | | Vibrations | **Oui** · Non | Retour haptique |
 | **Engagement** | Objectif hebdomadaire | 1 à 6 (**3**) | Base du rythme |

@@ -1,4 +1,5 @@
 import { tick } from 'svelte';
+import { audioPrefs, REST_COUNTDOWN_MIN_REST_S } from './cues';
 import { EXAMPLE_EQUIPMENT, EXERCISES, exerciseById } from '$lib/catalog';
 import {
 	createJournal,
@@ -490,8 +491,12 @@ export class SessionController {
 		if (!rest || rest.afterSetEventId === this.#tickedRest) return;
 		if (this.restRemainingS > 10 || this.restRemainingS < 1) return;
 		this.#tickedRest = rest.afterSetEventId;
-		// The soft tick belongs to the full verbosity: the spoken announcements.
-		if (this.settings.voice.nextSetAnnouncement === 'voice') this.#device.sounds?.play('rest_tick');
+		// The soft tick belongs to the full verbosity: the spoken announcements. The spoken
+		// « Dix secondes » (cue restCountdown) replaces it on rests long enough to carry it.
+		if (this.settings.voice.nextSetAnnouncement !== 'voice') return;
+		if (audioPrefs(this.events).cue.restCountdown && this.restTotalS >= REST_COUNTDOWN_MIN_REST_S)
+			return;
+		this.#device.sounds?.play('rest_tick');
 	}
 
 	// ----- session -----
@@ -1129,7 +1134,9 @@ export class SessionController {
 			this.sideSwitchEnd = 0;
 			if (!s) this.#forceSummary = false;
 		}
-		if (this.#device.sounds) this.#device.sounds.enabled = this.settings.feedback.sounds;
+		if (this.#device.sounds)
+			this.#device.sounds.enabled =
+				this.settings.feedback.sounds && !audioPrefs(this.events).silent;
 		if (this.#device.haptics) this.#device.haptics.enabled = this.settings.feedback.haptics;
 		const wantLock = s !== null;
 		if (wantLock !== this.#lockWanted) {

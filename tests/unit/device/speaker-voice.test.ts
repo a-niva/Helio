@@ -58,3 +58,35 @@ describe('speaker voice and cancel', () => {
 		expect(s.speaking).toBe(false);
 	});
 });
+
+describe('speaker keepMic', () => {
+	it('an utterance with the mic kept open is busy but does not count as speaking', () => {
+		const spoken: { onend?: () => void }[] = [];
+		vi.stubGlobal(
+			'SpeechSynthesisUtterance',
+			class {
+				voice: unknown = null;
+				onend?: () => void;
+				constructor(public text: string) {}
+			}
+		);
+		vi.stubGlobal('speechSynthesis', {
+			getVoices: () => [],
+			addEventListener: () => {},
+			speak: (u: { onend?: () => void }) => spoken.push(u),
+			cancel: () => {}
+		});
+		const s = createSpeaker();
+		const changes: boolean[] = [];
+		s.onSpeakingChange((x) => changes.push(x));
+		void s.say('Moitié', { keepMic: true });
+		expect(s.busy).toBe(true);
+		expect(s.speaking).toBe(false);
+		spoken[0].onend?.();
+		expect(s.busy).toBe(false);
+		void s.say('Dix secondes');
+		expect(s.speaking).toBe(true);
+		spoken[1].onend?.();
+		expect(changes).toEqual([true, false]);
+	});
+});
