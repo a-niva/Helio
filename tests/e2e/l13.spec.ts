@@ -358,7 +358,7 @@ test('13-4 charge maximale : l’échelle est affichée, barreau en cours en --c
 			expect(await cells.count()).toBe(5);
 			for (let k = 0; k < 5; k++) {
 				const box = await cells.nth(k).boundingBox();
-				expect(box!.height).toBeGreaterThanOrEqual(40);
+				expect(box!.height).toBeGreaterThanOrEqual(39.5); // 40 px, sub-pixel rounding
 			}
 			const current = page.locator('[data-testid="why-rung"][data-current="true"]');
 			await expect(current).toHaveCount(1);
