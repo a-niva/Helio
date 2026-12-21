@@ -29,6 +29,56 @@
 						document.querySelector('meta[name="theme-color"]').setAttribute('content', '#F4F2EC');
 				} catch (e) {}
 			})();
+			// Boot recovery: a module that fails to load (stale or broken precache after an update)
+			// empties the app caches, unregisters the worker and reloads, once per tab session.
+			// The journal (IndexedDB) and the voice model cache are kept.
+			(function () {
+				var KEY = 'helio.recover';
+				function recover() {
+					try {
+						if (sessionStorage.getItem(KEY)) return;
+						sessionStorage.setItem(KEY, '1');
+					} catch (e) {
+						return;
+					}
+					var jobs = [];
+					if (window.caches)
+						jobs.push(
+							caches.keys().then(function (ks) {
+								return Promise.all(
+									ks
+										.filter(function (k) {
+											return k !== 'helio-models';
+										})
+										.map(function (k) {
+											return caches.delete(k);
+										})
+								);
+							})
+						);
+					if (navigator.serviceWorker)
+						jobs.push(
+							navigator.serviceWorker.getRegistrations().then(function (rs) {
+								return Promise.all(
+									rs.map(function (r) {
+										return r.unregister();
+									})
+								);
+							})
+						);
+					Promise.all(jobs)
+						.catch(function () {})
+						.then(function () {
+							location.reload();
+						});
+				}
+				// Only uncaught failures while online: offline, a lazy chunk not cached yet is expected.
+				addEventListener('unhandledrejection', function (e) {
+					var m = String((e.reason && e.reason.message) || '');
+					if (navigator.onLine === false) return;
+					if (/dynamically imported module|importing a module script/i.test(m)) recover();
+				});
+			})();
 		</script>
 		%sveltekit.head%
 	</head>
