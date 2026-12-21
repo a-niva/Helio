@@ -179,7 +179,8 @@ test('abandon confirmé en vraie séance : retour à Aujourd’hui sans écran d
 	await expect(page).toHaveURL(/\/seance$/);
 	await page.getByTestId('pause').tap();
 	await page.getByTestId('pause-abandon').press('Enter');
-	await expect(page.getByTestId('toast')).toContainText('Séance abandonnée');
+	// The undo offer now sits in the session's fixed notice line, not a toast.
+	await expect(page.getByTestId('notice-line')).toContainText('Séance abandonnée');
 	await expect(page).toHaveURL(/\/aujourdhui$/, { timeout: 10_000 });
 	await expect(page.getByTestId('start-demo')).toHaveCount(0);
 });
