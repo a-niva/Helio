@@ -50,7 +50,7 @@
 				{#snippet context()}
 					{#if cur}
 						<div class="name" style:view-transition-name={VT_NAMES.exerciseTitle}>
-							<FitTitle text={cur.name} />
+							<FitTitle text={cur.name} lines={3} />
 						</div>
 						<span class="set" data-testid="posed-next-set">
 							série {cur.open ? cur.number : cur.setIndex + 1}{#if !cur.open}<span class="dust">

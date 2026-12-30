@@ -99,8 +99,8 @@
 		margin-top: var(--s-5);
 	}
 	.demo {
-		width: 220px;
-		height: 220px;
+		width: 240px;
+		height: 240px;
 		margin: var(--s-6) auto 0;
 		border: 2px solid var(--line);
 		border-radius: 50%;
