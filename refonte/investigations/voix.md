@@ -34,7 +34,7 @@
 
 ## 3. Améliorations proposées (classées gain / effort)
 
-Légende gain : ★ à ★★★. Effort S ≤ 1 j, M 2-4 j, L > 4 j. Mesure : V1-V6 de RECETTE-L17 §3.
+Légende gain : ★ à ★★★. Effort S ≤ 1 j, M 2-4 j, L > 4 j. Mesure : V1-V6 de RECETTE-L17 §3 (retiré : voir l’historique git).
 
 | Rang | Amélioration | Gain | Effort | Risque |
 |---|---|---|---|---|

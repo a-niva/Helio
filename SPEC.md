@@ -2,7 +2,7 @@
 
 > Application personnelle de musculation à la maison : un carnet qui compte tes reps à la voix et un coach qui sait progresser sans poids supplémentaire.
 > Version 3.0 — 15 décembre 2026. Intègre l'audit UI/UX (`AUDIT-UX.md`) ; remplace la v2.1 (voir [Changements v3.0](#changements-v30)).
-> Sources analysées : `jim_features.md` (inventaire de l'app Jim), `gemini_analysis___jim_vs_helio.md` (analyse Gemini), assistant vocal de MealPrep (`MealPrepApp/assets/js/voice.js`).
+> Sources analysées : `jim_features.md` (inventaire de l'app Jim), `gemini_analysis___jim_vs_helio.md` (analyse Gemini, retirée : voir l’historique git), assistant vocal de MealPrep (`MealPrepApp/assets/js/voice.js`).
 > Plan de développement : [`PLAN-DEV.md`](PLAN-DEV.md).
 
 Ce document porte les **décisions** (sections 1, 2 et 4) et la **carte** de la spécification (section 3). Le détail vit dans `spec/` : chaque sujet est traité dans un seul fichier, les autres y renvoient.

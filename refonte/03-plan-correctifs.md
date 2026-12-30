@@ -347,7 +347,7 @@ Ne change **aucune logique**, aucune mise en page, aucun style. Les e2e et unita
 - Écrans calmes (Plan, Bibliothèque, Réglages, Matériel, Onboarding, Ton plan, Test voix, Reprise) : seulement les jetons v4, pas de recomposition (vision §5.9).
 - Fusion de Préparer dans une feuille « La séance » depuis Aujourd'hui (vision §5.6).
 - S04 : vide résiduel entre « Dernière fois » et le dock.
-- Recette L17 sur téléphone (`RECETTE-L17.md`), à refaire avec la v4.
+- Recette L17 sur téléphone (`RECETTE-L17.md`, retiré : voir l’historique git), à refaire avec la v4.
 
 ## Points à surveiller
 - e2e `seance.spec.ts` « plan de séance : passer, reprendre, série bonus, y aller » a échoué une fois en suite complète, puis passé seul. Probablement le temps de l'animation de sortie de la feuille (R3).
