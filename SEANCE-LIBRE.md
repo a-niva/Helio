@@ -181,7 +181,7 @@ En posture posée (S07P), la ligne « Ensuite » affiche L-37 ; rien d'autre ne 
 ### S02 — Aujourd'hui (états)
 
 - *séance libre interrompue* : la carte « Séance en cours » a pour titre « Séance libre » et pour sous-titre L-25 (exercice · série) ; si l'on est en S28, le sous-titre devient L-33 « Exercice suivant ? ».
-- La semaine (7 cases) compte une séance libre comme une séance faite dès qu'elle contient au moins une série.
+- Une séance libre compte comme une séance de la semaine (cases, objectif, rythme, découpage du coach) à partir de **6 séries**. En dessous, la case porte un petit repère « séance courte » ; les séries comptent toujours pour le volume et la fatigue.
 
 ### S11 — Bilan
 

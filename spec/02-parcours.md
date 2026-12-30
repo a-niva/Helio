@@ -122,3 +122,16 @@ Un jour de repos, Sam a 15 minutes et choisit ses exercices au fur et à mesure.
 
 **Critère :** aucun passage automatique au bilan. Détail : [`SEANCE-LIBRE.md`](../SEANCE-LIBRE.md) §4.
 
+## J12 — Autour de la séance
+
+| Moment | Helio |
+|---|---|
+| La séance du jour est finie | Aujourd'hui : « Fait pour aujourd'hui », prochaine séance visible, « M'entraîner encore » |
+| Jour de repos | « Voir la prochaine séance » ; si un jour prévu reste ouvert, « La faire aujourd'hui » |
+| Après une séance libre (48 h) | Une ligne dit ce que le coach a changé dans la suite |
+| Entraînement sans l'app | Menu ou Historique : « Ajouter une séance passée » (14 jours) |
+| Jours, durée, objectif, niveau changent | « Mon entraînement » |
+| Gêne avant de commencer | Feuille « La séance » : « Une gêne quelque part ? » |
+| Nouveau téléphone | Étape 1 de l'onboarding : « J'ai déjà une sauvegarde » |
+
+**Critère :** aucun texte n'évoque un manque ; au plus un élément jaune par écran.

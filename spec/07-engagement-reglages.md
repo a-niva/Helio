@@ -14,7 +14,11 @@ Règle : **célébrer un progrès réel, ne jamais exploiter la peur de perdre.*
 | **Micro-récompenses** | Tampon « RECORD » au bilan, son de disque, vibration longue |
 | **Récapitulatif hebdomadaire** | Carte en tête d'Aujourd'hui le lundi : séances, records, ajustements du coach |
 | **Reprise en douceur** | S21 après 10 jours ou plus |
-| **Rappels** | **Désactivés par défaut** ; activables : une notification à l'heure habituelle apprise, au plus une par jour |
+| **Rappels** | **Désactivés par défaut** ; activables : une notification à l'heure habituelle apprise, au plus une par jour, avec l'action « Version courte » (20 min) |
+| **Proposition d'activation** | Une seule fois, sur Aujourd'hui, après une première séance avec des séries (jamais à l'onboarding) |
+| **Sauvegarde** | Ligne sur Aujourd'hui à partir de 3 séances sans export récent ; « Plus tard » la repousse de 30 jours |
+
+**Ce qui compte comme une séance :** au moins une série conservée, séance non abandonnée ; pour une séance libre, au moins 6 séries. Une séance supprimée de l'historique ne compte plus nulle part.
 
 **Interdits :** compteur d'absences, messages culpabilisants, récompense pour une simple ouverture. La liste des mots interdits (design system § Textes d'interface) est vérifiée par test.
 
