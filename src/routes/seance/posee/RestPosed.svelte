@@ -130,7 +130,8 @@
 		background: var(--posed);
 	}
 	/* The layout lets the hourglass show through; it paints after it in DOM order. */
-	.fill > :global(.hold) {
+	.fill > :global(.hold),
+	.fill > :global(.nl) {
 		position: relative;
 	}
 	.rule {

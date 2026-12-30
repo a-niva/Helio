@@ -216,7 +216,7 @@ Quatre questions ; chacune est une ligne entière tappable (56 px, chevron) qui 
 | Suis-je régulier ? | Grille des semaines sur 6 mois, jokers visibles, pauses en cases vides |
 | Le coach a-t-il raison ? | Suggestions gardées, modifiées, refusées ; lien vers le journal |
 
-**États :** moins de 3 séances : `Skeleton`. **Critères :** chaque graphique a une vue en tableau (« Voir en tableau », 44 px) ; aucune visualisation sans phrase-réponse ; lisible en clair et en niveaux de gris.
+**États :** moins de 3 séances : `EmptyState` vers la séance du jour. **Critères :** chaque graphique a une vue en tableau (« Voir en tableau », 44 px) ; aucune visualisation sans phrase-réponse ; lisible en clair et en niveaux de gris.
 
 ## S13 — Fiche exercice
 
@@ -236,7 +236,7 @@ Environ 80 exercices **réalisables à la maison** ; recherche ; filtres en past
 
 ## S17 — Historique
 
-Séances par date (nom, durée, séries, records) ; détail ; « Corriger » une série a posteriori (événement correctif) ; suppression avec bandeau Annuler 5 s ; état vide en `Skeleton` + « Tes séances apparaîtront ici. »
+Séances par date (nom, durée, séries, records) ; détail ; « Corriger » une série a posteriori (événement correctif) ; suppression avec bandeau Annuler 5 s ; état vide : `EmptyState` + « Ajouter une séance »
 
 ## S18 — Mon matériel
 
