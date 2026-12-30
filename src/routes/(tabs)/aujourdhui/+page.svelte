@@ -18,6 +18,9 @@
 	import SessionSheet from '$lib/today/SessionSheet.svelte';
 	import PlanPreviewSheet from '$lib/today/PlanPreviewSheet.svelte';
 	import BackupNudge from '$lib/today/BackupNudge.svelte';
+	import NotifyNudge from '$lib/today/NotifyNudge.svelte';
+	import { dismissOptIn, optInDue, readOptInDismissed } from '$lib/notify/optin';
+	import { notificationsSupported, permission } from '$lib/notify/show';
 	import { backupNudgeDue, postpone, readPostponed } from '$lib/today/backup-nudge';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
@@ -31,6 +34,17 @@
 	let sessionOpen = $state(false);
 	let previewOpen = $state(false);
 	let postponedAt = $state(readPostponed());
+	let optInClosed = $state(readOptInDismissed());
+	const optIn = $derived(
+		store.ready &&
+			optInDue({
+				events: store.events,
+				settings: store.settings,
+				dismissed: optInClosed,
+				permission: permission(),
+				supported: notificationsSupported()
+			})
+	);
 	const backupDue = $derived(
 		store.ready && backupNudgeDue(store.settings, store.now, store.events, postponedAt)
 	);
@@ -391,7 +405,14 @@
 			</section>
 		{/if}
 
-		{#if backupDue && view.state.kind !== 'interrupted'}
+		{#if optIn && view.state.kind !== 'interrupted'}
+			<NotifyNudge
+				ondone={() => {
+					dismissOptIn();
+					optInClosed = true;
+				}}
+			/>
+		{:else if backupDue && view.state.kind !== 'interrupted'}
 			<BackupNudge
 				onpostpone={() => {
 					postpone(store.now);
