@@ -27,7 +27,7 @@
 		SessionRail,
 		SetList,
 		Sheet,
-		Skeleton,
+		EmptyState,
 		Stepper,
 		TextAction,
 		Toast,
@@ -480,11 +480,16 @@
 		/>
 	</section>
 
-	<section data-testid="ui-skeleton">
-		<h2>Skeleton · RecordStamp</h2>
+	<section data-testid="ui-empty">
+		<h2>EmptyState · RecordStamp</h2>
 		<div class="col">
-			<Skeleton variant="chart" />
-			<Skeleton variant="list" rows={2} />
+			<EmptyState
+				icon="history"
+				title="Aucune séance"
+				text="Chaque séance terminée s’ajoute ici."
+				actionLabel="Ajouter une séance"
+				onaction={() => {}}
+			/>
 			<div class="row"><RecordStamp animate={false} /></div>
 		</div>
 	</section>

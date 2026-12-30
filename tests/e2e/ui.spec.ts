@@ -19,7 +19,7 @@ const SECTIONS = [
 	'ui-header',
 	'ui-coach-value',
 	'ui-exercise-row',
-	'ui-skeleton',
+	'ui-empty',
 	'ui-icons',
 	'ui-setlist',
 	'ui-chart',

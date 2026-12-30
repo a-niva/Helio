@@ -7,7 +7,7 @@
 	import { takeAdded } from '$lib/past/added';
 	import { dayKey, parseDay } from '$lib/past/days';
 	import { asRoute } from '$lib/settings/nav';
-	import { Button, Icon, Sheet, Skeleton, Stepper, TextAction, Toast, Zone } from '$lib/ui';
+	import { Button, EmptyState, Icon, Sheet, Stepper, TextAction, Toast, Zone } from '$lib/ui';
 	import { getTodayStore } from '$lib/today';
 	import {
 		addMonths,
@@ -179,12 +179,15 @@
 	<TopBar title="Historique" backHref="/progres" testid="title" />
 	<div class="scroll">
 		{#if store.ready && sessions.length === 0}
-			<div class="empty" data-testid="history-empty">
-				<span class="empty-ico"><Icon name="history" size={40} /></span>
-				<Skeleton variant="list" rows={3} label="Aucune séance pour le moment" />
-				<p class="body">Tes séances apparaîtront ici.</p>
-				<TextAction label="Ajouter une séance" testid="add-past" href={addHref} />
-			</div>
+			<EmptyState
+				icon="history"
+				title="Aucune séance"
+				text="Chaque séance terminée s’ajoute ici."
+				actionLabel="Ajouter une séance"
+				href={addHref}
+				testid="history-empty"
+				actionTestid="add-past"
+			/>
 		{:else if store.ready}
 			<section class="cal" aria-label="Calendrier des séances">
 				<header class="cal-nav">
@@ -367,7 +370,7 @@
 		height: var(--hit-session);
 		display: grid;
 		place-items: center;
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
 		border-radius: var(--r-1);
 	}
 	.cal-arrow:disabled {
@@ -522,9 +525,6 @@
 		align-items: center;
 		gap: var(--s-1);
 	}
-	.empty-ico {
-		color: var(--dust);
-	}
 	.sess {
 		display: grid;
 		padding: var(--s-3) 0 0 var(--s-3);
@@ -554,11 +554,6 @@
 		font: var(--t-label);
 		letter-spacing: var(--t-label-tracking);
 		text-transform: uppercase;
-	}
-	.empty {
-		margin-top: var(--s-6);
-		display: grid;
-		gap: var(--s-5);
 	}
 	.body {
 		font: var(--t-body);

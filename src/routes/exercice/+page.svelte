@@ -10,7 +10,7 @@
 	import { exerciseById } from '$lib/catalog';
 	import { isFeasible } from '$lib/catalog/equipment';
 	import { MUSCLES } from '$lib/domain';
-	import { Button, Icon, Skeleton, Zone } from '$lib/ui';
+	import { Button, EmptyState, Icon, Zone } from '$lib/ui';
 	import { exerciseIcon } from '$lib/catalog/exercise-icon';
 	import { coachContext, getTodayStore } from '$lib/today';
 	import {
@@ -129,10 +129,13 @@
 	<TopBar title={ex?.name ?? 'Exercice'} backHref="/bibliotheque" testid="title" />
 	<div class="scroll stack" style:--gap="var(--s-5)">
 		{#if !ex}
-			<div class="stack">
-				<Skeleton variant="list" rows={2} label="Exercice introuvable" />
-				<p class="body">Cet exercice n’est pas dans la bibliothèque.</p>
-			</div>
+			<EmptyState
+				icon="library"
+				title="Exercice introuvable"
+				text="Cet exercice n’est pas dans la bibliothèque."
+				actionLabel="Voir la bibliothèque"
+				href={resolve(asRoute('/bibliotheque'))}
+			/>
 		{:else}
 			<section>
 				<ul class="muscles" data-testid="muscles">

@@ -334,9 +334,12 @@
 								/>
 							{/each}
 						{/if}
-						{#each runs as r (r.a)}
-							<polygon class="cp-area" points={r.area} />
-						{/each}
+						<!-- a filled area under an axis that does not start at 0 overstates the progress -->
+						{#if axis.min === 0}
+							{#each runs as r (r.a)}
+								<polygon class="cp-area" points={r.area} />
+							{/each}
+						{/if}
 						{#if trend}
 							<line
 								class="cp-trend"

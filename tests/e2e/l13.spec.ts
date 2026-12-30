@@ -240,10 +240,10 @@ test('Journal du coach : suggestions et issues, annulables', async ({ page }) =>
 	}
 });
 
-test('journal vide : état vide en Skeleton', async ({ page }) => {
+test('journal vide : état vide et action', async ({ page }) => {
 	await page.goto('/journal-coach');
 	await expect(page.getByTestId('journal-empty')).toBeVisible();
-	await expect(page.getByTestId('skeleton')).toBeVisible();
+	await expect(page.getByTestId('journal-empty').getByRole('link')).toHaveText('Voir ma séance');
 });
 
 test('13-4 charge maximale : l’échelle est affichée, barreau en cours en --current', async ({

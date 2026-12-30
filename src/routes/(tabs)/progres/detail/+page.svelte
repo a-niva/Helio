@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { Chip, Icon, ListRow, Skeleton, Zone, scrollFade } from '$lib/ui';
+	import { Chip, EmptyState, Icon, ListRow, Zone, scrollFade } from '$lib/ui';
 	import { getTodayStore } from '$lib/today';
 	import {
 		formatDay,
@@ -91,11 +91,14 @@
 	</header>
 
 	{#if !data.enough}
-		<div class="dv-empty" data-testid="progres-empty">
-			<div class="dv-emptyico"><Icon name="trend-up" size={40} /></div>
-			<Skeleton label="Aucun progrès à afficher pour le moment" />
-			<p class="dv-body">Tes progrès apparaîtront ici après quelques séances.</p>
-		</div>
+		<EmptyState
+			icon="trend-up"
+			title="Rien à mesurer encore"
+			text="Tes courbes arrivent après quelques séances."
+			actionLabel="Voir ma séance"
+			href={resolve(asRoute('/aujourdhui'))}
+			testid="progres-empty"
+		/>
 	{:else}
 		<PeriodChips bind:value={chartPeriod.value} />
 
@@ -204,9 +207,7 @@
 			{/if}
 		{:else if q === 'equilibre'}
 			<p class="dv-answer" data-testid="q-balance-answer">{bal.headline}</p>
-			{#if !bal.enough}
-				<Skeleton label="Pas encore de semaine complète" />
-			{:else}
+			{#if bal.enough}
 				<ChartTable
 					caption="Séries par semaine et par muscle, avec la cible"
 					headers={[
@@ -402,13 +403,6 @@
 		font: var(--t-h2);
 		text-transform: uppercase;
 		min-width: 0;
-	}
-	.dv-empty {
-		display: grid;
-		gap: var(--s-5);
-	}
-	.dv-emptyico {
-		color: var(--dust);
 	}
 	.dv-body {
 		font: var(--t-body);

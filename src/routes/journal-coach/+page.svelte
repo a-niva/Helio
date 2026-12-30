@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fmtDateShort } from '$lib/ui/format';
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { exerciseById, EXAMPLE_EQUIPMENT } from '$lib/catalog';
 	import { coachJournal, type JournalEntry } from '$lib/coach-view';
 	import { append, currentEquipment, currentSettings, liveEvents } from '$lib/db';
@@ -8,7 +9,7 @@
 	import type { HelioEvent } from '$lib/domain';
 	import TopBar from '$lib/settings/TopBar.svelte';
 	import '$lib/settings/l11.css';
-	import { Icon, ListRow, Skeleton, TextAction, Zone } from '$lib/ui';
+	import { EmptyState, ListRow, TextAction, Zone } from '$lib/ui';
 
 	let events = $state.raw<HelioEvent[]>([]);
 	let ready = $state(false);
@@ -58,11 +59,14 @@
 	<TopBar title="Journal du coach" backHref="/aujourdhui" testid="journal-title" />
 	<main class="scroll">
 		{#if ready && entries.length === 0}
-			<Skeleton variant="list" label="Journal vide" />
-			<p class="jc-empty" data-testid="journal-empty">
-				<Icon name="coach" size={32} />
-				<span>Les propositions du coach apparaîtront ici.</span>
-			</p>
+			<EmptyState
+				icon="coach"
+				title="Rien à relire encore"
+				text="Dès que le coach ajuste une charge ou des reps, tu le retrouves ici."
+				actionLabel="Voir ma séance"
+				href={resolve('/aujourdhui')}
+				testid="journal-empty"
+			/>
 		{:else}
 			{#if ready}
 				<p class="t-small dust jc-intro">Ses propositions et tes réponses.</p>
@@ -100,13 +104,5 @@
 	}
 	.jc-intro {
 		margin-bottom: var(--s-4);
-	}
-	.jc-empty {
-		font: var(--t-body);
-		color: var(--dust);
-		margin-top: var(--s-5);
-		display: grid;
-		justify-items: start;
-		gap: var(--s-3);
 	}
 </style>
