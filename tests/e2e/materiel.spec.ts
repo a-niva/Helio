@@ -11,7 +11,7 @@ test('S18 : une modification est un événement et recalcule le compteur', async
 	const before = Number(await count.textContent());
 
 	await page.getByTestId('eq-dumbbells-toggle').tap();
-	await expect(page.getByTestId('loads')).toContainText('24');
+	await expect(page.getByTestId('loads')).toContainText('12 charges');
 	await page.getByTestId('eq-pullup-toggle').tap();
 	await expect(count).not.toHaveText(String(before));
 
@@ -43,9 +43,9 @@ test('S18 : minimum, maximum et pas changent les charges possibles', async ({ pa
 	await page.goto('/materiel');
 	await page.getByTestId('eq-dumbbells-toggle').tap();
 	const loads = page.getByTestId('loads');
-	await expect(loads).toContainText('24');
+	await expect(loads).toContainText('12 charges');
 	await page.getByRole('button', { name: 'Plus : Pas' }).tap();
-	await expect(loads).not.toContainText('2 4 6');
+	await expect(loads).toContainText('9 charges');
 });
 
 test('S18 : « Inclinable » n’existe que sous un banc actif, et « Moyenne » n’est pas coupée', async ({

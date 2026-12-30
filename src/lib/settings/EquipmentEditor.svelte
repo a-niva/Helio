@@ -85,6 +85,7 @@
 			>
 				<span class="ico"><Icon name={icon} size={22} /></span>
 				<b>{label}</b>
+				<span class="box"><Icon name={on ? 'check' : 'square'} size={18} /></span>
 			</button>
 			{#if on && body}<div class="body">{@render body()}</div>{/if}
 		</div>
@@ -115,8 +116,7 @@
 	/>
 	<p class="hint">
 		{#if d.mode === 'adjustable'}
-			Charge réglée par molette ou sélecteur. Si tu charges des disques sur une poignée, choisis « À
-			disques ».
+			Des disques à monter sur une poignée ? Choisis «&nbsp;À&nbsp;disques&nbsp;».
 		{:else if d.mode === 'fixed'}
 			Des haltères d’un seul bloc, chacun avec son poids.
 		{:else}
@@ -228,13 +228,18 @@
 			{/each}
 		</div>
 	{/if}
-	{#if variant === 'rows' || d.mode === 'plates'}
+	{#if d.mode === 'plates'}
 		<div class="t-label">Charges possibles par haltère</div>
-		<div class="loads" data-testid="loads">
-			{#each loads as w (w)}<span>{String(w).replace('.', ',')}</span>{:else}<span>
-					aucune
-				</span>{/each}
-		</div>
+		<p class="t-data" data-testid="loads">
+			{loads.length > 0
+				? `${loads.map((w) => String(w).replace('.', ',')).join(' · ')} kg`
+				: 'aucune'}
+		</p>
+	{:else if variant === 'rows'}
+		<p class="hint" data-testid="loads">
+			{loads.length}
+			{loads.length > 1 ? 'charges possibles' : 'charge possible'} par haltère.
+		</p>
 	{/if}
 {/snippet}
 
@@ -415,7 +420,7 @@
 <style>
 	.editor.cards {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--s-3);
 	}
 	.editor.rows {
@@ -463,6 +468,10 @@
 		flex-direction: column;
 		gap: var(--s-3);
 	}
+	/* Half-width cards: keeps "Inclinable" clear of its switch. */
+	.card:not(.wide) .body :global(.lbl) {
+		font: var(--t-small);
+	}
 	.card.wide {
 		grid-column: 1 / -1;
 	}
@@ -492,6 +501,14 @@
 		color: var(--dust);
 	}
 	.sel .ico {
+		color: inherit;
+	}
+	.box {
+		display: grid;
+		margin-left: auto;
+		color: var(--dust);
+	}
+	.sel .box {
 		color: inherit;
 	}
 	.irow {
@@ -572,22 +589,6 @@
 		height: 14px;
 		border-radius: 50%;
 		margin-right: var(--s-1);
-	}
-	.loads {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-	}
-	.loads span {
-		display: inline-flex;
-		align-items: center;
-		min-height: 36px;
-		font: var(--t-data);
-		font-size: 13px;
-		padding: 0 var(--s-3);
-		background: var(--slab-2);
-		border-radius: var(--r-1);
-		color: var(--bone);
 	}
 	.t-label {
 		font: var(--t-label);
