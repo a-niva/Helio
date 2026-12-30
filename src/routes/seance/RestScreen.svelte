@@ -72,6 +72,14 @@
 	const fit = $derived(
 		Math.floor(96 / [...time].reduce((w, c) => w + (c === ':' ? 0.24 : c === '+' ? 0.52 : 0.48), 0))
 	);
+	const rirTarget = $derived(lastPlanned?.rirTarget ?? null);
+	const rirQuestion = $derived(
+		lastPlanned?.mode === 'isometric'
+			? STR['L-11'].text
+			: STR['L-11'].text.replace('combien', 'combien de reps')
+	);
+	// « repos habituel 1:45 » under a timer showing 1:45 says nothing: shown once they differ
+	const sameAsTimer = $derived(!atZero && !!ctrl.restNote && remaining === total);
 	// Coach pill only for an in-session correction of the next set (planned vs adjusted)
 	const change = $derived(
 		cur && !ctrl.inTransition
@@ -79,6 +87,25 @@
 			: null
 	);
 </script>
+
+{#snippet reserve()}
+	{#if showRir}
+		<p class="rs-q">
+			{rirQuestion}
+			<span class="rs-opt">· {STR['L-11'].opt}</span>
+			{#if rirTarget !== null && (last?.result.rir ?? null) === null}
+				<span class="rs-target">Visé&nbsp;: {rirTarget}, rien de noté.</span>
+			{/if}
+		</p>
+		<div class="rs-rir">
+			<RirPills
+				value={last?.result.rir ?? null}
+				suggested={rirTarget}
+				onchange={(v) => void ctrl.setLastRir(v)}
+			/>
+		</div>
+	{/if}
+{/snippet}
 
 {#if (cur || freePending) && hf.posed}
 	<RestPosed />
@@ -117,7 +144,7 @@
 							<GhostDigits text={time} />
 						</span>{/key}
 				</div>
-				<p class="rs-sub" data-testid="rest-sub">{sub}</p>
+				<p class="rs-sub" class:rs-same={sameAsTimer} data-testid="rest-sub">{sub}</p>
 			</div>
 
 			<!-- 2b. Rhythm of the set just counted by voice (L9, spec 07): 120 px timer above it -->
@@ -144,7 +171,10 @@
 				</section>
 			{/if}
 
-			<!-- 3. Next: a full-width line between two rules (enlarged for a new exercise, S23) -->
+			<!-- 3. Reserve of the set just done: above « Ensuite » when the exercise changes -->
+			{#if ctrl.inTransition}{@render reserve()}{/if}
+
+			<!-- 4. Next: a full-width line between two rules (enlarged for a new exercise, S23) -->
 			{#if freePending}
 				<div class="rs-next rs-pending" data-testid="rest-next-free">
 					<span class="label">Ensuite</span>
@@ -171,17 +201,7 @@
 				</div>
 			{/if}
 
-			<!-- 4. Reserve -->
-			{#if showRir}
-				<p class="rs-q">{STR['L-11'].text} <span class="rs-opt">· {STR['L-11'].opt}</span></p>
-				<div class="rs-rir">
-					<RirPills
-						value={last?.result.rir ?? null}
-						suggested={lastPlanned?.rirTarget ?? null}
-						onchange={(v) => void ctrl.setLastRir(v)}
-					/>
-				</div>
-			{/if}
+			{#if !ctrl.inTransition}{@render reserve()}{/if}
 
 			<!-- 5. Load: only when it changes (S23 shows it in its own zone) -->
 			{#if cur && advice && !advice.same && !ctrl.inTransition}
@@ -200,7 +220,7 @@
 		<!-- 6. Dock: one action, outlined, yellow once the planned time is reached -->
 		<div class="dock rs-dock">
 			{#if cur?.open}
-				<OpenActions />
+				<OpenActions quiet />
 			{/if}
 			<Button
 				variant={atZero ? 'primary' : 'ghost'}
@@ -295,6 +315,9 @@
 		font: var(--t-small);
 		color: var(--dust);
 	}
+	.rs-same {
+		visibility: hidden;
+	}
 	/* The chart compresses the clock like S23: 120 px timer, tighter spacing */
 	.rs-chart .rs-clock {
 		padding: var(--s-1) 0 var(--s-5);
@@ -373,6 +396,9 @@
 	}
 	.rs-opt {
 		color: var(--dust);
+	}
+	.rs-target {
+		display: block;
 	}
 	.rs-rir {
 		margin-top: var(--s-2);

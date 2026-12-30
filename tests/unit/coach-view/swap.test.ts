@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PAIN_ZONES, SWAP_REASONS, swapRows, withCautions, zoneLabels } from '$lib/coach-view';
+import {
+	PAIN_ZONES,
+	SWAP_REASONS,
+	sharedWhy,
+	swapRows,
+	withCautions,
+	zoneLabels
+} from '$lib/coach-view';
 import { coachEngine } from '$lib/coach';
 import { baseContext } from './helpers';
 
@@ -21,6 +28,14 @@ function pushBlock() {
 		) ?? plan.blocks[0];
 	return { ctx, block };
 }
+
+describe('sharedWhy', () => {
+	it('gives the common reason only when every row has the same one', () => {
+		expect(sharedWhy([{ why: 'a' }, { why: 'a' }])).toBe('a');
+		expect(sharedWhy([{ why: 'a' }, { why: 'b' }])).toBeNull();
+		expect(sharedWhy([{ why: 'a' }])).toBeNull();
+	});
+});
 
 describe('S09 : alternatives', () => {
 	it('3 alternatives faisables, valeur au format unique, sets de départ', () => {

@@ -12,7 +12,6 @@
 		BAR_MAX_KG,
 		BAR_SHORTCUTS,
 		BAR_STEP_KG,
-		PLATE_SIZES,
 		addPlate,
 		decompose,
 		layoutPlates,
@@ -79,8 +78,9 @@
 	const unreachable = $derived(
 		context !== null && total !== totalKg && !decompose(totalKg, baseKg, stock).exact
 	);
+	// only the plates the user owns
 	const sizes = $derived(
-		[...new Set([...PLATE_SIZES, ...stock.map((p) => p.kg)])].sort((a, b) => b - a)
+		[...new Set(stock.filter((p) => p.count > 0).map((p) => p.kg))].sort((a, b) => b - a)
 	);
 
 	// Drawing frame, in SVG units.
@@ -146,7 +146,7 @@
 		<div class="head" aria-live="polite">
 			<span class="total" data-testid="loader-total">{fmtKg(total)}</span>
 			<span class="detail" data-testid="loader-side">
-				{side.length > 0 ? `${fmtKg(sideKg(side))} par côté` : ''}
+				{side.length > 0 ? `${fmtKg(sideKg(side))} par côté · côtés identiques` : ''}
 				{#if mode === 'dumbbell'}· poignée {fmtKg(baseKg)}{/if}
 			</span>
 			{#if unreachable}
@@ -206,24 +206,21 @@
 
 		<div class="palette" role="group" aria-label="Ajouter un disque de chaque côté">
 			{#each sizes as kg (kg)}
-				{@const owned = stock.some((p) => p.kg === kg && p.count > 0)}
 				{@const left = remaining(stock, side, kg)}
+				{@const used = side.includes(kg)}
 				<button
 					type="button"
 					class="chip press-c"
+					class:used
 					data-testid="palette-{kg}"
 					disabled={left <= 0}
-					aria-label="Ajouter un disque de {fmtKg(kg)} par côté{!owned
-						? ' (pas dans ton matériel)'
-						: left <= 0
-							? ' (tous posés)'
-							: ''}"
+					aria-label="Ajouter un disque de {fmtKg(kg)} par côté{left <= 0 ? ' (tous posés)' : ''}"
 					onclick={() => put(addPlate(side, kg, stock))}
 				>
 					<span class="coin" style:background={paint(kg)} style:color={ink(kg)}>
 						{formatNumber(kg)}
 					</span>
-					{#if left > 0}<small>×{left}</small>{/if}
+					<small>{left > 0 ? `reste ${left}` : 'posé'}</small>
 				</button>
 			{/each}
 			<button
@@ -234,7 +231,7 @@
 				disabled={side.length === 0}
 				onclick={() => take(placed[placed.length - 1].id)}
 			>
-				<span class="coin back"><Icon name="back" /></span>
+				<span class="coin back"><Icon name="minus" /></span>
 			</button>
 		</div>
 
@@ -384,9 +381,11 @@
 		gap: var(--s-2);
 	}
 	.chip {
-		position: relative;
-		display: grid;
-		place-items: center;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: var(--pill-y) 0;
 		width: calc((100% - 3 * var(--s-2)) / 4);
 		min-height: var(--hit-session);
 		border: var(--b-2) solid var(--line);
@@ -395,16 +394,24 @@
 	.coin {
 		display: grid;
 		place-items: center;
-		width: 44px;
-		height: 44px;
+		width: 40px;
+		height: 40px;
 		border-radius: 50%;
 		font: 800 20px var(--f-num);
 	}
+	/* a plate on the bar is outlined; when none is left only its coin dims */
+	.chip.used {
+		border-color: var(--bone);
+	}
+	.chip.used:disabled {
+		opacity: 1;
+	}
+	.chip.used:disabled .coin {
+		opacity: 0.3;
+	}
 	small {
-		position: absolute;
-		right: var(--s-1);
-		bottom: 2px;
 		font: var(--t-label);
+		line-height: 1;
 		color: var(--dust);
 	}
 	.coin.back {

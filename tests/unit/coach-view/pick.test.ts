@@ -4,6 +4,7 @@ import {
 	familyRows,
 	pickRow,
 	proposedRows,
+	readyLabel,
 	recentRows,
 	type PickInput,
 	type PickRow
@@ -99,6 +100,13 @@ describe('S27 : sélecteur d’exercice', () => {
 		const next = proposedRows(input(ctx));
 		expect(next.map((r) => r.exerciseId)).not.toContain(first[0].exerciseId);
 		expect(next[0].why).toMatch(/séance/);
+	});
+
+	it('accorde « prêt » avec le muscle', () => {
+		expect(readyLabel('shoulders')).toBe('Épaules prêtes');
+		expect(readyLabel('quads')).toBe('Cuisses prêtes');
+		expect(readyLabel('back')).toBe('Dos prêt');
+		expect(readyLabel('chest')).toBe('Pectoraux prêts');
 	});
 
 	it('« Récents » : derniers exercices distincts, du plus récent au plus ancien', () => {

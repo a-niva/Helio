@@ -576,18 +576,26 @@ function loadedTarget(b: Base): Target {
 	}
 	if (free.index < idx) {
 		const load = loads[free.index];
-		return withEvidence(
-			mk({
-				field: 'load',
-				value: load,
-				load,
-				plannedReps: free.reps,
-				repsBySet: free.repsBySet,
-				reasonKey: st.anyFailed ? 'load.down' : 'load.lower',
-				params: { load: fmtLoad(load), tenths, reps: range.min },
-				atMax: env.port.isAtMax(ex, load)
-			})
-		);
+		const lower = mk({
+			field: 'load',
+			value: load,
+			load,
+			plannedReps: free.reps,
+			repsBySet: free.repsBySet,
+			reasonKey: st.anyFailed ? 'load.down' : 'load.lower',
+			params: {
+				load: fmtLoad(load),
+				from: fmtLoad(cur),
+				to: fmtLoad(load),
+				reps: range.min,
+				rir: b.rir
+			},
+			atMax: env.port.isAtMax(ex, load)
+		});
+		if (st.anyFailed) return withEvidence(lower);
+		// A weekly rise next to a lighter load reads as the opposite of the decision: value only.
+		const value = evidence.value.split(', ')[0];
+		return { ...lower, data: [...lower.data, { ...evidence, value }] };
 	}
 	return withEvidence(
 		mk({

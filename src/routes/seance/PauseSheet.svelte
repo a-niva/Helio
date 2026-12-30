@@ -10,7 +10,7 @@
 
 	const where = $derived(
 		ctrl.current
-			? `${ctrl.current.name} · série ${setLabel(ctrl.current)} · ${formatDuration(ctrl.elapsedMs / 1000)}`
+			? `${ctrl.current.name} · série ${setLabel(ctrl.current)} · durée\u00a0${formatDuration(ctrl.elapsedMs / 1000)}`
 			: ''
 	);
 

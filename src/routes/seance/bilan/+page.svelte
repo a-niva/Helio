@@ -3,10 +3,20 @@
 	import { page } from '$app/state';
 	import { goReplace } from '$lib/nav/back';
 	import type { SessionFeeling } from '$lib/domain';
-	import { Button, Chip, GhostDigits, Icon, RecordStamp, TextAction, type IconName } from '$lib/ui';
+	import {
+		Button,
+		Chip,
+		GhostDigits,
+		Icon,
+		RecordStamp,
+		SessionState,
+		TextAction,
+		type IconName
+	} from '$lib/ui';
 	import { celebrate, prefersReducedMotion, durationToken } from '$lib/ui/motion';
 	import { STR } from '$lib/ui/strings.fr';
 	import { findRecords, getSessionController, summarize } from '$lib/session';
+	import { planComplete } from '$lib/session/view';
 	import { bilanView, countAt } from './view';
 
 	const ctrl = getSessionController();
@@ -20,7 +30,9 @@
 		session ? summarize(session.sets, session.startedAt, ctrl.lastSet?.at ?? ctrl.nowMs) : null
 	);
 	const records = $derived(session ? findRecords(ctrl.events, session, ctrl.equipment) : []);
-	const view = $derived(summary ? bilanView(records, summary.sets) : null);
+	const view = $derived(
+		session && summary ? bilanView(records, summary.sets, planComplete(session)) : null
+	);
 	const date = $derived(fmtDateLong(ctrl.nowMs));
 	const incomplete = $derived(!!session?.position);
 
@@ -88,7 +100,8 @@
 
 {#if session && summary && view}
 	<div class="scroll bl-scroll" data-testid="bilan" data-variant={view.variant}>
-		<div class="label bl-top">{session.plan.name} · {date}</div>
+		<div class="bl-state"><SessionState state="summary" /></div>
+		<div class="label">{session.plan.name} · {date}</div>
 		<h1 class="title bl-title" data-testid="bilan-title">{view.title}</h1>
 
 		<div class="bl-main">
@@ -96,14 +109,14 @@
 				{#if view.variant === 'record'}
 					<div class="bl-row">
 						<div class="bl-big bl-pr" use:countUp={view.big}>
-							<GhostDigits text={String(shown)} cells={2} />
+							<GhostDigits text={String(shown)} />
 						</div>
 						{#if stamped}<RecordStamp label={view.big > 1 ? 'Records' : 'Record'} />{/if}
 					</div>
 				{:else}
 					<div class="bl-row">
 						<div class="bl-big bl-bone">
-							<GhostDigits text={String(view.big)} cells={2} />
+							<GhostDigits text={String(view.big)} />
 						</div>
 					</div>
 				{/if}
@@ -162,8 +175,12 @@
 		display: flex;
 		flex-direction: column;
 	}
-	.bl-top {
-		padding-top: var(--s-4);
+	/* same height as the session header, so the state word stays in place */
+	.bl-state {
+		flex: none;
+		height: var(--hit-session);
+		display: flex;
+		align-items: center;
 	}
 	.bl-title {
 		margin-top: var(--s-2);

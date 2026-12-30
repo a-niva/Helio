@@ -5,7 +5,8 @@ export const TEMPLATES: Record<string, string> = {
 	'load.up':
 		'À {to}, tu devrais tenir {reps} reps {tenths} fois sur 10. On passe de {from} à {to}.',
 	'load.hold': 'On garde {load} : la charge suivante est encore juste. Vise {reps} reps par série.',
-	'load.lower': 'À {load}, tu devrais tenir {reps} reps {tenths} fois sur 10.',
+	'load.lower':
+		'À {from}, finir tes {reps} reps avec {rir} en réserve n’est pas assez sûr. On descend à {to}.',
 	'load.cold':
 		'Première fois ici : charge prudente de {load}, corrigée dès la série suivante selon ta réserve.',
 	'load.cold.seed':
@@ -84,5 +85,6 @@ export const TEMPLATES: Record<string, string> = {
 
 export function render(key: string, params: Params): string {
 	const t = TEMPLATES[key] ?? 'Valeur proposée d’après ton historique.';
-	return t.replace(/\{(\w+)\}/g, (_, k: string) => String(params[k] ?? ''));
+	const out = t.replace(/\{(\w+)\}/g, (_, k: string) => String(params[k] ?? ''));
+	return out.replace(' 10 fois sur 10', ' à coup sûr');
 }
