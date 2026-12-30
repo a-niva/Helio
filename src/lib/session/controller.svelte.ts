@@ -625,6 +625,13 @@ export class SessionController {
 		this.#device.haptics?.pulse(p);
 	}
 
+	/** Equipment changed from a session screen (bare bar weight). */
+	async saveEquipment(equipment: Equipment): Promise<void> {
+		await this.#run(() =>
+			this.#append({ type: 'EquipmentChanged', payload: { equipment } }, false)
+		);
+	}
+
 	// ----- set loop (verbs mirror VoiceIntent) -----
 
 	/** Update the on-screen values (steppers, rir). */
@@ -1105,6 +1112,72 @@ export class SessionController {
 					}
 				});
 				after = copyId;
+			}
+			return true;
+		});
+	}
+
+	/** Blocks still to do, each with the sets it has left (what the editor shows). */
+	get pending(): ExerciseBlock[] {
+		return (this.session?.blocks ?? [])
+			.filter((b) => !b.skipped && b.sets.length < b.block.sets.length)
+			.map((b) => ({
+				...b.block,
+				sets: b.block.sets.slice(b.sets.length).map((x, index) => ({ ...x, index }))
+			}));
+	}
+
+	/**
+	 * The editor's list replaces what is left: order, sets, removals, additions. The journal has no
+	 * edit event, so from the first difference on, blocks are set aside and added again. A block
+	 * with an empty or unknown id is a new exercise.
+	 */
+	async rewritePending(next: readonly ExerciseBlock[]): Promise<boolean> {
+		return this.#run(async () => {
+			const s = this.session;
+			if (!s) return false;
+			const before = this.pending;
+			const same = (a: ExerciseBlock | undefined, b: ExerciseBlock | undefined) =>
+				!!a &&
+				!!b &&
+				a.blockId === b.blockId &&
+				a.exerciseId === b.exerciseId &&
+				JSON.stringify(a.sets) === JSON.stringify(b.sets);
+			let from = 0;
+			while (from < before.length && same(before[from], next[from])) from++;
+			if (from === before.length && from === next.length) return true;
+			for (const block of before.slice(from))
+				await this.#append(
+					{
+						type: 'ExerciseSkipped',
+						payload: { sessionId: s.sessionId, blockId: block.blockId, reason: null }
+					},
+					false
+				);
+			const used = new Set(s.blocks.map((b) => b.block.blockId));
+			for (const block of next.slice(from)) {
+				const old = s.blocks.find(
+					(b) => b.block.blockId === block.blockId && b.block.exerciseId === block.exerciseId
+				);
+				let blockId: string;
+				if (old) {
+					const base = baseId(block.blockId);
+					let k = 1;
+					while (used.has(`${base}+${k}`)) k++;
+					blockId = `${base}+${k}`;
+				} else {
+					let k = 1;
+					while ([...used].some((id) => [`x${k}`, `x${k}o`].includes(baseId(id)))) k++;
+					blockId = `x${k}`;
+				}
+				used.add(blockId);
+				await this.#append(
+					{
+						type: 'BlockAdded',
+						payload: { sessionId: s.sessionId, block: { ...block, blockId }, afterBlockId: null }
+					},
+					false
+				);
 			}
 			return true;
 		});

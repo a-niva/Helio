@@ -99,6 +99,8 @@ export function buildJournal(events: readonly HelioEvent[]): Journal {
 	const deloads: Journal['deloads'] = [];
 	const rests: Journal['rests'] = [];
 	const swaps: Journal['swaps'] = [];
+	/** Skips that only made room for a rewritten copy of the block: not a taste signal. */
+	const skips = new Map<string, Journal['swaps'][number]>();
 	let profile = DEFAULT_PROFILE;
 
 	for (const ev of events) {
@@ -140,6 +142,12 @@ export function buildJournal(events: readonly HelioEvent[]): Journal {
 			case 'BlockAdded': {
 				const s = sessions.get(ev.payload.sessionId);
 				if (s) s.blocks.set(ev.payload.block.blockId, ev.payload.block);
+				const key = `${ev.payload.sessionId}|${ev.payload.block.blockId.split('+')[0]}`;
+				const rewritten = ev.payload.block.blockId.includes('+') && skips.get(key);
+				if (rewritten) {
+					swaps.splice(swaps.indexOf(rewritten), 1);
+					skips.delete(key);
+				}
 				break;
 			}
 			case 'ExerciseSwapped': {
@@ -159,14 +167,17 @@ export function buildJournal(events: readonly HelioEvent[]): Journal {
 				// leaving an open exercise, or a slot being regrouped, says nothing about taste
 				if (ev.id.startsWith('auto-') || /(^|~)x\d+o(\+\d+)?$/.test(ev.payload.blockId)) break;
 				const b = sessions.get(ev.payload.sessionId)?.blocks.get(ev.payload.blockId);
-				if (b)
-					swaps.push({
+				if (b) {
+					const skip = {
 						at: ev.at,
 						exerciseId: b.exerciseId,
 						toId: null,
 						reason: ev.payload.reason,
 						skipped: true
-					});
+					};
+					skips.set(`${ev.payload.sessionId}|${ev.payload.blockId.split('+')[0]}`, skip);
+					swaps.push(skip);
+				}
 				break;
 			}
 			case 'SetLogged': {

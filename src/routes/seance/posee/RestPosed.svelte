@@ -51,9 +51,9 @@
 							{cur.name}
 						</span>
 						<span class="set" data-testid="posed-next-set">
-							série {cur.open ? cur.number : cur.setIndex + 1}{#if !cur.open}<span class="dust"
-									>/{cur.setCount}</span
-								>{/if}
+							série {cur.open ? cur.number : cur.setIndex + 1}{#if !cur.open}<span class="dust">
+									/{cur.setCount}
+								</span>{/if}
 						</span>
 					{:else}
 						<span class="name">{STR['L-34'].free}</span>

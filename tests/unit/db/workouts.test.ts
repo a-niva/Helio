@@ -38,11 +38,14 @@ const set = (at: number, sid: string, blockId: string) =>
 		channel: 'tap',
 		voiceFilled: []
 	});
-const end = (at: number, sid: string) =>
-	ev(at, 'SessionEnded', { sessionId: sid, feeling: null });
+const end = (at: number, sid: string) => ev(at, 'SessionEnded', { sessionId: sid, feeling: null });
 
 const at = (min: number) => T0 + min * MIN;
-const free = (sid: string, t: number) => [start(t, sid), add(t, sid, 'x1o'), set(t + 1, sid, 'x1o')];
+const free = (sid: string, t: number) => [
+	start(t, sid),
+	add(t, sid, 'x1o'),
+	set(t + 1, sid, 'x1o')
+];
 
 describe('groupWorkouts: a session is a 3 h slot', () => {
 	it('merges exercises started less than 3 h after the first set', () => {

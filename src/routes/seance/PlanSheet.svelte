@@ -1,9 +1,15 @@
 <script lang="ts">
+	import { exerciseById, EXERCISES } from '$lib/catalog';
+	import { applySets, entryFromPick, toEditorSets } from '$lib/exercise-editor';
+	import type { EditorItem, EditorSet } from '$lib/exercise-editor/ops';
+	import ExerciseListEditor from '$lib/exercise-editor/ExerciseListEditor.svelte';
+	import type { ExerciseBlock } from '$lib/domain';
+	import type { PickRow } from '$lib/coach-view';
 	import { Button, Icon, ListRow, Sheet, TextAction, Zone, scrollFade } from '$lib/ui';
 	import { STR } from '$lib/ui/strings.fr';
-	import type { PickRow } from '$lib/coach-view';
 	import ExercisePicker from './ExercisePicker.svelte';
-	import { getSessionController, planGroups, type PlanRow } from '$lib/session';
+	import { getSessionController, planGroups } from '$lib/session';
+	import { isOpenBlock } from '$lib/session/blocks';
 
 	const ctrl = getSessionController();
 
@@ -13,107 +19,126 @@
 			: { done: [], current: [], todo: [], skipped: [] }
 	);
 
-	// The current group has no zone label: its row carries the « En cours » tag.
-	const SECTIONS = [
-		{ key: 'done', title: 'Fait' },
-		{ key: 'current', title: undefined },
-		{ key: 'todo', title: 'À venir' },
-		{ key: 'skipped', title: 'Passé' }
-	] as const;
+	/** What is left to do, as the editor shows it: only the sets not done yet. */
+	const pending = $derived(ctrl.pending);
+	const items = $derived<EditorItem[]>(
+		pending.map((b) => ({
+			id: b.blockId,
+			exerciseId: b.exerciseId,
+			name: exerciseById(b.exerciseId)?.name ?? 'Exercice retiré',
+			sets: toEditorSets(b),
+			sub: subOf(b)
+		}))
+	);
+
+	function subOf(b: ExerciseBlock): string | undefined {
+		if (b.blockId !== ctrl.session?.position?.blockId) return undefined;
+		const n = ctrl.current?.number ?? 1;
+		return isOpenBlock(b.blockId) ? `En cours · série ${n}` : 'En cours';
+	}
 
 	let addOpen = $state(false);
+	/** Block being replaced from the picker; null = adding. */
+	let replacing = $state<string | null>(null);
 	// Free session with no block waiting: the list ends on a ghost line
-	const openEnd = $derived(!!ctrl.session?.free && groups.todo.length === 0);
+	const openEnd = $derived(!!ctrl.session?.free && items.length === 0);
 	const openText = $derived(
 		`Ensuite : ${STR['L-37'].charAt(0).toLowerCase()}${STR['L-37'].slice(1)}`
 	);
 
-	function add(row: PickRow) {
+	function reorder(ids: string[]) {
+		void ctrl.rewritePending(ids.flatMap((id) => pending.find((b) => b.blockId === id) ?? []));
+	}
+
+	function setSets(id: string, sets: EditorSet[]) {
+		void ctrl.rewritePending(pending.map((b) => (b.blockId === id ? applySets(b, sets) : b)));
+	}
+
+	function remove(id: string) {
+		void ctrl.skipExercise(null, id);
+		return () => void ctrl.resumeExercise(id);
+	}
+
+	function choose(id: string | null) {
+		replacing = id;
+		addOpen = true;
+	}
+
+	function pick(row: PickRow) {
 		addOpen = false;
+		if (replacing) {
+			const block = { ...entryFromPick(row).block, exerciseId: row.exerciseId };
+			if (EXERCISES.some((e) => e.id === row.exerciseId))
+				void ctrl.rewritePending(pending.map((b) => (b.blockId === replacing ? block : b)));
+			return;
+		}
 		ctrl.planOpen = false;
 		void ctrl.addExercise(row);
-	}
-
-	function go(row: PlanRow) {
-		void ctrl.goToBlock(row.blockId).then(() => (ctrl.planOpen = false));
-	}
-
-	const STATUS_ICON = {
-		done: 'done',
-		current: 'start',
-		todo: 'timer',
-		skipped: 'close'
-	} as const;
-
-	function sub(r: PlanRow): string {
-		if (r.status === 'current') return `En cours · ${r.detail}`;
-		if (r.status === 'done')
-			return `Fait · ${r.setCount}\u00a0${r.setCount > 1 ? 'séries' : 'série'}`;
-		if (r.status === 'skipped') return 'Passé';
-		return r.detail;
 	}
 </script>
 
 <Sheet bind:open={ctrl.planOpen} detent="full" column label="La séance" title="La séance">
 	<div class="ps-root" data-testid="plan-sheet">
 		<div class="ps-list" use:scrollFade={{ axis: 'y' }}>
-			{#each SECTIONS as sec (sec.key)}
-				{@const rows = groups[sec.key]}
-				{#if rows.length > 0}
-					<Zone kicker label={sec.title} testid={`plan-${sec.key}`}>
-						{#each rows as r (r.blockId)}
-							<div class="ps-line {r.status}" data-testid="plan-row">
-								{#if r.canGo}
-									<ListRow
-										wrap
-										icon={STATUS_ICON[r.status]}
-										title={r.name}
-										sub={sub(r)}
-										chevron={false}
-										label={`Y aller ${r.name}`}
-										onclick={() => go(r)}
-									/>
-								{:else}
-									<ListRow wrap icon={STATUS_ICON[r.status]} title={r.name} sub={sub(r)} />
-								{/if}
-								{#if r.status === 'todo' || r.status === 'current'}
-									<TextAction
-										align="end"
-										label="Passer"
-										ariaLabel={`Passer ${r.name}`}
-										onclick={() => void ctrl.skipExercise(null, r.blockId)}
-									/>
-								{:else if r.status === 'skipped'}
-									<TextAction
-										align="end"
-										label="Reprendre"
-										ariaLabel={`Reprendre ${r.name}`}
-										onclick={() => void ctrl.resumeExercise(r.blockId)}
-									/>
-								{/if}
-							</div>
-						{/each}
-					</Zone>
-				{/if}
-			{/each}
+			{#if groups.done.length > 0}
+				<Zone kicker label="Fait" testid="plan-done">
+					{#each groups.done as r (r.blockId)}
+						<div class="ps-line done" data-testid="plan-row">
+							<ListRow
+								wrap
+								icon="done"
+								title={r.name}
+								sub={`Fait · ${r.setCount}\u00a0${r.setCount > 1 ? 'séries' : 'série'}`}
+							/>
+						</div>
+					{/each}
+				</Zone>
+			{/if}
+			<ExerciseListEditor
+				{items}
+				equipment={ctrl.equipment}
+				haptics={ctrl.settings.feedback.haptics}
+				testids={{ item: 'plan-row', add: 'plan-add-exercise' }}
+				onreorder={reorder}
+				onremove={remove}
+				onsets={setSets}
+				onreplace={(id) => choose(id)}
+				onadd={() => choose(null)}
+			/>
+			{#if groups.skipped.length > 0}
+				<Zone kicker label="Passé" testid="plan-skipped">
+					{#each groups.skipped as r (r.blockId)}
+						<div class="ps-line skipped" data-testid="plan-row">
+							<ListRow wrap icon="close" title={r.name} sub="Passé" />
+							<TextAction
+								align="end"
+								label="Reprendre"
+								ariaLabel={`Reprendre ${r.name}`}
+								onclick={() => void ctrl.resumeExercise(r.blockId)}
+							/>
+						</div>
+					{/each}
+				</Zone>
+			{/if}
 			{#if openEnd}
 				<p class="ps-open" data-testid="plan-open-end">{openText}</p>
 			{/if}
 		</div>
 		<div class="ps-more">
-			<Button variant="text" testid="plan-add-exercise" onclick={() => (addOpen = true)}>
-				<Icon name="add" size={20} />Exercice
-			</Button>
 			<Button variant="text" testid="plan-bonus" onclick={() => void ctrl.addBonusSet()}>
-				+ Série bonus
+				<Icon name="add" size={20} />Série bonus
 			</Button>
 		</div>
 	</div>
 </Sheet>
 
-<Sheet bind:open={addOpen} detent="full" column label={STR['L-34'].add}>
+<Sheet bind:open={addOpen} detent="full" column label={STR['L-34'][replacing ? 'replace' : 'add']}>
 	<div class="ps-pick">
-		<ExercisePicker mode="add" onpick={add} />
+		<ExercisePicker
+			mode={replacing ? 'replace' : 'add'}
+			exclude={pending.find((b) => b.blockId === replacing)?.exerciseId ?? null}
+			onpick={pick}
+		/>
 	</div>
 </Sheet>
 

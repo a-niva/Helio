@@ -83,4 +83,3 @@ export function setLabel(cur: {
 }): string {
 	return cur.open ? `${cur.number}` : `${cur.setIndex + 1}/${cur.setCount}`;
 }
-

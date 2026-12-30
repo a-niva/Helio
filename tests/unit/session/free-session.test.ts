@@ -155,3 +155,43 @@ describe('séance libre : contrôleur', () => {
 		expect(b.current?.number).toBe(2);
 	});
 });
+
+describe('réécrire la suite de la séance (éditeur)', () => {
+	async function demo() {
+		const c = await mk();
+		await c.startDemo({ compact: true });
+		return c;
+	}
+	const ex = (c: SessionController) => c.pending.map((b) => b.exerciseId);
+
+	it('change l’ordre sans toucher aux séries faites', async () => {
+		const c = await demo();
+		await c.validate();
+		await c.skipRest();
+		const [a, b, d] = c.pending;
+		await c.rewritePending([b, a, d]);
+		expect(ex(c)).toEqual([b.exerciseId, a.exerciseId, d.exerciseId]);
+		expect(c.pending[1].sets).toHaveLength(a.sets.length);
+		expect(c.setsDone).toHaveLength(1);
+		expect(c.current?.block.exerciseId).toBe(b.exerciseId);
+	});
+
+	it('retire, ajoute une série et un exercice', async () => {
+		const c = await demo();
+		const [a, b] = c.pending;
+		const longer = { ...b, sets: [...b.sets, { ...b.sets[0], index: b.sets.length }] };
+		await c.rewritePending([a, longer, { ...a, blockId: '', exerciseId: 'goblet-squat' }]);
+		expect(ex(c)).toEqual([a.exerciseId, b.exerciseId, 'goblet-squat']);
+		expect(c.pending[1].sets).toHaveLength(b.sets.length + 1);
+		expect(new Set(c.session!.blocks.map((x) => x.block.blockId)).size).toBe(
+			c.session!.blocks.length
+		);
+	});
+
+	it('ne réécrit rien quand rien ne change', async () => {
+		const c = await demo();
+		const before = c.events.length;
+		await c.rewritePending(c.pending);
+		expect(c.events).toHaveLength(before);
+	});
+});

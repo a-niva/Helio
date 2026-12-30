@@ -12,6 +12,7 @@
 	import { getSessionController, loadingAdvice, tempoCue } from '$lib/session';
 	import LoadingPanel from './LoadingPanel.svelte';
 	import LoadStepper from './LoadStepper.svelte';
+	import LoadBuilderSheet from '$lib/loading-bar/LoadBuilderSheet.svelte';
 	import NoticeLine from './NoticeLine.svelte';
 	import SessionHeader from './SessionHeader.svelte';
 	import SideSwitch from './SideSwitch.svelte';
@@ -194,6 +195,12 @@
 							haptic={() => ctrl.pulse('stepper')}
 						/>
 					</div>
+					<LoadBuilderSheet
+						load={draft.load}
+						{equipment}
+						onload={(load) => ctrl.setDraft({ load })}
+						onequipment={(e) => void ctrl.saveEquipment(e)}
+					/>
 				{/if}
 
 				{#if planned.mode !== 'isometric'}
@@ -252,7 +259,11 @@
 				{STR['L-20'].right}
 			</Button>
 		{:else if hf.preparing}
-			<Button size="xl" testid="set-start" onclick={() => (ctrl.confirmedBlock = cur.block.blockId)}>
+			<Button
+				size="xl"
+				testid="set-start"
+				onclick={() => (ctrl.confirmedBlock = cur.block.blockId)}
+			>
 				Commencer
 				<Icon name="play" size={30} />
 			</Button>

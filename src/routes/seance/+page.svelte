@@ -59,9 +59,9 @@
 		void (idle ? ctrl.discardEmpty() : Promise.resolve())
 			.then(() => ctrl.startFree(first))
 			.finally(() => {
-			freeStarting = false;
-			cleanUrl();
-		});
+				freeStarting = false;
+				cleanUrl();
+			});
 	});
 
 	$effect(() => {

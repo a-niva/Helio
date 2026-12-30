@@ -16,11 +16,20 @@ const NBSP = '\u00a0';
 
 /** A skipped block that was put back is shown through its copy (`<id>+n`). */
 function hasCopy(session: SessionState, b: BlockState): boolean {
-	return session.blocks.some((x) => x.block.blockId.startsWith(`${b.block.blockId}+`));
+	const base = b.block.blockId.split('+')[0];
+	return session.blocks
+		.slice(session.blocks.indexOf(b) + 1)
+		.some((x) => x.block.blockId.split('+')[0] === base);
 }
 
 export function visibleBlocks(session: SessionState): BlockState[] {
-	return session.blocks.filter((b) => !(b.skipped && hasCopy(session, b)));
+	return session.blocks.flatMap((b) => {
+		if (!b.skipped || !hasCopy(session, b)) return [b];
+		if (b.sets.length === 0) return [];
+		// what was done before the block was rewritten stays on show, as done
+		const sets = b.block.sets.slice(0, b.sets.length);
+		return [{ ...b, block: { ...b.block, sets }, skipped: false }];
+	});
 }
 
 /** One status per set, grouped per exercise (SessionRail input, E04-01). */
@@ -132,7 +141,10 @@ function joinOpenBlocks(blocks: BlockState[], current: string | undefined): Bloc
 		out[i] = {
 			block: {
 				...(pending ? b.block : prev.block),
-				sets: [...prev.block.sets.slice(0, prev.sets.length), ...(pending ? b.block.sets : b.block.sets.slice(0, b.sets.length))]
+				sets: [
+					...prev.block.sets.slice(0, prev.sets.length),
+					...(pending ? b.block.sets : b.block.sets.slice(0, b.sets.length))
+				]
 			},
 			sets,
 			// an open exercise left after some sets is done, not skipped
