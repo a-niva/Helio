@@ -631,7 +631,7 @@ function planWithFloor(env: Env, opts: PlanOptions, floor: number): PlanDetail {
 	);
 	if (env.returning && env.gapDays !== null)
 		// P10: no absence counter in any text.
-		checks.push('✓ Séance de reprise : environ 90\u00a0% de tes charges');
+		checks.push('✓ Séance de reprise : charges allégées');
 	if (env.calibrating()) checks.push('✓ Séance de calibration : ta réserve te sera demandée');
 	const cautioned = lay.list.filter((c) => env.cautionFor(c.target.exercise));
 	if (cautioned.length) {

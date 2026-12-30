@@ -255,7 +255,7 @@ Groupes repliés, lignes de 56 px. Voir [réglages](07-engagement-reglages.md#r�
 
 ## S21 — Reprise après absence
 
-Déclencheur : 10 jours ou plus sans séance. « Content de te revoir. On reprend à environ 90 %. » ; séance pré-allégée (valeurs avec unités) ; **On y va** ; « Reprendre là où j'en étais » ; aucun compteur d'absence.
+Déclencheur : 10 jours ou plus sans séance. « Content de te revoir. On reprend plus léger. » ; séance pré-allégée (valeurs avec unités) ; **On y va** ; « Reprendre là où j'en étais » ; aucun compteur d'absence.
 
 ## S22 — Surcouche vocale
 
