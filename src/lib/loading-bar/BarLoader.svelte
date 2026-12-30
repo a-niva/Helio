@@ -3,6 +3,7 @@
   setting. Displays and reports loads only; nothing is written to the journal here.
 -->
 <script lang="ts">
+	import Icon from '$lib/ui/Icon.svelte';
 	import { untrack } from 'svelte';
 	import type { Equipment } from '$lib/domain';
 	import { fmtKg, formatNumber } from '$lib/ui/format';
@@ -128,6 +129,8 @@
 		};
 	}
 
+	let barOpen = $state(false);
+
 	const paint = (kg: number) => `var(${plateToken(kg)})`;
 	const ink = (kg: number) => `var(${plateToken(kg)}-ink)`;
 </script>
@@ -141,14 +144,9 @@
 		</p>
 	{:else}
 		<div class="head" aria-live="polite">
-			<span class="label">{mode === 'barbell' ? 'Barre complète' : 'Haltère complet'}</span>
 			<span class="total" data-testid="loader-total">{fmtKg(total)}</span>
 			<span class="detail" data-testid="loader-side">
-				{side.length > 0
-					? `${fmtKg(sideKg(side))} de disques par côté`
-					: mode === 'barbell'
-						? 'Barre nue'
-						: 'Poignée nue'}
+				{side.length > 0 ? `${fmtKg(sideKg(side))} par côté` : ''}
 				{#if mode === 'dumbbell'}· poignée {fmtKg(baseKg)}{/if}
 			</span>
 			{#if unreachable}
@@ -206,15 +204,6 @@
 			{/each}
 		</svg>
 
-		<button
-			type="button"
-			class="undo press-c"
-			disabled={side.length === 0}
-			onclick={() => take(placed[placed.length - 1].id)}
-		>
-			Retirer le dernier disque
-		</button>
-
 		<div class="palette" role="group" aria-label="Ajouter un disque de chaque côté">
 			{#each sizes as kg (kg)}
 				{@const owned = stock.some((p) => p.kg === kg && p.count > 0)}
@@ -234,15 +223,35 @@
 					<span class="coin" style:background={paint(kg)} style:color={ink(kg)}>
 						{formatNumber(kg)}
 					</span>
-					<small>{owned ? `reste ${Math.max(0, left)}` : 'aucun'}</small>
+					{#if left > 0}<small>×{left}</small>{/if}
 				</button>
 			{/each}
+			<button
+				type="button"
+				class="chip press-c"
+				aria-label="Retirer le dernier disque"
+				data-testid="plate-undo"
+				disabled={side.length === 0}
+				onclick={() => take(placed[placed.length - 1].id)}
+			>
+				<span class="coin back"><Icon name="back" /></span>
+			</button>
 		</div>
 
 		{#if mode === 'barbell'}
 			<div class="bar" data-testid="bar-setting">
+				<button
+					type="button"
+					class="toggle press-c"
+					data-testid="bar-toggle"
+					aria-expanded={barOpen}
+					onclick={() => (barOpen = !barOpen)}
+				>
+					Barre nue · <span data-testid="bar-kg">{fmtKg(baseKg)}</span>
+				</button>
+			</div>
+			{#if barOpen}
 				<div class="row">
-					<span class="label">Barre nue</span>
 					<button
 						type="button"
 						class="sq press-c"
@@ -252,7 +261,7 @@
 					>
 						−
 					</button>
-					<output data-testid="bar-kg">{fmtKg(baseKg)}</output>
+					<output>{fmtKg(baseKg)}</output>
 					<button
 						type="button"
 						class="sq press-c"
@@ -277,7 +286,7 @@
 						</button>
 					{/each}
 				</div>
-			</div>
+			{/if}
 		{/if}
 	{/if}
 </div>
@@ -302,14 +311,9 @@
 		align-items: center;
 		text-align: center;
 	}
-	.label {
-		font: var(--t-label);
-		letter-spacing: var(--t-label-tracking);
-		text-transform: uppercase;
-		color: var(--dust);
-	}
 	.total {
 		font: var(--t-value);
+		line-height: 1.1;
 		font-variant-numeric: tabular-nums;
 	}
 	.detail,
@@ -372,25 +376,19 @@
 		opacity: 0.3;
 		cursor: not-allowed;
 	}
-	.undo {
-		align-self: center;
-		min-height: var(--hit-min);
-		padding: 0 var(--s-4);
-		font: 600 15px var(--f-txt);
-		color: var(--dust);
-	}
+	/* wraps with the last row centred */
 	.palette {
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
 		gap: var(--s-2);
 	}
 	.chip {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--s-1);
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: calc((100% - 3 * var(--s-2)) / 4);
 		min-height: var(--hit-session);
-		padding: var(--s-2) 0;
 		border: var(--b-2) solid var(--line);
 		border-radius: var(--r-2);
 	}
@@ -403,8 +401,14 @@
 		font: 800 20px var(--f-num);
 	}
 	small {
+		position: absolute;
+		right: var(--s-1);
+		bottom: 2px;
 		font: var(--t-label);
 		color: var(--dust);
+	}
+	.coin.back {
+		background: var(--slab-2);
 	}
 	.bar {
 		display: flex;
@@ -416,8 +420,17 @@
 		align-items: center;
 		gap: var(--s-3);
 	}
-	.row .label {
-		flex: 1;
+	.row {
+		justify-content: center;
+	}
+	.toggle {
+		align-self: center;
+		min-height: var(--hit-min);
+		padding: 0 var(--s-4);
+		font: 600 15px var(--f-txt);
+		color: var(--dust);
+		text-decoration: underline;
+		text-underline-offset: 4px;
 	}
 	.sq {
 		width: var(--hit-session);

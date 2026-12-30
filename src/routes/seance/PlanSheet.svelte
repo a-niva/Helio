@@ -38,9 +38,16 @@
 			exerciseId: b.exerciseId,
 			name: exerciseById(b.exerciseId)?.name ?? 'Exercice retiré',
 			sets: toEditorSets(b),
+			offset: doneOf(b),
 			sub: subOf(b)
 		}))
 	);
+
+	/** Sets already logged for this exercise, so the editor goes on numbering from there. */
+	function doneOf(b: ExerciseBlock): number {
+		const base = baseId(b.blockId);
+		return ctrl.session?.sets.filter((s) => baseId(s.blockId) === base).length ?? 0;
+	}
 
 	function subOf(b: ExerciseBlock): string | undefined {
 		if (b.blockId !== ctrl.session?.position?.blockId) return undefined;
@@ -144,11 +151,13 @@
 				<p class="ps-open" data-testid="plan-open-end">{openText}</p>
 			{/if}
 		</div>
-		<div class="ps-more">
-			<Button variant="text" testid="plan-bonus" onclick={() => void ctrl.addBonusSet()}>
-				<Icon name="add" size={20} />Série bonus
-			</Button>
-		</div>
+		{#if !ctrl.current?.open}
+			<div class="ps-more">
+				<Button variant="text" testid="plan-bonus" onclick={() => void ctrl.addBonusSet()}>
+					<Icon name="add" size={20} />Série bonus
+				</Button>
+			</div>
+		{/if}
 	</div>
 </Sheet>
 

@@ -288,9 +288,14 @@
 		<p class="xe-note">Charge par haltère</p>
 	{/if}
 	{#each item.sets as set, k (k)}
-		<div class="xe-set" role="group" aria-label={`Série ${k + 1}`} data-testid={tid.set}>
+		<div
+			class="xe-set"
+			role="group"
+			aria-label={`Série ${k + 1 + (item.offset ?? 0)}`}
+			data-testid={tid.set}
+		>
 			<div class="xe-set-head">
-				<span class="t-label">Série {k + 1}</span>
+				<span class="t-label">Série {k + 1 + (item.offset ?? 0)}</span>
 				{#if k < done}
 					<span class="xe-done">
 						<Icon name="done" size={18} />Faite ·
@@ -301,7 +306,7 @@
 					<button
 						type="button"
 						class="xe-icon press-c"
-						aria-label={`Retirer la série ${k + 1}`}
+						aria-label={`Retirer la série ${k + 1 + (item.offset ?? 0)}`}
 						data-testid={tid.removeSet}
 						onclick={() => onsets(item.id, removeSet(item.sets, k, done))}
 					>
@@ -356,12 +361,19 @@
 							haptic={() => pulseStepper(haptics)}
 							onchange={(load) => onsets(item.id, patchSet(item.sets, k, { load }, done))}
 						/>
-						<LoadBuilderSheet
-							load={set.load}
-							{equipment}
-							onload={(load) => onsets(item.id, patchSet(item.sets, k, { load }, done))}
-							{onequipment}
-						/>
+						{#if k === done}
+							<!-- one loading for the exercise: it applies to every set still to do -->
+							<LoadBuilderSheet
+								load={set.load}
+								{equipment}
+								onload={(load) =>
+									onsets(
+										item.id,
+										item.sets.map((x, i) => (i < done ? x : { ...x, load }))
+									)}
+								{onequipment}
+							/>
+						{/if}
 					</div>
 				{/if}
 			{/if}
@@ -429,7 +441,7 @@
 							onpointercancel={dragUp}
 							onkeydown={(e) => void dragKey(e, item)}
 						>
-							<Icon name="list" size={20} />
+							<Icon name="drag" size={20} />
 						</button>
 					</div>
 				</div>
@@ -496,12 +508,6 @@
 		<button type="button" class="xe-add" data-testid={tid.add} onclick={onadd}>
 			<Icon name="plus" size={20} />Exercice
 		</button>
-	{/if}
-	{#if items.length}
-		<p class="xe-hint" data-testid="swipe-hint">
-			Touche un exercice pour régler ses séries. Glisse à gauche pour le retirer, ≡ pour le
-			déplacer.
-		</p>
 	{/if}
 	<p class="xe-live" role="status" aria-live="polite" data-testid={tid.live}>{live}</p>
 
@@ -710,11 +716,6 @@
 		border-radius: var(--r-2);
 		font: 600 16px/1.2 var(--f-txt);
 		color: var(--bone);
-	}
-	.xe-hint {
-		margin: var(--s-2) 0 0;
-		font: var(--t-small);
-		color: var(--dust);
 	}
 	.xe-live {
 		margin: 0;

@@ -68,13 +68,7 @@
 			achievableLoads(equipment, cur.exercise).length > 1
 	);
 	const loadTag = $derived(
-		draft.load.kind === 'implement'
-			? draft.load.count === 2
-				? 'par haltère'
-				: '1 haltère'
-			: draft.load.kind === 'barbell'
-				? 'total'
-				: ''
+		draft.load.kind === 'implement' ? (draft.load.count === 2 ? 'par haltère' : '1 haltère') : ''
 	);
 	const repsSource = $derived(
 		planned?.source === 'coach' && draft.reps === planned.plannedReps ? 'coach' : 'user'
@@ -146,7 +140,7 @@
 				<FitTitle text={cur.name} level={1} testid="exercise-title" />
 			</div>
 			<p class="sih-meta">
-				Série {setLabel(cur)} · {range}&nbsp;reps{#if planned.rirTarget !== null}
+				Série {setLabel(cur)} · {range}&nbsp;reps{#if planned.rirTarget !== null && !cur.open}
 					· {planned.rirTarget}&nbsp;en&nbsp;réserve{/if}{#if showWhy}<button
 						type="button"
 						class="sih-why press-c"
@@ -181,10 +175,12 @@
 				{/if}
 
 				{#if hasLoad}
-					<div class="sih-lbl">
-						<span class="label">Charge{loadTag ? ` · ${loadTag}` : ''}</span>
-						{#if loadPill}<CoachBadge text={loadPill} onclick={() => (whyOpen = true)} />{/if}
-					</div>
+					{#if loadTag || loadPill}
+						<div class="sih-lbl">
+							<span class="label">{loadTag}</span>
+							{#if loadPill}<CoachBadge text={loadPill} onclick={() => (whyOpen = true)} />{/if}
+						</div>
+					{/if}
 					<div class="sih-val">
 						<LoadStepper
 							exercise={cur.exercise}
@@ -204,10 +200,12 @@
 				{/if}
 
 				{#if planned.mode !== 'isometric'}
-					<div class="sih-lbl">
-						<span class="label">Objectif · ajuste au nombre fait</span>
-						{#if repsPill}<CoachBadge text={repsPill} onclick={() => (whyOpen = true)} />{/if}
-					</div>
+					{#if repsPill}
+						<div class="sih-lbl">
+							<span></span>
+							<CoachBadge text={repsPill} onclick={() => (whyOpen = true)} />
+						</div>
+					{/if}
 					<div
 						class="sih-val sih-counter"
 						data-testid="counter"
@@ -215,6 +213,7 @@
 					>
 						<Stepper
 							label="Répétitions"
+							unit="reps"
 							bind:value={() => draft.reps ?? 0, (v) => ctrl.setDraft({ reps: v })}
 							fluid
 							min={0}
@@ -233,14 +232,16 @@
 		</div>
 	{/if}
 
-	<NoticeLine />
+	<div class="sih-notice">
+		<NoticeLine />
+	</div>
 
 	<div class="dock">
-		{#if cur.open && !ctrl.sideSwitching}
-			<OpenActions />
-		{/if}
 		<div class="dock-row">
-			{#if showLoading}
+			{#if cur.open && !ctrl.sideSwitching}
+				<OpenActions />
+			{/if}
+			{#if showLoading && !cur.open}
 				<Button variant="ghost" testid="loading-open" onclick={() => (loadingOpen = true)}>
 					Régler{#if badge}<span class="sih-badge">{badge}</span>{/if}
 				</Button>
@@ -402,6 +403,14 @@
 	.scroll {
 		display: flex;
 		flex-direction: column;
+	}
+	.sih-notice {
+		flex: none;
+		padding-inline: var(--pad);
+	}
+	.dock-row > :global(.oa) {
+		flex: 1;
+		width: auto;
 	}
 	.dock-row {
 		display: flex;

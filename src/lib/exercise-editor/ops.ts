@@ -14,6 +14,8 @@ export interface EditorSet {
 }
 
 export interface EditorItem {
+	/** Sets done before these ones: numbering goes on from there. */
+	offset?: number;
 	id: string;
 	exerciseId: string;
 	name: string;

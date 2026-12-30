@@ -4,7 +4,8 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { exerciseById } from '$lib/catalog';
+	import { EXERCISES, exerciseById } from '$lib/catalog';
+	import { filterLibrary } from '$lib/progress';
 	import { exerciseIcon } from '$lib/catalog/exercise-icon';
 	import { coachEngine } from '$lib/coach';
 	import {
@@ -38,9 +39,26 @@
 	} = $props();
 
 	let family = $state<FamilyId | null>(null);
+	let query = $state('');
 	$effect(() => {
-		if (!open) family = null;
+		if (!open) {
+			family = null;
+			query = '';
+		}
 	});
+
+	const found = $derived(
+		open && query.trim()
+			? rowsFor(
+					input,
+					filterLibrary(EXERCISES, input.equipment, {
+						query,
+						feasibleOnly: true,
+						muscles: new Set()
+					}).map((x) => x.id)
+				).filter((r) => !exclude.includes(r.exerciseId))
+			: null
+	);
 
 	const alternatives = $derived(
 		open && replacing
@@ -85,44 +103,70 @@
 	title={replacing ? 'Remplacer' : 'Exercice'}
 >
 	<div class="pl" data-testid="past-picker">
-		{#if alternatives.length}
-			<Zone kicker label="À la place" icon="swap">
-				{#each alternatives as row (row.exerciseId)}{@render line(row)}{/each}
-			</Zone>
-		{/if}
-		{#if recent.length}
-			<Zone kicker label="Récents" icon="history">
-				{#each recent as row (row.exerciseId)}{@render line(row)}{/each}
-			</Zone>
-		{/if}
-		<div class="pl-fams" role="radiogroup" aria-label="Familles">
-			{#each chips as c (c.id)}
-				<span class="pl-chip">
-					<Chip
-						text
-						selected={family === c.id}
-						testid={`past-family-${c.id}`}
-						onclick={() => (family = family === c.id ? null : c.id)}
-					>
-						<Icon name={c.icon as IconName} size={20} />{c.title}
-					</Chip>
-				</span>
+		<input
+			class="pl-search"
+			type="search"
+			placeholder="Chercher un exercice"
+			aria-label="Chercher un exercice"
+			data-testid="past-search"
+			bind:value={query}
+		/>
+		{#if found}
+			{#each found as row (row.exerciseId)}
+				{@render line(row)}
+			{:else}
+				<p class="pl-empty">Aucun exercice ne correspond.</p>
 			{/each}
-		</div>
-		{#if family}
-			<div>
-				{#each rows as row (row.exerciseId)}
-					{@render line(row)}
-				{:else}
-					<p class="pl-empty">{STR['L-35']}</p>
-					<TextAction label="Mon matériel" href={resolve(asRoute('/materiel'))} />
+		{:else}
+			{#if alternatives.length}
+				<Zone kicker label="À la place" icon="swap">
+					{#each alternatives as row (row.exerciseId)}{@render line(row)}{/each}
+				</Zone>
+			{/if}
+			{#if recent.length}
+				<Zone kicker label="Récents" icon="history">
+					{#each recent as row (row.exerciseId)}{@render line(row)}{/each}
+				</Zone>
+			{/if}
+			<div class="pl-fams" role="radiogroup" aria-label="Familles">
+				{#each chips as c (c.id)}
+					<span class="pl-chip">
+						<Chip
+							text
+							selected={family === c.id}
+							testid={`past-family-${c.id}`}
+							onclick={() => (family = family === c.id ? null : c.id)}
+						>
+							<Icon name={c.icon as IconName} size={20} />{c.title}
+						</Chip>
+					</span>
 				{/each}
 			</div>
+			{#if family}
+				<div>
+					{#each rows as row (row.exerciseId)}
+						{@render line(row)}
+					{:else}
+						<p class="pl-empty">{STR['L-35']}</p>
+						<TextAction label="Mon matériel" href={resolve(asRoute('/materiel'))} />
+					{/each}
+				</div>
+			{/if}
 		{/if}
 	</div>
 </Sheet>
 
 <style>
+	.pl-search {
+		width: 100%;
+		min-height: var(--hit-session);
+		padding: 0 var(--s-3);
+		background: var(--slab);
+		border: 2px solid var(--line);
+		border-radius: var(--r-2);
+		color: var(--bone);
+		font: var(--t-body);
+	}
 	.pl {
 		display: grid;
 		gap: var(--s-4);

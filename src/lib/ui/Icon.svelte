@@ -8,6 +8,7 @@
 		close: 'M5 5l14 14M19 5L5 19',
 		plus: 'M12 5v14M5 12h14',
 		minus: 'M5 12h14',
+		drag: 'M5 8h14M5 12h14M5 16h14',
 		back: 'M15 4l-8 8 8 8',
 		forward: 'M9 4l8 8-8 8',
 		down: 'M4 9l8 8 8-8',

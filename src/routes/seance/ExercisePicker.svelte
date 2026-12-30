@@ -272,7 +272,8 @@
 		margin: 0;
 		font: var(--t-h1);
 		/* 48 px would need 3 lines for L-32 at 360 px */
-		font-size: 36px;
+		font-size: 32px;
+		hyphens: none;
 		text-transform: uppercase;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;

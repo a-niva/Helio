@@ -54,6 +54,9 @@ describe('BarLoader', () => {
 		const onchange = vi.fn();
 		const onbarchange = vi.fn();
 		render(BarLoader, { equipment, mode: 'barbell', totalKg: 60, onchange, onbarchange });
+		// the bare bar is set once: folded away until asked for
+		expect(screen.queryByRole('button', { name: /Barre plus lourde/ })).toBeNull();
+		await fireEvent.click(screen.getByTestId('bar-toggle'));
 		await fireEvent.click(screen.getByRole('button', { name: /Barre plus lourde/ }));
 		expect(onbarchange).toHaveBeenLastCalledWith(20.5);
 		expect(onchange).toHaveBeenLastCalledWith(60.5);
@@ -93,7 +96,6 @@ describe('BarLoader', () => {
 			onchange: () => {}
 		});
 		expect(total()).toBe('7 kg');
-		expect(screen.getByText('Haltère complet')).toBeTruthy();
 		expect(screen.queryByTestId('bar-setting')).toBeNull();
 	});
 });

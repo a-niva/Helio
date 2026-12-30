@@ -42,7 +42,7 @@
 </script>
 
 {#if mode && usable}
-	<Button variant="ghost" testid="bar-open" onclick={() => (open = true)}>{label}</Button>
+	<Button variant="text" testid="bar-open" onclick={() => (open = true)}>{label}</Button>
 
 	<div use:toBody>
 		<Sheet bind:open {label} title={label} detent="full">
@@ -54,7 +54,19 @@
 				onchange={change}
 				onbarchange={(barKg) => onequipment(withBarKg(equipment, barKg))}
 			/>
-			<Button size="xl" testid="bar-done" onclick={() => (open = false)}>C’est monté</Button>
+			<div class="lbs-done">
+				<Button size="xl" testid="bar-done" onclick={() => (open = false)}>C’est monté</Button>
+			</div>
 		</Sheet>
 	</div>
 {/if}
+
+<style>
+	.lbs-done {
+		position: sticky;
+		bottom: 0;
+		display: grid;
+		padding-top: var(--s-3);
+		background: var(--slab);
+	}
+</style>
