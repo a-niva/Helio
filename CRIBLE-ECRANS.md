@@ -80,6 +80,8 @@
 
 ## J. États limites
 
+- Quand un élément est vide, à zéro ou non applicable, est-il pertinent de l'afficher tel quel, ou faut-il le masquer ?
+- Un écran vide mérite-t-il une version dédiée (ce qui manque, pourquoi, et l'action pour le remplir) ? Est-elle prévue ?
 - Premier jour sans données : l'écran dit-il quoi faire ?
 - Nom d'exercice long, charge à trois chiffres, cent séances : la mise en page tient-elle ?
 - Chargement, erreur, hors ligne : sont-ils lisibles et rattrapables ?
