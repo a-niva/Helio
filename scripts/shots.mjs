@@ -39,7 +39,7 @@ const BARBELL = {
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
-const server = await preview({ preview: { port: 4177 } });
+const server = await preview({ preview: { port: Number(process.env.SHOTS_PORT ?? 4177) } });
 const base = server.resolvedUrls.local[0].replace(/\/$/, '');
 const browser = await chromium.launch({ channel: 'msedge' });
 const shots = [];
@@ -224,8 +224,6 @@ if (ONLY !== 'extra') {
 {
 	const { ctx, shot, go } = await open('retour');
 	await shot('retour-aujourdhui', go('/aujourdhui'));
-	await shot('retour-reprise', go('/reprise'));
-	await shot('preparer', go('/preparer'));
 	await shot('test-voix', go('/test-voix'));
 	await ctx.close();
 }

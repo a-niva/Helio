@@ -28,8 +28,8 @@ describe('token contrast (ported from check-contrast.mjs)', () => {
 		});
 	}
 
-	it('covers 18 pairs in both themes (36 checks)', () => {
-		expect(CONTRAST_PAIRS).toHaveLength(18);
+	it('covers 20 pairs in both themes (40 checks)', () => {
+		expect(CONTRAST_PAIRS).toHaveLength(20);
 	});
 
 	it('the light theme redefines every surface and role that differs from dark', () => {
@@ -56,9 +56,9 @@ describe('token contrast (ported from check-contrast.mjs)', () => {
 		const V4 = {
 			dark: {
 				floor: '#000000',
-				slab: '#0e0e0c',
-				'slab-2': '#1b1a17',
-				line: '#2c2a26',
+				slab: '#161512',
+				'slab-2': '#24221e',
+				line: '#38352f',
 				bone: '#f5f1e8',
 				dust: '#9d988e',
 				ghost: '#16140f',

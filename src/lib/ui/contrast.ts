@@ -25,6 +25,8 @@ export const CONTRAST_PAIRS: ContrastPair[] = [
 	{ fg: 'on-action', bg: 'action', min: 7, role: 'CTA label' },
 	{ fg: 'on-current', bg: 'current', min: 7, role: 'current element' },
 	{ fg: 'mute', bg: 'floor', min: 1.5, role: 'rules and inactive icons (no text)' },
+	{ fg: 'outline', bg: 'floor', min: 3, role: 'edge of buttons, chips, fields' },
+	{ fg: 'outline', bg: 'slab', min: 3, role: 'same, inside a card or a sheet' },
 	{ fg: 'ghost', bg: 'floor', min: 1.08, role: 'unlit segments: visible, never legible' }
 ];
 

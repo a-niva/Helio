@@ -8,9 +8,10 @@
 
 	/* Backgrounds, surfaces, text */
 	--floor: #000000; /* pure black */
-	--slab: #0e0e0c; /* full zone (rare) */
-	--slab-2: #1b1a17; /* rails, hourglass fill, tonal buttons */
-	--line: #2c2a26; /* zone rules, outlines */
+	--slab: #161512; /* cards and sheets: visible on --floor in daylight */
+	--slab-2: #24221e; /* rails, hourglass fill, tonal buttons */
+	--line: #38352f; /* rules between rows, card edges: decoration only */
+	--outline: #6b665c; /* edge of anything you can press or fill, >= 3:1 on --floor and --slab */
 	--bone: #f5f1e8; /* text and numbers */
 	--dust: #9d988e; /* secondary text, >= 4.5:1 on --floor */
 	--dust-on-slab: #b5afa4;
@@ -87,7 +88,7 @@
 	--r-2: 4px;
 	--r-sheet: 12px;
 
-	/* Strokes: 1 px zone rules, 2 px outlines of secondary buttons and chips; 6 px progress bar */
+	/* Strokes: 1 px zone rules (--line), 2 px outlines of buttons and chips (--outline); 6 px progress bar */
 	--b-1: 1px;
 	--b-2: 2px;
 	--bar: 6px;
@@ -187,6 +188,7 @@
 	--slab: #ffffff;
 	--slab-2: #e6e2d8;
 	--line: #cfcabe;
+	--outline: #837d72;
 	--bone: #11110f;
 	--dust: #5b574f;
 	--dust-on-slab: #4a463f;

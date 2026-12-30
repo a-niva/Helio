@@ -28,7 +28,8 @@ Tous les jetons sont définis sur `:root` (thème sombre) et redéfinis sous `[d
 |---|---|---|---|
 | `--floor` | `#11110F` | `#F4F1EA` | Fond |
 | `--slab` / `--slab-2` | `#1B1A17` / `#25231F` | `#E8E3D8` / `#DCD6C9` | Surfaces, champs, feuilles |
-| `--line` | `#34312B` | `#B9B2A4` | Filets |
+| `--line` | `#38352F` | `#CFCABE` | Filets et bord de carte (décor) |
+| `--outline` | `#6B665C` | `#837D72` | Contour de tout ce qui se touche ou se remplit (≥ 3:1) |
 | `--bone` | `#F2EDE3` | `#11110F` | Texte principal (≥ 14:1) |
 | `--dust` | `#A39D92` | `#4A463F` | Texte secondaire (≥ 7:1) |
 | `--dust-on-slab` | `#B5AFA4` | `#4A463F` | Texte secondaire sur `--slab` (≥ 7:1) |
@@ -95,7 +96,7 @@ Tous les jetons sont définis sur `:root` (thème sombre) et redéfinis sous `[d
 | Composant | Spécification |
 |---|---|
 | Bouton principal | 72 ou 88 px, pleine largeur, `--action`, libellé Big Shoulders capitales, liseré inférieur sombre de 4 px |
-| Bouton secondaire | 56 px, contour 2 px `--line` ; variante pleine `--bone` pour « Passer » |
+| Bouton secondaire | 56 px, contour 2 px `--outline` ; variante pleine `--bone` pour « Passer » |
 | Bouton texte | 44 px, Archivo 600 15 px, `--dust` |
 | `SessionHeader` | 56 px : Pause 48 px · chrono de séance · `SessionRail` compact · pastille voix + état en texte ; posée : opacité 60 % |
 | `SessionRail` | 1 segment par série de la séance, groupés par exercice ; fait = plein `--bone`, en cours = contour `--current` pulsé (1,6 s), à venir = `--line`, passé = barré |
@@ -116,7 +117,7 @@ Tous les jetons sont définis sur `:root` (thème sombre) et redéfinis sous `[d
 | `RecordStamp` | Cadre double `--pr`, rotation −5°, Big Shoulders capitales ; entrée animée |
 | Bande hachurée | Diagonales `--action` / `--floor` de 9 px, 6 px de haut : mode séance |
 | Carte de récupération | Silhouette au trait, muscles en `--recov-0/1/2` + une phrase (« Dos : encore en récupération, prêt jeudi. ») |
-| `Skeleton` | Traits pointillés `--line` pour graphiques et listes vides |
+| `EmptyState` | Écran vide : pictogramme, une phrase, une action utile |
 
 ## Textes longs et unités
 
