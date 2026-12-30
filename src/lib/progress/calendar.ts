@@ -114,10 +114,13 @@ export function calendarMonth(o: {
 	let records = 0;
 	let weeksMet = 0;
 	let weeksTotal = 0;
+	const thisWeek = weekStart(o.now);
 	const weeks = grid.map((row) => {
-		if (row[0] <= today) {
+		// the running week counts once its goal is reached: until then it is not a missed week
+		const met = (perWeek.get(row[0]) ?? 0) >= o.goal;
+		if (row[0] <= today && (met || row[0] !== thisWeek)) {
 			weeksTotal++;
-			if ((perWeek.get(row[0]) ?? 0) >= o.goal) weeksMet++;
+			if (met) weeksMet++;
 		}
 		return row.map((at, i): CalendarDay => {
 			const list = byDay.get(at) ?? [];
@@ -141,11 +144,15 @@ export function calendarMonth(o: {
 			};
 		});
 	});
-	const text = [
+	const parts = [
 		`${sessions}${NBSP}${plural(sessions, 'séance', 'séances')}`,
-		`${records}${NBSP}${plural(records, 'record', 'records')}`,
-		`${weeksMet}/${weeksTotal}${NBSP}${plural(weeksTotal, 'semaine', 'semaines')} au rythme`
-	].join(' · ');
+		`${records}${NBSP}${plural(records, 'record', 'records')}`
+	];
+	if (weeksTotal > 0)
+		parts.push(
+			`${weeksMet}/${weeksTotal}${NBSP}${plural(weeksTotal, 'semaine', 'semaines')} au rythme`
+		);
+	const text = parts.join(' · ');
 	return {
 		start,
 		title: fmtMonth(start),

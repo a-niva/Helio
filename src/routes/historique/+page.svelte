@@ -63,6 +63,16 @@
 		const jour = picked && parseDay(dayKey(picked.at), store.now);
 		return resolve(asRoute(jour ? `/ajouter?jour=${jour}` : '/ajouter'));
 	});
+	/** The legend only names what the month draws. */
+	const drawn = $derived.by(() => {
+		const days = month.weeks.flat().filter((d) => d.inMonth);
+		return {
+			done: days.some((d) => d.state === 'done'),
+			record: days.some((d) => d.state === 'record'),
+			today: days.some((d) => d.today),
+			planned: days.some((d) => d.planned)
+		};
+	});
 	const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 	function go(delta: number) {
@@ -242,10 +252,12 @@
 					{/each}
 				</div>
 				<p class="cal-keys" aria-hidden="true">
-					<span><i class="cal-key done"></i>séance</span>
-					<span><i class="cal-key record"><i class="cal-diamond"></i></i>record</span>
-					<span><i class="cal-key today"></i>aujourd’hui</span>
-					<span><i class="cal-key planned"></i>prévue</span>
+					{#if drawn.done}<span><i class="cal-key done"></i>séance</span>{/if}
+					{#if drawn.record}
+						<span><i class="cal-key record"><i class="cal-diamond"></i></i>séance avec record</span>
+					{/if}
+					{#if drawn.today}<span><i class="cal-key today"></i>aujourd’hui</span>{/if}
+					{#if drawn.planned}<span><i class="cal-key planned"></i>prévue</span>{/if}
 				</p>
 				<p class="cal-summary" data-testid="month-summary">{month.summary.text}</p>
 			</section>
