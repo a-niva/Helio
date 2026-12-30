@@ -3,7 +3,10 @@
 	import { pulseWith } from '$lib/device/haptics';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { appendMany } from '$lib/db';
+	import { append, appendMany } from '$lib/db';
+	import { EXERCISES } from '$lib/catalog';
+	import type { PickInput } from '$lib/coach-view/pick';
+	import { dayEditEvent, type Entry } from '$lib/exercise-editor';
 	import { coachEngine, createEnv } from '$lib/coach';
 	import {
 		coachContext,
@@ -17,7 +20,7 @@
 	import { asRoute } from '$lib/settings/nav';
 	import PlanPreviewSheet from '$lib/today/PlanPreviewSheet.svelte';
 	import { previewRows } from '$lib/today';
-	import { doneByDay, weekPlanRows } from '$lib/today/week-plan';
+	import { doneByDay, plannedDay, weekPlanRows } from '$lib/today/week-plan';
 	import '$lib/settings/l11.css';
 
 	const store = getTodayStore();
@@ -53,6 +56,36 @@
 			: null
 	);
 	const proposalKey = $derived(proposal ? `${proposal.from}>${proposal.to}` : null);
+	// A change of the previewed day is written once the taps settle: steppers repeat quickly.
+	const SAVE_MS = 400;
+	let unsaved = $state.raw<{ date: string; name: string; entries: Entry[] | null } | null>(null);
+	let saveTimer: ReturnType<typeof setTimeout> | undefined;
+	function save(date: string, name: string, entries: Entry[] | null) {
+		// Another day's change still waiting must not be lost.
+		if (unsaved && unsaved.date !== date) flush();
+		unsaved = { date, name, entries };
+		clearTimeout(saveTimer);
+		saveTimer = setTimeout(flush, SAVE_MS);
+	}
+	function flush() {
+		if (saveTimer === undefined || !unsaved) return;
+		clearTimeout(saveTimer);
+		saveTimer = undefined;
+		void append(dayEditEvent(unsaved.date, unsaved.name, unsaved.entries));
+	}
+	onMount(() => flush);
+	const pickInput = $derived<PickInput>({
+		ctx: {
+			now: store.now,
+			events: store.events,
+			catalog: EXERCISES,
+			equipment: store.equipment,
+			settings: store.settings
+		},
+		equipment: store.equipment,
+		sessionId: null
+	});
+
 	// Each day of the typical week shows its own session (split by the coach), not today's repeated.
 	const week = $derived.by(() => {
 		if (!view || !profile) return [];
@@ -66,7 +99,9 @@
 			}),
 			{ availableMin: profile.sessionMinutes, count: days.length }
 		);
-		return weekPlanRows(days, view.week, plans);
+		return weekPlanRows(days, view.week, plans).map((r) =>
+			r.plan ? { ...r, ...plannedDay(r.day, r.plan, store.events, store.now, unsaved) } : r
+		);
 	});
 	const done = $derived(doneByDay(store.events, store.now));
 	let shownDay = $state<number | null>(null);
@@ -188,12 +223,21 @@
 </div>
 
 {#if shown?.plan}
+	{@const day = shown}
 	<PlanPreviewSheet
 		bind:open={previewOpen}
 		kicker={WEEK_SHORT[shown.day]}
 		title={shown.plan.name}
 		minutes={shown.plan.estimatedMin}
 		rows={previewRows(shown.plan, store.equipment)}
+		editor={{
+			entries: day.entries,
+			equipment: store.equipment,
+			input: pickInput,
+			haptics: store.settings.feedback.haptics,
+			edited: day.edited,
+			onchange: (entries) => save(day.date, day.plan.name, entries)
+		}}
 	/>
 {/if}
 

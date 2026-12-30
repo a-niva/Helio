@@ -7,8 +7,17 @@ import {
 	liveEvents
 } from '$lib/db';
 import type { Equipment, HelioEvent, NewEvent, Profile, Readiness, Settings } from '$lib/domain';
+import {
+	addedKey,
+	editView,
+	proposalDate,
+	type EditedView,
+	type EditorSet,
+	type Entry,
+	type SessionEdits
+} from '$lib/exercise-editor';
 import { needsOnboarding } from '$lib/settings/change';
-import { buildToday, deloadEvent, startEvents, type PlanEdits, type TodayView } from './today';
+import { buildToday, deloadEvent, startEvents } from './today';
 
 const NO_EQUIPMENT: Equipment = { items: [] };
 const CLOCK_MS = 60_000;
@@ -24,7 +33,7 @@ export class TodayStore {
 	readiness = $state<Readiness | null>(null);
 	/** Minutes chosen on Préparer; null = the profile's duration. */
 	availableMin = $state<number | null>(null);
-	edits = $state<PlanEdits>({});
+	edits = $state<SessionEdits>({});
 	trainAnyway = $state(false);
 	starting = $state(false);
 
@@ -66,8 +75,8 @@ export class TodayStore {
 
 	// A plain getter with a one-entry cache: an unowned singleton `$derived` went stale after
 	// leaving and re-entering a screen (Préparer, then back), so « Fatigué » did nothing.
-	#cache: { key: unknown[]; view: TodayView | null } | null = null;
-	get view(): TodayView | null {
+	#cache: { key: unknown[]; view: EditedView | null } | null = null;
+	get view(): EditedView | null {
 		const profile = this.profile;
 		if (!this.ready || !profile) return null;
 		const edits = $state.snapshot(this.edits);
@@ -84,7 +93,7 @@ export class TodayStore {
 		];
 		if (this.#cache && this.#cache.key.every((k, i) => Object.is(k, key[i])))
 			return this.#cache.view;
-		const view = buildToday({
+		const coach = buildToday({
 			now: this.now,
 			events: this.events,
 			equipment: this.equipment,
@@ -92,8 +101,19 @@ export class TodayStore {
 			profile,
 			readiness: this.readiness,
 			availableMin: this.availableMin ?? undefined,
-			edits,
+			edits: { avoid: edits.avoid },
 			trainAnyway: this.trainAnyway
+		});
+		// Asking for another duration or another session is asking the coach again: the list saved
+		// on Plan steps aside.
+		const asked =
+			!!edits.avoid?.length ||
+			(this.availableMin !== null && this.availableMin !== profile.sessionMinutes);
+		const view = editView(coach, edits, {
+			events: this.events,
+			equipment: this.equipment,
+			now: this.now,
+			date: asked ? null : proposalDate(coach.state, this.events, this.now)
 		});
 		this.#cache = { key, view };
 		return view;
@@ -132,15 +152,16 @@ export class TodayStore {
 		this.readiness = this.readiness === r ? null : r;
 	}
 
-	remove(blockId: string): void {
+	// The keys below are those of `view.entries`.
+	remove(key: string): void {
 		const removed = this.edits.removed ?? [];
-		if (!removed.includes(blockId)) this.edits = { ...this.edits, removed: [...removed, blockId] };
+		if (!removed.includes(key)) this.edits = { ...this.edits, removed: [...removed, key] };
 	}
 
-	restore(blockId: string): void {
+	restore(key: string): void {
 		this.edits = {
 			...this.edits,
-			removed: (this.edits.removed ?? []).filter((id) => id !== blockId)
+			removed: (this.edits.removed ?? []).filter((k) => k !== key)
 		};
 	}
 
@@ -148,19 +169,34 @@ export class TodayStore {
 		this.edits = { ...this.edits, order };
 	}
 
-	/** « Régénérer » : back to the coach's proposal for the current time and form. */
+	setSets(key: string, exerciseId: string, sets: EditorSet[]): void {
+		this.edits = { ...this.edits, sets: { ...this.edits.sets, [key]: { exerciseId, sets } } };
+	}
+
+	/** The picked exercise takes the place (and the key) of the old one. */
+	replace(key: string, entry: Entry): void {
+		const sets = { ...this.edits.sets };
+		delete sets[key];
+		this.edits = {
+			...this.edits,
+			sets,
+			replaced: { ...this.edits.replaced, [key]: { ...entry, key } }
+		};
+	}
+
+	/** Returns the key of the new entry. */
+	add(entry: Omit<Entry, 'key'>): string {
+		const added = this.edits.added ?? [];
+		const key = addedKey([...(this.view?.entries ?? []), ...added]);
+		this.edits = { ...this.edits, added: [...added, { ...entry, key }] };
+		return key;
+	}
+
 	/** « Proposer une autre séance »: a new plan steering away from every exercise proposed so far. */
 	regenerate(): void {
 		const proposed = this.view?.plan.blocks.map((b) => b.exerciseId) ?? [];
 		const avoid = [...(this.edits.avoid ?? []), ...proposed].slice(-40);
 		this.edits = { avoid };
-	}
-
-	/** Swipe: replace this block by the coach's next alternative. */
-	swapNext(blockId: string): void {
-		const replaced = { ...(this.edits.replaced ?? {}) };
-		replaced[blockId] = (replaced[blockId] ?? 0) + 1;
-		this.edits = { ...this.edits, replaced };
 	}
 
 	resetEdits(): void {

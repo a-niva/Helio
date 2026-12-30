@@ -1,7 +1,9 @@
 /* Which coming session falls on which planned day: Plan must not promise Monday's session to a
    Monday that is already behind. */
 import { countsAsSession, sessionTallies } from '$lib/db/views';
-import type { HelioEvent } from '$lib/domain';
+import type { HelioEvent, SessionPlan } from '$lib/domain';
+import { mergeDayEntries, nextDateOf, readDayEdit } from '$lib/exercise-editor/day-edit';
+import { assemblePlan, entriesOf, type Entry } from '$lib/exercise-editor/edits';
 import { weekDayOf, type WeekCell } from './today';
 
 export type DayStatus = 'done' | 'next' | 'later';
@@ -46,4 +48,39 @@ export function weekPlanRows<T>(
 			? { day, plan: null, status: 'done' }
 			: { day, plan: plans[order.indexOf(day)], status: day === order[0] ? 'next' : 'later' }
 	);
+}
+
+/** A coming day of Plan, with what the user changed for its next occurrence. */
+export interface PlannedDay {
+	date: string;
+	plan: SessionPlan;
+	entries: Entry[];
+	/** The user saved a list of their own for that day. */
+	edited: boolean;
+}
+
+/** `unsaved` wins over the journal while its write is still pending. */
+export function plannedDay(
+	day: number,
+	coach: SessionPlan,
+	events: readonly HelioEvent[],
+	now: number,
+	unsaved: { date: string; name: string; entries: Entry[] | null } | null = null
+): PlannedDay {
+	// A done day has no plan, so an open one is never today's finished session.
+	const date = nextDateOf(day, now, false);
+	const saved =
+		unsaved && unsaved.date === date && unsaved.name === coach.name
+			? unsaved.entries
+			: readDayEdit(events, date, coach.name, now);
+	const fresh = entriesOf(coach);
+	if (!saved) return { date, plan: coach, entries: fresh, edited: false };
+	const entries = mergeDayEntries(saved, fresh);
+	const plan = assemblePlan(coach, entries);
+	return {
+		date,
+		plan,
+		entries: entries.map((e, i) => ({ ...e, block: plan.blocks[i] })),
+		edited: true
+	};
 }
