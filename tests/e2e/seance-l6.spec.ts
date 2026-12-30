@@ -140,7 +140,7 @@ test('S23 tient en 360 × 780 : la réserve reste sous la ligne de confirmation'
 	await expect(s.getByTestId('next-take')).toContainText('Prends');
 });
 
-test('6-8 et 6-9 pause, chrono gelé, abandon annulé', async ({ page }) => {
+test('6-8 et 6-9 pause, chrono gelé, abandon', async ({ page }) => {
 	await page.clock.install({ time: new Date('2026-12-15T18:00:00') });
 	await startCompact(page);
 	await page.clock.runFor(3000);
@@ -158,14 +158,11 @@ test('6-8 et 6-9 pause, chrono gelé, abandon annulé', async ({ page }) => {
 
 	// A quick tap does not abandon: the button must be held.
 	await page.getByTestId('pause-abandon').click();
-	await expect(page.getByTestId('notice-line')).not.toContainText(STR['L-17'].text);
+	await expect(sheet).toBeVisible();
+	expect(await journal(page, 'SessionAbandoned')).toHaveLength(0);
 	await page.getByTestId('pause-abandon').press('Enter');
-	await expect(page.getByTestId('notice-line')).toContainText(STR['L-17'].text);
-	await page.getByTestId('notice-undo').click();
-	await expect(page.getByTestId('set-hand')).toBeVisible();
-	await progress(page, 0, 3, 1);
-	await page.clock.runFor(8000);
-	await expect(page.getByTestId('set-hand')).toBeVisible();
+	await expect(page.getByTestId('set-hand')).toHaveCount(0);
+	expect(await journal(page, 'SessionAbandoned')).toHaveLength(1);
 });
 
 test('6-8b reprendre depuis la pause relance le chrono', async ({ page }) => {
@@ -254,11 +251,6 @@ test('6-12 bilan : Terminer enregistre le ressenti, annulable 5 s', async ({ pag
 	await expect(page.getByTestId('kpi')).toContainText('9');
 	await page.getByTestId('feel-ok').click();
 	await page.getByTestId('bilan-finish').click();
-	await expect(page.getByTestId('toast')).toBeVisible();
-	await page.getByTestId('toast-undo').click();
-	await expect(page.getByTestId('feel-ok')).toBeVisible();
-	await page.getByTestId('bilan-finish').click();
-	await page.clock.runFor(5200);
 	// The end of a session goes back to / : onboarding without a profile, Aujourd'hui otherwise.
 	await expect(page).toHaveURL(/\/(onboarding|aujourdhui)$/);
 	const ended = await journal(page, 'SessionEnded');

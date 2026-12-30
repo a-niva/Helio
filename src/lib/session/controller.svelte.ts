@@ -111,7 +111,7 @@ export interface CurrentSet {
 
 export interface Notice {
 	id: number;
-	kind: 'set' | 'skip' | 'abandon' | 'finish';
+	kind: 'set' | 'skip';
 	message: string;
 	expiresAt: number;
 	blockId?: string;
@@ -170,7 +170,6 @@ export class SessionController {
 	/** Values shown on the set screen; reset when the position changes. */
 	draft = $state<SetDraft>({ load: { kind: 'none' }, reps: 0, holdS: null, rir: null });
 	notice = $state<Notice | null>(null);
-	abandonPending = $state(false);
 	/** UI flag: the correction sheet (opened from the toast or the last set) is showing. */
 	correctionOpen = $state(false);
 	/** UI flags of the pause sheet (S26) and the session plan sheet (S10). */
@@ -180,7 +179,6 @@ export class SessionController {
 	/** L-18: back after a long absence, waiting for "Reprendre" or "Finir là". */
 	resumePrompt = $state(false);
 	/** Bilan: the session is ended after the undo window. */
-	finishPending = $state(false);
 	justFinished = $state(false);
 	/** Block whose load and reps were confirmed with « Commencer ». */
 	confirmedBlock = $state('');
@@ -197,7 +195,6 @@ export class SessionController {
 	#device: SessionDevice;
 	#tickMs: number;
 	#timer: ReturnType<typeof setInterval> | undefined;
-	#abandonTimer: ReturnType<typeof setTimeout> | undefined;
 	#transition: NonNullable<ControllerOptions['transition']>;
 	#adjust: AdjustFn | undefined;
 	#clockStore: ClockStore;
@@ -205,14 +202,12 @@ export class SessionController {
 	#clockOwner: string | null = null;
 	#adjustedAt = 0;
 	#queue: Promise<unknown> = Promise.resolve();
-	#finishTimer: ReturnType<typeof setTimeout> | undefined;
 	#pausedAt = $state(0);
 	#pausedTotalMs = $state(0);
 	#restShift = $state<{ setId: string; ms: number }>({ setId: '', ms: 0 });
 	#left = $state.raw<SideValues | null>(null);
 	#tickedRest = '';
 	#hiddenAt = 0;
-	#pendingFeeling: SessionFeeling | null = null;
 	#repPending = false;
 	#repTimer: ReturnType<typeof setTimeout> | undefined;
 	#noticeId = 0;
@@ -409,8 +404,6 @@ export class SessionController {
 		this.ready = false;
 		clearInterval(this.#timer);
 		this.#timer = undefined;
-		clearTimeout(this.#abandonTimer);
-		clearTimeout(this.#finishTimer);
 		this.#lockWanted = false;
 		void this.#device.wakeLock?.release();
 	}
@@ -421,13 +414,7 @@ export class SessionController {
 		this.#tickWakeLock();
 		if (this.#hiddenAt && !this.resumePrompt && this.session && !this.paused)
 			if (this.nowMs - this.#hiddenAt > AWAY_PROMPT_MS) this.resumePrompt = true;
-		if (
-			this.notice &&
-			this.notice.kind !== 'abandon' &&
-			this.notice.kind !== 'finish' &&
-			this.nowMs >= this.notice.expiresAt
-		)
-			this.notice = null;
+		if (this.notice && this.nowMs >= this.notice.expiresAt) this.notice = null;
 		if (this.sideSwitchEnd > 0 && this.nowMs >= this.sideSwitchEnd) this.#endSideSwitch();
 		if (!this.paused && !this.resumePrompt) {
 			this.#tickHold();
@@ -961,48 +948,23 @@ export class SessionController {
 				type: 'SessionEnded',
 				payload: { sessionId: s.sessionId, feeling }
 			});
+			this.justFinished = true;
 			this.notice = null;
 			return true;
 		});
 	}
 
-	/** Abandon with a 5 s grace period: the event is written only if not cancelled. */
+	/** Leaves at once: the long press is the confirmation, and the sets done stay in the history. */
 	async abandon(): Promise<boolean> {
 		return this.#run(async () => {
-			if (!this.session || this.abandonPending) return false;
-			this.abandonPending = true;
+			const s = this.session;
+			if (!s) return false;
 			if (this.paused) this.resume();
 			this.pauseOpen = false;
-			this.#setNotice('abandon', STR['L-17'].text);
-			this.#abandonTimer = setTimeout(() => void this.#commitAbandon(), NOTICE_MS);
+			await this.#append({ type: 'SessionAbandoned', payload: { sessionId: s.sessionId } });
+			this.notice = null;
 			return true;
 		});
-	}
-
-	cancelAbandon(): void {
-		clearTimeout(this.#abandonTimer);
-		this.abandonPending = false;
-		if (this.notice?.kind === 'abandon') this.notice = null;
-		this.#cancelFeedback();
-	}
-
-	/** Bilan, one tap: the session ends after the undo window (E09-01). */
-	async finishWithFeeling(feeling: SessionFeeling | null): Promise<boolean> {
-		return this.#run(async () => {
-			if (!this.session || this.finishPending) return false;
-			this.finishPending = true;
-			this.#pendingFeeling = feeling;
-			this.#setNotice('finish', 'Séance terminée');
-			this.#finishTimer = setTimeout(() => void this.#commitFinish(), NOTICE_MS);
-			return true;
-		});
-	}
-
-	cancelFinish(): void {
-		clearTimeout(this.#finishTimer);
-		this.finishPending = false;
-		if (this.notice?.kind === 'finish') this.notice = null;
-		this.#cancelFeedback();
 	}
 
 	// ----- plan edits (N-06) -----
@@ -1200,16 +1162,11 @@ export class SessionController {
 			this.notice = null;
 			return this.resumeExercise(n.blockId);
 		}
-		if (n.kind === 'finish') {
-			this.cancelFinish();
-			return true;
-		}
-		this.cancelAbandon();
-		return true;
+		return false;
 	}
 
 	dismissNotice(id?: number): void {
-		if (!this.notice || this.notice.kind === 'abandon' || this.notice.kind === 'finish') return;
+		if (!this.notice) return;
 		if (id === undefined || id === this.notice.id) this.notice = null;
 	}
 
@@ -1277,20 +1234,6 @@ export class SessionController {
 	#cancelFeedback(): void {
 		this.#device.sounds?.play('cancel');
 		this.#device.haptics?.pulse('cancel');
-	}
-
-	async #commitFinish(): Promise<void> {
-		await this.#run(async () => {
-			const s = this.session;
-			if (!this.finishPending || !s) return;
-			await this.#append({
-				type: 'SessionEnded',
-				payload: { sessionId: s.sessionId, feeling: this.#pendingFeeling }
-			});
-			this.finishPending = false;
-			this.justFinished = true;
-			this.notice = null;
-		});
 	}
 
 	#setNotice(kind: Notice['kind'], message: string, blockId?: string): void {
@@ -1514,16 +1457,6 @@ export class SessionController {
 	#holdResult(): number {
 		const elapsed = Math.max(0, this.#now() - this.#holdStartedAt) / 1000;
 		return Math.round(elapsed * 2) / 2;
-	}
-
-	async #commitAbandon(): Promise<void> {
-		await this.#run(async () => {
-			const s = this.session;
-			if (!this.abandonPending || !s) return;
-			await this.#append({ type: 'SessionAbandoned', payload: { sessionId: s.sessionId } });
-			this.abandonPending = false;
-			this.notice = null;
-		});
 	}
 }
 

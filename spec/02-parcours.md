@@ -94,7 +94,7 @@ Développé couché aux haltères stable depuis 3 séances : le coach propose un
 | 1 | Le téléphone sonne en pleine séance | Pause (en-tête) → S26 ; chrono gelé | Tap |
 | 2 | Retour | **Reprendre** : retour exact à l'état d'avant | Tap |
 | 3 | Plus le temps | **Finir maintenant** → S11 avec les séries faites | Tap |
-| 4 | Séance ratée | **Abandonner** : immédiat, bandeau L-17 pendant 5 s | Tap |
+| 4 | Séance ratée | **Abandonner** : sortie immédiate, sans bandeau | Appui maintenu |
 | 5 | Application rouverte après plus de 30 min | L-18 : Reprendre ou Finir là | Tap |
 
 **Critère :** aucune boîte de confirmation ; aucune série perdue.

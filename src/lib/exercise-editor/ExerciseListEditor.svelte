@@ -817,6 +817,8 @@
 		color: var(--dust);
 	}
 	.xe-undo {
+		/* only « Annuler » takes a tap: the rows below stay usable */
+		pointer-events: none;
 		position: sticky;
 		bottom: 0;
 		z-index: 3;
@@ -832,6 +834,7 @@
 		font: 600 15px/1.3 var(--f-txt);
 	}
 	.xe-undo button {
+		pointer-events: auto;
 		flex: none;
 		min-height: var(--hit-session);
 		padding: 0 var(--s-4);

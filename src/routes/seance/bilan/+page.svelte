@@ -46,7 +46,7 @@
 
 	$effect(() => {
 		const phase = ctrl.phase;
-		if (!ctrl.ready || ctrl.finishPending) return;
+		if (!ctrl.ready) return;
 		// "Terminer la séance" from Aujourd'hui: ask for the summary of the interrupted session.
 		if (!summaryAsked && page.url.searchParams.has('finir') && ctrl.session) {
 			summaryAsked = true;
@@ -59,13 +59,11 @@
 
 	// Feeling chips only select; "Terminer" commits the chosen feeling (or none).
 	function toggle(f: SessionFeeling) {
-		if (ctrl.finishPending) return;
 		picked = picked === f ? null : f;
 	}
 
 	function finish() {
-		if (ctrl.finishPending) return;
-		void ctrl.finishWithFeeling(picked);
+		void ctrl.finish(picked);
 	}
 
 	/** Record day: the big number counts 0 -> N in 600 ms, then the stamp lands. */

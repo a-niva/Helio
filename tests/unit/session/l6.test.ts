@@ -21,7 +21,6 @@ import {
 	tempoCue
 } from '$lib/session/view';
 import { exerciseById } from '$lib/catalog';
-import { STR } from '$lib/ui/strings.fr';
 
 let n = 0;
 let t = 5_000_000;
@@ -174,15 +173,13 @@ describe('pause (N-05)', () => {
 		expect(c.phase).toBe('rest');
 	});
 
-	it('abandon from the pause leaves it, and undo keeps the session where it was', async () => {
+	it('abandon from the pause ends the session', async () => {
 		const c = await mk();
 		c.pause();
 		await c.abandon();
 		expect(c.paused).toBe(false);
-		expect(c.notice?.message).toBe(STR['L-17'].text);
-		await c.undoNotice();
-		expect(c.phase).toBe('set');
-		expect(c.current?.setIndex).toBe(0);
+		expect(c.pauseOpen).toBe(false);
+		expect(c.session).toBeNull();
 	});
 });
 
@@ -300,22 +297,13 @@ describe('reserve during rest (E06-02)', () => {
 });
 
 describe('bilan (E09-01)', () => {
-	it('ends the session after the undo window, unless cancelled', async () => {
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+	it('ends the session at once, with the feeling', async () => {
 		const c = await mk({ compact: true });
 		await c.validate();
 		await c.skipRest();
 		c.requestSummary();
-		await c.finishWithFeeling('ok');
-		expect(c.finishPending).toBe(true);
-		expect(c.notice?.kind).toBe('finish');
-		await c.undoNotice();
-		expect(c.finishPending).toBe(false);
-		await vi.advanceTimersByTimeAsync(6000);
-		expect(c.phase).toBe('summary');
-		await c.finishWithFeeling('hard');
-		await vi.advanceTimersByTimeAsync(5000);
-		await vi.waitFor(() => expect(c.phase).toBe('idle'));
+		await c.finish('hard');
+		expect(c.phase).toBe('idle');
 		expect((await journal.allEvents()).at(-1)).toMatchObject({
 			type: 'SessionEnded',
 			payload: { feeling: 'hard' }

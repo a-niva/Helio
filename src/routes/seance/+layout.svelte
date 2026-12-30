@@ -45,7 +45,7 @@
 		{/if}
 	{/if}
 
-	<!-- only the bilan has no NoticeLine: its finish-undo notice shows as a toast there -->
+	<!-- only the bilan has no NoticeLine: the last exercise skipped shows as a toast there -->
 	{#if ctrl.notice && ctrl.notice.kind !== 'set' && lines.lines === 0}
 		{#key ctrl.notice.id}
 			<UndoToast

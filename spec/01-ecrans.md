@@ -198,11 +198,11 @@ Groupes **Fait** · **En cours** (`--current`) · **À venir** (poignées de 48 
 
 ## S26 — Feuille Pause
 
-L-16 : **Reprendre** (primaire) · Voir la séance (S10) · Finir maintenant (→ S11 avec les séries faites) · Abandonner (immédiat, bandeau L-17 pendant 5 s). Chrono de séance gelé. Retour au premier plan après plus de 30 min d'inactivité en séance → L-18.
+L-16 : **Reprendre** (primaire) · Voir la séance (S10) · Finir maintenant (→ S11 avec les séries faites) · Abandonner (appui maintenu, sortie immédiate ; les séries faites restent dans l'historique). Chrono de séance gelé. Retour au premier plan après plus de 30 min d'inactivité en séance → L-18.
 
 ## S11 — Bilan
 
-**Contenu :** durée, séries, records (3 indicateurs ; volume en kg seulement si plus de la moitié des exercices sont chargés) ; **records** (`RecordStamp` animé, empilés à 120 ms d'écart) ; « Pour la prochaine fois » (1 à 3 ajustements du coach) ; rythme de la semaine ; « 13 séries comptées à la voix · 1 corrigée » ; dock : L-22 — **toucher un ressenti termine la séance**, bandeau Annuler 5 s ; « Finir sans noter ».
+**Contenu :** durée, séries, records (3 indicateurs ; volume en kg seulement si plus de la moitié des exercices sont chargés) ; **records** (`RecordStamp` animé, empilés à 120 ms d'écart) ; « Pour la prochaine fois » (1 à 3 ajustements du coach) ; rythme de la semaine ; « 13 séries comptées à la voix · 1 corrigée » ; dock : L-22, ressenti facultatif, puis « Terminer » : sortie immédiate, sans bandeau.
 **Critères :** bilan bouclé en 1 tap ; jamais d'élément négatif ; jamais d'élément inventé.
 
 ## S12 — Progrès

@@ -453,17 +453,10 @@ describe('end of session', () => {
 		expect(c.current?.setIndex).toBe(2);
 	});
 
-	it('abandon is written after 5 s unless cancelled', async () => {
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+	it('abandon is written at once', async () => {
 		const c = await started();
 		await c.abandon();
-		expect(c.abandonPending).toBe(true);
-		c.cancelAbandon();
-		await vi.advanceTimersByTimeAsync(6000);
-		expect(c.phase).toBe('set');
-		await c.abandon();
-		await vi.advanceTimersByTimeAsync(5000);
-		await vi.waitFor(() => expect(c.phase).toBe('idle'));
+		expect(c.phase).toBe('idle');
 		expect((await journal.allEvents()).at(-1)?.type).toBe('SessionAbandoned');
 	});
 });

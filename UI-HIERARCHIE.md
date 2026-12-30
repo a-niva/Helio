@@ -86,6 +86,8 @@ Sur l'écran **Plan** (et partout où `Zone` / `.t-label` sert d'en-tête) :
   `--s-3`). Sur un écran sans dock ni onglets : en bas, `--s-4` au-dessus de la zone sûre.
 - **Largeur au contenu** : `width: max-content; max-width: min(100% - 2*--pad, 400px)`, centré.
   Pas de pleine largeur.
+- **Ne retarde jamais l'écran suivant** : l'action est faite tout de suite. Seul le bouton du toast
+  prend le toucher, le reste laisse passer.
 - Durée inchangée ; le contenu de la page **n'est pas** masqué : si le toast porte une action
   (Annuler), il est hors de la zone de la dernière action tapée.
 

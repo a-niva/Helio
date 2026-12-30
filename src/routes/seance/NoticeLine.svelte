@@ -1,6 +1,5 @@
 <!--
-	The one-line confirmation of what the session just did (set logged, exercise skipped, pending
-	finish / abandon). It is part of the screen's layout: its height never changes, with or without
+	The one-line confirmation of what the session just did (set logged, exercise skipped). It is part of the screen's layout: its height never changes, with or without
 	text or action, so nothing moves when it fills, changes or empties. « Annuler » while an undo is
 	possible, then « Corriger » (the correction sheet) while a set can still be patched.
 -->

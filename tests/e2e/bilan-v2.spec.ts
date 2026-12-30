@@ -125,8 +125,8 @@ test('V2 bilan avec record : compteur, tampon, liste, ressenti à bascule', asyn
 
 	await page.getByTestId('feel-easy').click();
 	await page.getByTestId('bilan-finish').click();
-	await expect(page.getByTestId('toast')).toBeVisible();
-	await expect(page).toHaveURL(/\/(onboarding|aujourdhui)$/, { timeout: 10_000 });
+	// at once: no undo notice to wait for
+	await expect(page).toHaveURL(/\/(onboarding|aujourdhui)$/, { timeout: 3000 });
 	const ended = await journal(page, 'SessionEnded');
 	expect(ended.at(-1)!.payload.feeling).toBe('easy');
 });

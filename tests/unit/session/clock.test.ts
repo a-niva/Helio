@@ -114,10 +114,7 @@ describe('clock adjustments survive a reload', () => {
 			a.resume();
 			expect(saved.size).toBe(1);
 			if (end === 'finish') await a.finish();
-			else {
-				await a.abandon();
-				await new Promise((r) => setTimeout(r, 5200));
-			}
+			else await a.abandon();
 			expect(a.session).toBeNull();
 			expect(saved.size).toBe(0);
 		},

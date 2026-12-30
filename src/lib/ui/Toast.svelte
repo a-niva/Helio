@@ -33,13 +33,11 @@
 	});
 
 	/**
-	 * UI-HIERARCHIE.md R6: never over the screen's actions. Unless the screen reserved a band
-	 * (the session has its own NoticeLine), sit just above the lowest dock / tab bar, else near the bottom.
+	 * UI-HIERARCHIE.md R6: never over the screen's actions. Sit just above the lowest dock / tab bar,
+	 * else near the bottom.
 	 */
 	function clearDock(node: HTMLElement) {
 		if (contained || variant !== 'default') return;
-		// The session shows its notices in a NoticeLine, so a toast there is only the bilan's fallback.
-		if (node.closest('.seance')) return;
 		const docks = document.querySelectorAll<HTMLElement>('.dock, nav.tabs, [data-dock]');
 		let top = Infinity;
 		for (const d of docks) {
@@ -98,6 +96,8 @@
 		font: 600 var(--fs-body-m) var(--f-txt);
 		overflow: hidden;
 		z-index: 60;
+		/* only « Annuler » takes a tap: the screen below stays usable */
+		pointer-events: none;
 	}
 	.toast.contained {
 		position: absolute;
@@ -110,6 +110,7 @@
 		transform-origin: left center;
 	}
 	button {
+		pointer-events: auto;
 		flex: none;
 		min-width: var(--hit-session);
 		height: var(--hit-session);
