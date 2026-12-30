@@ -55,6 +55,9 @@
 	let painOpen = $state(false);
 	let zones = $state<BodyZone[]>([]);
 
+	// The panel opens at the bottom of the list: bring it into view.
+	const reveal = (node: HTMLElement) => node.scrollIntoView({ block: 'nearest' });
+
 	function toggleZone(z: BodyZone) {
 		zones = zones.includes(z) ? zones.filter((x) => x !== z) : [...zones, z];
 	}
@@ -336,7 +339,7 @@
 							<div class="sw-bg sw-swap" class:sw-on={dx < 0} aria-hidden="true">
 								<span>Changer</span><Icon name="swap" size={24} />
 							</div>
-							<div class="sw-line">
+							<div class="sw-line" class:sw-editing={editing}>
 								<!-- svelte-ignore a11y_no_static_element_interactions -->
 								<div
 									class="sw-row"
@@ -459,7 +462,7 @@
 					onclick={() => (painOpen = !painOpen)}
 				/>
 				{#if painOpen}
-					<div class="ss-pain" data-testid="pain-panel">
+					<div class="ss-pain" data-testid="pain-panel" use:reveal>
 						<div class="t-label">{STR['L-29'].question}</div>
 						<div class="ss-zones" role="group" aria-label={STR['L-29'].question}>
 							{#each PAIN_ZONES as z (z)}
@@ -645,6 +648,14 @@
 		align-items: center;
 		background: var(--slab);
 	}
+	/* Four controls leave no room for the name at 360 px: they go on their own line. */
+	.sw-editing :global(.lr) {
+		flex-wrap: wrap;
+	}
+	.sw-editing :global(.lr-trail) {
+		flex-basis: 100%;
+		justify-content: flex-end;
+	}
 	.sw-row {
 		flex: 1;
 		min-width: 0;
@@ -697,8 +708,12 @@
 		padding-block: var(--s-3);
 	}
 	.ss-zones {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: var(--s-2);
+	}
+	.ss-zones :global(.chip) {
+		height: var(--hit-min);
+		padding: 0 var(--s-1);
 	}
 </style>

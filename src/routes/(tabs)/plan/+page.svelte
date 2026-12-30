@@ -17,7 +17,7 @@
 	import { asRoute } from '$lib/settings/nav';
 	import PlanPreviewSheet from '$lib/today/PlanPreviewSheet.svelte';
 	import { previewRows } from '$lib/today';
-	import { weekPlanRows } from '$lib/today/week-plan';
+	import { doneByDay, weekPlanRows } from '$lib/today/week-plan';
 	import '$lib/settings/l11.css';
 
 	const store = getTodayStore();
@@ -68,7 +68,7 @@
 		);
 		return weekPlanRows(days, view.week, plans);
 	});
-	const STATUS = { done: 'Fait cette semaine · ', next: 'Prochaine · ', later: '' } as const;
+	const done = $derived(doneByDay(store.events, store.now));
 	let shownDay = $state<number | null>(null);
 	let previewOpen = $state(false);
 	const shown = $derived(week.find((r) => r.day === shownDay) ?? null);
@@ -140,26 +140,38 @@
 					objectif <b data-testid="weekly-goal">{profile.sessionsPerWeek}</b>&nbsp;/&nbsp;sem.
 				{/snippet}
 				{#each week as r (r.day)}
-					<ListRow
-						title={r.plan.name}
-						sub={`${STATUS[r.status]}${r.plan.blocks.length}\u00a0exercices · ~${r.plan.estimatedMin}\u00a0min`}
-						label={`${WEEK_SHORT[r.day]} · ${r.plan.name}, voir les exercices`}
-						testid="plan-day"
-						onclick={() => {
-							shownDay = r.day;
-							previewOpen = true;
-						}}
-					>
-						{#snippet lead()}
-							<span class="day" class:next={r.status === 'next'} data-status={r.status}>
-								{#if r.status === 'done'}
-									<Icon name="done" size={20} />
-								{:else}
+					{#if r.status === 'done'}
+						{@const session = done.get(r.day)}
+						<ListRow
+							title={session?.name ?? 'Séance'}
+							sub="Fait cette semaine"
+							href={session
+								? `${resolve(asRoute('/historique'))}?s=${session.sessionId}`
+								: undefined}
+							testid="plan-day"
+						>
+							{#snippet lead()}
+								<span class="day" data-status="done"><Icon name="done" size={20} /></span>
+							{/snippet}
+						</ListRow>
+					{:else}
+						<ListRow
+							title={r.plan.name}
+							sub={`${r.status === 'next' ? 'Prochaine · ' : ''}${r.plan.blocks.length}\u00a0exercices · ~${r.plan.estimatedMin}\u00a0min`}
+							label={`${WEEK_SHORT[r.day]} · ${r.plan.name}, voir les exercices`}
+							testid="plan-day"
+							onclick={() => {
+								shownDay = r.day;
+								previewOpen = true;
+							}}
+						>
+							{#snippet lead()}
+								<span class="day" class:next={r.status === 'next'} data-status={r.status}>
 									{WEEK_SHORT[r.day].replace('.', '')}
-								{/if}
-							</span>
-						{/snippet}
-					</ListRow>
+								</span>
+							{/snippet}
+						</ListRow>
+					{/if}
 				{/each}
 			</Zone>
 
@@ -175,7 +187,7 @@
 	</main>
 </div>
 
-{#if shown}
+{#if shown?.plan}
 	<PlanPreviewSheet
 		bind:open={previewOpen}
 		kicker={WEEK_SHORT[shown.day]}
