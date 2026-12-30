@@ -53,8 +53,16 @@ describe('weeklyRecap', () => {
 		expect(r?.sessions).toBe(3);
 		expect(r?.records.map((x) => x.exerciseId)).toEqual(['goblet-squat']);
 		expect(r?.records[0].value).toBe('20 kg');
+		expect(r?.adjustments).toEqual([{ label: 'Charge montée', names: [r?.records[0].name] }]);
+		expect(r?.summary).toBe(`3\u00a0séances · 1\u00a0record, ${r?.records[0].name} à 20\u00a0kg`);
+	});
+
+	it('names an adjustment once, one exercise per entry', () => {
+		const ev = journal();
+		ev.push(sugg(monday - 5 * DAY, 'push-up', 'load.up', 0, 2));
+		const r = weeklyRecap(effectiveSets(ev), ev, EQUIPMENT, NOW);
 		expect(r?.adjustments).toHaveLength(1);
-		expect(r?.summary).toMatch(/^3\u00a0séances · 1\u00a0record \(/);
+		expect(r?.adjustments[0].names).toHaveLength(2);
 	});
 
 	it('is absent on any other day, and when last week was empty', () => {

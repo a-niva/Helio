@@ -20,9 +20,9 @@ export interface WeeklyRecap {
 	title: string;
 	sessions: number;
 	records: RecapRecord[];
-	/** One short sentence each, never a reproach. */
-	adjustments: string[];
-	/** The card as one line: "3 séances · 1 record (tractions, 9 reps) · …". */
+	/** What the coach changed, never a reproach: each label once, its exercises below. */
+	adjustments: { label: string; names: string[] }[];
+	/** First line of the card: "3 séances · 12 records, dont Tractions à 9 reps". */
 	summary: string;
 }
 
@@ -35,12 +35,14 @@ function valueOf(r: SetResult, equipment: Equipment): string {
 	return `${r.reps ?? 0}${NBSP}reps`;
 }
 
-function adjustmentOf(reasonKey: string, rung: string | null, name: string): string | null {
-	if (/^load\.(up|big_step)/.test(reasonKey)) return `Charge montée : ${name}.`;
-	if (/^load\.(down|after_failure|step_halved)/.test(reasonKey)) return `Charge allégée : ${name}.`;
-	if (rung === 'variant' || reasonKey.endsWith('.variant')) return `Nouvelle variante : ${name}.`;
-	if (rung === 'tempo') return `Descente ralentie : ${name}.`;
-	if (rung === 'pause') return `Pause ajoutée : ${name}.`;
+const MAX_ADJUSTED = 2;
+
+function adjustmentOf(reasonKey: string, rung: string | null): string | null {
+	if (/^load\.(up|big_step)/.test(reasonKey)) return 'Charge montée';
+	if (/^load\.(down|after_failure|step_halved)/.test(reasonKey)) return 'Charge allégée';
+	if (rung === 'variant' || reasonKey.endsWith('.variant')) return 'Nouvelle variante';
+	if (rung === 'tempo') return 'Descente ralentie';
+	if (rung === 'pause') return 'Pause ajoutée';
 	return null;
 }
 
@@ -72,42 +74,40 @@ export function weeklyRecap(
 			};
 		});
 
-	const adjustments: string[] = [];
+	const changed: { label: string; name: string }[] = [];
 	const seen = new Set<string>();
 	for (const e of events) {
 		if (e.type !== 'SuggestionShown' || e.at < from || e.at >= thisWeek) continue;
 		const s = e.payload.suggestion;
 		if (!s.exerciseId || seen.has(s.exerciseId) || s.previous === s.value) continue;
 		const name = exerciseById(s.exerciseId)?.name ?? s.exerciseId;
-		const text = adjustmentOf(s.reasonKey, s.rung, name);
-		if (!text) continue;
+		const label = adjustmentOf(s.reasonKey, s.rung);
+		if (!label) continue;
 		seen.add(s.exerciseId);
-		adjustments.push(text);
+		changed.push({ label, name });
 	}
-	if (
-		events.some(
-			(e) =>
-				e.type === 'DeloadDecision' &&
-				e.payload.decision === 'accepted' &&
-				weekStart(e.payload.weekStart) === from
-		)
-	)
-		adjustments.unshift('Semaine d’allègement : volume réduit.');
-
-	const parts = [`${sessions}${NBSP}${sessions > 1 ? 'séances' : 'séance'}`];
+	const deloaded = events.some(
+		(e) =>
+			e.type === 'DeloadDecision' &&
+			e.payload.decision === 'accepted' &&
+			weekStart(e.payload.weekStart) === from
+	);
+	const adjustments: WeeklyRecap['adjustments'] = deloaded
+		? [{ label: 'Semaine d’allègement, volume réduit', names: [] }]
+		: [];
+	for (const c of changed.slice(0, MAX_ADJUSTED - adjustments.length)) {
+		const group = adjustments.find((a) => a.label === c.label);
+		if (group) group.names.push(c.name);
+		else adjustments.push({ label: c.label, names: [c.name] });
+	}
+	let summary = `${sessions}${NBSP}${sessions > 1 ? 'séances' : 'séance'}`;
 	if (records.length > 0) {
 		const r = records[0];
-		const more = records.length > 1 ? ` +${records.length - 1}` : '';
-		parts.push(
-			`${records.length}${NBSP}${records.length > 1 ? 'records' : 'record'} (${r.name}, ${r.value}${more})`
-		);
+		const what = `${r.name} à ${r.value}`;
+		summary +=
+			records.length > 1
+				? ` · ${records.length}${NBSP}records, dont ${what}`
+				: ` · 1${NBSP}record, ${what}`;
 	}
-	for (const a of adjustments.slice(0, 2)) parts.push(a.replace(/\.$/, ''));
-	return {
-		title: RECAP_TITLE,
-		sessions,
-		records,
-		adjustments: adjustments.slice(0, 2),
-		summary: `${parts.join(' · ')}.`
-	};
+	return { title: RECAP_TITLE, sessions, records, adjustments, summary };
 }
