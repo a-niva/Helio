@@ -32,6 +32,17 @@ export function visibleBlocks(session: SessionState): BlockState[] {
 	});
 }
 
+/**
+ * Every planned set was done. Open exercises have no planned total; a free session is never
+ * « complete ».
+ */
+export function planComplete(session: SessionState): boolean {
+	if (session.free) return false;
+	return visibleBlocks(session)
+		.filter((b) => !isOpenBlock(b.block.blockId))
+		.every((b) => !b.skipped && b.sets.length >= b.block.sets.length);
+}
+
 /** One status per set, grouped per exercise (SessionRail input, E04-01). */
 export function railGroups(session: SessionState): RailStatus[][] {
 	const cur = session.position?.blockId;

@@ -11,12 +11,17 @@ export interface BilanView {
 	records: RecordInfo[];
 }
 
-/** Record day = at least one record; otherwise a sober "complete session". */
-export function bilanView(records: readonly RecordInfo[], sets: number): BilanView {
+/** Record day = at least one record; otherwise sober, and « complète » only if nothing is left. */
+export function bilanView(
+	records: readonly RecordInfo[],
+	sets: number,
+	complete: boolean
+): BilanView {
 	if (records.length > 0) {
 		return { variant: 'record', title: 'Bien joué', big: records.length, records: [...records] };
 	}
-	return { variant: 'complete', title: 'Séance complète', big: sets, records: [] };
+	const title = complete ? 'Séance complète' : 'Séance terminée';
+	return { variant: 'complete', title, big: sets, records: [] };
 }
 
 /** Count-up value at time t (ms) of a linear ramp 0 -> n over `duration`. */
