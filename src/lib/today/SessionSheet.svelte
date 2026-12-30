@@ -190,42 +190,40 @@
 	}
 </script>
 
-<Sheet bind:open detent="full" column label="La séance">
+<Sheet bind:open detent="full" column label="La séance" title={view?.plan.name}>
 	{#if view}
 		<div class="ss" data-testid="session-sheet">
-			<header class="ss-head">
-				<div class="t-label">La séance</div>
-				<h2 class="ss-name" data-testid="sheet-name">{view.plan.name}</h2>
-			</header>
-			<div class="ss-chips" role="radiogroup" aria-label="Durée de la séance">
-				{#each PRESETS as p (p)}
-					<Chip text selected={minutes === p} testid={`min-${p}`} onclick={() => setMinutes(p)}>
-						{p}&nbsp;min
-					</Chip>
-				{/each}
-			</div>
 			<p class="ss-sum" data-testid="estimated">
 				~{view.plan.estimatedMin}&nbsp;min · {count}&nbsp;exercice{count > 1 ? 's' : ''}
 			</p>
 
 			<div class="ss-scroll" use:scrollFade={{ axis: 'y' }}>
-				<div class="ss-forms" role="radiogroup" aria-label="Forme du jour">
-					{#each FORMS as f (f.id)}
-						<Chip
-							text
-							selected={store.readiness === f.id}
-							testid={`sheet-form-${f.id}`}
-							onclick={() => store.setReadiness(f.id)}
-						>
-							{f.label}
-						</Chip>
+				<div class="ss-top">
+					<div class="ss-chips" role="radiogroup" aria-label="Durée de la séance">
+						{#each PRESETS as p (p)}
+							<Chip text selected={minutes === p} testid={`min-${p}`} onclick={() => setMinutes(p)}>
+								{p}&nbsp;min
+							</Chip>
+						{/each}
+					</div>
+					<div class="ss-forms" role="radiogroup" aria-label="Forme du jour">
+						{#each FORMS as f (f.id)}
+							<Chip
+								text
+								selected={store.readiness === f.id}
+								testid={`sheet-form-${f.id}`}
+								onclick={() => store.setReadiness(f.id)}
+							>
+								{f.label}
+							</Chip>
+						{/each}
+					</div>
+					{#each cautions as c (c.text)}
+						<p class="t-small ss-caution" data-testid="sheet-caution">
+							<Icon name="alert" size={18} /><span>{c.text}</span>
+						</p>
 					{/each}
 				</div>
-				{#each cautions as c (c.text)}
-					<p class="t-small ss-caution" data-testid="sheet-caution">
-						<Icon name="alert" size={18} /><span>{c.text}</span>
-					</p>
-				{/each}
 				<ExerciseListEditor
 					{items}
 					equipment={store.equipment}
@@ -353,30 +351,10 @@
 		display: flex;
 		flex-direction: column;
 	}
-	.ss-head {
-		flex: none;
-		display: grid;
-		gap: var(--s-1);
-	}
-	.ss-name {
-		margin: 0;
-		font: var(--t-h2);
-		text-transform: uppercase;
-		overflow-wrap: anywhere;
-	}
-	.ss-chips {
-		flex: none;
-		display: flex;
-		gap: var(--s-2);
-		margin-top: var(--s-3);
-	}
-	.ss-chips :global(.chip) {
-		flex: 1;
-		height: var(--hit-min);
-	}
+	/* sits right under the sheet title */
 	.ss-sum {
 		flex: none;
-		margin: var(--s-2) 0 var(--s-2);
+		margin: calc(var(--s-2) * -1) 0 var(--s-2);
 		font: 500 15px/1.4 var(--f-txt);
 		color: var(--dust);
 	}
@@ -412,11 +390,19 @@
 		padding-top: var(--s-3);
 		border-top: 1px solid var(--line);
 	}
+	/* the top padding leaves room for the chips' focus ring inside the scroller */
+	.ss-top {
+		display: grid;
+		gap: var(--s-2);
+		padding-top: var(--s-1);
+		margin-bottom: var(--s-5);
+	}
+	.ss-chips,
 	.ss-forms {
 		display: flex;
 		gap: var(--s-2);
-		margin-bottom: var(--s-2);
 	}
+	.ss-chips :global(.chip),
 	.ss-forms :global(.chip) {
 		flex: 1;
 		height: var(--hit-min);
@@ -424,7 +410,7 @@
 	.ss-caution {
 		display: flex;
 		gap: var(--s-2);
-		margin: 0 0 var(--s-2);
+		margin: 0;
 		color: var(--caution);
 	}
 	.ss-pain {

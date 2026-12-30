@@ -115,11 +115,10 @@
 	}
 </script>
 
-<Sheet bind:open detent="full" column label={title}>
+<Sheet bind:open detent="full" column label={title} {title}>
 	<div class="pv" data-testid="preview-sheet">
 		<header>
 			<div class="t-label">{kicker}</div>
-			<h2 class="pv-name">{title}</h2>
 			<p class="t-small pv-sum">
 				~{minutes}&nbsp;min · {count}&nbsp;exercice{count > 1 ? 's' : ''}
 			</p>
@@ -194,11 +193,9 @@
 		min-height: 0;
 		gap: var(--s-3);
 	}
-	.pv-name {
-		margin: 0;
-		font: var(--t-h1);
-		text-transform: uppercase;
-		overflow-wrap: anywhere;
+	/* sits right under the sheet title */
+	header {
+		margin-top: calc(var(--s-2) * -1);
 	}
 	.pv-sum,
 	.pv-note {

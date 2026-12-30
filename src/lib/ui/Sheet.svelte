@@ -231,14 +231,18 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		gap: var(--s-2);
 		min-height: var(--hit-min);
 		margin-bottom: var(--s-3);
 	}
 	.sheet-title {
 		font: var(--t-h2);
 		text-transform: uppercase;
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 	.close {
+		flex: none;
 		width: var(--hit-min);
 		height: var(--hit-min);
 		margin-right: calc(-1 * var(--s-2));
