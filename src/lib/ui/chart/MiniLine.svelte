@@ -33,7 +33,10 @@
 	const px = (i: number) => (n > 1 ? G + (i / (n - 1)) * (W - G - PAD) : (G + W) / 2);
 	const py = (v: number) => (hi === lo ? H / 2 : H - PAD - ((v - lo) / (hi - lo)) * (H - 2 * PAD));
 	const line = $derived(values.map((v, i) => `${px(i)},${py(v)}`).join(' '));
-	const area = $derived(n > 1 ? `${px(0)},${H} ${line} ${px(n - 1)},${H}` : '');
+	// a filled area under an axis that does not start at 0 overstates the progress
+	const area = $derived(
+		n > 1 && lo === 0 && hi > 0 ? `${px(0)},${py(0)} ${line} ${px(n - 1)},${py(0)}` : ''
+	);
 </script>
 
 <div class="ml" bind:clientWidth={width}>
@@ -52,7 +55,7 @@
 				/>
 			{/if}
 			{#if n > 1}
-				<polygon class="ml-area" points={area} />
+				{#if area}<polygon class="ml-area" points={area} />{/if}
 				<polyline class="ml-line" points={line} />
 			{/if}
 			{#if highlightBest && best !== n - 1 && n > 1}

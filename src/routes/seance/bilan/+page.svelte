@@ -124,11 +124,12 @@
 								? 'séries'
 								: 'série'}{/if}
 					</span>
-					<span class="bl-meta" data-testid="bilan-meta">
-						{#if view.variant === 'record'}{summary.durationMin}&nbsp;min · {summary.sets}&nbsp;{summary.sets >
-							1
-								? 'séries'
-								: 'série'}{:else}{summary.durationMin}&nbsp;min{/if}
+				</div>
+				<div class="bl-meta" data-testid="bilan-meta">
+					<Icon name="clock" size={16} />
+					<span>
+						Durée {summary.durationMin}&nbsp;min{#if view.variant === 'record'}
+							· {summary.sets}&nbsp;{summary.sets > 1 ? 'séries' : 'série'}{/if}
 					</span>
 				</div>
 			</div>
@@ -211,12 +212,13 @@
 		color: var(--bone);
 	}
 	.bl-under {
-		display: flex;
-		align-items: baseline;
-		gap: var(--s-3);
 		margin-top: var(--s-2);
 	}
 	.bl-meta {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
 		font: var(--t-small);
 		color: var(--dust);
 	}
