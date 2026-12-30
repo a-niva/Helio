@@ -25,11 +25,11 @@ La colonne « Piste » et les formules de cet inventaire sont des **suggestions*
 - Tests : pour la logique pure modifiée seulement (P1, P3, accords…), aucun pour le cosmétique. Mettre à jour ceux que le changement casse.
 - Si un correctif contredit la spec ou une maquette, s'arrêter et demander.
 
-### 3. Décisions à faire valider avant de lancer le moindre agent
+### 3. Décisions validées par l'utilisateur (30/12/2026)
 
-Présente ce tableau à l'utilisateur en un seul message et attends sa réponse. Reporte ensuite les choix ici : les agents ne les rediscutent pas.
+Validées telles quelles, D14 à D18 ajoutées par le pilote. Les agents ne les rediscutent pas.
 
-| Id | Sujet | Proposition par défaut |
+| Id | Sujet | Décision |
 |---|---|---|
 | D1 | « × » (T2) | « 2 × 14 kg » reste réservé à la paire d'haltères ; les séries s'écrivent « 2 séries · 8–12 ». Même règle partout. |
 | D2 | Chiffres fantômes (T3, P6) | **Conservés** (choix d'origine). Retirer seulement la case vide en tête au bilan (`cells={2}`), pour que « 1 » ne se lise plus « 81 ». |
@@ -44,6 +44,11 @@ Présente ce tableau à l'utilisateur en un seul message et attends sa réponse.
 | D11 | Charge en posé (P15) | Dans la ligne de contexte en haut, jamais un second grand nombre. |
 | D12 | Semaine en cours (P3) | Comptée seulement une fois l'objectif atteint. |
 | D13 | Ajouts de fonction | **Hors de cette passe** : nouveaux sons ou annonces (trous du tableau), commande vocale « Commencer » (M8), liste au bilan, liste d'exercices dans « Ajouter », réordonnancement d'Aujourd'hui, images d'accueil. |
+| D14 | Icône dans le titre des sous-écrans (T4) | **Abandonnée.** Aucun changement. |
+| D15 | Maintien sans bouton | Pas de bouton (spec : maintien de l'écran). Micro coupé, la consigne devient « Maintiens l'écran pour lancer », plus visible, et ne parle plus de voix. |
+| D16 | Monter la barre | « ×1 » devient « reste 1 ». Les disques non possédés sont masqués, les disques épuisés restent grisés. |
+| D17 | Nom écrasé en préparation | Nom sur toute la largeur, charge et séries sur la ligne du dessous. |
+| D18 | « Ta semaine dernière » | Même bloc, une ligne par exercice, sans répéter « Charge montée ». |
 
 ### 4. Déroulé
 
