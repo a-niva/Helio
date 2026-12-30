@@ -221,10 +221,6 @@
 				<h1 class="t-h1">Qu’as-tu chez toi&nbsp;?</h1>
 				<p class="dust">Helio ne te proposera que ce que tu peux faire.</p>
 				<EquipmentEditor bind:draft={answers.equipment} variant="cards" />
-				<p class="t-small" data-testid="feasible">
-					<RollingCount value={count} testid="feasible-count" />
-					{count > 1 ? 'exercices faisables' : 'exercice faisable'} avec ce matériel
-				</p>
 			{:else if step === 4}
 				<h1 class="t-h1">Qu’aimes-tu faire&nbsp;?</h1>
 				<p class="dust">Touche pour aimer, retouche pour éviter. Rien n’est obligatoire.</p>
@@ -271,13 +267,19 @@
 
 	{#if step >= 3}
 		<div class="dock">
+			{#if step === 3}
+				<p class="t-small feasible" data-testid="feasible">
+					<RollingCount value={count} testid="feasible-count" />
+					{count > 1 ? 'exercices faisables' : 'exercice faisable'} avec ce matériel
+				</p>
+			{/if}
 			<Button
 				variant="primary"
 				testid="continue"
 				disabled={saving || (step === 5 && answers.days.length === 0)}
 				onclick={advance}
 			>
-				Continuer
+				{step === STEP_COUNT ? 'Terminer' : 'Continuer'}
 			</Button>
 			{#if step === 3}
 				<TextAction
@@ -400,6 +402,9 @@
 	.chips {
 		display: flex;
 		gap: var(--s-2);
+	}
+	.feasible {
+		text-align: center;
 	}
 	.t-small :global(b) {
 		font: var(--t-h2);
