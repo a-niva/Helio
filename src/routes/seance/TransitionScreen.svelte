@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { setLabel } from '$lib/session/format';
 	/**
 	 * S23: the « Ensuite » zone of the rest grid, enlarged for a new exercise (vision v4 §5.3):
 	 * its name as a 28 px section title, what to pick up, the target in 28 px digits and the
@@ -36,7 +37,7 @@
 
 {#if cur}
 	<section class="ts" aria-label="Exercice suivant">
-		<span class="label">Ensuite · série {cur.setIndex + 1}/{cur.setCount}</span>
+		<span class="label">Ensuite · série {setLabel(cur)}</span>
 		<div class="ts-head" bind:clientWidth={headW}>
 			<div class="ts-name" style:view-transition-name={VT_NAMES.exerciseTitle}>
 				<FitTitle text={cur.name} level={2} max={32} min={28} testid="next-name" />

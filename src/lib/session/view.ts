@@ -1,3 +1,4 @@
+import { isOpenBlock } from './blocks';
 import {
 	effectiveSets,
 	type BlockState,
@@ -113,11 +114,44 @@ export interface PlanGroups {
 	skipped: PlanRow[];
 }
 
+/** An open exercise is one row, however many one-set blocks it is made of. */
+function joinOpenBlocks(blocks: BlockState[], current: string | undefined): BlockState[] {
+	const out: BlockState[] = [];
+	const at = new Map<string, number>();
+	for (const b of blocks) {
+		const base = b.block.blockId.split('+')[0];
+		const i = isOpenBlock(b.block.blockId) ? at.get(base) : undefined;
+		if (i === undefined) {
+			at.set(base, out.length);
+			out.push(b);
+			continue;
+		}
+		const prev = out[i];
+		const sets = [...prev.sets, ...b.sets];
+		const pending = b.block.blockId === current;
+		out[i] = {
+			block: {
+				...(pending ? b.block : prev.block),
+				sets: [...prev.block.sets.slice(0, prev.sets.length), ...(pending ? b.block.sets : b.block.sets.slice(0, b.sets.length))]
+			},
+			sets,
+			// an open exercise left after some sets is done, not skipped
+			skipped: b.skipped && sets.length === 0,
+			swappedFrom: prev.swappedFrom
+		};
+	}
+	return out.map((b) =>
+		isOpenBlock(b.block.blockId) && b.sets.length > 0 && b.block.blockId !== current && b.skipped
+			? { ...b, skipped: false }
+			: b
+	);
+}
+
 /** N-06: Faits · En cours · À venir · Passés. */
 export function planGroups(session: SessionState, equipment: Equipment): PlanGroups {
 	const g: PlanGroups = { done: [], current: [], todo: [], skipped: [] };
 	const cur = session.position?.blockId;
-	for (const b of visibleBlocks(session)) {
+	for (const b of joinOpenBlocks(visibleBlocks(session), cur)) {
 		const total = b.block.sets.length;
 		const name = exerciseName(b.block.exerciseId);
 		const base = { blockId: b.block.blockId, name, setCount: b.sets.length };
@@ -137,7 +171,7 @@ export function planGroups(session: SessionState, equipment: Equipment): PlanGro
 			g.current.push({
 				...base,
 				status: 'current',
-				detail: `Série ${b.sets.length + 1}/${total} · ${formatResult({ mode: set.mode, load: set.load, reps: set.plannedReps ?? set.repsMax, holdS: set.holdS }, equipment)}`,
+				detail: `Série ${b.sets.length + 1}${isOpenBlock(b.block.blockId) ? '' : `/${total}`} · ${formatResult({ mode: set.mode, load: set.load, reps: set.plannedReps ?? set.repsMax, holdS: set.holdS }, equipment)}`,
 				canGo: false
 			});
 		} else {

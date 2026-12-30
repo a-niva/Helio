@@ -1,4 +1,6 @@
 <script lang="ts">
+	import OpenActions from './OpenActions.svelte';
+	import { setLabel } from '$lib/session/format';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Button, CoachBadge, FitTitle, Icon, Sheet, Stepper, WhySheet } from '$lib/ui';
@@ -143,7 +145,7 @@
 				<FitTitle text={cur.name} level={1} testid="exercise-title" />
 			</div>
 			<p class="sih-meta">
-				Série {cur.setIndex + 1}/{cur.setCount} · {range}&nbsp;reps{#if planned.rirTarget !== null}
+				Série {setLabel(cur)} · {range}&nbsp;reps{#if planned.rirTarget !== null}
 					· {planned.rirTarget}&nbsp;en&nbsp;réserve{/if}{#if showWhy}<button
 						type="button"
 						class="sih-why press-c"
@@ -227,6 +229,9 @@
 	<NoticeLine />
 
 	<div class="dock">
+		{#if cur.open && !ctrl.sideSwitching}
+			<OpenActions />
+		{/if}
 		<div class="dock-row">
 			{#if showLoading}
 				<Button variant="ghost" testid="loading-open" onclick={() => (loadingOpen = true)}>
@@ -245,6 +250,11 @@
 		{#if ctrl.sideSwitching}
 			<Button size="xl" testid="side-go" onclick={() => ctrl.skipSideSwitch()}>
 				{STR['L-20'].right}
+			</Button>
+		{:else if hf.preparing}
+			<Button size="xl" testid="set-start" onclick={() => (ctrl.confirmedBlock = cur.block.blockId)}>
+				Commencer
+				<Icon name="play" size={30} />
 			</Button>
 		{:else}
 			<Button size="xl" testid="set-done" onclick={() => void ctrl.validate()}>

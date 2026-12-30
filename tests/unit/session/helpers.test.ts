@@ -116,6 +116,6 @@ describe('summarize', () => {
 			0,
 			33 * 60000
 		);
-		expect(s).toEqual({ durationMin: 33, sets: 4, volumeKg: 400, bodyweightReps: 12, holdS: 44.5 });
+		expect(s).toEqual({ durationMin: 10, sets: 4, volumeKg: 400, bodyweightReps: 12, holdS: 44.5 });
 	});
 });

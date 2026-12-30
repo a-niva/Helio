@@ -95,7 +95,11 @@
 							<span class="side" data-testid="side-label">{sideLabel}</span>
 						{/if}
 					</div>
-					<span>{cur.setIndex + 1}<span class="dust">/{cur.setCount}</span></span>
+					<span
+						>{cur.open ? cur.number : cur.setIndex + 1}{#if !cur.open}<span class="dust"
+								>/{cur.setCount}</span
+							>{/if}</span
+					>
 				{/snippet}
 				{#snippet main()}
 					{#if ctrl.sideSwitching}

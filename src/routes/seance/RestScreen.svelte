@@ -1,4 +1,6 @@
 <script lang="ts">
+	import OpenActions from './OpenActions.svelte';
+	import { setLabel } from '$lib/session/format';
 	import { Button, CoachBadge, GhostDigits, Icon, RirPills, Sheet } from '$lib/ui';
 	import HourglassFill from '$lib/ui/HourglassFill.svelte';
 	import { VT_NAMES } from '$lib/ui/motion';
@@ -155,7 +157,7 @@
 				<TransitionScreen />
 			{:else if cur}
 				<div class="rs-next" data-testid="rest-next">
-					<span class="label">Ensuite · série {cur.setIndex + 1}/{cur.setCount}</span>
+					<span class="label">Ensuite · série {setLabel(cur)}</span>
 					<span class="rs-next-row">
 						<span class="rs-val">
 							{formatPlanned(cur.planned, equipment)}{#if cur.exercise?.unilateral}<span
@@ -184,7 +186,7 @@
 			<!-- 5. Load: only when it changes (S23 shows it in its own zone) -->
 			{#if cur && advice && !advice.same && !ctrl.inTransition}
 				<div class="rs-load">
-					<span class="label">Charge · série {cur.setIndex + 1}</span>
+					<span class="label">Charge · série {cur.open ? cur.number : cur.setIndex + 1}</span>
 					<LoadingPanel
 						{equipment}
 						exercise={cur.exercise}
@@ -197,6 +199,9 @@
 
 		<!-- 6. Dock: one action, outlined, yellow once the planned time is reached -->
 		<div class="dock rs-dock">
+			{#if cur?.open}
+				<OpenActions />
+			{/if}
 			<Button
 				variant={atZero ? 'primary' : 'ghost'}
 				testid="rest-skip"

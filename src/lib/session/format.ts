@@ -73,3 +73,14 @@ export function formatClock(ms: number): string {
 		? `${h}:${String(Math.floor((total % 3600) / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 		: formatDuration(total);
 }
+
+/** « 2/3 » in a plan; just « 4 » for an exercise with no planned number of sets. */
+export function setLabel(cur: {
+	open: boolean;
+	number: number;
+	setIndex: number;
+	setCount: number;
+}): string {
+	return cur.open ? `${cur.number}` : `${cur.setIndex + 1}/${cur.setCount}`;
+}
+

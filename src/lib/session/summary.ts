@@ -1,4 +1,5 @@
 import type { EffectiveSet } from '$lib/db';
+import { activeMs } from '$lib/db/views/workouts';
 
 export interface SessionSummary {
 	durationMin: number;
@@ -37,7 +38,10 @@ export function summarize(
 		if (s.result.mode === 'isometric') holdS += s.result.holdS ?? 0;
 	}
 	return {
-		durationMin: Math.max(1, Math.round((endedAt - startedAt) / 60000)),
+		durationMin: Math.max(
+			1,
+			Math.round(activeMs([startedAt, ...sets.map((s) => s.at), endedAt]) / 60000)
+		),
 		sets: sets.length,
 		volumeKg: Math.round(volumeKg),
 		bodyweightReps,

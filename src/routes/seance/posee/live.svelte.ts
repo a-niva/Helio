@@ -187,6 +187,11 @@ export class HandsFree {
 		return this.voice !== null && this.voice.reason === 'offline';
 	}
 
+	/** The first set of a picked exercise waits for « Commencer » (or a first number). */
+	get preparing(): boolean {
+		return this.#settingUp();
+	}
+
 	#settingUp(): boolean {
 		const ctrl = this.#ctrl;
 		return setupHold({
@@ -195,7 +200,8 @@ export class HandsFree {
 			exerciseId: ctrl.current?.block.exerciseId ?? null,
 			doneExerciseIds: ctrl.setsDone.map((s) => s.exerciseId),
 			count: this.bridgeState.count,
-			sideStarted: ctrl.leftDone !== null
+			sideStarted: ctrl.leftDone !== null,
+			confirmed: ctrl.confirmedBlock === ctrl.current?.block.blockId
 		});
 	}
 
@@ -289,8 +295,8 @@ export class HandsFree {
 			restEndAt: resting ? Date.now() + ctrl.restRemainingS * 1000 : null,
 			next: cur
 				? {
-						set: cur.setIndex + 1,
-						total: cur.setCount,
+						set: cur.open ? cur.number : cur.setIndex + 1,
+						total: cur.open ? cur.number : cur.setCount,
 						exercise: cur.name,
 						value: formatPlanned(cur.planned, ctrl.equipment)
 					}
@@ -479,8 +485,8 @@ export class HandsFree {
 		// The name was already said during the rest (cue « Ensuite »): not again.
 		const told = !!prev && this.#fired.has(nextExerciseKey(prev.eventId));
 		void this.#speaker.say(
-			spokenNextSet(cur.setIndex, cur.planned, {
-				setCount: cur.setCount,
+			spokenNextSet(cur.open ? cur.number - 1 : cur.setIndex, cur.planned, {
+				setCount: cur.open ? undefined : cur.setCount,
 				name: cur.name,
 				nameChanged: !told && (!prev || prev.blockId !== cur.block.blockId)
 			})

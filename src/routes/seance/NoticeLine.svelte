@@ -40,7 +40,7 @@
 			? other.message
 			: showSet && last
 				? fmt(STR.REST.line, {
-						set: last.setIndex + 1,
+						set: ctrl.setsDone.filter((x) => x.exerciseId === last.exerciseId).length,
 						result: formatResult(last.result, ctrl.equipment)
 					})
 				: ''

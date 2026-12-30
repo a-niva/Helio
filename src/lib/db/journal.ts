@@ -2,6 +2,7 @@ import { liveQuery, type Observable } from 'dexie';
 import { EVENT_SCHEMA_VERSION, type HelioEvent, type NewEvent } from '$lib/domain';
 import type { NewSetCadence } from '$lib/domain/ext-l9';
 import { placePastSessions } from '$lib/past/order';
+import { groupWorkouts } from './views/workouts';
 import { db, toEvent, type HelioDB } from './database';
 
 export interface JournalOptions {
@@ -19,7 +20,10 @@ export interface Journal {
 	append<T extends AppendInput>(e: T): Promise<HelioEvent & { type: T['type'] }>;
 	/** The result may hold `SetCadence` events, which the frozen HelioEvent union does not list. */
 	appendMany(es: readonly AppendInput[]): Promise<HelioEvent[]>;
+	/** The journal as the app reads it: sessions grouped by 3 h slot. */
 	allEvents(): Promise<HelioEvent[]>;
+	/** Same, ungrouped: for whoever appends and regroups itself. */
+	rawEvents(): Promise<HelioEvent[]>;
 	eventsOfSession(sessionId: string): Promise<HelioEvent[]>;
 	liveEvents(): Observable<HelioEvent[]>;
 }
@@ -45,8 +49,12 @@ export function createJournal(database: HelioDB, opts: JournalOptions = {}): Jou
 		return full;
 	}
 
-	async function allEvents(): Promise<HelioEvent[]> {
+	async function rawEvents(): Promise<HelioEvent[]> {
 		return placePastSessions((await database.events.orderBy('seq').toArray()).map(toEvent));
+	}
+
+	async function allEvents(): Promise<HelioEvent[]> {
+		return groupWorkouts(await rawEvents(), now());
 	}
 
 	return {
@@ -56,6 +64,7 @@ export function createJournal(database: HelioDB, opts: JournalOptions = {}): Jou
 		},
 		appendMany,
 		allEvents,
+		rawEvents,
 		async eventsOfSession(sessionId) {
 			const rows = await database.events.where('payload.sessionId').equals(sessionId).toArray();
 			return rows.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0)).map(toEvent);

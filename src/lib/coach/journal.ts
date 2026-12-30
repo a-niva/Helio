@@ -156,6 +156,8 @@ export function buildJournal(events: readonly HelioEvent[]): Journal {
 				break;
 			}
 			case 'ExerciseSkipped': {
+				// leaving an open exercise, or a slot being regrouped, says nothing about taste
+				if (ev.id.startsWith('auto-') || /(^|~)x\d+o(\+\d+)?$/.test(ev.payload.blockId)) break;
 				const b = sessions.get(ev.payload.sessionId)?.blocks.get(ev.payload.blockId);
 				if (b)
 					swaps.push({

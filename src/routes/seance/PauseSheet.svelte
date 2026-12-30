@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { setLabel } from '$lib/session/format';
 	import { goReplace } from '$lib/nav/back';
 	import { Button, HoldToConfirm, Icon, Sheet, TextAction } from '$lib/ui';
 	import { formatDuration } from '$lib/ui/format';
@@ -9,7 +10,7 @@
 
 	const where = $derived(
 		ctrl.current
-			? `${ctrl.current.name} · série ${ctrl.current.setIndex + 1}/${ctrl.current.setCount} · ${formatDuration(ctrl.elapsedMs / 1000)}`
+			? `${ctrl.current.name} · série ${setLabel(ctrl.current)} · ${formatDuration(ctrl.elapsedMs / 1000)}`
 			: ''
 	);
 

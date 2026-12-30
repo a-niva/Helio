@@ -86,7 +86,7 @@ export function replayModels(j: Journal, port: CatalogPort, pStar: number): Mode
 	const byEx = new Map<string, ExModel>();
 	const restAfter = new Map<string, number>();
 	for (const r of j.rests)
-		if (!r.skipped && r.actualS > 0) restAfter.set(r.afterSetEventId, r.actualS);
+		if (!r.skipped && r.actualS > 0 && r.actualS <= 600) restAfter.set(r.afterSetEventId, r.actualS);
 
 	const ids: string[] = [];
 	for (const s of j.sets) if (!ids.includes(s.exerciseId)) ids.push(s.exerciseId);

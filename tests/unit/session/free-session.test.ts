@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { vi, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EXERCISES } from '$lib/catalog';
 import { pickRow } from '$lib/coach-view';
 import { createJournal, HelioDB, type Journal } from '$lib/db';
@@ -65,30 +65,48 @@ describe('séance libre : contrôleur', () => {
 		expect(c.phase).toBe('pick');
 	});
 
-	it('après le dernier exercice : repos de transition, puis « choisir », jamais le bilan', async () => {
+	it('un exercice libre enchaîne les séries, sans total', async () => {
 		const c = await mk();
 		await c.startFree(row(c, 'push-up'));
 		expect(c.phase).toBe('set');
-		expect(c.current?.block.exerciseId).toBe('push-up');
-		await doSets(c, 2);
+		expect(c.current).toMatchObject({ open: true, number: 1 });
+		await c.validate({ reps: 7 });
 		expect(c.phase).toBe('rest');
-		expect(c.inTransition).toBe(true);
-		expect(c.current).toBeNull();
+		expect(c.inTransition).toBe(false);
 		await c.startFromRest();
-		expect(c.phase).toBe('pick');
+		expect(c.phase).toBe('set');
+		expect(c.current?.number).toBe(2);
+		expect(c.draft.reps).toBe(7);
+	});
+
+	it('annuler puis refaire une série n’empile pas de série en attente', async () => {
+		const c = await mk();
+		await c.startFree(row(c, 'push-up'));
+		await c.validate();
+		await c.undo();
+		await c.validate();
+		expect(c.session!.blocks).toHaveLength(2);
 	});
 
 	it('un exercice choisi pendant le repos devient la suite, le repos continue', async () => {
 		const c = await mk();
 		await c.startFree(row(c, 'push-up'));
-		await doSets(c, 2);
-		expect(c.phase).toBe('rest');
+		await c.validate();
 		expect(await c.addExercise(row(c, 'goblet-squat'))).toBe(true);
 		expect(c.phase).toBe('rest');
+		expect(c.inTransition).toBe(true);
 		expect(c.current?.block.exerciseId).toBe('goblet-squat');
-		expect(c.current?.block.blockId).toBe('x2');
+		expect(c.current?.block.blockId).toBe('x2o');
 		await c.startFromRest();
 		expect(c.phase).toBe('set');
+	});
+
+	it('terminer sans aucune série ne montre pas de bilan et ne laisse rien', async () => {
+		const c = await mk();
+		await c.startFree(row(c, 'push-up'));
+		c.requestSummary();
+		await vi.waitFor(() => expect(c.session).toBeNull());
+		expect(c.phase).toBe('idle');
 	});
 
 	it('séance proposée : « + Exercice » s’insère après l’exercice en cours', async () => {
@@ -106,11 +124,10 @@ describe('séance libre : contrôleur', () => {
 		await c.startFree(row(c, 'push-up', 1));
 		await doSets(c, 1);
 		await c.startFromRest();
-		expect(c.phase).toBe('pick');
 		c.requestSummary();
 		expect(c.phase).toBe('summary');
 		c.leaveSummary();
-		expect(c.phase).toBe('pick');
+		expect(c.phase).toBe('set');
 	});
 
 	it('annuler une séance libre vide ne laisse aucune trace ; impossible après une série', async () => {
@@ -134,6 +151,7 @@ describe('séance libre : contrôleur', () => {
 		a.detach();
 		const b = await mk();
 		expect(b.session?.free).toBe(true);
-		expect(b.phase).toBe('pick');
+		expect(b.phase).toBe('set');
+		expect(b.current?.number).toBe(2);
 	});
 });

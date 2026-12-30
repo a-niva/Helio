@@ -1,6 +1,7 @@
 import type { HelioEvent } from '$lib/domain';
 import { effectiveSets } from './sets';
 import type { SessionStatus } from './session';
+import { activeMs } from './workouts';
 
 /** A free session counts as a session of the week from this many sets (half a short session). */
 export const FREE_SESSION_MIN_SETS = 6;
@@ -14,6 +15,8 @@ export interface SessionTally {
 	free: boolean;
 	/** Sets still in the journal: corrections applied, undone sets removed. */
 	sets: number;
+	/** Training time, breaks capped; 0 while running. */
+	activeMs: number;
 }
 
 /** Every started session, in journal order: the one place that says what a session is worth. */
@@ -30,7 +33,8 @@ export function sessionTallies(events: readonly HelioEvent[]): SessionTally[] {
 					endedAt: null,
 					status: 'running',
 					free: plan.blocks.length === 0,
-					sets: 0
+					sets: 0,
+					activeMs: 0
 				});
 		} else if (e.type === 'SessionEnded' || e.type === 'SessionAbandoned') {
 			const t = byId.get(e.payload.sessionId);
@@ -39,10 +43,18 @@ export function sessionTallies(events: readonly HelioEvent[]): SessionTally[] {
 			t.endedAt = e.at;
 		}
 	}
+	const times = new Map<string, number[]>();
 	for (const s of effectiveSets(events)) {
 		const t = byId.get(s.sessionId);
-		if (t) t.sets++;
+		if (!t) continue;
+		t.sets++;
+		times.set(t.sessionId, [...(times.get(t.sessionId) ?? []), s.at]);
 	}
+	for (const t of byId.values())
+		if (t.endedAt !== null)
+			t.activeMs = activeMs(
+				[t.startedAt, ...(times.get(t.sessionId) ?? []), t.endedAt].sort((a, b) => a - b)
+			);
 	return [...byId.values()];
 }
 

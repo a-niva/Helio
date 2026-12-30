@@ -8,6 +8,8 @@ import {
 	currentSettings,
 	db,
 	effectiveSets,
+	groupWorkouts,
+	BREAK_MS,
 	lastPerformance,
 	type EffectiveSet,
 	type Journal,
@@ -20,6 +22,7 @@ import type {
 	ExerciseBlock,
 	HelioEvent,
 	Load,
+	NewEvent,
 	PlannedSet,
 	Readiness,
 	SessionFeeling,
@@ -43,6 +46,7 @@ import {
 import { withTransition } from '$lib/ui/motion';
 import { STR } from '$lib/ui/strings.fr';
 import { applyAdjustments, type AdjustFn } from './adjust';
+import { baseId, isOpenBlock } from './blocks';
 import { createClockStore, type ClockStore } from './clock-store';
 import { buildDemoPlan, type DemoOptions } from './demo-plan';
 import { exerciseName } from './format';
@@ -100,6 +104,9 @@ export interface CurrentSet {
 	blockIndex: number;
 	setIndex: number;
 	setCount: number;
+	/** No planned number of sets; `number` counts the sets of this exercise. */
+	open: boolean;
+	number: number;
 }
 
 export interface Notice {
@@ -175,6 +182,8 @@ export class SessionController {
 	/** Bilan: the session is ended after the undo window. */
 	finishPending = $state(false);
 	justFinished = $state(false);
+	/** Block whose load and reps were confirmed with « Commencer ». */
+	confirmedBlock = $state('');
 	/** Bumped at each natural end of rest (M-06b veil). */
 	restEndSignal = $state(0);
 	/** Unilateral: side being done, and end of the 5 s change-of-side pause (0 = none). */
@@ -207,6 +216,8 @@ export class SessionController {
 	#repPending = false;
 	#repTimer: ReturnType<typeof setTimeout> | undefined;
 	#noticeId = 0;
+	/** The journal as stored: `events` is its view grouped by 3 h slot. */
+	#raw: HelioEvent[] = [];
 	#draftKey = '';
 	#settling = false;
 	#lockWanted = false;
@@ -247,7 +258,9 @@ export class SessionController {
 			planned,
 			blockIndex,
 			setIndex,
-			setCount: block.sets.length
+			setCount: block.sets.length,
+			open: isOpenBlock(block.blockId),
+			number: s.sets.filter((x) => x.exerciseId === block.exerciseId).length + 1
 		};
 	});
 
@@ -276,7 +289,7 @@ export class SessionController {
 		const fixed = this.settings.session.rest === 'fixed';
 		const baseS = fixed ? this.settings.session.fixedRestS : (block?.restS ?? 90);
 		const shift = this.#restShift.setId === last.eventId ? this.#restShift.ms : 0;
-		const transition = !s.position || last.blockId !== s.position.blockId;
+		const transition = !s.position || baseId(last.blockId) !== baseId(s.position.blockId);
 		const bonus = transition ? TRANSITION_REST_BONUS_S : 0;
 		return {
 			afterSetEventId: last.eventId,
@@ -367,8 +380,9 @@ export class SessionController {
 
 	/** Read the journal (resume point) and start ticking. */
 	async attach(): Promise<void> {
-		this.events = await this.#journal.allEvents();
+		this.#raw = await this.#journal.rawEvents();
 		this.nowMs = this.#now();
+		this.events = groupWorkouts(this.#raw, this.nowMs);
 		this.#restoreClock();
 		this.#afterChange();
 		const lastEventAt = this.events.at(-1)?.at;
@@ -471,6 +485,9 @@ export class SessionController {
 	noteVisible(): void {
 		const t = this.#now();
 		this.nowMs = t;
+		// a slot left in the background may be over
+		this.events = groupWorkouts(this.#raw, t);
+		this.#afterChange();
 		if (this.#hiddenAt && this.session && !this.paused && t - this.#hiddenAt > AWAY_PROMPT_MS)
 			this.resumePrompt = true;
 		else if (!this.resumePrompt) this.#hiddenAt = 0;
@@ -910,7 +927,17 @@ export class SessionController {
 
 	/** Show the summary before every set is done. */
 	requestSummary(): void {
-		if (this.session) this.#forceSummary = true;
+		const s = this.session;
+		if (!s) return;
+		if (s.sets.length > 0) {
+			this.#forceSummary = true;
+			return;
+		}
+		// nothing done: nothing to sum up, and no trace
+		void this.#run(async () => {
+			await this.#append({ type: 'SessionAbandoned', payload: { sessionId: s.sessionId } });
+			this.notice = null;
+		});
 	}
 
 	leaveSummary(): void {
@@ -979,9 +1006,21 @@ export class SessionController {
 		return this.#run(async () => {
 			const s = this.session;
 			if (!s || pick.sets.length === 0 || !exerciseById(pick.exerciseId)) return false;
-			let n = s.blocks.filter((b) => /^x\d+$/.test(b.block.blockId.split('+')[0])).length + 1;
-			while (s.blocks.some((b) => b.block.blockId.split('+')[0] === `x${n}`)) n++;
+			const taken = (n: number) =>
+				s.blocks.some((b) => [`x${n}`, `x${n}o`].includes(baseId(b.block.blockId)));
+			let n = 1;
+			while (taken(n)) n++;
+			const open = s.free || !s.position || isOpenBlock(s.position.blockId);
 			const after = s.position?.blockId ?? s.blocks.at(-1)?.block.blockId ?? null;
+			// an open exercise is left when another one is picked
+			if (open && s.position && isOpenBlock(s.position.blockId))
+				await this.#append(
+					{
+						type: 'ExerciseSkipped',
+						payload: { sessionId: s.sessionId, blockId: s.position.blockId, reason: null }
+					},
+					false
+				);
 			// Rows computed before the session existed (?libre=<id>) carry no real session id.
 			const suggestion = pick.suggestion ? { ...pick.suggestion, sessionId: s.sessionId } : null;
 			if (suggestion) await this.#append({ type: 'SuggestionShown', payload: { suggestion } });
@@ -990,9 +1029,9 @@ export class SessionController {
 				payload: {
 					sessionId: s.sessionId,
 					block: {
-						blockId: `x${n}`,
+						blockId: open ? `x${n}o` : `x${n}`,
 						exerciseId: pick.exerciseId,
-						sets: pick.sets.map((x, index) => ({ ...x, index })),
+						sets: (open ? pick.sets.slice(0, 1) : pick.sets).map((x, index) => ({ ...x, index })),
 						restS: pick.restS,
 						supersetWith: null,
 						rung: suggestion?.rung ?? 'reps'
@@ -1107,16 +1146,17 @@ export class SessionController {
 	async #append(
 		e: Parameters<Journal['append']>[0],
 		animate = true,
-		extra: NewSetCadence | null = null
+		extra: Parameters<Journal['appendMany']>[0] = []
 	): Promise<void> {
 		// Payloads may hold $state proxies (the draft), which IndexedDB cannot clone.
 		const snap = $state.snapshot(e) as typeof e;
-		const evs = extra
-			? await this.#journal.appendMany([snap, $state.snapshot(extra) as NewSetCadence])
+		const evs = extra.length
+			? await this.#journal.appendMany([snap, ...($state.snapshot(extra) as typeof extra)])
 			: [await this.#journal.append(snap)];
 		const apply = () => {
-			this.events = [...this.events, ...evs];
+			this.#raw = [...this.#raw, ...evs];
 			this.nowMs = this.#now();
+			this.events = groupWorkouts(this.#raw, this.nowMs);
 			this.#afterChange();
 		};
 		if (!animate || this.#repPending || !PHASE_EVENTS.has(e.type)) return apply();
@@ -1270,12 +1310,52 @@ export class SessionController {
 				}
 			},
 			true,
-			keep ? { type: 'SetCadence', payload: { ...cadence, setEventId: id } } : null
+			[
+				...(keep
+					? [{ type: 'SetCadence', payload: { ...cadence, setEventId: id } } as NewSetCadence]
+					: []),
+				...this.#nextOpenSet(s, cur, result)
+			]
 		);
 		this.#device.sounds?.play('set_done');
 		this.#device.haptics?.pulse('validate');
 		this.#setNotice('set', STR.REST.saved);
 		return true;
+	}
+
+	/** An open exercise always has a next set, with the values just done. */
+	#nextOpenSet(s: SessionState, cur: CurrentSet, result: SetResult): NewEvent[] {
+		const { blockId, sets } = cur.block;
+		const more = s.blocks.some(
+			(b) => b.block.blockId !== blockId && !b.skipped && b.sets.length < b.block.sets.length
+		);
+		if (!cur.open || more || cur.setIndex + 1 < sets.length) return [];
+		const base = baseId(blockId);
+		const added = s.blocks.filter((b) => b.block.blockId.startsWith(`${base}+`)).length;
+		return [
+			{
+				type: 'BlockAdded',
+				payload: {
+					sessionId: s.sessionId,
+					block: {
+						...cur.block,
+						blockId: `${base}+${added + 1}`,
+						sets: [
+							{
+								...cur.planned,
+								index: 0,
+								load: result.load,
+								plannedReps: result.reps ?? cur.planned.plannedReps,
+								holdS: result.holdS ?? cur.planned.holdS,
+								source: 'user',
+								suggestionId: null
+							}
+						]
+					},
+					afterBlockId: blockId
+				}
+			}
+		];
 	}
 
 	async #endRest(skipped: boolean, silent: boolean): Promise<boolean> {
@@ -1303,17 +1383,25 @@ export class SessionController {
 
 	/** Natural end of a rest (also after a reload, silently). Over-rest stays when autoAdvance is off. */
 	async #settleRest(silent: boolean): Promise<void> {
-		if (this.#settling || this.phase !== 'rest' || !this.settings.session.autoAdvance) return;
+		if (this.#settling || this.phase !== 'rest') return;
 		if (this.paused || this.resumePrompt) return;
-		if (this.restRemainingS > 0) return;
+		if (!this.#restOver()) return;
 		this.#settling = true;
 		try {
 			await this.#run(async () => {
-				if (this.phase === 'rest' && this.restRemainingS <= 0) await this.#endRest(false, silent);
+				if (this.phase === 'rest' && this.#restOver()) await this.#endRest(false, silent);
 			});
 		} finally {
 			this.#settling = false;
 		}
+	}
+
+	/** The planned time ran out (auto-advance), or the pause is too long to be a rest. */
+	#restOver(): boolean {
+		const rest = this.#rest;
+		if (!rest) return false;
+		if (this.settings.session.autoAdvance) return this.restRemainingS <= 0;
+		return this.clockMs - rest.startedAt > BREAK_MS;
 	}
 
 	#beginHold(at: number): void {

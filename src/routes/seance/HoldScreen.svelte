@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { setLabel } from '$lib/session/format';
 	import { FitTitle, GhostDigits, HoldTimer, HoldToConfirm, Posture } from '$lib/ui';
 	import { VT_NAMES } from '$lib/ui/motion';
 	import { formatDuration } from '$lib/ui/format';
@@ -45,7 +46,7 @@
 				<div class="name" style:view-transition-name={VT_NAMES.exerciseTitle}>
 					<FitTitle text={cur.name} testid="hold-title" />
 				</div>
-				<span class="data">Série {cur.setIndex + 1}/{cur.setCount}</span>
+				<span class="data">Série {setLabel(cur)}</span>
 			</div>
 			{#if ctrl.unilateral}
 				<div class="ctx" data-testid="side-label">

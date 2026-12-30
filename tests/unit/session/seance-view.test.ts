@@ -126,7 +126,7 @@ describe('isRecordSet', () => {
 		await first.validate({ reps: 12 });
 		expect(rec(first)).toBe(false);
 		await first.finish();
-		t += 1000;
+		t += 4 * 60 * 60_000;
 		const second = await mk();
 		await second.validate({ reps: 11 });
 		expect(rec(second)).toBe(false);

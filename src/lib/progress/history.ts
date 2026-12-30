@@ -1,3 +1,4 @@
+import { activeMs } from '$lib/db/views/workouts';
 import { exerciseById } from '$lib/catalog';
 import { effectiveSets, type EffectiveSet } from '$lib/db';
 import type { Equipment, HelioEvent } from '$lib/domain';
@@ -105,7 +106,13 @@ export function buildHistory(
 			sessionId,
 			name: m.name,
 			startedAt: m.startedAt,
-			minutes: Math.max(1, Math.round((m.endedAt - m.startedAt) / 60_000)),
+			minutes: Math.max(
+				1,
+				Math.round(
+					activeMs([m.startedAt, ...list.map((s) => s.at), m.endedAt].sort((a, b) => a - b)) /
+						60_000
+				)
+			),
 			setCount: list.length,
 			records: exercises.filter((x) => x.record).length,
 			exercises

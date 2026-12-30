@@ -8,6 +8,7 @@ import {
 	isShortSession,
 	sessionTallies
 } from '$lib/db';
+import { isOpenBlock } from '$lib/session/blocks';
 import type {
 	CoachContext,
 	Equipment,
@@ -459,7 +460,8 @@ export function tiredLine(
 
 function interruptedState(events: readonly HelioEvent[]): TodayState | null {
 	const cur = currentSession(events);
-	if (!cur || cur.status !== 'running') return null;
+	// a free session with nothing done yet leaves no trace
+	if (!cur || cur.status !== 'running' || (cur.free && cur.sets.length === 0)) return null;
 	const pos = cur.position;
 	if (!pos)
 		return {
@@ -476,11 +478,13 @@ function interruptedState(events: readonly HelioEvent[]): TodayState | null {
 		sessionId: cur.sessionId,
 		name: cur.plan.name,
 		label: 'Reprendre la séance',
-		sub: fmt(STR['L-25'], {
-			exercise: exerciseById(block.exerciseId)?.name ?? 'Exercice retiré',
-			set: pos.setIndex + 1,
-			total: block.sets.length
-		})
+		sub: isOpenBlock(block.blockId)
+			? `${exerciseById(block.exerciseId)?.name ?? 'Exercice retiré'} · série ${cur.sets.filter((s) => s.exerciseId === block.exerciseId).length + 1}`
+			: fmt(STR['L-25'], {
+					exercise: exerciseById(block.exerciseId)?.name ?? 'Exercice retiré',
+					set: pos.setIndex + 1,
+					total: block.sets.length
+				})
 	};
 }
 
@@ -512,7 +516,7 @@ function doneState(i: TodayInput, days: readonly WeekDay[] | null): TodayState |
 		sessionId: t.sessionId,
 		name: t.name,
 		sets: t.sets,
-		minutes: Math.max(1, Math.round((t.endedAt - t.startedAt) / 60_000)),
+		minutes: Math.max(1, Math.round(t.activeMs / 60_000)),
 		nextDay: days?.length ? nextPlannedDay(i.now, days) : 'bientôt'
 	};
 }

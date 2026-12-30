@@ -205,6 +205,7 @@ describe('long absence (L-18)', () => {
 
 	it('also when the page stays hidden', async () => {
 		const c = await mk();
+		await c.validate();
 		c.noteHidden();
 		advance(AWAY_PROMPT_MS + 1000);
 		c.noteVisible();
@@ -302,6 +303,8 @@ describe('bilan (E09-01)', () => {
 	it('ends the session after the undo window, unless cancelled', async () => {
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 		const c = await mk({ compact: true });
+		await c.validate();
+		await c.skipRest();
 		c.requestSummary();
 		await c.finishWithFeeling('ok');
 		expect(c.finishPending).toBe(true);
@@ -410,7 +413,7 @@ describe('view helpers', () => {
 		await first.validate({ reps: 12 });
 		expect(findRecords(first.events, first.session!, EXAMPLE_EQUIPMENT)).toEqual([]);
 		await first.finish();
-		t += 1000;
+		t += 4 * 60 * 60_000;
 		const second = await mk({ compact: true });
 		await second.validate({ reps: 14 });
 		const rec = findRecords(second.events, second.session!, EXAMPLE_EQUIPMENT);

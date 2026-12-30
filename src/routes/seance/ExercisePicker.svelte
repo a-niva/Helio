@@ -44,8 +44,11 @@
 	const ctrl = getSessionController();
 
 	let family = $state<FamilyId | null>(null);
-	let searching = $state(false);
 	let query = $state('');
+	// choosing what to do is typing its name; replacing shows the alternatives first
+	const searchFirst = $derived(mode !== 'replace');
+	let asked = $state(false);
+	const searching = $derived(searchFirst || asked);
 
 	const input = $derived<PickInput>({
 		ctx: withCautions(
@@ -121,7 +124,7 @@
 
 	function fold() {
 		query = '';
-		searching = false;
+		asked = false;
 	}
 
 	function focusOnMount(node: HTMLInputElement) {
@@ -164,16 +167,18 @@
 <div class="xp" data-testid="exercise-picker">
 	<div class="xp-head">
 		<h1 class="xp-title" data-testid="pick-title">{title}</h1>
-		<button
-			type="button"
-			class="xp-search-btn"
-			data-testid="pick-search"
-			aria-label="Chercher un exercice"
-			aria-expanded={searching}
-			onclick={() => (searching ? fold() : (searching = true))}
-		>
-			<Icon name={searching ? 'close' : 'search'} size={24} />
-		</button>
+		{#if !searchFirst}
+			<button
+				type="button"
+				class="xp-search-btn"
+				data-testid="pick-search"
+				aria-label="Chercher un exercice"
+				aria-expanded={searching}
+				onclick={() => (searching ? fold() : (asked = true))}
+			>
+				<Icon name={searching ? 'close' : 'search'} size={24} />
+			</button>
+		{/if}
 	</div>
 
 	{#if searching}
@@ -204,13 +209,6 @@
 				</div>
 			{/if}
 		{:else}
-			{#if proposed.length}
-				<div class="xp-zone xp-prop">
-					<Zone kicker label="Proposé" icon="coach" testid="pick-proposed">
-						{#each proposed as row (row.exerciseId)}{@render line(row, true)}{/each}
-					</Zone>
-				</div>
-			{/if}
 			{#if recent.length}
 				<div class="xp-zone">
 					<Zone kicker label="Récents" icon="history" testid="pick-recent">
@@ -219,6 +217,13 @@
 				</div>
 			{/if}
 
+			{#if proposed.length}
+				<div class="xp-zone xp-prop">
+					<Zone kicker label="Proposé" icon="coach" testid="pick-proposed">
+						{#each proposed as row (row.exerciseId)}{@render line(row, true)}{/each}
+					</Zone>
+				</div>
+			{/if}
 			<div class="xp-fams" role="radiogroup" aria-label="Familles" use:scrollFade={{ axis: 'x' }}>
 				{#each chips as c (c.id)}
 					<span class="xp-chip">

@@ -33,7 +33,8 @@
 	$effect(() => {
 		if (!ctrl.ready || !wantsFree || freeHandled) return;
 		freeHandled = true;
-		if (ctrl.session) {
+		const idle = ctrl.session?.free && ctrl.session.sets.length === 0;
+		if (ctrl.session && !idle) {
 			freeStarting = false;
 			cleanUrl();
 			return;
@@ -54,7 +55,10 @@
 					libre
 				)
 			: null;
-		void ctrl.startFree(first).finally(() => {
+		// a pick left without any set is dropped: start over on the chooser
+		void (idle ? ctrl.discardEmpty() : Promise.resolve())
+			.then(() => ctrl.startFree(first))
+			.finally(() => {
 			freeStarting = false;
 			cleanUrl();
 		});

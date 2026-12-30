@@ -113,7 +113,7 @@ describe('Aujourd’hui (S02)', () => {
 		}
 	});
 
-	it('asks « Exercice suivant ? » for a free session with no exercise pending (L-33)', () => {
+	it('shows no card for a free session without a single set', () => {
 		const { input } = setup();
 		const plan = { ...buildToday(input).plan, name: 'Séance libre', blocks: [] };
 		const events = [
@@ -125,8 +125,8 @@ describe('Aujourd’hui (S02)', () => {
 			)
 		];
 		const v = buildToday({ ...input, events });
-		expect(v.state.kind).toBe('interrupted');
-		if (v.state.kind === 'interrupted') expect(v.state.sub).toBe('Exercice suivant\u00a0?');
+		// nothing done yet: no card to get stuck on
+		expect(v.state.kind).not.toBe('interrupted');
 	});
 
 	it('marks the days with an ended session this week', () => {

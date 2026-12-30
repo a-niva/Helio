@@ -130,7 +130,7 @@ describe('clock adjustments survive a reload', () => {
 		t += 5 * MIN;
 		a.resume();
 		await a.finish();
-		t += MIN;
+		t += 4 * 60 * MIN;
 		await a.startSession({ ...plan(), sessionId: 'next' });
 		t += 2000;
 		a.tick();
