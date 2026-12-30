@@ -28,6 +28,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DATASETS } from './design-fixtures/index.mjs';
+import { EQUIPMENT } from './design-fixtures/common.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = process.env.BENCH_URL ?? 'http://localhost:4177';
@@ -132,6 +133,7 @@ async function openCtx({
 	dsf = 2,
 	seedPath = '/progres',
 	cpu = 0,
+	extra = [],
 	tag = ''
 }) {
 	const ctx = await browser.newContext({
@@ -173,7 +175,7 @@ async function openCtx({
 	if (dataset !== 'vide') {
 		await page.goto(seedPath);
 		await sleep(500);
-		const rows = DATASETS[dataset](Date.now());
+		const rows = [...DATASETS[dataset](Date.now()), ...extra];
 		await page.evaluate(
 			(rs) =>
 				new Promise((resolve, reject) => {
@@ -680,6 +682,7 @@ function record(m, file, extra = {}) {
 		size: m.landscape ? '780x360' : m.w === 412 ? '412x915' : '360x780',
 		w: m.w,
 		dataset: m.dataset,
+		...(m.sheet ? { sheet: true } : {}),
 		variant: m.variant ?? '',
 		url: extra.url ?? '',
 		flags: extra.flags ?? [],
@@ -1319,7 +1322,8 @@ async function sessionWalk(page, base, want = null, opts = {}) {
 		});
 	if (need('S14'))
 		await safe('S14 pourquoi', async () => {
-			await tapTid(page, 'coach-why');
+			// the coach badge when the value moved, the diamond otherwise
+			await tapTid(page, (await isVis(page, 'coach-badge')) ? 'coach-badge' : 'coach-why');
 			await waitTid(page, 'why-sheet');
 			await cap(page, mm('S14', 'why-sheet'));
 			await closeSheet(page);
@@ -1441,6 +1445,7 @@ async function miniSession(page, base, kind) {
 	await waitTid(page, 'rest-hand', 6000);
 	await sleep(400);
 	await finishViaPause(page);
+	if (up) await waitTid(page, 'record-stamp', 4000).catch(() => {}); // the number counts up first
 	await cap(page, {
 		sid: 'S11',
 		state: kind,
@@ -1546,6 +1551,105 @@ async function voicePass({ theme, w = 360, h = 780 }) {
 	}
 }
 
+/** Free session: chooser, open set, bar builder, rest (S27, S28, S08). The dataset gets a barbell. */
+async function freePass({ theme, w = 360, h = 780 }) {
+	if (!['S08', 'S27', 'S28'].some(wantSid)) return;
+	const label = `libre ${theme} ${w}`;
+	log(label);
+	const extra = [
+		{
+			id: 'bench-barbell',
+			at: Date.now() - 1000,
+			v: 1,
+			type: 'EquipmentChanged',
+			payload: {
+				equipment: {
+					items: [
+						...EQUIPMENT.items,
+						{
+							kind: 'barbell',
+							barKg: 20,
+							plates: [20, 10, 5, 2.5, 2, 1.25].map((kg) => ({ kg, count: 2 }))
+						}
+					]
+				}
+			}
+		}
+	];
+	const s = await openCtx({ dataset: 'regulier', theme, w, h, extra, tag: 'libre' }).catch((e) =>
+		miss(label, e.message)
+	);
+	if (!s) return;
+	const { page } = s;
+	const base = { theme, w, dataset: 'regulier' };
+	try {
+		await safe(label, async () => {
+			await page.goto('/seance?libre=1');
+			await waitTid(page, 'pick-search-input');
+			await cap(page, { sid: 'S27', state: 'choix', ...base });
+			await page.getByTestId('pick-search-input').fill('développé couché barre');
+			await page.getByTestId('pick-found').getByTestId('pick-row').first().click();
+			await waitTid(page, 'bar-open');
+			await cap(page, { sid: 'S28', state: 'serie-libre', ...base });
+			await tapTid(page, 'bar-open');
+			await waitTid(page, 'bar-done');
+			await cap(page, { sid: 'S08', state: 'monter-la-barre', ...base });
+			await tapTid(page, 'bar-done');
+			await sleep(500);
+			if (await isVis(page, 'set-start')) await tapTid(page, 'set-start');
+			await tapTid(page, 'set-done');
+			await waitTid(page, 'rest-skip');
+			await cap(page, { sid: 'S28', state: 'repos-libre', ...base });
+		});
+	} finally {
+		await s.ctx.close();
+	}
+}
+
+/** First day: the screens that have nothing to show yet. */
+async function emptyPass({ theme, w = 360, h = 780 }) {
+	const screens = [
+		['S02', '/aujourdhui', 'today'],
+		['S12', '/progres', 'progres'],
+		['S14', '/journal-coach', 'journal-coach'],
+		['S15', '/plan', 'plan'],
+		['S17', '/historique', 'historique']
+	].filter(([sid]) => wantSid(sid));
+	if (!screens.length) return;
+	const label = `vides ${theme} ${w}`;
+	log(label);
+	const s = await openCtx({ dataset: 'j1', theme, w, h, tag: 'vides' }).catch((e) =>
+		miss(label, e.message)
+	);
+	if (!s) return;
+	try {
+		for (const [sid, route, ready] of screens)
+			await safe(`${sid} jour 1 ${theme}`, async () => {
+				await gotoScreen(s.page, route, ready);
+				await cap(s.page, { sid, state: 'jour-1', theme, w, dataset: 'j1', sheet: true });
+			});
+	} finally {
+		await s.ctx.close();
+	}
+}
+
+/** Back after a break (S21). */
+async function returnPass({ theme, w = 360, h = 780 }) {
+	if (!wantSid('S21')) return;
+	const s = await openCtx({ dataset: 'retour', theme, w, h, tag: 'retour' }).catch((e) =>
+		miss(`S21 ${theme}`, e.message)
+	);
+	if (!s) return;
+	try {
+		await safe(`S21 ${theme}`, async () => {
+			await gotoScreen(s.page, '/reprise', 'reprise');
+			await cap(s.page, { sid: 'S21', state: 'retour', theme, w, dataset: 'retour', sheet: true });
+		});
+	} finally {
+		await s.ctx.close();
+	}
+}
+
 async function micPrompt({ theme, w = 360, h = 780 }) {
 	if (!wantSid('S24')) return;
 	const label = `S24 ${theme} ${w}`;
@@ -1581,7 +1685,7 @@ async function onboardingPass({ theme, w, h }) {
 	if (!s) return;
 	try {
 		await safe(label, async () => {
-			for (let n = 1; n <= 4; n++) {
+			for (let n = 1; n <= 5; n++) {
 				await s.page.goto(`/onboarding?etape=${n}`);
 				await waitTid(s.page, 'onboarding').catch(() => {});
 				await cap(s.page, {
@@ -1705,7 +1809,7 @@ async function sheets() {
 					e.theme === theme &&
 					e.w === 360 &&
 					!e.size.startsWith('780') &&
-					(e.dataset === 'regulier' || e.dataset === 'vide')
+					(e.sheet || e.dataset === 'regulier' || e.dataset === 'vide')
 			)
 			.sort((a, b) => a.sid.localeCompare(b.sid) || a.state.localeCompare(b.state));
 		if (!list.length) continue;
@@ -1966,7 +2070,13 @@ async function stageP0() {
 			await sessionPass({ theme, w, h });
 		}
 	}
-	for (const theme of THEMES) await voicePass({ theme });
+	for (const theme of THEMES) {
+		await voicePass({ theme });
+		await freePass({ theme });
+		await emptyPass({ theme });
+		await miniPass({ theme, dataset: 'regulier', kind: 'record' });
+		await returnPass({ theme });
+	}
 	for (const [theme, w, h] of [
 		['dark', 360, 780],
 		['light', 360, 780],
@@ -1978,16 +2088,7 @@ async function stageP0() {
 	await pwaAssets();
 	await loadingStates();
 	await miniPass({ dataset: 'regulier', kind: 'nominal' });
-	await miniPass({ dataset: 'regulier', kind: 'record' });
 	if (QUICK) {
-		// S21 only exists with the "retour" dataset: keep it in the quick bench
-		await staticPass({
-			dataset: 'retour',
-			theme: 'dark',
-			w: 360,
-			h: 780,
-			screens: STATIC.filter((s) => s.onlyDataset === 'retour')
-		});
 		return;
 	}
 	const dataScreens = STATIC.filter((s) => s.data);

@@ -88,13 +88,17 @@
 									</span>{/if}
 							</div>
 							{#if rv.line}<p class="rhythm-s" data-testid="rhythm-sentence">{rv.line}</p>{/if}
-							<RhythmChart
-								variant="posed"
-								points={rv.points}
-								baseline={rv.baseline}
-								usual={rv.usual}
-								label={`Espacement de chaque rep. ${rv.sentence}`}
-							/>
+							<div class="rh-slot">
+								<div class="rh-chart">
+									<RhythmChart
+										variant="posed"
+										points={rv.points}
+										baseline={rv.baseline}
+										usual={rv.usual}
+										label={`Espacement de chaque rep. ${rv.sentence}`}
+									/>
+								</div>
+							</div>
 						</section>
 					{/if}
 					<div class="data next" data-testid="rest-next">
@@ -146,15 +150,45 @@
 		display: flex;
 		flex-direction: column;
 	}
-	.rhythm {
+	/* The chart takes what is left between the timer and « Ensuite »; it never pushes them. */
+	.fill :global(.main) {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+	}
+	.fill :global(.main > *) {
+		flex: none;
+		max-width: 100%;
+	}
+	.fill :global(.main > div:first-child) {
 		align-self: stretch;
-		flex: 1;
-		min-height: 0;
+	}
+	.fill .rhythm {
+		align-self: stretch;
+		flex: 0 1 380px;
+		min-height: min-content;
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-2);
 		margin-top: var(--s-5);
 		text-align: left;
+	}
+	.rh-slot {
+		flex: 1 1 0;
+		min-height: 0;
+		overflow: hidden;
+		container-type: size;
+	}
+	.rh-chart {
+		height: 100%;
+		display: flex;
+	}
+	/* Under this height the line cannot be read from 1.5 m: the sentence above says it. */
+	@container (max-height: 163px) {
+		.rh-chart {
+			visibility: hidden;
+		}
 	}
 	.rh-head {
 		display: flex;
