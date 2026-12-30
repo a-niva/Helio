@@ -228,17 +228,12 @@
 			{/each}
 		</div>
 	{/if}
-	{#if d.mode === 'plates'}
+	{#if variant === 'rows' || d.mode === 'plates'}
 		<div class="t-label">Charges possibles par haltère</div>
 		<p class="t-data" data-testid="loads">
 			{loads.length > 0
 				? `${loads.map((w) => String(w).replace('.', ',')).join(' · ')} kg`
 				: 'aucune'}
-		</p>
-	{:else if variant === 'rows'}
-		<p class="hint" data-testid="loads">
-			{loads.length}
-			{loads.length > 1 ? 'charges possibles' : 'charge possible'} par haltère.
 		</p>
 	{/if}
 {/snippet}
