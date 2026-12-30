@@ -1,6 +1,6 @@
 import { exerciseById } from '$lib/catalog';
 import type { Equipment, Load, PlannedSet, SetResult } from '$lib/domain';
-import { formatDuration, formatNumber, fmtKg, fmtRange, fmtSets } from '$lib/ui/format';
+import { formatDuration, formatNumber, fmtKg, fmtRange, fmtScheme, fmtSets } from '$lib/ui/format';
 
 const NBSP = '\u00a0';
 
@@ -29,37 +29,43 @@ export function formatLoad(load: Load, equipment: Equipment): string {
 	}
 }
 
-/** "20 kg × 12", "12 reps", "45 s". */
+/** "45 s", or "2 × 14 kg · 30 s" when the hold carries a load. */
+export function formatHold(load: Load, holdS: number | null, equipment: Equipment): string {
+	const time = `${formatNumber(holdS ?? 0)}${NBSP}s`;
+	return load.kind === 'none' ? time : `${formatLoad(load, equipment)} · ${time}`;
+}
+
+/** "20 kg × 12", "12 reps", "45 s", "2 × 14 kg · 30 s" (loaded hold or carry). */
 export function formatResult(
 	r: Pick<SetResult, 'mode' | 'load' | 'reps' | 'holdS'>,
 	equipment: Equipment
 ): string {
-	if (r.mode === 'isometric') return `${formatNumber(r.holdS ?? 0)}${NBSP}s`;
+	if (r.mode === 'isometric') return formatHold(r.load, r.holdS, equipment);
 	if (r.load.kind === 'none') return `${r.reps ?? 0}${NBSP}reps`;
 	return `${formatLoad(r.load, equipment)}${NBSP}×${NBSP}${r.reps ?? 0}`;
 }
 
 export function formatPlanned(s: PlannedSet, equipment: Equipment): string {
-	if (s.mode === 'isometric') return `${formatNumber(s.holdS ?? 0)}${NBSP}s`;
+	if (s.mode === 'isometric') return formatHold(s.load, s.holdS, equipment);
 	return formatResult(
 		{ mode: s.mode, load: s.load, reps: s.plannedReps ?? s.repsMax, holdS: null },
 		equipment
 	);
 }
 
-/** Target line: "4 × 10–15 · 2 en réserve", "3 × 45 s". */
+/** Target line: "4 séries · 10–15 · 2 en réserve", "3 séries · 45 s". */
 export function formatTarget(sets: PlannedSet[]): string {
 	const first = sets[0];
 	if (!first) return '';
 	const n = sets.length;
 	const rir = first.rirTarget !== null ? ` · ${first.rirTarget} en réserve` : '';
 	if (first.mode === 'isometric')
-		return `${n}${NBSP}×${NBSP}${formatNumber(first.holdS ?? 0)}${NBSP}s${rir}`;
+		return `${fmtScheme(n, `${formatNumber(first.holdS ?? 0)}${NBSP}s`)}${rir}`;
 	const range =
 		first.repsMin !== null && first.repsMax !== null
 			? fmtRange(first.repsMin, first.repsMax)
 			: `${first.plannedReps ?? '?'}`;
-	return `${n}${NBSP}×${NBSP}${range}${rir}`;
+	return `${fmtScheme(n, range)}${rir}`;
 }
 
 export function exerciseName(exerciseId: string): string {

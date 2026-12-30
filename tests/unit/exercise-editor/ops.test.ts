@@ -60,10 +60,11 @@ describe('sets', () => {
 	});
 
 	it('summarises the sets', () => {
-		expect(schemeText([set(8), set(8)])).toBe('2\u00a0×\u00a08');
+		expect(schemeText([set(8), set(8)])).toBe('2\u00a0séries · 8');
+		expect(schemeText([set(8)])).toBe('1\u00a0série · 8');
 		expect(schemeText([set(8), set(6)])).toBe('2\u00a0séries · 8 / 6');
 		const hold: EditorSet = { load: { kind: 'none' }, reps: null, holdS: 45 };
-		expect(schemeText([hold, hold, hold])).toBe('3\u00a0×\u00a045\u00a0s');
+		expect(schemeText([hold, hold, hold])).toBe('3\u00a0séries · 45\u00a0s');
 	});
 });
 

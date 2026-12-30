@@ -6,6 +6,7 @@ import { defaultAnswers, draftToEquipment, onboardingEvents, toProfile } from '$
 import {
 	applyEdits,
 	blockScheme,
+	blockValue,
 	buildToday,
 	dateLabel,
 	mainChange,
@@ -266,7 +267,17 @@ describe('formatting', () => {
 			...b,
 			sets: b.sets.map((x) => ({ ...x, tempo: { eccentricS: 3, pauseS: 0 } }))
 		});
-		expect(s).toMatch(/^\d+\u00a0×\u00a0.+ · descente 3\u00a0s$/);
+		expect(s).toMatch(/^\d+\u00a0séries? · .+ · descente 3\u00a0s$/);
+	});
+
+	it('shows the load of a loaded hold in the row value', () => {
+		const { input } = setup();
+		const b = buildToday(input).plan.blocks[0];
+		const load = { kind: 'implement', kg: 14, count: 2 } as const;
+		const sets = b.sets.map((x) => ({ ...x, mode: 'isometric' as const, load, holdS: 30 }));
+		expect(blockValue({ ...b, sets }, input.equipment)).toBe(
+			'2\u00a0×\u00a014\u00a0kg · 30\u00a0s'
+		);
 	});
 });
 

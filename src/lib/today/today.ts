@@ -27,12 +27,12 @@ import type {
 import { MUSCLES } from '$lib/domain';
 import type { PlanDetail } from '$lib/domain/ext-l5';
 import type { WeekDay } from '$lib/domain/ext-l11';
-import { formatLoad } from '$lib/session/format';
+import { formatHold, formatLoad } from '$lib/session/format';
 import { preferredDays } from '$lib/settings/change';
 import { swapRows } from '$lib/coach-view/swap';
 import { planDiffText, recentFreeSession, withoutSession } from './adjustment';
 import { fmt, STR } from '$lib/ui/strings.fr';
-import { fmtKg, fmtRange, formatNumber } from '$lib/ui/format';
+import { fmtKg, fmtRange, fmtScheme, formatNumber } from '$lib/ui/format';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -83,9 +83,9 @@ export interface TodayRow {
 	blockId: string;
 	exerciseId: string;
 	name: string;
-	/** "4 × 10–15", "3 × 45 s", with a tempo note when the coach set one. */
+	/** "4 séries · 10–15", "3 séries · 45 s", with a tempo note when the coach set one. */
 	scheme: string;
-	/** Always with its unit: "24 kg", "× 15", "45 s". */
+	/** Always with its unit: "24 kg", "× 15", "45 s", "2 × 14 kg · 30 s". */
 	value: string;
 	muscle: string;
 	muscleIndex: number;
@@ -260,25 +260,25 @@ function firstSet(b: ExerciseBlock): PlannedSet | undefined {
 	return b.sets[0];
 }
 
-/** "24 kg", "× 15", "45 s". */
+/** "24 kg", "× 15", "45 s", "2 × 14 kg · 30 s". */
 export function blockValue(b: ExerciseBlock, equipment: Equipment): string {
 	const s = firstSet(b);
 	if (!s) return '';
-	if (s.mode === 'isometric') return `${formatNumber(s.holdS ?? 0)}\u00a0s`;
+	if (s.mode === 'isometric') return formatHold(s.load, s.holdS, equipment);
 	if (s.load.kind === 'none') return `×\u00a0${s.plannedReps ?? s.repsMax ?? 0}`;
 	return formatLoad(s.load, equipment);
 }
 
-/** "4 × 10–15", "3 × 45 s", "3 × 10–12 · descente 3 s". */
+/** "4 séries · 10–15", "3 séries · 45 s", "3 séries · 10–12 · descente 3 s". */
 export function blockScheme(b: ExerciseBlock): string {
 	const s = firstSet(b);
 	if (!s) return '';
 	const n = b.sets.length;
-	let core: string;
-	if (s.mode === 'isometric') core = `${n}\u00a0×\u00a0${formatNumber(s.holdS ?? 0)}\u00a0s`;
-	else if (s.repsMin !== null && s.repsMax !== null)
-		core = `${n}\u00a0×\u00a0${fmtRange(s.repsMin, s.repsMax)}`;
-	else core = `${n}\u00a0×\u00a0${s.plannedReps ?? '?'}`;
+	let values: string;
+	if (s.mode === 'isometric') values = `${formatNumber(s.holdS ?? 0)}\u00a0s`;
+	else if (s.repsMin !== null && s.repsMax !== null) values = fmtRange(s.repsMin, s.repsMax);
+	else values = `${s.plannedReps ?? '?'}`;
+	const core = fmtScheme(n, values);
 	const notes: string[] = [];
 	if (s.tempo.eccentricS > 0) notes.push(`descente ${s.tempo.eccentricS}\u00a0s`);
 	if (s.tempo.pauseS > 0) notes.push(`pause ${s.tempo.pauseS}\u00a0s`);

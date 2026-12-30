@@ -36,6 +36,11 @@ export function fmtKg(kg: number): string {
 	return `${signed(kg)}${NBSP}kg`;
 }
 
+/** "3 séries · 8–12", "1 série · 45 s": « × » is kept for loads. */
+export function fmtScheme(sets: number, values: string): string {
+	return `${sets}${NBSP}série${sets > 1 ? 's' : ''} · ${values}`;
+}
+
 /** "2 × 16 kg". */
 export function fmtSets(count: number, kg: number): string {
 	return `${count}${NBSP}×${NBSP}${fmtKg(kg)}`;

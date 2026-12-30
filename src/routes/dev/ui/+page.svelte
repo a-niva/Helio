@@ -447,21 +447,21 @@
 		<h2>ExerciseRow</h2>
 		<ExerciseRow
 			name="Rowing un bras"
-			scheme="3 × 10–12"
+			scheme="3 séries · 10–12"
 			value="24 kg"
 			muscle="Dos"
 			muscleIndex={3}
 		/>
 		<ExerciseRow
 			name={longName}
-			scheme="4 × 8–12"
+			scheme="4 séries · 8–12"
 			value="22 kg"
 			muscle="Pectoraux"
 			muscleIndex={1}
 		/>
 		<ExerciseRow
 			name="Squat gobelet"
-			scheme="4 × 8–12"
+			scheme="4 séries · 8–12"
 			value="24 kg"
 			muscle="Cuisses"
 			muscleIndex={2}

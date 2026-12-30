@@ -9,7 +9,7 @@ import {
 import type { Equipment, Exercise, HelioEvent, Tempo } from '$lib/domain';
 import type { RailStatus } from '$lib/ui';
 import { STR, fmt } from '$lib/ui/strings.fr';
-import { formatNumber } from '$lib/ui/format';
+import { fmtScheme, formatNumber } from '$lib/ui/format';
 import { exerciseName, formatResult } from './format';
 
 const NBSP = '\u00a0';
@@ -173,7 +173,7 @@ export function planGroups(session: SessionState, equipment: Equipment): PlanGro
 			const detail = `${b.sets.length} séries · ${b.sets
 				.map((s) =>
 					formatResult(s.result, equipment)
-						.replace(/^.* × /, '')
+						.replace(/^.*\s[×·]\s/, '')
 						.replace(/ reps$/, '')
 				)
 				.join(', ')}`;
@@ -197,7 +197,7 @@ export function planGroups(session: SessionState, equipment: Equipment): PlanGro
 			g.todo.push({
 				...base,
 				status: 'todo',
-				detail: `${total} × ${range}`,
+				detail: fmtScheme(total, range),
 				canGo: true
 			});
 		}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EXAMPLE_EQUIPMENT, exerciseById } from '$lib/catalog';
 import type { Equipment } from '$lib/domain';
 import type { EffectiveSet } from '$lib/db';
-import { formatLoad, formatTarget } from '$lib/session/format';
+import { formatLoad, formatPlanned, formatResult, formatTarget } from '$lib/session/format';
 import { loadingAdvice, plateBreakdown } from '$lib/session/loading';
 import { summarize } from '$lib/session/summary';
 import { buildDemoPlan } from '$lib/session/demo-plan';
@@ -79,8 +79,18 @@ describe('format', () => {
 			'2\u00a0×\u00a012\u00a0kg'
 		);
 		const plan = buildDemoPlan(EXERCISES, EXAMPLE_EQUIPMENT, 0);
-		expect(formatTarget(plan.blocks[0].sets)).toBe('4\u00a0×\u00a010–15 · 2 en réserve');
-		expect(formatTarget(plan.blocks[3].sets)).toBe('3\u00a0×\u00a045\u00a0s');
+		expect(formatTarget(plan.blocks[0].sets)).toBe('4\u00a0séries · 10–15 · 2 en réserve');
+		expect(formatTarget(plan.blocks[3].sets)).toBe('3\u00a0séries · 45\u00a0s');
+		expect(formatTarget(plan.blocks[3].sets.slice(0, 1))).toBe('1\u00a0série · 45\u00a0s');
+	});
+	it('writes the load of a loaded hold before its duration', () => {
+		const load = { kind: 'implement', kg: 14, count: 2 } as const;
+		const set = { mode: 'isometric', load, reps: null, holdS: 30 } as const;
+		const text = '2\u00a0×\u00a014\u00a0kg · 30\u00a0s';
+		expect(formatResult(set, EXAMPLE_EQUIPMENT)).toBe(text);
+		const planned = { ...buildDemoPlan(EXERCISES, EXAMPLE_EQUIPMENT, 0).blocks[3].sets[0], ...set };
+		expect(formatPlanned(planned, EXAMPLE_EQUIPMENT)).toBe(text);
+		expect(formatResult({ ...set, load: { kind: 'none' } }, EXAMPLE_EQUIPMENT)).toBe('30\u00a0s');
 	});
 });
 

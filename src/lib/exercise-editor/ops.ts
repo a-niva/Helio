@@ -1,6 +1,6 @@
 /* Pure list, set and gesture logic of the exercise editor. */
 import type { Load } from '$lib/domain';
-import { formatNumber } from '$lib/ui/format';
+import { fmtScheme, formatNumber } from '$lib/ui/format';
 
 export const MAX_SETS = 10;
 const SWIPE_RATIO = 0.35;
@@ -80,14 +80,13 @@ export function patchRest(sets: EditorSet[], patch: Partial<EditorSet>, locked =
 	return sets.map((x, i) => (i < locked ? x : { ...x, ...patch }));
 }
 
-/** "3 × 10", "2 séries · 8 / 6", "3 × 45 s". */
+/** "3 séries · 10", "2 séries · 8 / 6", "3 séries · 45 s". */
 export function schemeText(sets: readonly EditorSet[]): string {
 	const hold = sets.some((s) => s.holdS !== null);
 	const values = sets.map((s) => formatNumber((hold ? s.holdS : s.reps) ?? 0));
 	const unit = hold ? '\u00a0s' : '';
-	return values.every((v) => v === values[0])
-		? `${sets.length}\u00a0×\u00a0${values[0] ?? 0}${unit}`
-		: `${sets.length}\u00a0séries · ${values.join(' / ')}${unit}`;
+	const same = values.every((v) => v === values[0]);
+	return fmtScheme(sets.length, `${same ? (values[0] ?? 0) : values.join(' / ')}${unit}`);
 }
 
 /** A swipe to the left, far or fast enough. */

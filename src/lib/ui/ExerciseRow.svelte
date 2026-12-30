@@ -15,7 +15,7 @@
 		testid = 'exercise-row'
 	}: {
 		name: string;
-		/** e.g. "4 × 8–12" */
+		/** e.g. "4 séries · 8–12" */
 		scheme: string;
 		/** Includes its unit, e.g. "24 kg". */
 		value: string;
