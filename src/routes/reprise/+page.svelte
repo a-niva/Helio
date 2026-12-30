@@ -40,12 +40,18 @@
 		return coachDelta(s, store.equipment) ?? undefined;
 	}
 
+	/** Length of the short version offered for a gentle restart. */
+	const SHORT_MIN = 20;
+	const short = $derived(store.availableMin === SHORT_MIN);
+	const toggleShort = () => (store.availableMin = short ? null : SHORT_MIN);
+
 	async function go() {
 		markShown();
 		if (await store.start()) await goto(resolve('/seance'));
 	}
 	const back = () => {
 		markShown();
+		store.availableMin = null;
 		return goto(resolve('/aujourdhui'), { replaceState: true });
 	};
 </script>
@@ -81,6 +87,16 @@
 			<Button size="xl" testid="reprise-go" disabled={store.starting} onclick={go}>
 				<Icon name="start" size={22} />{REPRISE.go}
 			</Button>
+			{#if (store.profile?.sessionMinutes ?? 0) > SHORT_MIN}
+				<Button
+					variant="ghost"
+					testid="reprise-short"
+					disabled={store.starting}
+					onclick={toggleShort}
+				>
+					{short ? 'Séance complète' : `Version courte · ${SHORT_MIN}\u00a0min`}
+				</Button>
+			{/if}
 			<TextAction label={REPRISE.back} testid="reprise-back" onclick={back} />
 		</div>
 	</div>

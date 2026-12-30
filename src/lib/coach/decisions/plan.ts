@@ -34,6 +34,10 @@ import {
 const MIN_EFFECTIVE = { beginner: 6, intermediate: 9, advanced: 12 } as const;
 const WEEKLY_CAP = { beginner: 12, intermediate: 16, advanced: 20 } as const;
 const MAX_EXERCISES = 9;
+/** A comeback keeps the setup light. */
+const RETURN_MAX_EXERCISES = 6;
+/** No exercise is set up for a single set (deload weeks excepted), unless nothing else fits. */
+const MIN_SETS = 2;
 const SET_REP_S = 3;
 /** Rest added between two exercises in the live session (= TRANSITION_REST_BONUS_S, session controller). */
 export const TRANSITION_S = 30;
@@ -170,16 +174,22 @@ function superseded(env: Env, ex: Exercise): boolean {
 	);
 }
 
-export function planDetailed(
-	env: Env,
-	opts: {
-		availableMin: number;
-		readiness: Readiness | null;
-		avoid?: readonly string[];
-		/** Slot of the week to plan; default: the next one after the last session. */
-		slot?: SlotId;
-	}
-): PlanDetail {
+interface PlanOptions {
+	availableMin: number;
+	readiness: Readiness | null;
+	avoid?: readonly string[];
+	/** Slot of the week to plan; default: the next one after the last session. */
+	slot?: SlotId;
+}
+
+export function planDetailed(env: Env, opts: PlanOptions): PlanDetail {
+	const detail = planWithFloor(env, opts, MIN_SETS);
+	// An empty plan would read as a free session: when only single sets of weekly room are left,
+	// they are better than nothing.
+	return detail.plan.blocks.length ? detail : planWithFloor(env, opts, 1);
+}
+
+function planWithFloor(env: Env, opts: PlanOptions, floor: number): PlanDetail {
 	const { port, j, now } = env;
 	const avail = clamp(opts.availableMin, 10, 120);
 	const readiness = opts.readiness;
@@ -258,12 +268,15 @@ export function planDetailed(
 		return t;
 	};
 
+	const maxExercises = env.returning ? RETURN_MAX_EXERCISES : MAX_EXERCISES;
+	const minSets = dl.active ? 1 : floor;
+
 	const cands: Candidate[] = [];
 	const allocated: MuscleCount = zero();
 	let rank = 0;
 
 	const score = (ex: Exercise, budget: MuscleCount): number => {
-		if (!ex.primary.length || ex.primary.some((m) => budget[m] < 1)) return -1;
+		if (!ex.primary.length || ex.primary.some((m) => budget[m] < 1 || room[m] < minSets)) return -1;
 		let s = ex.primary.reduce((a, m) => a + Math.min(budget[m], 3), 0);
 		if (isCompound(ex)) s += 2 + 0.5 * ex.primary.length;
 		// The slot's patterns lean the choice, never against a declared dislike.
@@ -300,11 +313,13 @@ export function planDetailed(
 		const t = targetOf(ex);
 		const real = t.exercise;
 		if (used.has(real.id) || !port.feasible(real)) return null;
-		let sets = Math.min(baseSets(real), maxSets, ...ex.primary.map((m) => Math.floor(budget[m])));
-		if (readiness === 'tired') sets = Math.max(1, sets - 1);
+		// A need below the floor is rounded up, never past the weekly room.
+		const fits = ex.primary.map((m) => Math.floor(Math.min(room[m], Math.max(minSets, budget[m]))));
+		let sets = Math.min(baseSets(real), maxSets, ...fits);
+		if (readiness === 'tired') sets = Math.max(minSets, sets - 1);
 		const heavyFatigue = ex.primary.some((m) => recovery[m] === 1 && fatigue[m] > 2.8);
 		if (heavyFatigue && sets >= 3) sets -= 1;
-		if (sets < 1) return null;
+		if (sets < minSets) return null;
 		const restS =
 			env.settings.session.rest === 'fixed'
 				? env.settings.session.fixedRestS
@@ -334,7 +349,7 @@ export function planDetailed(
 		cands.push(c);
 	};
 
-	for (let guard = 0; guard < 40 && cands.length < MAX_EXERCISES; guard++) {
+	for (let guard = 0; guard < 40 && cands.length < maxExercises; guard++) {
 		const ex = pick(need);
 		if (!ex) break;
 		const c = build(ex, need, 5);
@@ -350,7 +365,7 @@ export function planDetailed(
 			if (!isCompound(c.item.ex) && protectedIso.size < quota) protectedIso.add(c);
 		for (
 			let guard = 0;
-			guard < 20 && protectedIso.size < quota && cands.length < MAX_EXERCISES;
+			guard < 20 && protectedIso.size < quota && cands.length < maxExercises;
 			guard++
 		) {
 			let best: Exercise | null = null;
@@ -433,7 +448,8 @@ export function planDetailed(
 				for (const m of g.item.ex.primary) room[m] -= d;
 			}
 		};
-		for (const c of addable) {
+		// Tired: the set taken off each exercise is not filled back in.
+		for (const c of readiness === 'tired' ? [] : addable) {
 			const at = lay.list.indexOf(c);
 			const partnerAt = lay.pairs.get(at);
 			const partner = partnerAt !== undefined ? lay.list[partnerAt] : null;
@@ -452,7 +468,7 @@ export function planDetailed(
 			}
 			if (moved) break;
 		}
-		if (!moved && cands.length < MAX_EXERCISES) {
+		if (!moved && cands.length < maxExercises) {
 			const ex = pick(room);
 			if (ex) {
 				const c = build(ex, room, 3);
