@@ -5,8 +5,7 @@
 	import {
 		BAND_CHOICES,
 		BAND_TOKEN,
-		BAR_PLATE_CHOICES,
-		DUMBBELL_PLATE_CHOICES,
+		PLATE_CHOICES,
 		HANDLE_KG,
 		FIXED_DUMBBELL_CHOICES,
 		KETTLEBELL_CHOICES,
@@ -36,30 +35,16 @@
 	const kg = fmtKg;
 	const loads = $derived(dumbbellLoads(draft));
 	const d = $derived(draft.dumbbells);
-	const freeSizes = $derived(
-		DUMBBELL_PLATE_CHOICES.filter((s) => !d.plates.some((p) => p.kg === s))
-	);
-
-	const freeBarSizes = $derived(
-		BAR_PLATE_CHOICES.filter((s) => !draft.bar.plates.some((p) => p.kg === s))
-	);
+	const usesPlates = $derived(draft.barbell || draft.curlBar.on || (d.on && d.mode === 'plates'));
+	const freeSizes = $derived(PLATE_CHOICES.filter((s) => !draft.plates.some((p) => p.kg === s)));
 	const BAR_WEIGHTS = [7, 10, 15, 20];
+	const CURL_BAR_WEIGHTS = [5, 7, 8, 10];
 
-	function removeBarPlate(size: number) {
-		draft.bar.plates = draft.bar.plates.filter((p) => p.kg !== size);
-	}
-	function addBarPlate(size: number) {
-		draft.bar.plates = [...draft.bar.plates, { kg: size, count: 2 }].sort((a, b) => b.kg - a.kg);
-	}
-
-	function setPlateCount(i: number, count: number) {
-		draft.dumbbells.plates[i].count = count;
-	}
-	function removePlate(i: number) {
-		draft.dumbbells.plates = d.plates.filter((_, j) => j !== i);
+	function removePlate(size: number) {
+		draft.plates = draft.plates.filter((p) => p.kg !== size);
 	}
 	function addPlate(size: number) {
-		draft.dumbbells.plates = [...d.plates, { kg: size, count: 2 }].sort((a, b) => b.kg - a.kg);
+		draft.plates = [...draft.plates, { kg: size, count: 2 }].sort((a, b) => b.kg - a.kg);
 	}
 </script>
 
@@ -176,41 +161,24 @@
 				onchange={(v) => (draft.dumbbells.handleKg = v)}
 			/>
 		</div>
-		<div class="t-label">Disques que tu possèdes</div>
-		<div class="plates" data-testid="plate-rows">
-			{#each d.plates as p, i (p.kg)}
-				<div class="mrow" data-testid={`plate-${p.kg}`}>
-					<span class="t-data dust plate-size"><Icon name="weight" size={16} />{kg(p.kg)}</span>
-					<MiniStepper
-						label={`Disques de ${kg(p.kg)}`}
-						value={p.count}
-						min={0}
-						max={40}
-						step={2}
-						{haptics}
-						onchange={(v) => setPlateCount(i, v)}
-					/>
-					<button
-						type="button"
-						class="rm"
-						aria-label={`Retirer les disques de ${kg(p.kg)}`}
-						data-testid={`plate-remove-${p.kg}`}
-						onclick={() => removePlate(i)}
-					>
-						<Icon name="close" size={18} />
-					</button>
-				</div>
+		<div class="t-label">Plus gros disque qui entre sur la poignée</div>
+		<div
+			class="pills"
+			role="group"
+			aria-label="Plus gros disque de poignée"
+			data-testid="handle-max"
+		>
+			{#each draft.plates as p (p.kg)}
+				<Chip
+					text
+					selected={d.maxPlateKg === p.kg}
+					testid={`handle-max-${p.kg}`}
+					onclick={() => (draft.dumbbells.maxPlateKg = p.kg)}
+				>
+					{kg(p.kg)}
+				</Chip>
 			{/each}
 		</div>
-		<p class="hint">Nombre de disques pour les deux poignées ensemble, par deux.</p>
-		{#if freeSizes.length > 0}
-			<div class="t-label">Ajouter une taille</div>
-			<div class="pills" data-testid="plate-add">
-				{#each freeSizes as s (s)}
-					<Chip text testid={`plate-add-${s}`} onclick={() => addPlate(s)}>+ {kg(s)}</Chip>
-				{/each}
-			</div>
-		{/if}
 	{:else}
 		<div class="t-label">Paires que tu possèdes</div>
 		<div class="pills" data-testid="fixed-pairs">
@@ -237,64 +205,79 @@
 	{/if}
 {/snippet}
 
-{#snippet barbellBody()}
+{#snippet barWeight(
+	label: string,
+	value: number,
+	quick: readonly number[],
+	id: string,
+	set: (v: number) => void
+)}
 	<div class="mrow">
-		<span class="t-data dust">Barre nue</span>
-		<MiniStepper
-			label="Poids de la barre nue"
-			value={draft.bar.kg}
-			min={0}
-			max={40}
-			step={0.5}
-			unit="kg"
-			{haptics}
-			onchange={(v) => (draft.bar.kg = v)}
-		/>
+		<span class="t-data dust">À vide</span>
+		<MiniStepper {label} {value} min={0} max={40} step={0.5} unit="kg" {haptics} onchange={set} />
 	</div>
-	<div class="pills" role="group" aria-label="Poids de barre courants">
-		{#each BAR_WEIGHTS as w (w)}
-			<Chip
-				text
-				selected={draft.bar.kg === w}
-				testid={`bar-quick-${w}`}
-				onclick={() => (draft.bar.kg = w)}
-			>
+	<div class="pills" role="group" aria-label="Poids courants">
+		{#each quick as w (w)}
+			<Chip text selected={value === w} testid={`${id}-quick-${w}`} onclick={() => set(w)}>
 				{kg(w)}
 			</Chip>
 		{/each}
 	</div>
-	<div class="t-label">Disques de la barre</div>
-	<div class="plates" data-testid="bar-plate-rows">
-		{#each draft.bar.plates as p, i (p.kg)}
-			<div class="mrow" data-testid={`bar-plate-${p.kg}`}>
+{/snippet}
+
+{#snippet barbellBody()}
+	{@render barWeight(
+		'Poids de la barre nue',
+		draft.bar.kg,
+		BAR_WEIGHTS,
+		'bar',
+		(v) => (draft.bar.kg = v)
+	)}
+{/snippet}
+
+{#snippet curlBarBody()}
+	{@render barWeight(
+		'Poids de la barre curl nue',
+		draft.curlBar.kg,
+		CURL_BAR_WEIGHTS,
+		'curl-bar',
+		(v) => (draft.curlBar.kg = v)
+	)}
+	<p class="hint">Pour les curls, la barre au front et le rowing menton.</p>
+{/snippet}
+
+{#snippet platesBody()}
+	<div class="plates" data-testid="plate-rows">
+		{#each draft.plates as p, i (p.kg)}
+			<div class="mrow" data-testid={`plate-${p.kg}`}>
 				<span class="t-data dust plate-size"><Icon name="weight" size={16} />{kg(p.kg)}</span>
 				<MiniStepper
-					label={`Disques de barre de ${kg(p.kg)}`}
+					label={`Disques de ${kg(p.kg)}`}
 					value={p.count}
 					min={0}
 					max={40}
 					step={2}
 					{haptics}
-					onchange={(v) => (draft.bar.plates[i].count = v)}
+					onchange={(v) => (draft.plates[i].count = v)}
 				/>
 				<button
 					type="button"
 					class="rm"
-					aria-label={`Retirer les disques de barre de ${kg(p.kg)}`}
-					data-testid={`bar-plate-remove-${p.kg}`}
-					onclick={() => removeBarPlate(p.kg)}
+					aria-label={`Retirer les disques de ${kg(p.kg)}`}
+					data-testid={`plate-remove-${p.kg}`}
+					onclick={() => removePlate(p.kg)}
 				>
 					<Icon name="close" size={18} />
 				</button>
 			</div>
 		{/each}
 	</div>
-	<p class="hint">Nombre total de disques, les deux côtés ensemble.</p>
-	{#if freeBarSizes.length > 0}
+	<p class="hint">Nombre total de disques. Le même stock sert aux haltères et aux barres.</p>
+	{#if freeSizes.length > 0}
 		<div class="t-label">Ajouter une taille</div>
-		<div class="pills" data-testid="bar-plate-add">
-			{#each freeBarSizes as s (s)}
-				<Chip text testid={`bar-plate-add-${s}`} onclick={() => addBarPlate(s)}>+ {kg(s)}</Chip>
+		<div class="pills" data-testid="plate-add">
+			{#each freeSizes as s (s)}
+				<Chip text testid={`plate-add-${s}`} onclick={() => addPlate(s)}>+ {kg(s)}</Chip>
 			{/each}
 		</div>
 	{/if}
@@ -387,12 +370,26 @@
 	)}
 	{@render section(
 		'barbell',
-		'Barre et disques',
+		'Barre droite',
 		draft.barbell,
 		() => (draft.barbell = !draft.barbell),
 		'barbell',
 		barbellBody
 	)}
+	{@render section(
+		'curl-bar',
+		'Barre curl',
+		draft.curlBar.on,
+		() => (draft.curlBar.on = !draft.curlBar.on),
+		'barbell',
+		curlBarBody
+	)}
+	{#if usesPlates}
+		<div class="stock" data-testid="eq-plates">
+			<div class="t-label">Tes disques</div>
+			{@render platesBody()}
+		</div>
+	{/if}
 	{#if showVest}
 		{@render section('vest', 'Gilet lesté', draft.vest, () => (draft.vest = !draft.vest), 'vest')}
 	{/if}
@@ -477,6 +474,16 @@
 	}
 	.sel .box {
 		color: inherit;
+	}
+	.stock {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		margin: var(--s-3) 0;
+		padding: var(--s-3);
+		background: var(--slab);
+		border: 1px solid var(--line);
+		border-radius: var(--r-2);
 	}
 	.irow {
 		display: flex;

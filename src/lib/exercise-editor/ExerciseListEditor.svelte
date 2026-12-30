@@ -346,6 +346,7 @@
 				<!-- one loading for the exercise: it applies to every set still to do -->
 				<LoadBuilderSheet
 					load={set.load}
+					exercise={ex}
 					{equipment}
 					onload={(load) => onsets(item.id, patchRest(item.sets, { load }, locked(item)))}
 					{onequipment}

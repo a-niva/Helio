@@ -5,6 +5,7 @@ import type {
 	EquipmentKind,
 	Exercise
 } from '../domain/catalog';
+import type { BarbellItem } from '../domain/ext-equipment';
 import type { Load } from '../domain/session';
 import { EXERCISES } from './exercises';
 
@@ -121,6 +122,24 @@ function dumbbellWeights(equipment: Equipment, pair: boolean): number[] {
 	return sortedUnique(out);
 }
 
+/** Exercises done with the curl bar when there is one. */
+const CURL_BAR_EXERCISES: ReadonlySet<string> = new Set([
+	'barbell-curl',
+	'barbell-skull-crusher',
+	'upright-row'
+]);
+
+/** The bar an exercise is done with; null when none suits it (no squat with a curl bar). */
+export function barFor(
+	equipment: Equipment,
+	exercise: Pick<Exercise, 'id'> | undefined
+): BarbellItem | null {
+	const bars = items(equipment, 'barbell') as BarbellItem[];
+	const straight = bars.find((b) => b.role !== 'curl') ?? null;
+	const curl = bars.find((b) => b.role === 'curl') ?? null;
+	return exercise && CURL_BAR_EXERCISES.has(exercise.id) ? (curl ?? straight) : straight;
+}
+
 function barbellTotals(item: Extract<EquipmentItem, { kind: 'barbell' }>): number[] {
 	let sums = new Set<number>([0]);
 	for (const plate of item.plates) {
@@ -160,7 +179,8 @@ export function achievableLoads(equipment: Equipment, exercise: Exercise): Load[
 				count: 1
 			}));
 		case 'barbell': {
-			const totals = sortedUnique(items(equipment, 'barbell').flatMap(barbellTotals));
+			const bar = barFor(equipment, exercise);
+			const totals = bar ? sortedUnique(barbellTotals(bar)) : [];
 			return totals.map((t) => ({ kind: 'barbell', totalKg: t }));
 		}
 		case 'band':

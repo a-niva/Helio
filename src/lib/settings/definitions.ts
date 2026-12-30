@@ -224,7 +224,7 @@ export const SETTING_GROUPS: GroupDef[] = [
 				key: 'session.autoAdvance',
 				label: 'Démarrer la série automatiquement à la fin du repos'
 			},
-			{ kind: 'toggle', key: 'session.autoPosture', label: 'Bascule posé / en main automatique' },
+			{ kind: 'toggle', key: 'session.autoPosture', label: 'Grand écran pendant la série' },
 			{ kind: 'toggle', key: 'session.notify', label: NOTIFY_STR.settings.sessionLabel },
 			{
 				kind: 'choice',

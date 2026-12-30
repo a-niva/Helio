@@ -732,6 +732,17 @@ const RAW: Exercise[] = [
 		'Paumes face à face, coudes collés.'
 	),
 	e(
+		'alternating-curl',
+		'Curl alterné',
+		['biceps'],
+		[],
+		'isolation',
+		'dumbbell_pair',
+		[DB],
+		60,
+		'Un bras puis l’autre. Compte les reps d’un seul bras.'
+	),
+	e(
 		'incline-dumbbell-curl',
 		'Curl incliné haltères',
 		['biceps'],

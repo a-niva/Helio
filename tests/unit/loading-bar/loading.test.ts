@@ -97,7 +97,11 @@ describe('decompose', () => {
 
 describe('loading context', () => {
 	it('reads the bar and its plates', () => {
-		expect(loadingContext(barbell, 'barbell')).toEqual({ baseKg: 20, stock: perSideStock(plates) });
+		expect(loadingContext(barbell, 'barbell')).toEqual({
+			baseKg: 20,
+			stock: perSideStock(plates),
+			name: 'Barre'
+		});
 	});
 
 	it('shares dumbbell plates between both handles unless a single one is loaded', () => {
@@ -106,7 +110,8 @@ describe('loading context', () => {
 			stock: [
 				{ kg: 2.5, count: 2 },
 				{ kg: 1.25, count: 1 }
-			]
+			],
+			name: 'Poignée'
 		});
 		expect(loadingContext(dumbbells, 'dumbbell', false)?.stock[0].count).toBe(4);
 	});

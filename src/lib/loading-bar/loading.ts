@@ -1,5 +1,7 @@
 /** Pure maths of a plate-loaded bar (or dumbbell handle): one side is drawn, both are loaded. */
-import type { Equipment, EquipmentItem } from '$lib/domain';
+import { barFor } from '$lib/catalog/equipment';
+import type { Equipment, EquipmentItem, Exercise } from '$lib/domain';
+import type { BarbellItem } from '$lib/domain/ext-equipment';
 
 export type LoaderMode = 'barbell' | 'dumbbell';
 
@@ -19,6 +21,8 @@ export interface LoadingContext {
 	baseKg: number;
 	/** Plates available for one side. */
 	stock: PlateStock[];
+	/** « Barre », « Barre curl » or « Poignée ». */
+	name: string;
 }
 
 const g = (kg: number) => Math.round(kg * 1000);
@@ -93,7 +97,6 @@ export function decompose(
 	return { side, totalKg: reached, exact: g(reached) === g(totalKg) };
 }
 
-type Barbell = Extract<EquipmentItem, { kind: 'barbell' }>;
 type Adjustable = Extract<EquipmentItem, { kind: 'dumbbell_adjustable' }>;
 
 /**
@@ -103,23 +106,42 @@ type Adjustable = Extract<EquipmentItem, { kind: 'dumbbell_adjustable' }>;
 export function loadingContext(
 	equipment: Equipment,
 	mode: LoaderMode,
-	pair = true
+	pair = true,
+	exercise?: Pick<Exercise, 'id'>
 ): LoadingContext | null {
 	if (mode === 'barbell') {
-		const bar = equipment.items.find((i): i is Barbell => i.kind === 'barbell');
-		return bar ? { baseKg: bar.barKg, stock: perSideStock(bar.plates) } : null;
+		const bar = barFor(equipment, exercise);
+		return bar
+			? {
+					baseKg: bar.barKg,
+					stock: perSideStock(bar.plates),
+					name: bar.role === 'curl' ? 'Barre curl' : 'Barre'
+				}
+			: null;
 	}
 	const handle = equipment.items.find(
 		(i): i is Adjustable => i.kind === 'dumbbell_adjustable' && !!i.plates
 	);
 	if (!handle?.plates) return null;
-	return { baseKg: handle.minKg, stock: perSideStock(handle.plates, pair ? handle.count : 1) };
+	return {
+		baseKg: handle.minKg,
+		stock: perSideStock(handle.plates, pair ? handle.count : 1),
+		name: 'Poignée'
+	};
 }
 
-export function withBarKg(equipment: Equipment, kg: number): Equipment {
+/** New weight for the bar this exercise uses; the other bar keeps its own. */
+export function withBarKg(
+	equipment: Equipment,
+	kg: number,
+	exercise?: Pick<Exercise, 'id'>
+): Equipment {
 	const barKg = fromG(Math.max(0, g(kg)));
+	const role = barFor(equipment, exercise)?.role;
 	return {
-		items: equipment.items.map((i) => (i.kind === 'barbell' ? { ...i, barKg } : i))
+		items: equipment.items.map((i) =>
+			i.kind === 'barbell' && (i as BarbellItem).role === role ? { ...i, barKg } : i
+		)
 	};
 }
 

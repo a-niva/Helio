@@ -6,6 +6,7 @@
 		emptyDraft,
 		equipmentToDraft,
 		feasibleCount,
+		hasSplitStock,
 		type EquipmentDraft
 	} from '$lib/settings';
 	import { createEventsStore } from '$lib/settings/store.svelte';
@@ -31,7 +32,8 @@
 	$effect(() => {
 		if (!store.ready || ready) return;
 		draft = equipmentToDraft(store.equipment);
-		saved = JSON.stringify(draftToEquipment(draft));
+		// separate stocks merge into the shared one right away: what is on screen is what counts
+		saved = hasSplitStock(store.equipment) ? '' : JSON.stringify(draftToEquipment(draft));
 		ready = true;
 	});
 

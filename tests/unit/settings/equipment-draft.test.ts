@@ -2,17 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { feasibleExercises } from '$lib/catalog';
 import {
 	BAND_CHOICES,
-	BAR_PLATE_CHOICES,
 	DEFAULT_PLATES,
+	PLATE_CHOICES,
 	draftToEquipment,
 	dumbbellLoads,
 	emptyDraft,
 	equipmentSummary,
 	equipmentToDraft,
 	feasibleCount,
+	hasSplitStock,
 	toggleBand,
 	toggleWeight
 } from '$lib/settings';
+import { achievableLoads, exerciseById } from '$lib/catalog';
+import { loadingContext, withBarKg } from '$lib/loading-bar/loading';
 
 describe('equipment draft', () => {
 	it('an empty draft is bodyweight only and still feasible', () => {
@@ -91,13 +94,13 @@ describe('plate-loaded dumbbells', () => {
 			...d.dumbbells,
 			on: true,
 			mode: 'plates',
-			handleKg: 2,
-			plates: [
-				{ kg: 1.25, count: 4 },
-				{ kg: 2.5, count: 8 },
-				{ kg: 0.5, count: 0 }
-			]
+			handleKg: 2
 		};
+		d.plates = [
+			{ kg: 1.25, count: 4 },
+			{ kg: 2.5, count: 8 },
+			{ kg: 0.5, count: 0 }
+		];
 		const eq = draftToEquipment(d);
 		expect(eq.items).toEqual([
 			{
@@ -116,7 +119,7 @@ describe('plate-loaded dumbbells', () => {
 		expect(back.dumbbells.mode).toBe('plates');
 		expect(back.dumbbells.handleKg).toBe(2);
 		expect(back.dumbbells.stepKg).toBe(emptyDraft().dumbbells.stepKg);
-		expect(back.dumbbells.plates).toEqual([
+		expect(back.plates).toEqual([
 			{ kg: 2.5, count: 8 },
 			{ kg: 1.25, count: 4 }
 		]);
@@ -140,7 +143,8 @@ describe('barbell', () => {
 			]
 		};
 		const d = equipmentToDraft(eq);
-		expect(d.bar).toEqual({ kg: 7.5, plates: eq.items[0].plates });
+		expect(d.bar).toEqual({ kg: 7.5 });
+		expect(d.plates).toEqual(eq.items[0].plates);
 		expect(draftToEquipment(d)).toEqual(eq);
 	});
 
@@ -150,21 +154,19 @@ describe('barbell', () => {
 		expect(draftToEquipment(d).items).toEqual([
 			{ kind: 'barbell', barKg: 20, plates: DEFAULT_PLATES }
 		]);
-		expect(BAR_PLATE_CHOICES).toContain(2);
-		expect(DEFAULT_PLATES.map((p) => p.kg)).toEqual([10, 5, 2.5, 1.25]);
+		expect(PLATE_CHOICES).toContain(2);
+		expect(DEFAULT_PLATES.map((p) => p.kg)).toEqual([10, 5, 2.5, 1.25, 0.5]);
 	});
 
 	it('drops empty plate rows and sorts heaviest first', () => {
 		const d = emptyDraft();
 		d.barbell = true;
-		d.bar = {
-			kg: 15,
-			plates: [
-				{ kg: 2, count: 2 },
-				{ kg: 5, count: 0 },
-				{ kg: 20, count: 2 }
-			]
-		};
+		d.bar = { kg: 15 };
+		d.plates = [
+			{ kg: 2, count: 2 },
+			{ kg: 5, count: 0 },
+			{ kg: 20, count: 2 }
+		];
 		expect(draftToEquipment(d).items[0]).toEqual({
 			kind: 'barbell',
 			barKg: 15,
@@ -173,5 +175,76 @@ describe('barbell', () => {
 				{ kg: 2, count: 2 }
 			]
 		});
+	});
+});
+
+describe('shared plates', () => {
+	const draft = () => {
+		const d = emptyDraft();
+		d.dumbbells = { ...d.dumbbells, on: true, mode: 'plates', handleKg: 2, maxPlateKg: 2.5 };
+		d.barbell = true;
+		d.curlBar = { on: true, kg: 7 };
+		d.plates = [
+			{ kg: 15, count: 2 },
+			{ kg: 5, count: 2 },
+			{ kg: 2.5, count: 4 }
+		];
+		return d;
+	};
+	const ex = (id: string) => exerciseById(id)!;
+
+	it('keeps the plates too big for a handle on the bars only', () => {
+		const d = draft();
+		expect(dumbbellLoads(d)).toEqual([2, 7]);
+		const eq = draftToEquipment(d);
+		expect(
+			Math.max(
+				...achievableLoads(eq, ex('barbell-back-squat')).map((l) =>
+					l.kind === 'barbell' ? l.totalKg : 0
+				)
+			)
+		).toBe(70);
+		expect(draftToEquipment(equipmentToDraft(eq))).toEqual(eq);
+	});
+
+	it('merges the separate stocks of an older journal, without adding them up', () => {
+		const old = {
+			items: [
+				{
+					kind: 'dumbbell_adjustable' as const,
+					minKg: 2,
+					maxKg: 12,
+					stepKg: 0,
+					count: 2 as const,
+					plates: [{ kg: 2.5, count: 4 }]
+				},
+				{
+					kind: 'barbell' as const,
+					barKg: 20,
+					plates: [
+						{ kg: 10, count: 2 },
+						{ kg: 2.5, count: 2 }
+					]
+				}
+			]
+		};
+		expect(hasSplitStock(old)).toBe(true);
+		const d = equipmentToDraft(old);
+		expect(d.plates).toEqual([
+			{ kg: 10, count: 2 },
+			{ kg: 2.5, count: 4 }
+		]);
+		expect(d.dumbbells.maxPlateKg).toBe(2.5);
+		expect(hasSplitStock(draftToEquipment(d))).toBe(false);
+	});
+
+	it('uses the curl bar for curls and never for a squat, each with its own weight', () => {
+		const eq = draftToEquipment(draft());
+		const base = (e: typeof eq, id: string) => loadingContext(e, 'barbell', true, ex(id))?.baseKg;
+		expect([base(eq, 'barbell-curl'), base(eq, 'barbell-back-squat')]).toEqual([7, 20]);
+		const heavier = withBarKg(eq, 9, ex('barbell-curl'));
+		expect([base(heavier, 'barbell-curl'), base(heavier, 'barbell-back-squat')]).toEqual([9, 20]);
+		const curlOnly = draftToEquipment({ ...draft(), barbell: false });
+		expect(achievableLoads(curlOnly, ex('barbell-back-squat'))).toEqual([]);
 	});
 });

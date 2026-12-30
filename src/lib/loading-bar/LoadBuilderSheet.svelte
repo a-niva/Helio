@@ -3,19 +3,22 @@
   when the load cannot be built plate by plate.
 -->
 <script lang="ts">
-	import type { Equipment, Load } from '$lib/domain';
+	import type { Equipment, Exercise, Load } from '$lib/domain';
 	import { Button, Sheet } from '$lib/ui';
 	import BarLoader from './BarLoader.svelte';
 	import { loadingContext, withBarKg } from './loading';
 
 	let {
 		load,
+		exercise,
 		equipment,
 		open = $bindable(false),
 		onload,
 		onequipment
 	}: {
 		load: Load;
+		/** Decides which bar is loaded (straight or curl). */
+		exercise?: Exercise;
 		equipment: Equipment;
 		/** The sheet is showing. */
 		open?: boolean;
@@ -27,7 +30,7 @@
 		load.kind === 'barbell' ? 'barbell' : load.kind === 'implement' ? 'dumbbell' : null
 	);
 	const pair = $derived(load.kind === 'implement' && load.count === 2);
-	const usable = $derived(!!mode && !!loadingContext(equipment, mode, pair));
+	const usable = $derived(!!mode && !!loadingContext(equipment, mode, pair, exercise));
 	const label = $derived(mode === 'barbell' ? 'Monter la barre' : 'Monter l’haltère');
 
 	// The load field may sit in a scrolling list inside another sheet, which would clip this one.
@@ -44,11 +47,7 @@
 
 {#if mode && usable}
 	<div class="lbs-open">
-		<Button
-			variant={mode === 'barbell' ? 'ghost' : 'text'}
-			testid="bar-open"
-			onclick={() => (open = true)}
-		>
+		<Button variant="ghost" testid="bar-open" onclick={() => (open = true)}>
 			{label}
 		</Button>
 	</div>
@@ -58,10 +57,11 @@
 			<BarLoader
 				{equipment}
 				{mode}
+				{exercise}
 				{pair}
 				totalKg={load.kind === 'barbell' ? load.totalKg : load.kind === 'implement' ? load.kg : 0}
 				onchange={change}
-				onbarchange={(barKg) => onequipment(withBarKg(equipment, barKg))}
+				onbarchange={(barKg) => onequipment(withBarKg(equipment, barKg, exercise))}
 			/>
 			<div class="lbs-done">
 				<Button size="xl" testid="bar-done" onclick={() => (open = false)}>C’est monté</Button>

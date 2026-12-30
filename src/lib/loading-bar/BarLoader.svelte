@@ -5,7 +5,7 @@
 <script lang="ts">
 	import Icon from '$lib/ui/Icon.svelte';
 	import { untrack } from 'svelte';
-	import type { Equipment } from '$lib/domain';
+	import type { Equipment, Exercise } from '$lib/domain';
 	import { fmtKg, formatNumber } from '$lib/ui/format';
 	import { durationToken, prefersReducedMotion } from '$lib/ui/motion';
 	import {
@@ -29,7 +29,8 @@
 		totalKg,
 		onchange,
 		onbarchange,
-		pair = true
+		pair = true,
+		exercise
 	}: {
 		equipment: Equipment;
 		mode: LoaderMode;
@@ -38,9 +39,10 @@
 		onbarchange?: (barKg: number) => void;
 		/** Dumbbells: both hands loaded alike, so the plates are shared between them. */
 		pair?: boolean;
+		exercise?: Exercise;
 	} = $props();
 
-	const context = $derived(loadingContext(equipment, mode, pair));
+	const context = $derived(loadingContext(equipment, mode, pair, exercise));
 	const stock = $derived(context?.stock ?? []);
 	/** Overridden locally so the bar answers before the equipment is saved. */
 	let baseKg = $derived(context?.baseKg ?? 0);
@@ -146,8 +148,12 @@
 		<div class="head" aria-live="polite">
 			<span class="total" data-testid="loader-total">{fmtKg(total)}</span>
 			<span class="detail" data-testid="loader-side">
-				{side.length > 0 ? `${fmtKg(sideKg(side))} par côté · côtés identiques` : ''}
-				{#if mode === 'dumbbell'}· poignée {fmtKg(baseKg)}{/if}
+				{context.name}
+				{fmtKg(baseKg)}{side.length > 0
+					? ` + 2 × ${fmtKg(sideKg(side))}`
+					: mode === 'dumbbell'
+						? ' nue'
+						: ' sans disque'}{pair && mode === 'dumbbell' ? ' · par haltère' : ''}
 			</span>
 			{#if unreachable}
 				<span class="warn" role="status">
@@ -244,7 +250,7 @@
 					aria-expanded={barOpen}
 					onclick={() => (barOpen = !barOpen)}
 				>
-					Barre nue · <span data-testid="bar-kg">{fmtKg(baseKg)}</span>
+					{context.name} nue · <span data-testid="bar-kg">{fmtKg(baseKg)}</span>
 				</button>
 			</div>
 			{#if barOpen}
