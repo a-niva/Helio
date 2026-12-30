@@ -63,6 +63,12 @@ describe('rest day after an open planned day', () => {
 		expect(v.state).toMatchObject({ kind: 'rest', catchUp: true });
 	});
 
+	it('never points at a planned day from before the plan existed', () => {
+		const i = input(THURSDAY);
+		const events = i.events.map((e) => ({ ...e, at: THURSDAY - 60_000 }));
+		expect(buildToday({ ...i, events }).state).toMatchObject({ kind: 'rest', catchUp: false });
+	});
+
 	it('stays a plain rest day when the planned days are covered', () => {
 		const h = journal(MONDAY)
 			.planned('a', 8)

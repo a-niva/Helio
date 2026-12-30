@@ -493,6 +493,13 @@ function nextPlannedDay(now: number, days: readonly WeekDay[]): string {
 	return 'bientôt';
 }
 
+/** First weekday of this week on which the plan already existed (0 for an older plan). */
+function firstPlanDay(events: readonly HelioEvent[], now: number): number {
+	const first = events.find((e) => e.type === 'ProfileSet');
+	if (!first) return 7;
+	return first.at < localWeekStart(now) ? 0 : weekDayOf(first.at);
+}
+
 /** The latest counted session of today, as the card that replaces « Démarrer ». */
 function doneState(i: TodayInput, days: readonly WeekDay[] | null): TodayState | null {
 	const from = localDayStart(i.now);
@@ -596,7 +603,11 @@ export function buildToday(i: TodayInput): TodayView {
 			kind: 'rest',
 			text: fmt(STR['L-24'].text, { day }),
 			nextDay: DAY_NAMES.includes(day) ? `${day.slice(0, 3)}.` : day,
-			catchUp: weekDone < weekTarget && week.some((c) => c.planned && c.day < today && !c.done)
+			catchUp:
+				weekDone < weekTarget &&
+				week.some(
+					(c) => c.planned && c.day < today && !c.done && c.day >= firstPlanDay(i.events, i.now)
+				)
 		};
 	}
 
