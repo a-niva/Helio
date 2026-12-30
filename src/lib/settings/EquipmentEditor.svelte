@@ -27,7 +27,7 @@
 		haptics = true
 	}: {
 		draft: EquipmentDraft;
-		/** cards: onboarding grid; rows: "Mon matériel" with 56 px switches. */
+		/** cards: onboarding checklist; rows: "Mon matériel" with 56 px switches. */
 		variant: 'cards' | 'rows';
 		showVest?: boolean;
 		haptics?: boolean;
@@ -68,12 +68,11 @@
 	label: string,
 	on: boolean,
 	toggle: () => void,
-	wide: boolean,
 	icon: IconName,
 	body?: Snippet
 )}
 	{#if variant === 'cards'}
-		<div class="card" class:wide class:sel={on} data-testid={`eq-${id}`} data-on={on}>
+		<div class="card" class:sel={on} data-testid={`eq-${id}`} data-on={on}>
 			<button
 				type="button"
 				class="head"
@@ -352,7 +351,6 @@
 		'Haltères',
 		d.on,
 		() => (draft.dumbbells.on = !d.on),
-		true,
 		'dumbbell',
 		dumbbellBody
 	)}
@@ -361,7 +359,6 @@
 		'Banc',
 		draft.bench.on,
 		() => (draft.bench.on = !draft.bench.on),
-		false,
 		'bench',
 		benchBody
 	)}
@@ -370,7 +367,6 @@
 		'Barre de traction',
 		draft.pullupBar,
 		() => (draft.pullupBar = !draft.pullupBar),
-		false,
 		'pullup'
 	)}
 	{@render section(
@@ -378,7 +374,6 @@
 		'Élastiques',
 		draft.bands.length > 0,
 		() => (draft.bands = draft.bands.length > 0 ? [] : [BAND_CHOICES[1]]),
-		true,
 		'band',
 		bandsBody
 	)}
@@ -387,7 +382,6 @@
 		'Kettlebell',
 		draft.kettlebell.on,
 		() => (draft.kettlebell.on = !draft.kettlebell.on),
-		true,
 		'kettlebell',
 		kettlebellBody
 	)}
@@ -396,27 +390,19 @@
 		'Barre et disques',
 		draft.barbell,
 		() => (draft.barbell = !draft.barbell),
-		draft.barbell,
 		'barbell',
 		barbellBody
 	)}
 	{#if showVest}
-		{@render section(
-			'vest',
-			'Gilet lesté',
-			draft.vest,
-			() => (draft.vest = !draft.vest),
-			false,
-			'vest'
-		)}
+		{@render section('vest', 'Gilet lesté', draft.vest, () => (draft.vest = !draft.vest), 'vest')}
 	{/if}
 </div>
 
 <style>
 	.editor.cards {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--s-3);
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
 	}
 	.editor.rows {
 		display: flex;
@@ -424,8 +410,8 @@
 		margin-top: var(--s-2);
 	}
 	/* UI-HIERARCHIE.md R2-R3: one list of equipment, one inset rule between items; an item switched
-	   on with settings becomes one card (its row and its settings), bleeding by --s-2 so its icon
-	   and label stay in the list's columns, with no rule touching it */
+	   on with settings becomes one card (its row and its settings), inside the page margins,
+	   with no rule touching it */
 	.rows > :global(.cz) {
 		margin-top: 0;
 	}
@@ -433,13 +419,13 @@
 		background: var(--rule-inset);
 	}
 	.rows > :global(.cz:has(.item > .body)) {
-		margin: var(--s-3) calc(-1 * var(--s-2));
-		padding: 0 var(--s-2);
+		margin: var(--s-3) 0;
+		padding: 0 var(--s-3);
 		background: var(--slab);
 		border: 1px solid var(--line);
 		border-radius: var(--r-2);
 	}
-	.rows > :global(.cz:has(.item > .body) + .cz) {
+	.rows > :global(.cz:has(.item > .body) + .cz:not(:has(.item > .body))) {
 		background: none;
 	}
 	.rows .irow {
@@ -455,20 +441,8 @@
 		font: var(--t-item);
 	}
 	.card {
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
 		border-radius: var(--r-2);
-		padding: var(--s-3);
-		min-height: 84px;
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-3);
-	}
-	/* Half-width cards: keeps "Inclinable" clear of its switch. */
-	.card:not(.wide) .body :global(.lbl) {
-		font: var(--t-small);
-	}
-	.card.wide {
-		grid-column: 1 / -1;
 	}
 	/* R5: a chosen card is filled with --bone under its label (no tick, no thick outline) */
 	.card.sel {
@@ -476,14 +450,12 @@
 	}
 	.head {
 		display: flex;
-		justify-content: space-between;
 		align-items: center;
-		justify-content: flex-start;
 		gap: var(--s-2);
-		width: calc(100% + 2 * var(--s-3));
-		min-height: var(--hit-min);
-		margin: calc(var(--s-3) * -1) calc(var(--s-3) * -1) 0;
-		padding: var(--s-3);
+		width: 100%;
+		/* 56 px with the card's two borders */
+		min-height: 52px;
+		padding: var(--s-1) var(--s-3);
 		text-align: left;
 	}
 	.sel .head {
@@ -546,6 +518,9 @@
 		flex-direction: column;
 		gap: var(--s-3);
 	}
+	.cards .body {
+		padding: var(--s-3);
+	}
 	.rows .body {
 		padding: 0 0 var(--s-4);
 	}
@@ -555,7 +530,7 @@
 		gap: var(--s-2);
 	}
 	.mrow > .t-data {
-		width: 72px;
+		width: 88px;
 		flex: none;
 	}
 	.pills {
@@ -577,6 +552,8 @@
 	.pills :global(.chip) {
 		min-width: 0;
 		height: var(--hit-min);
+		padding: 0 var(--s-1);
+		white-space: nowrap;
 	}
 	.dot {
 		display: inline-block;
