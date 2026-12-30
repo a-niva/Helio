@@ -71,6 +71,12 @@ export interface SwapRow {
 	suggestion: Suggestion;
 }
 
+/** The reason all the rows share, to say it once; null when they differ. */
+export function sharedWhy(rows: readonly { why: string }[]): string | null {
+	if (rows.length < 2) return null;
+	return rows.every((r) => r.why === rows[0].why) ? rows[0].why : null;
+}
+
 /**
  * Feasible alternatives with their starting values. `template` is the block being replaced: its
  * number of sets and its reserve carry over.

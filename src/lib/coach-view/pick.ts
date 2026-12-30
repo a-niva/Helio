@@ -10,7 +10,14 @@ import { MUSCLE_LABEL } from '$lib/coach/zones';
 import { FAMILIES, familyOf } from '$lib/catalog/families';
 import { effectiveSets } from '$lib/db/views/sets';
 import { sessionState } from '$lib/db/views/session';
-import type { CoachContext, Equipment, Exercise, PlannedSet, Suggestion } from '$lib/domain';
+import type {
+	CoachContext,
+	Equipment,
+	Exercise,
+	Muscle,
+	PlannedSet,
+	Suggestion
+} from '$lib/domain';
 import type { FamilyId } from '$lib/domain/ext-prefs';
 import { startValue } from './format';
 
@@ -153,6 +160,17 @@ export function pickRow(input: PickInput, exerciseId: string): PickRow | null {
 	return rowOf(b, ex, null);
 }
 
+const READY: Partial<Record<Muscle, string>> = {
+	back: 'prêt',
+	shoulders: 'prêtes',
+	quads: 'prêtes'
+};
+
+/** « Épaules prêtes », « Dos prêt », « Pectoraux prêts ». */
+export function readyLabel(muscle: Muscle): string {
+	return `${MUSCLE_LABEL[muscle]} ${READY[muscle] ?? 'prêts'}`;
+}
+
 /**
  * « Proposé » (spec §6.3): the planner's own ranking, exercises of the session pushed away, one
  * family per row. The planner already reads today's sets (fatigue), so its picks complement them.
@@ -177,7 +195,7 @@ export function proposedRows(input: PickInput): PickRow[] {
 		families.add(fam);
 		const why =
 			b.done.size === 0
-				? `${MUSCLE_LABEL[ex.primary[0]]} prêts`
+				? readyLabel(ex.primary[0])
 				: worked.has(ex.primary[0])
 					? 'Continue ta séance'
 					: 'Complète ta séance';

@@ -166,7 +166,12 @@
 
 <div class="xp" data-testid="exercise-picker">
 	<div class="xp-head">
-		<h1 class="xp-title" data-testid="pick-title">{title}</h1>
+		<h1 class="xp-title" data-testid="pick-title">
+			<!-- no break inside a word: « commences-tu » stays whole -->
+			{#each title.split(' ') as word, i (i)}{i ? ' ' : ''}<span class="xp-word">
+					{word}
+				</span>{/each}
+		</h1>
 		{#if !searchFirst}
 			<button
 				type="button"
@@ -280,6 +285,9 @@
 		line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
+	}
+	.xp-word {
+		white-space: nowrap;
 	}
 	.xp-search-btn {
 		flex: none;

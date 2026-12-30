@@ -4,6 +4,7 @@
 	import {
 		PAIN_ZONES,
 		SWAP_REASONS,
+		sharedWhy,
 		swapRows,
 		withCautions,
 		zoneLabels,
@@ -54,6 +55,10 @@
 		)
 	);
 	const rows = $derived(cur ? swapRows(ctx, exerciseId, reason, remaining, ctrl.equipment) : []);
+
+	const common = $derived(sharedWhy(rows));
+	// the « faisable avec ton matériel » tail is the zone header, said once
+	const note = (why: string) => why.replace(/, faisable avec ton matériel\.$/, '.');
 
 	$effect(() => {
 		if (ctrl.ready && !cur) back();
@@ -158,7 +163,7 @@
 			{/if}
 
 			<Zone kicker label="Faisables avec ton matériel">
-				<!-- the "faisable avec ton matériel" tail is the zone header, said once -->
+				{#if common}<p class="rp-note rp-common">{note(common)}</p>{/if}
 				<div class="rp-list" data-testid="alternatives">
 					{#each rows as row (row.exerciseId)}
 						<button
@@ -170,9 +175,7 @@
 						>
 							<span class="rp-grow">
 								<b>{row.name}</b>
-								<span class="rp-note">
-									{row.why.replace(/, faisable avec ton matériel\.$/, '.')}
-								</span>
+								{#if !common}<span class="rp-note">{note(row.why)}</span>{/if}
 							</span>
 							<span class="rp-value" data-testid="alt-value">{row.value}</span>
 						</button>
@@ -189,6 +192,9 @@
 			</Zone>
 
 			<div class="rp-actions">
+				{#if !isLast}
+					<p class="rp-note rp-diff">Passer : sans le faire. Reporter : après les autres.</p>
+				{/if}
 				<Button variant="ghost" testid="skip" disabled={busy} onclick={skip}>Passer</Button>
 				{#if !isLast}
 					<TextAction label="Reporter en fin" testid="postpone" onclick={postpone} />
@@ -279,7 +285,7 @@
 		align-items: center;
 		gap: var(--s-3);
 		width: 100%;
-		min-height: 64px;
+		min-height: var(--hit-session);
 		padding: var(--s-2) 0;
 		text-align: left;
 		color: var(--bone);
@@ -301,6 +307,13 @@
 		font: var(--t-small);
 		color: var(--dust-on-slab);
 	}
+	.rp-common {
+		margin: var(--s-2) 0 0;
+	}
+	.rp-diff {
+		margin: 0;
+		text-align: center;
+	}
 	.rp-value {
 		font: 800 24px/1.1 var(--f-num);
 		font-variant-numeric: tabular-nums;
@@ -320,7 +333,7 @@
 		flex-direction: column;
 		align-items: stretch;
 		gap: var(--s-1);
-		margin-top: var(--s-4);
+		margin-top: var(--s-3);
 	}
 	.rp-actions > :global(.ta-root) {
 		align-self: center;
