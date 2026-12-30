@@ -11,7 +11,8 @@
 		text?: string;
 		/** Microphone level 0..1 driving the pulse. */
 		level?: number;
-		size?: 'sm' | 'lg';
+		/** xs: ring and glyph only, the accessible name carries the state (session header). */
+		size?: 'xs' | 'sm' | 'lg';
 		/** One line under the state, e.g. "Maintiens l'écran pour valider" (lg only). */
 		hint?: string;
 	} = $props();
@@ -50,22 +51,27 @@
 	<span class="ring" class:active class:off={state === 'off'} style:--lvl={lvl}>
 		<svg viewBox="0 0 24 24" aria-hidden="true">
 			<path d="M12 3v11M8 7v4a4 4 0 0 0 8 0V7a4 4 0 0 0-8 0M5 11a7 7 0 0 0 14 0M12 18v3" />
-			{#if state === 'unavailable'}<path class="bar" d="M3 3l18 18" />{/if}
+			{#if state === 'unavailable' || (size === 'xs' && state === 'off')}<path
+					class="bar"
+					d="M3 3l18 18"
+				/>{/if}
 		</svg>
 	</span>
-	<span class="txt">
-		<span class="state-label" class:coach={active}>{size === 'sm' ? short : title}</span>
-		{#if size === 'lg'}
-			{#if state === 'keyword' && text}
-				<span class="kw">{text}</span>
-			{:else if state === 'heard' && text}
-				<span class="heard">{heardHead}<b>{heardTail}</b></span>
-			{:else if state === 'unavailable' && text}
-				<span class="heard unavail">{text}</span>
+	{#if size !== 'xs'}
+		<span class="txt">
+			<span class="state-label" class:coach={active}>{size === 'sm' ? short : title}</span>
+			{#if size === 'lg'}
+				{#if state === 'keyword' && text}
+					<span class="kw">{text}</span>
+				{:else if state === 'heard' && text}
+					<span class="heard">{heardHead}<b>{heardTail}</b></span>
+				{:else if state === 'unavailable' && text}
+					<span class="heard unavail">{text}</span>
+				{/if}
+				{#if hint}<span class="hint">{hint}</span>{/if}
 			{/if}
-			{#if hint}<span class="hint">{hint}</span>{/if}
-		{/if}
-	</span>
+		</span>
+	{/if}
 </div>
 
 <style>
@@ -167,5 +173,18 @@
 	}
 	.sm svg {
 		display: none;
+	}
+	.xs .ring {
+		width: 28px;
+		height: 28px;
+		border-width: 2px;
+		box-shadow: none;
+	}
+	.xs .ring.active {
+		box-shadow: 0 0 0 3px var(--coach-halo-1);
+	}
+	.xs svg {
+		width: 16px;
+		height: 16px;
 	}
 </style>

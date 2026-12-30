@@ -48,3 +48,4 @@ export { scrollFade, fadeSides, fadeMask } from './scrollFade';
 export type { FadeOptions, FadeSides } from './scrollFade';
 export { default as FitTitle } from './FitTitle.svelte';
 export { fitSizes, pickFitSize } from './fit-title';
+export { default as SessionState, type SessionStateName } from './SessionState.svelte';

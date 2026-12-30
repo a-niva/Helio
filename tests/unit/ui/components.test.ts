@@ -61,7 +61,7 @@ describe('SessionHeader', () => {
 		expect(mic.textContent?.trim()).toBe('');
 		await rerender({ elapsed: 0, done: 0, total: 3, voice: 'off', voiceAlert: true });
 		expect(mic.hidden).toBe(false);
-		expect(mic.textContent).toContain('COUPÉ');
+		expect(mic.querySelector('[role="status"]')?.getAttribute('aria-label')).toBe('Micro coupé');
 	});
 
 	it('has a posed variant', () => {

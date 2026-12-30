@@ -414,6 +414,9 @@
 				<MicIndicator state="listening" size="sm" />
 				<MicIndicator state="off" size="sm" />
 				<MicIndicator state="unavailable" size="sm" />
+				<MicIndicator state="listening" size="xs" />
+				<MicIndicator state="off" size="xs" />
+				<MicIndicator state="unavailable" size="xs" />
 			</div>
 		</div>
 	</section>
@@ -431,6 +434,15 @@
 				{paused}
 			/>
 			<SessionHeader elapsed={1891} done={0} total={4} voice="off" voiceAlert posed />
+			<SessionHeader
+				elapsed={600}
+				done={9}
+				total={12}
+				current={10}
+				state="hold"
+				voice="listening"
+				voiceShown
+			/>
 			<SessionRail groups={[['done', 'current', 'todo', 'skipped']]} />
 		</div>
 	</section>

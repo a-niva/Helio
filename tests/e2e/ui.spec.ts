@@ -222,7 +222,7 @@ test.describe('/dev/ui', () => {
 			await expect(s.getByTestId('session-progress-label').nth(1)).toHaveText('Exo\u00a03/5');
 			await expect(headers.nth(1).getByTestId('voice-state')).toBeHidden();
 			await expect(headers.nth(3).getByTestId('voice-state')).toBeVisible();
-			await expect(headers.nth(3).getByTestId('voice-state')).toContainText('COUPÉ');
+			await expect(headers.nth(3).getByRole('status')).toHaveAccessibleName('Micro coupé');
 			for (let i = 0; i < 4; i++) {
 				expect((await headers.nth(i).boundingBox())!.height).toBe(56);
 				expect((await headers.nth(i).getByTestId('pause').boundingBox())!.width).toBe(56);
