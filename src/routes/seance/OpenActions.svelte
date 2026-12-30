@@ -4,6 +4,7 @@
 	import { getSessionController } from '$lib/session';
 	import { Button, Sheet, STR } from '$lib/ui';
 	import ExercisePicker from './ExercisePicker.svelte';
+	import { getHandsFree } from './posee/live.svelte';
 
 	/** `quiet`: during a rest, the dock keeps one outlined action. */
 	let { quiet = false }: { quiet?: boolean } = $props();
@@ -11,6 +12,9 @@
 	const ctrl = getSessionController();
 	const variant = $derived(quiet ? 'text' : 'ghost');
 	let open = $state(false);
+	$effect(() => {
+		if (open) return getHandsFree().mute();
+	});
 
 	function pick(row: PickRow) {
 		open = false;

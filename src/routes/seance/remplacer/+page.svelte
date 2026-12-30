@@ -15,6 +15,7 @@
 	import { getSessionController } from '$lib/session';
 	import { Button, Chip, Icon, ListRow, Sheet, STR, TextAction, Zone, fmt } from '$lib/ui';
 	import ExercisePicker from '../ExercisePicker.svelte';
+	import { getHandsFree } from '../posee/live.svelte';
 
 	const ctrl = getSessionController();
 
@@ -27,6 +28,9 @@
 	} as const;
 
 	let open = $state(true);
+	$effect(() => {
+		if (open) return getHandsFree().mute();
+	});
 	let reason = $state<SwapReason | null>(null);
 	let zones = $state<BodyZone[]>([]);
 	let busy = $state(false);

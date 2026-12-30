@@ -3,8 +3,12 @@
 	import { exerciseById } from '$lib/catalog';
 	import { exerciseName, getSessionController } from '$lib/session';
 	import LoadStepper from './LoadStepper.svelte';
+	import { getHandsFree } from './posee/live.svelte';
 
 	const ctrl = getSessionController();
+	$effect(() => {
+		if (ctrl.correctionOpen) return getHandsFree().mute();
+	});
 
 	const last = $derived(ctrl.lastSet);
 	const exercise = $derived(last ? exerciseById(last.exerciseId) : undefined);

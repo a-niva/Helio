@@ -67,7 +67,12 @@
 		<Icon name={paused ? 'play' : 'pause'} />
 	</button>
 	{#if state}<SessionState {state} />{/if}
-	<SessionProgress {done} {total} {current} {open} />
+	{#if open && total === 0}
+		<!-- free session, nothing picked yet: no progress to show -->
+		<span class="shead-gap"></span>
+	{:else}
+		<SessionProgress {done} {total} {current} {open} />
+	{/if}
 	<span class="shead-mic" data-testid="voice-state" data-state={voice} hidden={!mic}>
 		{#if mic}<MicIndicator state={voice} text={voiceText} size="xs" />{/if}
 	</span>
@@ -103,6 +108,9 @@
 	.shead-pause:focus-visible {
 		outline: 3px solid var(--coach);
 		outline-offset: 2px;
+	}
+	.shead-gap {
+		flex: 1;
 	}
 	.shead-mic {
 		flex: none;

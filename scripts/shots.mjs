@@ -261,7 +261,7 @@ await inSession(async ({ t, shot, start }) => {
 await inSession(async ({ t, shot, start }) => {
 	await shot('serie-pourquoi', async () => {
 		await start();
-		await t('coach-why').click();
+		await t('coach-badge').or(t('coach-why')).click();
 	});
 });
 await inSession(async ({ t, shot, start, done }) => {

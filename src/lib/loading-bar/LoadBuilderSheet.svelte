@@ -11,16 +11,17 @@
 	let {
 		load,
 		equipment,
+		open = $bindable(false),
 		onload,
 		onequipment
 	}: {
 		load: Load;
 		equipment: Equipment;
+		/** The sheet is showing. */
+		open?: boolean;
 		onload: (load: Load) => void;
 		onequipment: (equipment: Equipment) => void;
 	} = $props();
-
-	let open = $state(false);
 
 	const mode = $derived(
 		load.kind === 'barbell' ? 'barbell' : load.kind === 'implement' ? 'dumbbell' : null

@@ -28,6 +28,9 @@
 	// Free session, rest after the last exercise: nothing is chosen yet (S23 variant)
 	const freePending = $derived(!cur && !!ctrl.session?.free);
 	let pickOpen = $state(false);
+	$effect(() => {
+		if (pickOpen) return hf.mute();
+	});
 
 	function pickNext(row: PickRow) {
 		pickOpen = false;

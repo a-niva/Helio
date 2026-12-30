@@ -26,6 +26,11 @@
 	let loadingOpen = $state(false);
 	let moreOpen = $state(false);
 	let whyOpen = $state(false);
+	let barOpen = $state(false);
+	// numbers said over a sheet are not reps
+	$effect(() => {
+		if (loadingOpen || moreOpen || whyOpen || barOpen) return hf.mute();
+	});
 
 	const cur = $derived(ctrl.current);
 	// The coach's suggestion behind the planned values (its « avant » feeds the pill, vision §5.4).
@@ -203,6 +208,7 @@
 					<LoadBuilderSheet
 						load={draft.load}
 						{equipment}
+						bind:open={barOpen}
 						onload={(load) => ctrl.setDraft({ load })}
 						onequipment={(e) => void ctrl.saveEquipment(e)}
 					/>
