@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { feasibleExercises } from '$lib/catalog';
 import {
 	BAND_CHOICES,
+	BAR_PLATE_CHOICES,
+	DEFAULT_PLATES,
 	draftToEquipment,
 	dumbbellLoads,
 	emptyDraft,
@@ -120,5 +122,56 @@ describe('plate-loaded dumbbells', () => {
 		]);
 		expect(dumbbellLoads(d)).toEqual([2, 4.5, 7, 9.5, 12, 14.5]);
 		expect(equipmentSummary(eq)).toBe('Haltères à disques (poignée 2\u00a0kg)');
+	});
+});
+
+describe('barbell', () => {
+	it('keeps the entered bar weight and plate counts through a round trip', () => {
+		const eq = {
+			items: [
+				{
+					kind: 'barbell' as const,
+					barKg: 7.5,
+					plates: [
+						{ kg: 20, count: 4 },
+						{ kg: 2, count: 2 }
+					]
+				}
+			]
+		};
+		const d = equipmentToDraft(eq);
+		expect(d.bar).toEqual({ kg: 7.5, plates: eq.items[0].plates });
+		expect(draftToEquipment(d)).toEqual(eq);
+	});
+
+	it('defaults to a 20 kg bar and offers 2 kg plates', () => {
+		const d = emptyDraft();
+		d.barbell = true;
+		expect(draftToEquipment(d).items).toEqual([
+			{ kind: 'barbell', barKg: 20, plates: DEFAULT_PLATES }
+		]);
+		expect(BAR_PLATE_CHOICES).toContain(2);
+		expect(DEFAULT_PLATES.map((p) => p.kg)).toEqual([10, 5, 2.5, 1.25]);
+	});
+
+	it('drops empty plate rows and sorts heaviest first', () => {
+		const d = emptyDraft();
+		d.barbell = true;
+		d.bar = {
+			kg: 15,
+			plates: [
+				{ kg: 2, count: 2 },
+				{ kg: 5, count: 0 },
+				{ kg: 20, count: 2 }
+			]
+		};
+		expect(draftToEquipment(d).items[0]).toEqual({
+			kind: 'barbell',
+			barKg: 15,
+			plates: [
+				{ kg: 20, count: 2 },
+				{ kg: 2, count: 2 }
+			]
+		});
 	});
 });

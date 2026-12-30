@@ -5,6 +5,7 @@
 	import {
 		BAND_CHOICES,
 		BAND_TOKEN,
+		BAR_PLATE_CHOICES,
 		DUMBBELL_PLATE_CHOICES,
 		HANDLE_KG,
 		FIXED_DUMBBELL_CHOICES,
@@ -38,6 +39,18 @@
 	const freeSizes = $derived(
 		DUMBBELL_PLATE_CHOICES.filter((s) => !d.plates.some((p) => p.kg === s))
 	);
+
+	const freeBarSizes = $derived(
+		BAR_PLATE_CHOICES.filter((s) => !draft.bar.plates.some((p) => p.kg === s))
+	);
+	const BAR_WEIGHTS = [7, 10, 15, 20];
+
+	function removeBarPlate(size: number) {
+		draft.bar.plates = draft.bar.plates.filter((p) => p.kg !== size);
+	}
+	function addBarPlate(size: number) {
+		draft.bar.plates = [...draft.bar.plates, { kg: size, count: 2 }].sort((a, b) => b.kg - a.kg);
+	}
 
 	function setPlateCount(i: number, count: number) {
 		draft.dumbbells.plates[i].count = count;
@@ -225,6 +238,69 @@
 	{/if}
 {/snippet}
 
+{#snippet barbellBody()}
+	<div class="mrow">
+		<span class="t-data dust">Barre nue</span>
+		<MiniStepper
+			label="Poids de la barre nue"
+			value={draft.bar.kg}
+			min={0}
+			max={40}
+			step={0.5}
+			unit="kg"
+			{haptics}
+			onchange={(v) => (draft.bar.kg = v)}
+		/>
+	</div>
+	<div class="pills" role="group" aria-label="Poids de barre courants">
+		{#each BAR_WEIGHTS as w (w)}
+			<Chip
+				text
+				selected={draft.bar.kg === w}
+				testid={`bar-quick-${w}`}
+				onclick={() => (draft.bar.kg = w)}
+			>
+				{kg(w)}
+			</Chip>
+		{/each}
+	</div>
+	<div class="t-label">Disques de la barre</div>
+	<div class="plates" data-testid="bar-plate-rows">
+		{#each draft.bar.plates as p, i (p.kg)}
+			<div class="mrow" data-testid={`bar-plate-${p.kg}`}>
+				<span class="t-data dust plate-size"><Icon name="weight" size={16} />{kg(p.kg)}</span>
+				<MiniStepper
+					label={`Disques de barre de ${kg(p.kg)}`}
+					value={p.count}
+					min={0}
+					max={40}
+					step={2}
+					{haptics}
+					onchange={(v) => (draft.bar.plates[i].count = v)}
+				/>
+				<button
+					type="button"
+					class="rm"
+					aria-label={`Retirer les disques de barre de ${kg(p.kg)}`}
+					data-testid={`bar-plate-remove-${p.kg}`}
+					onclick={() => removeBarPlate(p.kg)}
+				>
+					<Icon name="close" size={18} />
+				</button>
+			</div>
+		{/each}
+	</div>
+	<p class="hint">Nombre total de disques, les deux côtés ensemble.</p>
+	{#if freeBarSizes.length > 0}
+		<div class="t-label">Ajouter une taille</div>
+		<div class="pills" data-testid="bar-plate-add">
+			{#each freeBarSizes as s (s)}
+				<Chip text testid={`bar-plate-add-${s}`} onclick={() => addBarPlate(s)}>+ {kg(s)}</Chip>
+			{/each}
+		</div>
+	{/if}
+{/snippet}
+
 {#snippet benchBody()}
 	<!-- Sub-option of Banc: only rendered while Banc is on, indented. -->
 	<div class:indent={variant === 'rows'}>
@@ -320,8 +396,9 @@
 		'Barre et disques',
 		draft.barbell,
 		() => (draft.barbell = !draft.barbell),
-		false,
-		'barbell'
+		draft.barbell,
+		'barbell',
+		barbellBody
 	)}
 	{#if showVest}
 		{@render section(

@@ -1,0 +1,457 @@
+<!--
+  One end of a plate-loaded bar (or dumbbell handle), with the plate palette and the bare bar
+  setting. Displays and reports loads only; nothing is written to the journal here.
+-->
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import type { Equipment } from '$lib/domain';
+	import { fmtKg, formatNumber } from '$lib/ui/format';
+	import { durationToken, prefersReducedMotion } from '$lib/ui/motion';
+	import {
+		BAR_MAX_KG,
+		BAR_SHORTCUTS,
+		BAR_STEP_KG,
+		PLATE_SIZES,
+		addPlate,
+		decompose,
+		layoutPlates,
+		loadingContext,
+		plateToken,
+		remaining,
+		sideKg,
+		totalFromSide,
+		type LoaderMode
+	} from './loading';
+
+	let {
+		equipment,
+		mode,
+		totalKg,
+		onchange,
+		onbarchange,
+		pair = true
+	}: {
+		equipment: Equipment;
+		mode: LoaderMode;
+		totalKg: number;
+		onchange: (totalKg: number) => void;
+		onbarchange?: (barKg: number) => void;
+		/** Dumbbells: both hands loaded alike, so the plates are shared between them. */
+		pair?: boolean;
+	} = $props();
+
+	const context = $derived(loadingContext(equipment, mode, pair));
+	const stock = $derived(context?.stock ?? []);
+	/** Overridden locally so the bar answers before the equipment is saved. */
+	let baseKg = $derived(context?.baseKg ?? 0);
+
+	interface Placed {
+		id: number;
+		kg: number;
+	}
+	let nextId = 0;
+	let placed = $state.raw<Placed[]>([]);
+
+	/** Keeps the ids of plates already drawn, so only the new ones slide in. */
+	function place(side: number[]) {
+		const pool = [...placed];
+		placed = side.map((kg) => {
+			const i = pool.findIndex((p) => p.kg === kg);
+			return i < 0 ? { id: nextId++, kg } : pool.splice(i, 1)[0];
+		});
+	}
+
+	function sync() {
+		const side = placed.map((p) => p.kg);
+		if (totalFromSide(baseKg, side) !== totalKg) place(decompose(totalKg, baseKg, stock).side);
+	}
+
+	untrack(sync);
+	$effect.pre(() => {
+		void totalKg;
+		void context;
+		untrack(sync);
+	});
+
+	const side = $derived(placed.map((p) => p.kg));
+	const total = $derived(totalFromSide(baseKg, side));
+	const unreachable = $derived(
+		context !== null && total !== totalKg && !decompose(totalKg, baseKg, stock).exact
+	);
+	const sizes = $derived(
+		[...new Set([...PLATE_SIZES, ...stock.map((p) => p.kg)])].sort((a, b) => b - a)
+	);
+
+	// Drawing frame, in SVG units.
+	const W = 328;
+	const H = 188;
+	const MID = H / 2;
+	const STOP_X = 46;
+	const SLEEVE_X = STOP_X + 14;
+	const SLEEVE_END = W - 6;
+	const layout = $derived(layoutPlates(side, SLEEVE_END - SLEEVE_X - 4));
+
+	function put(next: number[]) {
+		place(next);
+		onchange(totalFromSide(baseKg, next));
+	}
+
+	function take(id: number) {
+		put(placed.filter((p) => p.id !== id).map((p) => p.kg));
+	}
+
+	function setBar(kg: number) {
+		const next = Math.min(BAR_MAX_KG, Math.max(0, kg));
+		if (next === baseKg) return;
+		baseKg = next;
+		onbarchange?.(next);
+		onchange(totalFromSide(next, side));
+	}
+
+	function onKey(e: KeyboardEvent, id: number) {
+		if (e.key !== 'Enter' && e.key !== ' ') return;
+		e.preventDefault();
+		take(id);
+	}
+
+	/** New plates slide along the sleeve; a plain fade under reduced motion. */
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Svelte transition signature
+	function slide(_node: Element) {
+		const reduced = prefersReducedMotion();
+		return {
+			duration: durationToken(reduced ? '--d-2' : '--d-4', reduced ? 120 : 320),
+			easing: (t: number) => 1 - Math.pow(1 - t, 3),
+			css: (t: number, u: number) =>
+				reduced
+					? `opacity:${t}`
+					: `opacity:${Math.min(1, t * 2)};transform:translateX(${u * 140}px)`
+		};
+	}
+
+	const paint = (kg: number) => `var(${plateToken(kg)})`;
+	const ink = (kg: number) => `var(${plateToken(kg)}-ink)`;
+</script>
+
+<div class="loader" data-testid="bar-loader">
+	{#if !context}
+		<p class="empty">
+			{mode === 'barbell'
+				? 'Ajoute « Barre et disques » dans Mon matériel pour monter ta barre.'
+				: 'Ajoute des haltères à disques dans Mon matériel pour monter ta poignée.'}
+		</p>
+	{:else}
+		<div class="head" aria-live="polite">
+			<span class="label">{mode === 'barbell' ? 'Barre complète' : 'Haltère complet'}</span>
+			<span class="total" data-testid="loader-total">{fmtKg(total)}</span>
+			<span class="detail" data-testid="loader-side">
+				{side.length > 0
+					? `${fmtKg(sideKg(side))} de disques par côté`
+					: mode === 'barbell'
+						? 'Barre nue'
+						: 'Poignée nue'}
+				{#if mode === 'dumbbell'}· poignée {fmtKg(baseKg)}{/if}
+			</span>
+			{#if unreachable}
+				<span class="warn" role="status">
+					{fmtKg(totalKg)} n’est pas montable avec tes disques.
+				</span>
+			{/if}
+		</div>
+
+		<svg viewBox="0 0 {W} {H}" role="group" aria-label="Disques d’un côté">
+			<g aria-hidden="true">
+				{#if mode === 'barbell'}
+					<rect class="shaft" x="0" y={MID - 5} width={STOP_X} height="10" />
+				{:else}
+					<rect class="shaft" x="0" y={MID - 13} width={STOP_X} height="26" rx="4" />
+					{#each [8, 14, 20, 26, 32, 38] as x (x)}
+						<line class="knurl" x1={x} y1={MID - 11} x2={x - 4} y2={MID + 11} />
+					{/each}
+				{/if}
+				<rect class="sleeve" x={SLEEVE_X} y={MID - 9} width={SLEEVE_END - SLEEVE_X} height="18" />
+				<rect class="stop" x={STOP_X} y={MID - 24} width="12" height="48" rx="3" />
+			</g>
+			{#each placed as p, i (p.id)}
+				{@const shape = layout[i]}
+				<g class="seat" style:transform="translateX({SLEEVE_X + shape.x}px)">
+					<g
+						class="plate"
+						role="button"
+						tabindex="0"
+						aria-label="Retirer un disque de {fmtKg(p.kg)}"
+						data-testid="plate-on-{p.kg}"
+						transition:slide
+						onclick={() => take(p.id)}
+						onkeydown={(e) => onKey(e, p.id)}
+					>
+						<rect class="hit" x="0" y="0" width={shape.width} height={H} />
+						<rect
+							class="disc"
+							x="0"
+							y={MID - shape.height / 2}
+							width={shape.width}
+							height={shape.height}
+							rx="5"
+							style:fill={paint(p.kg)}
+						/>
+						<text
+							transform="translate({shape.width / 2} {MID}) rotate(-90)"
+							style:fill={ink(p.kg)}
+							style:font-size="{Math.min(15, Math.max(9, shape.width * 0.7))}px"
+						>
+							{formatNumber(p.kg)}
+						</text>
+					</g>
+				</g>
+			{/each}
+		</svg>
+
+		<button
+			type="button"
+			class="undo press-c"
+			disabled={side.length === 0}
+			onclick={() => take(placed[placed.length - 1].id)}
+		>
+			Retirer le dernier disque
+		</button>
+
+		<div class="palette" role="group" aria-label="Ajouter un disque de chaque côté">
+			{#each sizes as kg (kg)}
+				{@const owned = stock.some((p) => p.kg === kg && p.count > 0)}
+				{@const left = remaining(stock, side, kg)}
+				<button
+					type="button"
+					class="chip press-c"
+					data-testid="palette-{kg}"
+					disabled={left <= 0}
+					aria-label="Ajouter un disque de {fmtKg(kg)} par côté{!owned
+						? ' (pas dans ton matériel)'
+						: left <= 0
+							? ' (tous posés)'
+							: ''}"
+					onclick={() => put(addPlate(side, kg, stock))}
+				>
+					<span class="coin" style:background={paint(kg)} style:color={ink(kg)}>
+						{formatNumber(kg)}
+					</span>
+					<small>{owned ? `reste ${Math.max(0, left)}` : 'aucun'}</small>
+				</button>
+			{/each}
+		</div>
+
+		{#if mode === 'barbell'}
+			<div class="bar" data-testid="bar-setting">
+				<div class="row">
+					<span class="label">Barre nue</span>
+					<button
+						type="button"
+						class="sq press-c"
+						aria-label="Barre plus légère de 0,5 kg"
+						disabled={baseKg <= 0}
+						onclick={() => setBar(baseKg - BAR_STEP_KG)}
+					>
+						−
+					</button>
+					<output data-testid="bar-kg">{fmtKg(baseKg)}</output>
+					<button
+						type="button"
+						class="sq press-c"
+						aria-label="Barre plus lourde de 0,5 kg"
+						disabled={baseKg >= BAR_MAX_KG}
+						onclick={() => setBar(baseKg + BAR_STEP_KG)}
+					>
+						+
+					</button>
+				</div>
+				<div class="shortcuts">
+					{#each BAR_SHORTCUTS as kg (kg)}
+						<button
+							type="button"
+							class="short press-c"
+							aria-label="Barre de {fmtKg(kg)}"
+							aria-pressed={baseKg === kg}
+							data-testid="bar-shortcut-{kg}"
+							onclick={() => setBar(kg)}
+						>
+							{kg}
+						</button>
+					{/each}
+				</div>
+			</div>
+		{/if}
+	{/if}
+</div>
+
+<style>
+	.loader {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		width: 100%;
+		max-width: 420px;
+		min-width: 0;
+		margin: 0 auto;
+	}
+	.empty {
+		font: var(--t-small);
+		color: var(--dust);
+	}
+	.head {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+	}
+	.label {
+		font: var(--t-label);
+		letter-spacing: var(--t-label-tracking);
+		text-transform: uppercase;
+		color: var(--dust);
+	}
+	.total {
+		font: var(--t-value);
+		font-variant-numeric: tabular-nums;
+	}
+	.detail,
+	.warn {
+		font: var(--t-small);
+		color: var(--dust);
+	}
+	.warn {
+		color: var(--caution);
+	}
+	svg {
+		display: block;
+		width: 100%;
+		height: auto;
+		overflow: hidden;
+	}
+	.shaft {
+		fill: var(--mute);
+	}
+	.knurl {
+		stroke: var(--floor);
+		stroke-width: 1.5;
+	}
+	.sleeve {
+		fill: var(--dust);
+	}
+	.stop {
+		fill: var(--bone);
+	}
+	.seat {
+		transition: transform var(--d-3) var(--e-out);
+	}
+	.plate {
+		cursor: pointer;
+		outline: none;
+	}
+	.hit {
+		fill: transparent;
+	}
+	.disc {
+		stroke: var(--line);
+		stroke-width: 1;
+	}
+	.plate:focus-visible .disc {
+		stroke: var(--coach);
+		stroke-width: 3;
+	}
+	text {
+		font-family: var(--f-num);
+		font-weight: 800;
+		text-anchor: middle;
+		dominant-baseline: central;
+		pointer-events: none;
+	}
+	button:focus-visible {
+		outline: 3px solid var(--coach);
+		outline-offset: 2px;
+	}
+	button:disabled {
+		opacity: 0.3;
+		cursor: not-allowed;
+	}
+	.undo {
+		align-self: center;
+		min-height: var(--hit-min);
+		padding: 0 var(--s-4);
+		font: 600 15px var(--f-txt);
+		color: var(--dust);
+	}
+	.palette {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-2);
+	}
+	.chip {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: var(--hit-session);
+		padding: var(--s-2) 0;
+		border: var(--b-2) solid var(--line);
+		border-radius: var(--r-2);
+	}
+	.coin {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		font: 800 20px var(--f-num);
+	}
+	small {
+		font: var(--t-label);
+		color: var(--dust);
+	}
+	.bar {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+	}
+	.row {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.row .label {
+		flex: 1;
+	}
+	.sq {
+		width: var(--hit-session);
+		height: var(--hit-session);
+		flex: none;
+		background: var(--slab-2);
+		border-radius: var(--r-2);
+		font: 700 28px/1 var(--f-txt);
+	}
+	output {
+		min-width: 88px;
+		text-align: center;
+		font: var(--t-h2);
+		font-variant-numeric: tabular-nums;
+	}
+	.shortcuts {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-2);
+	}
+	.short {
+		min-height: var(--hit-min);
+		border: var(--b-2) solid var(--line);
+		border-radius: var(--r-2);
+		font: 800 20px var(--f-num);
+	}
+	.short[aria-pressed='true'] {
+		background: var(--selected);
+		border-color: var(--selected);
+		color: var(--floor);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.seat {
+			transition: none;
+		}
+	}
+</style>

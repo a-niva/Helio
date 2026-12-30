@@ -47,6 +47,24 @@
 	--m-7: #c98fa0; /* glutes */
 	--m-8: #8fb8b8; /* calves */
 
+	/* Loading-bar plates: one hue per weight (same in both themes); -ink is the value on the disc */
+	--plate-20: #2f62c4;
+	--plate-20-ink: #ffffff;
+	--plate-15: #e3b72f;
+	--plate-15-ink: #11110f;
+	--plate-10: #2e7d4a;
+	--plate-10-ink: #ffffff;
+	--plate-5: #e9e5da;
+	--plate-5-ink: #11110f;
+	--plate-2-5: #b8392c;
+	--plate-2-5-ink: #ffffff;
+	--plate-2: #7b4fa8;
+	--plate-2-ink: #ffffff;
+	--plate-1-25: #7fc4cf;
+	--plate-1-25-ink: #11110f;
+	--plate-other: #9d988e;
+	--plate-other-ink: #11110f;
+
 	--scrim: rgb(0 0 0 / 0.74);
 	--edge: rgb(0 0 0 / 0.22); /* bottom edge of pressable surfaces */
 	--shadow-ink: rgb(0 0 0 / 0.4);

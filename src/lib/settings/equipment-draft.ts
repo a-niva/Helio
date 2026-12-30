@@ -28,6 +28,8 @@ export interface EquipmentDraft {
 	bands: BandLevel[];
 	kettlebell: { on: boolean; weightsKg: number[] };
 	barbell: boolean;
+	/** Bare bar and plates owned (total, both sides together); kept while `barbell` is off. */
+	bar: { kg: number; plates: PlateStock[] };
 	vest: boolean;
 }
 
@@ -55,6 +57,8 @@ export const DEFAULT_PLATES = [
 	{ kg: 1.25, count: 2 }
 ];
 export const BAR_KG = 20;
+/** Plate sizes offered for the bar in the editor. */
+export const BAR_PLATE_CHOICES: readonly number[] = [20, 15, 10, 5, 2.5, 2, 1.25];
 export const HANDLE_KG = 2;
 /** Common plate sizes for dumbbell handles, offered in the editor. */
 export const DUMBBELL_PLATE_CHOICES: readonly number[] = [0.5, 1, 1.25, 2, 2.5, 5];
@@ -82,12 +86,18 @@ export function emptyDraft(): EquipmentDraft {
 		bands: [],
 		kettlebell: { on: false, weightsKg: [8, 12, 16] },
 		barbell: false,
+		bar: { kg: BAR_KG, plates: DEFAULT_PLATES.map((p) => ({ ...p })) },
 		vest: false
 	};
 }
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 const sortUnique = (a: number[]) => [...new Set(a.map(round))].sort((x, y) => x - y);
+const ownedPlates = (plates: PlateStock[]): PlateStock[] =>
+	plates
+		.filter((p) => p.kg > 0 && p.count > 0)
+		.map((p) => ({ kg: round(p.kg), count: Math.floor(p.count) }))
+		.sort((a, b) => b.kg - a.kg);
 
 export function draftToEquipment(d: EquipmentDraft): Equipment {
 	const items: EquipmentItem[] = [];
@@ -102,10 +112,7 @@ export function draftToEquipment(d: EquipmentDraft): Equipment {
 				count: 2
 			});
 		} else if (d.dumbbells.mode === 'plates') {
-			const plates = d.dumbbells.plates
-				.filter((p) => p.kg > 0 && p.count > 0)
-				.map((p) => ({ kg: round(p.kg), count: Math.floor(p.count) }))
-				.sort((a, b) => b.kg - a.kg);
+			const plates = ownedPlates(d.dumbbells.plates);
 			const handle = Math.max(0, d.dumbbells.handleKg);
 			const all = plates.reduce((s, p) => s + p.kg * 2 * Math.floor(p.count / 2), 0);
 			items.push({
@@ -130,7 +137,12 @@ export function draftToEquipment(d: EquipmentDraft): Equipment {
 		items.push({ kind: 'bands', levels: [...d.bands].sort((a, b) => a.approxKg - b.approxKg) });
 	if (d.kettlebell.on && d.kettlebell.weightsKg.length > 0)
 		items.push({ kind: 'kettlebell', weightsKg: sortUnique(d.kettlebell.weightsKg) });
-	if (d.barbell) items.push({ kind: 'barbell', barKg: BAR_KG, plates: DEFAULT_PLATES });
+	if (d.barbell)
+		items.push({
+			kind: 'barbell',
+			barKg: round(Math.max(0, d.bar.kg)),
+			plates: ownedPlates(d.bar.plates)
+		});
 	if (d.vest) items.push({ kind: 'added_weight', weightsKg: VEST_KG });
 	return { items };
 }
@@ -169,6 +181,7 @@ export function equipmentToDraft(eq: Equipment | null): EquipmentDraft {
 				break;
 			case 'barbell':
 				d.barbell = true;
+				d.bar = { kg: it.barKg, plates: it.plates.map((p) => ({ ...p })) };
 				break;
 			case 'added_weight':
 				d.vest = true;
