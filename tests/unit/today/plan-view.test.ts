@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { HelioEvent, Profile } from '$lib/domain';
+import type { Profile } from '$lib/domain';
 import { journal } from '../helpers/journal';
 import { acceptFrequencyEvents, cycleView, frequencyProposal } from '$lib/today';
 
