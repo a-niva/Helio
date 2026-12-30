@@ -128,8 +128,10 @@
 				<div class="bl-meta" data-testid="bilan-meta">
 					<Icon name="clock" size={16} />
 					<span>
-						Durée {summary.durationMin}&nbsp;min{#if view.variant === 'record'}
-							· {summary.sets}&nbsp;{summary.sets > 1 ? 'séries' : 'série'}{/if}
+						Durée {summary.durationMin}&nbsp;min{#if view.variant === 'record'}&#32;· {summary.sets}&nbsp;{summary.sets >
+							1
+								? 'séries'
+								: 'série'}{/if}
 					</span>
 				</div>
 			</div>
