@@ -12,6 +12,7 @@ import { getSessionController } from '$lib/session';
 import { formatPlanned } from '$lib/session/format';
 import { BackgroundNotifier, type BackgroundSnapshot } from '$lib/notify/background';
 import { sessionNotifyOn } from '$lib/notify/settings';
+import { setupHold } from '$lib/session/posture-hold';
 import { loadKg, spokenNextSet } from '$lib/session/spoken';
 import {
 	audioPrefs,
@@ -94,7 +95,7 @@ export class HandsFree {
 	recovered = $state(false);
 	hintSeen = $state(false);
 
-	posture = $derived<Posture>(this.forced ?? this.sensor);
+	posture = $derived<Posture>(this.forced ?? (this.#settingUp() ? 'hand' : this.sensor));
 
 	#ctrl = getSessionController();
 	#capable = false;
@@ -184,6 +185,18 @@ export class HandsFree {
 	/** Voice is off for a reason the user can fix at the door of the session. */
 	get offline(): boolean {
 		return this.voice !== null && this.voice.reason === 'offline';
+	}
+
+	#settingUp(): boolean {
+		const ctrl = this.#ctrl;
+		return setupHold({
+			phase: ctrl.phase,
+			blockId: ctrl.current?.block.blockId ?? null,
+			exerciseId: ctrl.current?.block.exerciseId ?? null,
+			doneExerciseIds: ctrl.setsDone.map((s) => s.exerciseId),
+			count: this.bridgeState.count,
+			sideStarted: ctrl.leftDone !== null
+		});
 	}
 
 	// ----- lifecycle -----
@@ -379,8 +392,8 @@ export class HandsFree {
 		this.#unsubPosture = source.subscribe((p) => {
 			void this.#changePosture(() => {
 				this.sensor = p;
-				// the sensor has the last word
-				if (this.forced) this.forced = null;
+				// picking the phone up ends « Poser le téléphone »; putting it down confirms it
+				if (p === 'hand') this.forced = null;
 			});
 		});
 		source.start?.();
