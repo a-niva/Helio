@@ -36,11 +36,13 @@ describe('BarLoader', () => {
 		expect(total()).toBe('80 kg');
 	});
 
-	it('greys out exhausted and missing plates', () => {
+	it('greys out exhausted plates and hides the ones not owned', () => {
 		render(BarLoader, { equipment, mode: 'barbell', totalKg: 60, onchange: () => {} });
 		expect(palette('20').disabled).toBe(true);
-		expect(palette('15').disabled).toBe(true);
+		expect(palette('20').textContent).toContain('posé');
+		expect(screen.queryByTestId('palette-15')).toBeNull();
 		expect(palette('10').disabled).toBe(false);
+		expect(palette('10').textContent).toContain('reste 1');
 	});
 
 	it('removes a plate when it is touched', async () => {
