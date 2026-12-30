@@ -57,7 +57,7 @@ export function weeklyRecap(
 	const thisWeek = weekStart(now);
 	if (new Date(now).getDay() !== 1) return null;
 	const from = addWeeks(thisWeek, -1);
-	const sessions = sessionsPerWeek(sets).get(from) ?? 0;
+	const sessions = sessionsPerWeek(sets, events).get(from) ?? 0;
 	if (sessions === 0) return null;
 
 	const byId = new Map(sets.map((s) => [s.eventId, s]));

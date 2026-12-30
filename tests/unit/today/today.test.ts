@@ -140,6 +140,30 @@ describe('Aujourd’hui (S02)', () => {
 				MONDAY - 3_600_000
 			),
 			stamp(
+				{
+					type: 'SetLogged',
+					payload: {
+						sessionId: 's1',
+						blockId: plan.blocks[0].blockId,
+						exerciseId: plan.blocks[0].exerciseId,
+						setIndex: 0,
+						channel: 'tap',
+						voiceFilled: [],
+						result: {
+							mode: 'load_reps',
+							load: plan.blocks[0].sets[0].load,
+							reps: 10,
+							holdS: null,
+							rir: 2,
+							tempo: plan.blocks[0].sets[0].tempo,
+							side: 'both'
+						}
+					}
+				},
+				3,
+				MONDAY - 2_000_000
+			),
+			stamp(
 				{ type: 'SessionEnded', payload: { sessionId: 's1', feeling: 'ok' } },
 				2,
 				MONDAY - 1_800_000

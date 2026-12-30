@@ -8,6 +8,7 @@ import type {
 } from '../../domain';
 import { MUSCLES } from '../../domain';
 import type { PlanDetail } from '../../domain/ext-l5';
+import { countsAsSession, sessionTallies } from '../../db/views/tally';
 import { affinities, habits } from '../estimators/habits';
 import { usefulRest } from '../estimators/rest';
 import { type Env, isBodyweightEx, preferencePriors } from '../env';
@@ -77,8 +78,11 @@ export function weeklyVolume(env: Env): Week {
 	const prior = [...byWeek.keys()]
 		.filter((w) => w < thisWeek && !deloadWeeks.has(w))
 		.sort((a, b) => b - a);
-	const sessionsDone = [...env.j.sessions.values()].filter(
-		(s) => weekStartOf(s.startedAt) === thisWeek && s.startedAt <= env.now && !s.abandoned
+	const sessionsDone = sessionTallies(env.ctx.events).filter(
+		(t) =>
+			weekStartOf(t.startedAt) === thisWeek &&
+			t.startedAt <= env.now &&
+			(t.status === 'running' || countsAsSession(t))
 	).length;
 	return {
 		done: byWeek.get(thisWeek) ?? zero(),

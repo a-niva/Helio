@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { HelioEvent, Profile } from '$lib/domain';
+import { journal } from '../helpers/journal';
 import { acceptFrequencyEvents, cycleView, frequencyProposal } from '$lib/today';
 
 const DAY = 86_400_000;
 const NOW = new Date(2026, 11, 14, 18).getTime();
+/** A planned session of one set, ended `daysAgo` days before NOW. */
 const ended = (daysAgo: number, i: number) =>
-	({
-		id: `e${i}`,
-		at: NOW - daysAgo * DAY,
-		v: 1,
-		type: 'SessionEnded',
-		payload: { sessionId: `s${i}`, feeling: null }
-	}) as HelioEvent;
+	journal(NOW - daysAgo * DAY)
+		.planned(`s${i}`, 1)
+		.end(`s${i}`).events;
 
 describe('cycleView', () => {
 	it('marks done, current, upcoming weeks and a hatched deload week', () => {
@@ -31,7 +29,7 @@ describe('cycleView', () => {
 
 describe('frequencyProposal', () => {
 	it('proposes a lower frequency when practice is 2 a week for a goal of 3', () => {
-		const ev = [1, 4, 8, 11, 15, 18].map(ended);
+		const ev = [1, 4, 8, 11, 15, 18].flatMap(ended);
 		expect(frequencyProposal(ev, NOW, 3)).toEqual({ from: 3, to: 2, done: 6 });
 	});
 	it('proposes a higher frequency', () => {
@@ -39,11 +37,11 @@ describe('frequencyProposal', () => {
 		expect(frequencyProposal(ev, NOW, 3)?.to).toBe(4);
 	});
 	it('stays silent when practice matches, or when there is too little data', () => {
-		expect(frequencyProposal([1, 8, 15].map(ended), NOW, 1)).toBeNull();
-		expect(frequencyProposal([1, 8].map(ended), NOW, 3)).toBeNull();
+		expect(frequencyProposal([1, 8, 15].flatMap(ended), NOW, 1)).toBeNull();
+		expect(frequencyProposal([1, 8].flatMap(ended), NOW, 3)).toBeNull();
 	});
 	it('ignores sessions older than 3 weeks', () => {
-		expect(frequencyProposal([30, 33, 40, 44].map(ended), NOW, 3)).toBeNull();
+		expect(frequencyProposal([30, 33, 40, 44].flatMap(ended), NOW, 3)).toBeNull();
 	});
 });
 

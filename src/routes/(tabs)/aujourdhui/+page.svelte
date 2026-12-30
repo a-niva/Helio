@@ -161,9 +161,10 @@
 				<b
 					class:done={c.done}
 					class:today={c.today}
-					class:plan={c.planned && !c.done}
+					class:plan={c.planned && !c.done && !c.short}
+					class:short={c.short}
 					data-testid="week-day"
-					aria-label={`${c.letter}${c.done ? ', séance faite' : c.planned ? ', prévu' : ''}${c.today ? ', aujourd’hui' : ''}`}
+					aria-label={`${c.letter}${c.done ? ', séance faite' : c.short ? ', séance courte' : c.planned ? ', prévu' : ''}${c.today ? ', aujourd’hui' : ''}`}
 				>
 					{c.letter}
 				</b>
@@ -367,6 +368,20 @@
 	}
 	.week b.plan {
 		border-style: dashed;
+	}
+	/* A short session: a mark under the letter, never a half-filled (= "not enough") cell. */
+	.week b.short {
+		position: relative;
+		color: var(--bone);
+	}
+	.week b.short::before {
+		content: '';
+		position: absolute;
+		top: var(--s-2);
+		width: var(--s-2);
+		height: var(--s-2);
+		background: var(--bone);
+		border-radius: var(--r-1);
 	}
 	.week b.done {
 		background: var(--bone);

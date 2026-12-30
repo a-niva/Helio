@@ -1,3 +1,4 @@
+import { countsAsSession, sessionTallies } from '$lib/db';
 import type { HelioEvent, NewEvent, Profile } from '$lib/domain';
 
 const DAY_MS = 86_400_000;
@@ -44,8 +45,9 @@ export function frequencyProposal(
 	planned: number
 ): FrequencyProposal | null {
 	const since = now - PRACTICE_WEEKS * 7 * DAY_MS;
-	const done = events.filter(
-		(e) => e.type === 'SessionEnded' && e.at > since && e.at <= now
+	const done = sessionTallies(events).filter(
+		(t) =>
+			countsAsSession(t) && t.endedAt !== null && t.endedAt > since && t.endedAt <= now
 	).length;
 	if (done < MIN_SESSIONS) return null;
 	const to = Math.min(6, Math.max(1, Math.round(done / PRACTICE_WEEKS)));

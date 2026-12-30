@@ -8,6 +8,7 @@
  */
 import type { Exercise, Muscle, MovementPattern } from '../../domain';
 import { MUSCLES } from '../../domain';
+import { sessionTallies } from '../../db/views/tally';
 import type { Env } from '../env';
 
 export type SlotId = 'full-a' | 'full-b' | 'upper' | 'lower';
@@ -56,10 +57,16 @@ export function shareOf(template: readonly SlotId[], m: Muscle): number {
 /** The next slots of the week: after the last planned session done (by its name), in order. */
 export function nextSlots(env: Env, count: number): SlotId[] {
 	const template = templateFor(env.profile.sessionsPerWeek);
-	let start = env.j.sessionIds.length % template.length;
+	// Abandoned sessions and sessions emptied from the history never happened for the rotation.
+	const voided = new Set(
+		sessionTallies(env.ctx.events)
+			.filter((t) => t.status === 'abandoned' || (t.status === 'ended' && t.sets === 0))
+			.map((t) => t.sessionId)
+	);
+	let start = (env.j.sessionIds.length - voided.size) % template.length;
 	for (let i = env.ctx.events.length - 1; i >= 0; i--) {
 		const e = env.ctx.events[i];
-		if (e.type !== 'SessionStarted' || e.at > env.now) continue;
+		if (e.type !== 'SessionStarted' || e.at > env.now || voided.has(e.payload.sessionId)) continue;
 		const at = template.findIndex((s) => SLOT_NAME[s] === e.payload.plan.name);
 		if (at < 0) continue; // a free session or an older name: look further back
 		start = (at + 1) % template.length;

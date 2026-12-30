@@ -52,7 +52,20 @@ export function sessionEvents(s: FixtureSession): HelioEvent[] {
 			plan: {
 				sessionId: s.id,
 				name: s.name ?? 'Corps entier A',
-				blocks: [],
+				// An empty plan means a free session: a planned one holds at least one block.
+				blocks:
+					s.name === 'Séance libre'
+						? []
+						: [
+								{
+									blockId: 'b0',
+									exerciseId: s.exerciseId,
+									sets: [],
+									restS: 90,
+									supersetWith: null,
+									rung: null
+								}
+							],
 				estimatedMin: 30,
 				checks: []
 			}

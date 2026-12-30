@@ -1,4 +1,4 @@
-import type { EffectiveSet } from '$lib/db';
+import { uncountedSessionIds, type EffectiveSet } from '$lib/db';
 import type { HelioEvent } from '$lib/domain';
 import { addWeeks, plural, weekStart } from '$lib/progress/dates';
 
@@ -42,9 +42,14 @@ export function deloadWeeks(events: readonly HelioEvent[]): Set<number> {
 }
 
 /** Sessions per local week (a session counts in the week of its first set). */
-export function sessionsPerWeek(sets: readonly EffectiveSet[]): Map<number, number> {
+export function sessionsPerWeek(
+	sets: readonly EffectiveSet[],
+	events: readonly HelioEvent[] = []
+): Map<number, number> {
+	const skip = uncountedSessionIds(events);
 	const first = new Map<string, number>();
 	for (const s of sets) {
+		if (skip.has(s.sessionId)) continue;
 		const t = first.get(s.sessionId);
 		if (t === undefined || s.at < t) first.set(s.sessionId, s.at);
 	}
@@ -67,7 +72,7 @@ export function rhythm(
 	now: number,
 	goal: number
 ): RhythmView {
-	const perWeek = sessionsPerWeek(sets);
+	const perWeek = sessionsPerWeek(sets, events);
 	if (perWeek.size === 0)
 		return { cells: [], streak: 0, recent: 0, answer: 'Tes semaines apparaîtront ici.' };
 

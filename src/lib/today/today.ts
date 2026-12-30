@@ -1,7 +1,13 @@
 import { EXERCISES, exerciseById } from '$lib/catalog';
 import { coachEngine, createEnv } from '$lib/coach';
 import { MUSCLE_LABEL } from '$lib/coach/zones';
-import { currentSession, effectiveSets } from '$lib/db';
+import {
+	countsAsSession,
+	currentSession,
+	effectiveSets,
+	isShortSession,
+	sessionTallies
+} from '$lib/db';
 import type {
 	CoachContext,
 	Equipment,
@@ -93,6 +99,8 @@ export interface WeekCell {
 	done: boolean;
 	today: boolean;
 	planned: boolean;
+	/** Some work that day, too little to count as a session. */
+	short: boolean;
 }
 
 export interface Check {
@@ -202,7 +210,7 @@ export function readyWhen(now: number, at: number): string {
 	return DAY_NAMES[weekDayOf(at)];
 }
 
-/** Days with an ended session this week, today, and the preferred days. */
+/** Days with a counted session this week, short ones, today, and the preferred days. */
 export function weekCells(
 	events: readonly HelioEvent[],
 	now: number,
@@ -210,19 +218,18 @@ export function weekCells(
 ): WeekCell[] {
 	const start = localWeekStart(now);
 	const done = new Set<number>();
-	const started = new Map<string, number>();
-	for (const e of events) {
-		if (e.type === 'SessionStarted') started.set(e.payload.sessionId, e.at);
-		if (e.type === 'SessionEnded') {
-			const at = started.get(e.payload.sessionId) ?? e.at;
-			if (at >= start && at < start + 7 * DAY_MS) done.add(weekDayOf(at));
-		}
+	const short = new Set<number>();
+	for (const t of sessionTallies(events)) {
+		if (t.status !== 'ended' || t.startedAt < start || t.startedAt >= start + 7 * DAY_MS) continue;
+		if (countsAsSession(t)) done.add(weekDayOf(t.startedAt));
+		else if (isShortSession(t)) short.add(weekDayOf(t.startedAt));
 	}
 	const today = weekDayOf(now);
 	return WEEK_LETTERS.map((letter, i) => ({
 		day: i as WeekDay,
 		letter,
 		done: done.has(i),
+		short: short.has(i) && !done.has(i),
 		today: i === today,
 		planned: days?.includes(i as WeekDay) ?? false
 	}));
