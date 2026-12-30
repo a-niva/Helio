@@ -1,6 +1,6 @@
 import type { ExplanationDatum, Load } from '../../domain';
 import type { ExSession } from '../journal';
-import { fmtKg, formatNumber } from '../../ui/format';
+import { fmtKg, fmtSets as fmtPair, formatNumber } from '../../ui/format';
 
 const MONTHS = [
 	'janv.',
@@ -51,7 +51,10 @@ export function fmtSets(
 	const v = values
 		.map((x) => (x === null ? '–' : unit === 's' ? `${x}\u00a0s` : String(x)))
 		.join(' · ');
-	return load.kind === 'none' ? v : `${fmtLoad(load)}\u00a0×\u00a0${v}`;
+	if (load.kind === 'none') return v;
+	// Data lines name the pair; reason sentences (fmtLoad) stay per dumbbell to keep them short.
+	const pair = load.kind === 'implement' && load.count === 2;
+	return `${pair ? fmtPair(2, load.kg) : fmtLoad(load)}\u00a0×\u00a0${v}`;
 }
 
 export function datumOfSession(se: ExSession, isHold: boolean): ExplanationDatum {

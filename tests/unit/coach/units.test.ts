@@ -773,6 +773,9 @@ describe('explanations', () => {
 		expect(fmtSets({ kind: 'implement', kg: 22.5, count: 1 }, [10])).toBe(
 			'22,5\u00a0kg\u00a0×\u00a010'
 		);
+		expect(fmtSets({ kind: 'implement', kg: 18, count: 2 }, [12])).toBe(
+			'2\u00a0×\u00a018\u00a0kg\u00a0×\u00a012'
+		);
 	});
 	it('maps sessions and uncertainty to a 1 to 5 confidence', () => {
 		expect(confidenceOf(0, null)).toBe(1);
