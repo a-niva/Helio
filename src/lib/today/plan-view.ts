@@ -10,7 +10,7 @@ const MIN_SESSIONS = 3;
 export type CycleCell = 'done' | 'now' | 'todo' | 'light';
 
 export interface CycleView {
-	/** Week shown as « Semaine {week} sur {total} », null during the deload week. */
+	/** Week shown as « Semaine {week} sur {total} » (past `total`: alone), null during the deload week. */
 	week: number | null;
 	total: number;
 	deload: boolean;
@@ -25,7 +25,7 @@ export function cycleView(d: {
 	threshold: number;
 }): CycleView {
 	const total = Math.max(1, d.threshold);
-	const current = Math.min(total, Math.max(0, d.weeksSince) + 1);
+	const current = Math.max(0, d.weeksSince) + 1;
 	const cells: CycleCell[] = Array.from({ length: total }, (_, i) =>
 		d.active || i + 1 < current ? 'done' : i + 1 === current ? 'now' : 'todo'
 	);
