@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { Icon, ListRow, Skeleton, Zone } from '$lib/ui';
+	import { EmptyState, ListRow, Zone } from '$lib/ui';
 	import { getTodayStore } from '$lib/today';
 	import { MUSCLE_SHORT, seriesFigure } from '$lib/progress';
 	import { asRoute } from '$lib/settings/nav';
@@ -63,11 +63,14 @@
 	<h1 class="pg-title">Progrès</h1>
 
 	{#if !data.enough}
-		<div class="pg-empty" data-testid="progres-empty">
-			<div class="pg-emptyico"><Icon name="trend-up" size={40} /></div>
-			<Skeleton label="Aucun progrès à afficher pour le moment" />
-			<p class="pg-body">Tes progrès apparaîtront ici après quelques séances.</p>
-		</div>
+		<EmptyState
+			icon="trend-up"
+			title="Rien à mesurer encore"
+			text="Tes courbes arrivent après quelques séances."
+			actionLabel="Voir ma séance"
+			href={resolve(asRoute('/aujourdhui'))}
+			testid="progres-empty"
+		/>
 	{:else}
 		<PeriodChips bind:value={chartPeriod.value} />
 		<div class="pg-cards">
@@ -159,20 +162,10 @@
 		flex-direction: column;
 		gap: var(--s-5);
 		padding: var(--s-4) var(--pad) var(--s-6);
+		--es-top: var(--s-2);
 	}
 	.pg-title {
 		font: var(--t-h1);
 		text-transform: uppercase;
-	}
-	.pg-body {
-		font: var(--t-body);
-		color: var(--dust);
-	}
-	.pg-empty {
-		display: grid;
-		gap: var(--s-5);
-	}
-	.pg-emptyico {
-		color: var(--dust);
 	}
 </style>

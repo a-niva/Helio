@@ -3,20 +3,22 @@ import { expectTargets, expectTextSizes, readEvents, seed, seedEvents, watch } f
 
 test.use({ hasTouch: true });
 
-test('12-3 historique sans séance : Skeleton + texte d’état vide', async ({ page }) => {
+test('12-3 historique sans séance : état vide et action', async ({ page }) => {
 	const errors = watch(page);
 	await page.goto('/historique');
 	await expect(page.getByTestId('history-empty')).toBeVisible();
-	await expect(page.getByTestId('skeleton')).toBeVisible();
-	await expect(page.getByTestId('history-empty')).toContainText('Tes séances apparaîtront ici.');
+	await expect(page.getByTestId('history-empty')).toContainText(
+		'Chaque séance terminée s’ajoute ici.'
+	);
+	await expect(page.getByTestId('add-past')).toBeVisible();
 	await expectTargets(page);
 	expect(errors).toEqual([]);
 });
 
-test('Progrès avec moins de 3 séances : Skeleton', async ({ page }) => {
+test('Progrès avec moins de 3 séances : état vide et action', async ({ page }) => {
 	await page.goto('/progres');
 	await expect(page.getByTestId('progres-empty')).toBeVisible();
-	await expect(page.getByTestId('skeleton')).toBeVisible();
+	await expect(page.getByTestId('progres-empty').getByRole('link')).toHaveText('Voir ma séance');
 });
 
 test('Progrès : 4 cartes-réponses (chiffre, phrase, mini-graphique) et vues détaillées', async ({
