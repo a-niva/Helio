@@ -7,11 +7,14 @@ import {
 } from '@vite-pwa/workbox-swkit/precaching';
 import { NavigationRoute, registerRoute } from '@vite-pwa/workbox-swkit/routing';
 import { CacheFirst } from '@vite-pwa/workbox-swkit/strategies';
+import { clickTarget, pickClient, SHORT_ACTION } from '../notify/click';
 import { dayKey, planDecision } from '../notify/policy';
 import { noteShown, readPlan, readShown } from '../notify/store';
+import { NOTIFY_STR } from '../ui/strings.fr';
 
 declare const location: { origin: string };
 interface WindowClientLike {
+	url: string;
 	visibilityState?: string;
 	focused?: boolean;
 	focus(): Promise<unknown>;
@@ -35,7 +38,11 @@ declare const self: {
 	skipWaiting(): Promise<void>;
 	addEventListener(
 		type: 'notificationclick',
-		cb: (e: { notification: NotifLike; waitUntil(p: Promise<unknown>): void }) => void
+		cb: (e: {
+			notification: NotifLike;
+			action?: string;
+			waitUntil(p: Promise<unknown>): void;
+		}) => void
 	): void;
 	addEventListener(
 		type: 'periodicsync',
@@ -85,17 +92,17 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 // L8 notifications. The worker only reads the small plan written by the page (src/lib/notify/store.ts).
 self.addEventListener('notificationclick', (e) => {
 	e.notification.close();
-	const url = e.notification.data?.url ?? `${SCOPE}aujourdhui`;
+	const url = clickTarget(e.action, e.notification.data?.url, SCOPE);
 	e.waitUntil(
 		(async () => {
 			const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-			const client = open[0];
-			if (!client) {
+			const picked = pickClient(open, url);
+			if (!picked) {
 				await self.clients.openWindow(url);
 				return;
 			}
-			await client.focus();
-			await client.navigate?.(url);
+			await picked.client.focus();
+			if (picked.navigate) await picked.client.navigate?.(url);
 		})()
 	);
 });
@@ -115,7 +122,8 @@ self.addEventListener('periodicsync', (e) => {
 				tag: 'reminder',
 				icon: `${SCOPE}icons/icon-192.png`,
 				badge: `${SCOPE}icons/icon-192.png`,
-				data: { url: `${SCOPE}aujourdhui` }
+				data: { url: `${SCOPE}aujourdhui` },
+				actions: [{ action: SHORT_ACTION, title: NOTIFY_STR.reminder.short }]
 			});
 			await noteShown({ day: dayKey(now), at: now });
 		})()

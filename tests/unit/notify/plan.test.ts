@@ -56,3 +56,31 @@ describe('buildReminderPlan', () => {
 		expect(remindersPaused([...events, started(at(14, 18))], shown)).toBe(false);
 	});
 });
+
+describe('buildReminderPlan, alternating sessions', () => {
+	const week = [
+		{ name: 'Corps entier A', durationMin: 44 },
+		{ name: 'Corps entier B', durationMin: 39 },
+		{ name: 'Corps entier A', durationMin: 41 }
+	];
+	const next = { ...week[0], change: 'Plus lourd : Squat gobelet, +2 kg', deload: false };
+	// Tuesday 15 Dec; planned Tuesday, Thursday, Saturday
+	const input = { now: at(15, 9), enabled: true, days: [1, 3, 5], shown: [], view: next, week };
+
+	it('gives each planned day its own session, the coach line only for the next one', () => {
+		const plan = buildReminderPlan({ ...input, events: [] });
+		expect(plan.days.map((d) => [d.day, d.title, d.body])).toEqual([
+			['2026-12-15', 'Corps entier A · 44\u00a0min', 'Plus lourd : Squat gobelet, +2 kg.'],
+			['2026-12-17', 'Corps entier B · 39\u00a0min', 'La séance est prête quand tu veux.'],
+			['2026-12-19', 'Corps entier A · 41\u00a0min', 'La séance est prête quand tu veux.']
+		]);
+	});
+	it('gives the next session to the next day once today is done', () => {
+		const plan = buildReminderPlan({ ...input, events: [started(at(15, 8))] });
+		expect(plan.days.map((d) => [d.day, d.title])).toEqual([
+			['2026-12-17', 'Corps entier A · 44\u00a0min'],
+			['2026-12-19', 'Corps entier B · 39\u00a0min']
+		]);
+		expect(plan.days[0].body).toBe('Plus lourd : Squat gobelet, +2 kg.');
+	});
+});

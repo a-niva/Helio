@@ -33,7 +33,10 @@ export interface PlanInput {
 	/** Training days chosen at onboarding (0 = Monday), null when unknown. */
 	days: readonly number[] | null;
 	shown: readonly ShownReminder[];
+	/** The next session, with the coach's line for it. */
 	view: ReminderView | null;
+	/** The next sessions in order (`planWeek`): sessions alternate from one planned day to the next. */
+	week?: readonly Pick<ReminderView, 'name' | 'durationMin'>[];
 }
 
 export function buildReminderPlan(i: PlanInput): ReminderPlan {
@@ -41,14 +44,20 @@ export function buildReminderPlan(i: PlanInput): ReminderPlan {
 	const sessionDays = starts.map(dayKey);
 	const hour = usualHour(starts) ?? DEFAULT_HOUR;
 	const minutes = Math.round(hour * 60);
-	const text = i.view ? reminderText(i.view) : null;
 	const days: ReminderPlan['days'] = [];
-	if (i.enabled && text && i.days?.length)
+	if (i.enabled && i.view && i.days?.length)
 		for (let k = 0; k < PLAN_DAYS; k++) {
 			const at = new Date(i.now);
 			at.setDate(at.getDate() + k);
-			if (i.days.includes(weekDay(at.getTime())))
-				days.push({ day: dayKey(at.getTime()), minutes, ...text });
+			const day = dayKey(at.getTime());
+			// Once today is done, the next session goes to the following planned day.
+			if (!i.days.includes(weekDay(at.getTime())) || sessionDays.includes(day)) continue;
+			// Only the next planned day carries the coach's line: it is not known further ahead.
+			const session = days.length && i.week?.length ? i.week[days.length % i.week.length] : i.view;
+			const view = days.length
+				? { name: session.name, durationMin: session.durationMin, change: null, deload: false }
+				: i.view;
+			days.push({ day, minutes, ...reminderText(view) });
 		}
 	return {
 		writtenAt: i.now,

@@ -43,6 +43,7 @@ import {
 import { withTransition } from '$lib/ui/motion';
 import { STR } from '$lib/ui/strings.fr';
 import { applyAdjustments, type AdjustFn } from './adjust';
+import { createClockStore, type ClockStore } from './clock-store';
 import { buildDemoPlan, type DemoOptions } from './demo-plan';
 import { exerciseName } from './format';
 
@@ -122,6 +123,8 @@ export interface ControllerOptions {
 	tickMs?: number;
 	/** In-session coach corrections (L10); without it the planned values stay as they are. */
 	adjust?: AdjustFn;
+	/** Keeps pauses across a page reload. Tests inject their own storage. */
+	clockStore?: ClockStore;
 	/** Wraps each phase change (default: view transition). Tests inject a spy. */
 	transition?: (update: () => void | Promise<void>) => Promise<void>;
 }
@@ -188,6 +191,10 @@ export class SessionController {
 	#abandonTimer: ReturnType<typeof setTimeout> | undefined;
 	#transition: NonNullable<ControllerOptions['transition']>;
 	#adjust: AdjustFn | undefined;
+	#clockStore: ClockStore;
+	/** Session the in-memory clock adjustments belong to. */
+	#clockOwner: string | null = null;
+	#adjustedAt = 0;
 	#queue: Promise<unknown> = Promise.resolve();
 	#finishTimer: ReturnType<typeof setTimeout> | undefined;
 	#pausedAt = $state(0);
@@ -352,6 +359,7 @@ export class SessionController {
 		this.#tickMs = opts.tickMs ?? DEFAULT_TICK_MS;
 		this.#transition = opts.transition ?? withTransition;
 		this.#adjust = opts.adjust;
+		this.#clockStore = opts.clockStore ?? createClockStore();
 		this.nowMs = this.#now();
 	}
 
@@ -361,9 +369,17 @@ export class SessionController {
 	async attach(): Promise<void> {
 		this.events = await this.#journal.allEvents();
 		this.nowMs = this.#now();
+		this.#restoreClock();
 		this.#afterChange();
-		const lastAt = this.events.at(-1)?.at;
-		if (this.session && lastAt !== undefined && this.nowMs - lastAt > AWAY_PROMPT_MS) {
+		const lastEventAt = this.events.at(-1)?.at;
+		// A pause already taken off the clock is not an absence to take off again.
+		const lastAt = lastEventAt === undefined ? undefined : Math.max(lastEventAt, this.#adjustedAt);
+		if (
+			this.session &&
+			!this.paused &&
+			lastAt !== undefined &&
+			this.nowMs - lastAt > AWAY_PROMPT_MS
+		) {
 			this.#hiddenAt = lastAt;
 			this.resumePrompt = true;
 		}
@@ -432,6 +448,7 @@ export class SessionController {
 		this.paused = true;
 		this.pauseOpen = true;
 		if (this.holdCountingDown) this.cancelHold();
+		this.#saveClock();
 	}
 
 	resume(): void {
@@ -441,6 +458,8 @@ export class SessionController {
 		this.paused = false;
 		this.pauseOpen = false;
 		this.nowMs = t;
+		this.#adjustedAt = t;
+		this.#saveClock();
 	}
 
 	/** The page went to the background. */
@@ -465,6 +484,8 @@ export class SessionController {
 		this.#hiddenAt = 0;
 		this.resumePrompt = false;
 		this.nowMs = t;
+		this.#adjustedAt = t;
+		this.#saveClock();
 	}
 
 	/** "Finir là". */
@@ -484,6 +505,44 @@ export class SessionController {
 			this.#restShift = { setId: rest.afterSetEventId, ms: base + ms };
 		}
 		if (this.#holdMode === 'running') this.#holdStartedAt += ms;
+	}
+
+	#saveClock(): void {
+		const s = this.session;
+		if (!s) return;
+		this.#clockOwner = s.sessionId;
+		this.#clockStore.write(s.sessionId, {
+			pausedTotalMs: this.#pausedTotalMs,
+			restShift: { ...this.#restShift },
+			pausedAt: this.paused ? this.#pausedAt : null,
+			adjustedAt: this.#adjustedAt
+		});
+	}
+
+	#restoreClock(): void {
+		const id = this.session?.sessionId;
+		const saved = id ? this.#clockStore.read(id) : null;
+		if (!id || !saved) return;
+		this.#clockOwner = id;
+		this.#pausedTotalMs = saved.pausedTotalMs;
+		this.#restShift = saved.restShift;
+		this.#adjustedAt = saved.adjustedAt;
+		this.paused = saved.pausedAt !== null;
+		this.pauseOpen = this.paused;
+		this.#pausedAt = saved.pausedAt ?? 0;
+	}
+
+	/** Adjustments never outlive their session. */
+	#dropStaleClock(): void {
+		const id = this.session?.sessionId ?? null;
+		if (id === null) this.#clockStore.clear();
+		if (this.#clockOwner === null || this.#clockOwner === id) return;
+		this.#clockOwner = null;
+		this.#pausedTotalMs = 0;
+		this.#restShift = { setId: '', ms: 0 };
+		this.#adjustedAt = 0;
+		this.paused = false;
+		this.pauseOpen = false;
 	}
 
 	#tickRest(): void {
@@ -1121,6 +1180,7 @@ export class SessionController {
 
 	/** Reset the draft when the position moves, keep device flags and wake lock in line. */
 	#afterChange(): void {
+		this.#dropStaleClock();
 		const s = this.session;
 		const pos = s?.position;
 		const key = s ? `${s.sessionId}|${pos?.blockId}|${pos?.setIndex}|${this.lastSet?.eventId}` : '';

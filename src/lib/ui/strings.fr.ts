@@ -149,7 +149,8 @@ export const NOTIFY_STR = {
 	paused: { title: 'Séance en pause', body: '{name} · tout est gardé, reprends quand tu veux.' },
 	reminder: {
 		ready: 'La séance est prête quand tu veux.',
-		deload: 'Semaine plus légère proposée\u00a0: moins de séries.'
+		deload: 'Semaine plus légère proposée\u00a0: moins de séries.',
+		short: 'Version courte'
 	},
 	sheet: {
 		title: 'Autoriser les notifications\u00a0?',

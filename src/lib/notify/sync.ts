@@ -1,5 +1,7 @@
 /* Keeps the reminder plan (read by the service worker) and the Periodic Background Sync
    registration aligned with the journal. Loaded lazily, outside the initial bundle. */
+import { EXERCISES } from '$lib/catalog';
+import { coachEngine } from '$lib/coach';
 import { currentProfile, currentEquipment, currentSettings, liveEvents } from '$lib/db';
 import type { HelioEvent } from '$lib/domain';
 import { preferredDays } from '$lib/settings/change';
@@ -18,7 +20,9 @@ export async function syncReminderPlan(events: readonly HelioEvent[], now = Date
 	if (!enabled && !previous?.enabled) return;
 	const profile = currentProfile(events);
 	const equipment = currentEquipment(events);
+	const days = preferredDays(events);
 	let view = null;
+	let week;
 	if (enabled && profile && equipment) {
 		const today = buildToday({ now, events, equipment, settings, profile, readiness: null });
 		view = {
@@ -27,15 +31,23 @@ export async function syncReminderPlan(events: readonly HelioEvent[], now = Date
 			change: today.change?.text ?? null,
 			deload: today.deloadProposal !== null
 		};
+		if (days?.length)
+			week = coachEngine
+				.planWeek(
+					{ now, events, catalog: EXERCISES, equipment, settings },
+					{ availableMin: profile.sessionMinutes, count: days.length }
+				)
+				.map((p) => ({ name: p.name, durationMin: p.estimatedMin }));
 	}
 	await writePlan(
 		buildReminderPlan({
 			now,
 			events,
 			enabled,
-			days: preferredDays(events),
+			days,
 			shown: await readShown(),
-			view
+			view,
+			week
 		})
 	);
 	await setPeriodicSync(enabled);
