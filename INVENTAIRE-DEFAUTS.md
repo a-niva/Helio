@@ -1,5 +1,80 @@
 # Inventaire des défauts des écrans (30/12/2026, deuxième passe)
 
+## Prompt pour Opus, pilote des correctifs
+
+> Tu pilotes la correction de cet inventaire avec des agents Sonnet en parallèle. Tu décides, découpes, relis et intègres. Le but est une app plus juste et plus claire **qui reste visiblement la même**.
+
+### 1. Lire d'abord, par ordre d'autorité
+
+1. `CLAUDE.md` (conventions, git, langue, couleurs).
+2. Ce prompt, puis les décisions validées (§3).
+3. `spec/08-design-system.md` et `mockups/` pour la direction artistique « Fonte & Craie » ; `UI-HIERARCHIE.md` pour les écrans calmes. Pour les valeurs de couleur, `src/lib/ui/tokens.css` fait foi (les hex de la spec sont en partie périmés).
+4. `spec/` pour le comportement, `CRIBLE-ECRANS.md` pour la vérification.
+
+La colonne « Piste » et les formules de cet inventaire sont des **suggestions**, pas une spécification.
+
+### 2. Règles anti-zèle (à recopier dans chaque brief d'agent)
+
+- Seuls les défauts listés. Pour chacun, **le plus petit changement** qui le règle.
+- Pas de refonte ni de réorganisation d'écran. Aucun nouveau composant, variante, jeton, couleur, icône, animation, son ou dépendance, sauf décision du §3.
+- Réutiliser les primitives de `src/lib/ui`. Pas de refactor ni de renommage au passage.
+- **Reproduire avant de corriger.** Si le défaut est faux ou dépend des données fictives, le signaler et passer (la première passe contenait des faux positifs).
+- Autre problème remarqué : l'écrire dans « Vu en passant », ne pas le corriger.
+- Gravité 3 : seulement dans un fichier déjà ouvert pour un 1 ou un 2, et en quelques lignes.
+- Constats à essayer sur téléphone (**T** seul) et « Non couvert » : pas de correctif à l'aveugle, les rendre à l'utilisateur.
+- Tests : pour la logique pure modifiée seulement (P1, P3, accords…), aucun pour le cosmétique. Mettre à jour ceux que le changement casse.
+- Si un correctif contredit la spec ou une maquette, s'arrêter et demander.
+
+### 3. Décisions à faire valider avant de lancer le moindre agent
+
+Présente ce tableau à l'utilisateur en un seul message et attends sa réponse. Reporte ensuite les choix ici : les agents ne les rediscutent pas.
+
+| Id | Sujet | Proposition par défaut |
+|---|---|---|
+| D1 | « × » (T2) | « 2 × 14 kg » reste réservé à la paire d'haltères ; les séries s'écrivent « 2 séries · 8–12 ». Même règle partout. |
+| D2 | Chiffres fantômes (T3, P6) | **Conservés** (choix d'origine). Retirer seulement la case vide en tête au bilan (`cells={2}`), pour que « 1 » ne se lise plus « 81 ». |
+| D3 | État de séance (T1) | Pas de fond coloré. Une icône et un mot (Série, Repos, Choix, Maintien, Bilan) à la même place dans l'en-tête. Le jaune reste à l'action principale (P14). |
+| D4 | Témoin d'écoute (M4) | `MicIndicator` existant, compact, dans l'en-tête de séance. Pas de nouveau pied d'écran. |
+| D5 | Réactiver le micro (M1) | Dans Réglages › Voix : l'état réel et « Activer le micro ». |
+| D6 | Modèle de voix (M2, M3) | Dire vrai (demande de micro et réglages), lien vers le téléchargement avec sa taille. Pas de téléchargement automatique. |
+| D7 | Actions en texte (T8) | `TextAction` reste sans soulignement. Seul « Monter la barre » devient un `Button` fantôme. |
+| D8 | Titre du bilan (P1) | « Séance complète » seulement si toutes les séries prévues sont faites ; sinon « Séance terminée ». |
+| D9 | Allègement (P2) | Corriger la phrase pour renvoyer vers Aujourd'hui. Pas de bouton dans le journal. |
+| D10 | Losange « Pourquoi ? » | Glyphe et bleu conservés (P18). On corrige l'explication : la feuille dit pourquoi la charge baisse. |
+| D11 | Charge en posé (P15) | Dans la ligne de contexte en haut, jamais un second grand nombre. |
+| D12 | Semaine en cours (P3) | Comptée seulement une fois l'objectif atteint. |
+| D13 | Ajouts de fonction | **Hors de cette passe** : nouveaux sons ou annonces (trous du tableau), commande vocale « Commencer » (M8), liste au bilan, liste d'exercices dans « Ajouter », réordonnancement d'Aujourd'hui, images d'accueil. |
+
+### 4. Déroulé
+
+**Git.** Depuis `main` à jour, créer `fix/integration` ; un worktree et une branche `fix/<lot>` par agent, `npm ci` dans chacun. Ne pas utiliser la branche `dev`, en retard. Aucune fusion dans `main` ni push sans l'utilisateur.
+
+**Vague 0, un seul agent.** Captures « avant » (`npm run build && node scripts/shots.mjs`, puis copie vers `refonte/captures/avant/`, car le script efface sa sortie). Ensuite tout ce qui est partagé : `src/lib/ui/**`, les deux `format.ts`, `src/lib/exercise-editor` (utilisé en préparation et en séance), les composants communs de `src/lib/settings` (D1, T7), et ce que D3 et D4 demandent à `SessionHeader` et `MicIndicator` de `src/lib/ui`. Fusionner avant la vague 1.
+
+**Vague 1, quatre agents, fichiers disjoints.**
+
+| Lot | Possède | Traite |
+|---|---|---|
+| `voix` | `src/lib/voice/**`, `lib/session/voice-bridge.ts` et `header.ts`, `routes/seance/posee/**`, `HoldScreen`, `SessionHeader`, `routes/reglages`, `routes/test-voix`, `lib/settings/group-summary.ts` | M1 à M10 (sauf M8), P5, P7, écrans posés, maintien, demande de micro, réglages, D3 |
+| `seance` | le reste de `routes/seance/**`, `lib/loading-bar/**`, `lib/coach-view/pick.ts`, `lib/coach/explain/**` | P1, P4, P6, série, repos, pourquoi, remplacer, choix libre, monter la barre, bilan |
+| `consultation` | `routes/(tabs)/**`, `historique`, `journal-coach`, `bibliotheque`, `exercice`, `reprise`, `preparer`, `lib/today/**`, `lib/progress/**`, la phrase d'allègement de `lib/coach/decisions/plan.ts` | P2, P3 et les écrans correspondants |
+| `saisie` | `routes/onboarding`, `materiel`, `entrainement`, `ajouter`, `lib/settings/EquipmentEditor.svelte` | les écrans correspondants |
+
+`src/lib/domain/` reste figé. Dans `strings.fr.ts`, chaque lot ne touche que les textes de ses écrans. Besoin d'un autre fichier partagé ou d'un autre lot : le demander au pilote, ne pas l'éditer.
+
+**Intégration, par toi.** Relire chaque diff contre le §2 et rejeter ce qui dépasse. Fusionner un lot à la fois, avec `npm run check && npm run lint && npm test`, puis `npm run test:e2e` à la fin (`PW_PORT` si des worktrees tournent encore). Refaire les captures et comparer avant/après, planche par planche : mêmes polices, couleurs, espacements, mêmes mots pour les mêmes choses, une seule action jaune par écran. Vérifier aussi le thème clair et le mode posé.
+
+### 5. Brief et rapport d'agent
+
+Brief : chemin du worktree, lignes exactes de l'inventaire à traiter, fichiers possédés, §2 entier, décisions utiles.
+Rapport, court : corrigé (défaut, fichier) ; écarté et pourquoi ; vu en passant ; à essayer sur téléphone.
+
+Termine par un seul bilan à l'utilisateur, avec la liste des essais à faire sur téléphone.
+
+---
+
+## Inventaire
+
 Crible : `CRIBLE-ECRANS.md`. Les lettres renvoient à ses questions.
 
 ## Méthode et limites
@@ -39,14 +114,14 @@ Gravité : **1** bloque, trompe ou fait perdre une donnée, **2** gêne, **3** f
 
 | Id | G | Q | Défaut | Piste |
 |---|---|---|---|---|
-| T1 | 1 | B | Série, repos, choix libre, maintien, bilan : même fond noir, même en-tête. L'état ne se sait qu'en lisant. | Un marqueur par état : bandeau, forme, grande icône |
-| T2 | 1 | C | « × » a trois sens. « 2 × 14 kg » = deux haltères, « 2 × 8–12 » = deux séries, « 30 kg × 9 » = neuf reps. Les deux premiers se côtoient sur la même ligne. | « 2 haltères de 14 kg », « 2 séries · 8–12 » |
-| T3 | 1 | B, D | Chiffres fantômes derrière les grands nombres : se lisent comme d'autres chiffres (P6). | Les supprimer |
+| T1 | 1 | B | Série, repos, choix libre, maintien, bilan : même fond noir, même en-tête. L'état ne se sait qu'en lisant. | Voir D3 |
+| T2 | 1 | C | « × » a trois sens. « 2 × 14 kg » = deux haltères, « 2 × 8–12 » = deux séries, « 30 kg × 9 » = neuf reps. Les deux premiers se côtoient sur la même ligne. | Voir D1 |
+| T3 | 1 | B, D | Chiffres fantômes derrière les grands nombres : se lisent comme d'autres chiffres (P6). | Voir D2 |
 | T4 | 2 | B | Tous les sous-écrans : même en-tête « retour + titre », sans repère. | Icône de l'écran dans le titre |
 | T5 | 2 | J | Valeurs nulles ou sans objet affichées : « 0 séance », « — / 0 / — », réglage du coach avant toute séance, disques non possédés, barre de progression d'une séance libre. | Masquer, ou remplacer par l'action |
 | T6 | 2 | C | Signes et jargon sans légende : « en réserve », losange bleu, « ↓4 kg », « +5 », « Progression : charge ». | Mots courants |
 | T7 | 2 | C | La charge d'un exercice chronométré lesté (marche du fermier) n'apparaît nulle part : seulement « 30 s ». | Afficher « 2 × 14 kg · 30 s » |
-| T8 | 2 | D | Les actions secondaires sont des textes sans forme de bouton : « Monter la barre », « Voir la séance », « Reprendre la séance », « J'ai déjà une sauvegarde », « Plus tard ». | Un style de lien reconnaissable |
+| T8 | 2 | D | Les actions secondaires sont des textes sans forme de bouton : « Monter la barre », « Voir la séance », « Reprendre la séance », « J'ai déjà une sauvegarde », « Plus tard ». | Voir D7 |
 
 ## Micro et commandes vocales (établi par le code)
 
