@@ -1,4 +1,6 @@
 import type { SessionState } from '$lib/db';
+import type { SessionStateName } from '$lib/ui/SessionState.svelte';
+import type { MicPermission } from '$lib/voice/mic';
 import { visibleBlocks } from './view';
 
 /** Input of SessionProgress (vision v4 §5.1): exercises finished, total, 1-based current. */
@@ -40,7 +42,7 @@ export function exerciseProgress(session: SessionState | null): ExerciseProgress
 	return { done, total, current, open: false };
 }
 
-export type MicPermission = 'unknown' | 'granted' | 'later' | 'denied';
+export type { MicPermission };
 export type VoiceIndicator = 'off' | 'listening' | 'heard' | 'keyword' | 'unavailable';
 
 /**
@@ -57,4 +59,31 @@ export function micAlert(input: {
 	if (input.mic === 'denied') return true;
 	if (input.mic !== 'granted') return false;
 	return input.indicator === 'off' || input.indicator === 'unavailable';
+}
+
+/** The mic shown as listening in the header. The posed screens have their own footer. */
+export function micShown(input: {
+	voiceEnabled: boolean;
+	mic: MicPermission;
+	indicator: VoiceIndicator;
+	posed: boolean;
+}): boolean {
+	if (input.posed || !input.voiceEnabled || input.mic !== 'granted') return false;
+	return (
+		input.indicator === 'listening' || input.indicator === 'heard' || input.indicator === 'keyword'
+	);
+}
+
+const HEADER_STATES: Record<string, SessionStateName> = {
+	pick: 'pick',
+	set: 'set',
+	rest: 'rest',
+	hold_ready: 'hold',
+	hold: 'hold',
+	summary: 'summary'
+};
+
+/** State word of the header for a controller phase (a transition is a rest). */
+export function headerState(phase: string): SessionStateName | undefined {
+	return HEADER_STATES[phase];
 }

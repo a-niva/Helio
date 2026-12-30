@@ -4,7 +4,21 @@
 	import { familyPrefs } from '$lib/catalog';
 	import { FAMILY_PREFS_KEY, type FamilyPrefs } from '$lib/domain/ext-prefs';
 	import { exportReminderDue, shareOrDownload } from '$lib/backup';
-	import { readPersistedVoiceLog } from '$lib/voice';
+	import {
+		browserMicState,
+		chooseEngine,
+		clearMic,
+		createModelManager,
+		getSpeechRecognitionCtor,
+		micStatus,
+		MODEL_SIZE_LABEL,
+		readMic,
+		readPersistedVoiceLog,
+		requestMic,
+		writeMic,
+		type MicPermission,
+		type ModelState
+	} from '$lib/voice';
 	import { fmt, NOTIFY_STR } from '$lib/ui/strings.fr';
 	import { DEFAULT_HOUR, hourLabel, reminderSub, usualHour } from '$lib/notify/policy';
 	import { habitStarts, remindersPaused } from '$lib/notify/plan';
@@ -126,8 +140,43 @@
 	const reminder = $derived(store.ready && exportReminderDue(settings, Date.now(), store.events));
 	const learned = $derived(settings.voice.personalMappings.length);
 
+	// The real state of the voice: the stored answer, the browser's, and the engine that can listen.
+	const models = createModelManager();
+	let model = $state.raw<ModelState | null>(null);
+	let stored = $state<MicPermission>('unknown');
+	let browserMic = $state<Parameters<typeof micStatus>[1]>(null);
+	const mic = $derived(micStatus(stored, browserMic));
+	const voiceState = $derived(
+		model === null
+			? undefined
+			: {
+					mic,
+					engine: chooseEngine(settings.voice.engine, {
+						voskReady:
+							model.status === 'ready' &&
+							typeof WebAssembly !== 'undefined' &&
+							typeof AudioContext !== 'undefined',
+						webSpeech: getSpeechRecognitionCtor() !== null
+					})
+				}
+	);
+	const modelMissing = $derived(
+		settings.voice.engine === 'vosk' && model !== null && model.status !== 'ready'
+	);
+
+	async function activateMic() {
+		const answer = await requestMic();
+		writeMic(answer);
+		stored = answer;
+		browserMic = await browserMicState();
+	}
+
 	onMount(() => {
 		const off = store.attach();
+		stored = readMic();
+		void browserMicState().then((s) => (browserMic = s));
+		const offModel = models.subscribe((s) => (model = s));
+		void models.refresh().then((s) => (model = s));
 		syncOk = periodicSyncSupported();
 		void readShown().then(
 			(s) => (shown = s),
@@ -137,6 +186,7 @@
 		theme = getTheme();
 		return () => {
 			off();
+			offModel();
 			offTheme();
 		};
 	});
@@ -233,7 +283,16 @@
 	async function confirmErase() {
 		eraseOpen = false;
 		message = '';
-		undoErase = await eraseAll();
+		// the mic question goes back to « never answered » too, and comes back with the undo
+		const answer = readMic();
+		const restore = await eraseAll();
+		clearMic();
+		stored = 'unknown';
+		undoErase = async () => {
+			await restore();
+			writeMic(answer);
+			stored = answer;
+		};
 	}
 
 	async function undo() {
@@ -257,12 +316,15 @@
 						<span class="rg-text">
 							<span class="rg-title">{group.label}</span>
 							<span class="rg-sub" data-testid={`group-${group.id}-sub`}>
-								{groupSummary(group.id, settings, theme, audio)}
+								{groupSummary(group.id, settings, theme, audio, voiceState)}
 							</span>
 						</span>
 						<span class="rg-chev"><Icon name="down" size={20} /></span>
 					</summary>
 					<div class="rg-body">
+						{#if group.id === 'voix' && settings.voice.enabled}
+							{@render voiceStatus()}
+						{/if}
 						<Card>
 							{#each group.rows as row (row.kind === 'theme' || row.kind === 'data' ? row.id : row.key)}
 								{#if row.kind === 'theme'}
@@ -383,9 +445,11 @@
 			<ListRow
 				icon="sync"
 				title="Exporter mes données"
-				sub={settings.data.lastExportAt === null
-					? 'Jamais exporté'
-					: `Dernier export : ${date(settings.data.lastExportAt)}`}
+				sub={settings.data.lastExportAt !== null
+					? `Dernier export : ${date(settings.data.lastExportAt)}`
+					: reminder
+						? undefined
+						: 'Jamais exporté'}
 				onclick={doExport}
 				chevron={false}
 				testid="export"
@@ -512,6 +576,49 @@
 		{/key}
 	{/if}
 </div>
+
+{#snippet voiceStatus()}
+	{#if voiceState}
+		<div class="field" data-testid="voice-status">
+			{#if voiceState.engine === null}
+				<p class="step-sub" data-testid="voice-none">
+					{modelMissing
+						? 'La voix ne peut pas écouter sans le modèle hors ligne.'
+						: 'La voix ne marche pas dans ce navigateur.'} Tout reste possible au doigt.
+				</p>
+			{/if}
+			<div class="fl" data-testid="mic-status">
+				{mic === 'on' ? 'Micro autorisé' : mic === 'off' ? 'Micro non activé' : 'Micro refusé'}
+			</div>
+			{#if mic === 'blocked'}
+				<p class="step-sub">Autorise-le dans les réglages du navigateur.</p>
+			{/if}
+			{#if mic !== 'on'}
+				<Button variant="ghost" testid="mic-activate" onclick={() => void activateMic()}>
+					Activer le micro
+				</Button>
+			{/if}
+			{#if modelMissing && model}
+				{#if model.status === 'downloading'}
+					<p class="step-sub">
+						Téléchargement du modèle… {Math.round(model.progress * 100)}&nbsp;%
+					</p>
+				{:else}
+					<p class="step-sub">
+						{voiceState.engine === null
+							? 'Le modèle hors ligne n’est pas sur ce téléphone.'
+							: 'Sans le modèle hors ligne, la voix passe par le navigateur : il faut du réseau, et le son peut partir vers un serveur.'}
+					</p>
+					{#if model.status === 'error'}<p class="step-sub">{model.message}</p>{/if}
+					<Button variant="ghost" testid="download-model" onclick={() => void models.download()}>
+						Télécharger ({MODEL_SIZE_LABEL})
+					</Button>
+					<p class="step-sub">De préférence en Wi-Fi.</p>
+				{/if}
+			{/if}
+		</div>
+	{/if}
+{/snippet}
 
 <style>
 	/* R2: one inset rule between two groups, owned by the second */

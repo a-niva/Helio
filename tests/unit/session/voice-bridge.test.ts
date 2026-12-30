@@ -627,3 +627,33 @@ describe('voice set report (cue « 8, c’est noté »)', () => {
 		).toEqual([[1, true]]);
 	});
 });
+
+describe('muted while a sheet is open', () => {
+	it('ignores what is said, then counts on from where it was', () => {
+		let muted = false;
+		const r = rig({ muted: () => muted });
+		r.bridge.sync();
+		r.say('un deux trois', true);
+		muted = true;
+		r.bridge.sync();
+		r.say('quatre cinq', true);
+		expect(r.bridge.state.count).toBe(3);
+		muted = false;
+		r.bridge.sync();
+		r.say('quatre', true);
+		expect(r.bridge.state.count).toBe(4);
+		expect(r.session.draft.reps).toBe(4);
+	});
+
+	it('does not end the rest on a word said over a sheet', () => {
+		let muted = true;
+		const r = rig({ muted: () => muted });
+		r.session.phase = 'rest';
+		r.bridge.sync();
+		r.bridge.handleIntent({ type: 'skip_rest' });
+		expect(r.session.calls).toEqual([]);
+		muted = false;
+		r.bridge.handleIntent({ type: 'skip_rest' });
+		expect(r.session.calls).toEqual(['skipRest']);
+	});
+});

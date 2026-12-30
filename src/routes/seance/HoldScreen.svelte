@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { setLabel } from '$lib/session/format';
+	import { formatLoad, setLabel } from '$lib/session/format';
 	import { FitTitle, GhostDigits, HoldTimer, HoldToConfirm, Posture } from '$lib/ui';
 	import { VT_NAMES } from '$lib/ui/motion';
 	import { formatDuration } from '$lib/ui/format';
@@ -15,19 +15,16 @@
 
 	const cur = $derived(ctrl.current);
 	const target = $derived(cur?.planned.holdS ?? 0);
+	const loaded = $derived(!!cur && cur.planned.load.kind !== 'none');
 	const running = $derived(ctrl.phase === 'hold');
 	const previous = $derived(
 		(ctrl.previous?.sets ?? []).map((s) => formatDuration(s.result.holdS ?? 0)).join(' · ')
 	);
 	const sideLabel = $derived(ctrl.side === 'left' ? STR['L-20'].left : STR['L-20'].right);
 
-	const hint = $derived(
-		running
-			? 'Dis «\u00a0stop\u00a0» ou maintiens pour arrêter'
-			: ctrl.holdCountingDown
-				? 'Dis «\u00a0stop\u00a0» ou maintiens pour annuler'
-				: 'Dis «\u00a0go\u00a0» ou maintiens pour lancer'
-	);
+	const goal = $derived(running ? 'arrêter' : ctrl.holdCountingDown ? 'annuler' : 'lancer');
+	const word = $derived(running || ctrl.holdCountingDown ? 'stop' : 'go');
+	const hint = $derived(`Dis «\u00a0${word}\u00a0» ou maintiens pour ${goal}`);
 
 	function tap() {
 		if (ctrl.sideSwitching) ctrl.skipSideSwitch();
@@ -53,9 +50,12 @@
 					{ctrl.sideSwitching ? STR['L-20'].switch : sideLabel}
 				</div>
 			{/if}
-			<div class="hs-cue">
-				{cur.exercise?.cue ? `${cur.exercise.cue} · ` : ''}cible {target}&nbsp;s
-			</div>
+			{#if loaded || cur.exercise?.cue}
+				<div class="hs-cue" data-testid="hold-context">
+					{#if loaded}<b>{formatLoad(cur.planned.load, ctrl.equipment)}</b>{/if}
+					{loaded && cur.exercise?.cue ? '· ' : ''}{cur.exercise?.cue ?? ''}
+				</div>
+			{/if}
 
 			<HoldToConfirm
 				testid="hold-zone"
@@ -88,7 +88,7 @@
 			</HoldToConfirm>
 
 			<div class="foot">
-				<VoiceFooter {hint} />
+				<VoiceFooter {hint} touch={`Maintiens l’écran pour ${goal}`} />
 			</div>
 		</div>
 	</Posture>
@@ -122,6 +122,9 @@
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 		overflow: hidden;
+	}
+	.hs-cue b {
+		color: var(--bone);
 	}
 	.name {
 		min-width: 0;

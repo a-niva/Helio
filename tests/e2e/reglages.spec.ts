@@ -13,7 +13,7 @@ test('N-07 : groupes repliés au départ', async ({ page }) => {
 	await page.goto('/reglages');
 	for (const g of ['affichage', 'voix', 'sons', 'seance', 'coach', 'engagement'])
 		await expect(page.getByTestId(`group-${g}`)).not.toHaveAttribute('open', '');
-	await expect(page.getByTestId('group-voix-sub')).toHaveText('Voix active · moteur hors ligne');
+	await expect(page.getByTestId('group-voix-sub')).toHaveText('Micro non activé');
 	await open(page, 'voix');
 	await expect(page.getByTestId('set-voice.enabled')).toBeVisible();
 	const box = await page.getByTestId('set-voice.enabled').boundingBox();

@@ -42,6 +42,7 @@ export const STR = {
 		captionLong: 'Longue pause\u00a0? Touche Pause, rien n’est perdu.',
 		startEarly: 'Démarrer maintenant',
 		hint: 'Dis «\u00a0un\u00a0» ou «\u00a0go\u00a0» pour démarrer.',
+		hintTouch: 'Maintiens l’écran pour démarrer',
 		saved: 'Série enregistrée',
 		line: 'Série {set} · {result}',
 		undo: 'Annuler',

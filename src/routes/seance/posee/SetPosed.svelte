@@ -11,7 +11,7 @@
 	} from '$lib/ui';
 	import { VT_NAMES } from '$lib/ui/motion';
 	import { STR } from '$lib/ui/strings.fr';
-	import { getSessionController } from '$lib/session';
+	import { formatLoad, getSessionController } from '$lib/session';
 	import SessionHeader from '../SessionHeader.svelte';
 	import NoticeLine from '../NoticeLine.svelte';
 	import VoiceBanner from './VoiceBanner.svelte';
@@ -91,6 +91,11 @@
 						style:view-transition-name={VT_NAMES.exerciseTitle}
 					>
 						<FitTitle text={cur.name} />
+						{#if planned.load.kind !== 'none'}
+							<span class="load" data-testid="posed-load">
+								{formatLoad(planned.load, ctrl.equipment)}
+							</span>
+						{/if}
 						{#if ctrl.unilateral}
 							<span class="side" data-testid="side-label">{sideLabel}</span>
 						{/if}
@@ -155,10 +160,10 @@
 				{/snippet}
 				{#snippet footer()}
 					<div class="sp-foot">
-						{#if !ctrl.sideSwitching && !hf.hintSeen && bridge.count === null}
+						{#if hf.listening && !ctrl.sideSwitching && !hf.hintSeen && bridge.count === null}
 							<p class="hint" data-testid="first-hint">{STR['L-05']}</p>
 						{/if}
-						<VoiceFooter hint={STR['L-06']} />
+						<VoiceFooter hint={STR['L-06']} touch={STR['L-06']} />
 					</div>
 				{/snippet}
 			</PosedLayout>
@@ -190,6 +195,16 @@
 		margin-top: var(--s-1);
 		font: var(--t-ctx);
 		text-transform: uppercase;
+		color: var(--dust);
+	}
+	.load {
+		display: block;
+		margin-top: var(--s-1);
+		font: var(--t-ctx);
+		text-transform: none;
+	}
+	/* The objective, not a count yet: greyed until the first rep */
+	.vt-counter :global(.counter.ghost) {
 		color: var(--dust);
 	}
 	.sp-foot {

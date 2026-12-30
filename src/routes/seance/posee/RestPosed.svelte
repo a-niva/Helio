@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { HoldToConfirm, PosedLayout, RestRing } from '$lib/ui';
+	import { FitTitle, HoldToConfirm, PosedLayout, RestRing } from '$lib/ui';
 	import HourglassFill from '$lib/ui/HourglassFill.svelte';
 	import { VT_NAMES } from '$lib/ui/motion';
 	import { STR, fmt } from '$lib/ui/strings.fr';
@@ -21,6 +21,8 @@
 	// Free session, nothing chosen after the last exercise: « Ensuite » reads L-37
 	const free = $derived(!cur && !!ctrl.session?.free);
 	const last = $derived(ctrl.lastSet);
+	// « Ensuite » names the exercise only when it is another one
+	const changed = $derived(!!cur && !!last && cur.block.exerciseId !== last.exerciseId);
 	const iso = $derived(last?.result.mode === 'isometric');
 	const showCorrection = $derived(ctrl.canCorrect && !!last && !iso);
 	const lastReps = $derived(last?.result.reps ?? 0);
@@ -47,9 +49,9 @@
 				{/snippet}
 				{#snippet context()}
 					{#if cur}
-						<span class="name" style:view-transition-name={VT_NAMES.exerciseTitle}>
-							{cur.name}
-						</span>
+						<div class="name" style:view-transition-name={VT_NAMES.exerciseTitle}>
+							<FitTitle text={cur.name} lines={3} />
+						</div>
 						<span class="set" data-testid="posed-next-set">
 							série {cur.open ? cur.number : cur.setIndex + 1}{#if !cur.open}<span class="dust">
 									/{cur.setCount}
@@ -96,16 +98,17 @@
 						</section>
 					{/if}
 					<div class="data next" data-testid="rest-next">
-						Ensuite · <b>{cur ? formatPlanned(cur.planned, ctrl.equipment) : STR['L-37']}</b>
+						Ensuite · {#if changed}{cur?.name} ·
+						{/if}<b>{cur ? formatPlanned(cur.planned, ctrl.equipment) : STR['L-37']}</b>
 					</div>
-					{#if showCorrection}
+					{#if showCorrection && hf.listening}
 						<p class="dust correction" data-testid="correction-hint">
 							{fmt(STR['L-09'], { reps: lastReps })}
 						</p>
 					{/if}
 				{/snippet}
 				{#snippet footer()}
-					<VoiceFooter hint={STR.REST.hint} />
+					<VoiceFooter hint={STR.REST.hint} touch={STR.REST.hintTouch} />
 				{/snippet}
 			</PosedLayout>
 		</HoldToConfirm>
@@ -178,9 +181,6 @@
 	}
 	.name {
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.set {
 		flex: none;
@@ -198,8 +198,8 @@
 		border-top: 1px solid var(--line);
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
 		overflow: hidden;
 	}
 	/* a sentence (L-09): Archivo */

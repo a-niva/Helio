@@ -41,7 +41,7 @@ async function open(wav: string): Promise<{ browser: Browser; page: Page }> {
 	await page.goto(`${BASE}/dev/voix`);
 	await page.getByTestId('engine-select').selectOption('vosk');
 	if ((await page.getByTestId('model-state').getAttribute('data-status')) !== 'ready') {
-		await page.getByRole('button', { name: 'Télécharger le modèle' }).click();
+		await page.getByRole('button', { name: /Télécharger/ }).click();
 		await expect(page.getByTestId('model-state')).toHaveAttribute('data-status', 'ready', {
 			timeout: 120_000
 		});
