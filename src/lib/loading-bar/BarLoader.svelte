@@ -328,6 +328,8 @@
 	svg {
 		display: block;
 		width: 100%;
+		/* the drawing carries its own air: with six plate weights every line fits at 360 x 780 */
+		margin-bottom: calc(-1 * var(--s-3));
 		height: auto;
 		overflow: hidden;
 	}
@@ -426,6 +428,7 @@
 	}
 	.bar {
 		display: flex;
+		margin-top: calc(-1 * var(--s-2));
 		flex-direction: column;
 		gap: var(--s-2);
 	}
