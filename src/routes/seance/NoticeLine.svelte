@@ -109,7 +109,8 @@
 		align-items: center;
 		gap: var(--s-2);
 		max-width: 100%;
-		white-space: nowrap;
+		/* wraps rather than cutting the result: the result itself only holds non-breaking spaces */
+		line-height: 1.15;
 		animation: nl-in var(--d-2) var(--e-out);
 	}
 	@keyframes nl-in {
