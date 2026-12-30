@@ -376,7 +376,7 @@ export interface MainChange {
 	exerciseName: string;
 	/** "Plus lourd : Squat gobelet, +2 kg" */
 	text: string;
-	/** The sentence without its delta ("Plus lourd : Squat gobelet"), shown beside the badge. */
+	/** Beside the badge: "Plus lourd : Squat gobelet", or the name alone when the badge says "+1 rep". */
 	lead: string;
 	/** The delta alone ("+2 kg", "+2 reps"), shown in a CoachBadge. */
 	badge: string;
@@ -421,7 +421,7 @@ export function mainChange(items: readonly ChangeInput[]): MainChange | null {
 			kind: 'reps',
 			exerciseName: reps.it.name,
 			text: `Plus de reps\u00a0: ${reps.it.name}, +${reps.diff}\u00a0${reps.diff > 1 ? 'reps' : 'rep'}`,
-			lead: `Plus de reps\u00a0: ${reps.it.name}`,
+			lead: reps.it.name,
 			badge: `+${reps.diff}\u00a0${reps.diff > 1 ? 'reps' : 'rep'}`
 		};
 	return null;
