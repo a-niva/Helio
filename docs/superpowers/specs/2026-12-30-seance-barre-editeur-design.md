@@ -19,7 +19,7 @@ Contraintes : journal en ajout seul, `src/lib/domain/` inchangé, couleurs via `
 
 **Règle :** toute série faite moins de 3 h après la première série d'une séance appartient à cette séance. Les exercices sont assemblés dans l'ordre réel, qu'ils viennent d'un plan, d'un choix libre ou d'un mélange. Au-delà de 3 h, une nouvelle séance commence.
 
-- Rien n'est enregistré avant la première série.
+- Sans série, rien n'apparaît : ni carte « en cours », ni historique, ni semaine.
 - Plus aucune séance à fermer. « Terminer » reste possible : il range la carte et propose le bilan. Un exercice fait ensuite dans le créneau rejoint la même séance.
 - Le ressenti est facultatif et jamais bloquant.
 - La règle s'applique aussi à l'historique existant et aux séances passées ajoutées à la main.
@@ -30,6 +30,14 @@ Contraintes : journal en ajout seul, `src/lib/domain/` inchangé, couleurs via `
 Approches écartées : A (séance créée à la première série, fermée après 90 min d'inactivité) et B (séance ouverte, jetée si vide). C est retenue par l'utilisateur.
 
 Comment : le journal ne change pas. Une seule fonction de regroupement à la lecture, par laquelle passent accueil, historique, progrès, coach et notifications.
+
+## 1 bis. Repos dans un enchaînement
+
+- Le repos part de chaque série validée et se calcule sur son heure : quitter l'écran, choisir un autre exercice ou fermer l'app ne le remet pas à zéro.
+- Cible : le repos de l'exercice qu'on vient de faire (appris ou par défaut), + 30 s si le suivant est un autre exercice.
+- La cible passée, le dépassement s'affiche (+0:42). Au-delà de 10 min, ce n'est plus un repos : le chrono disparaît.
+- Le coach n'apprend que des repos de 10 min au plus.
+- Durée d'une séance : somme des intervalles entre séries, chacun plafonné à 10 min. Une pause de 2 h ne fait pas une séance de 2 h.
 
 ## 2. Faire un exercice
 
@@ -45,7 +53,7 @@ Comment : le journal ne change pas. Une seule fonction de regroupement à la lec
    ║▌▌▌ ═══════  un seul côté, disques qui glissent en place
     20 kg de disques par côté
 
-   [20] [15] [10] [5] [2,5] [1,25]      toucher = ajouter
+   [20] [15] [10] [5] [2,5] [2] [1,25]      toucher = ajouter
    Barre nue  [ − ]  20 kg  [ + ]
 ```
 
