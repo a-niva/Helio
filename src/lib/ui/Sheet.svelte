@@ -224,7 +224,7 @@
 		display: block;
 		width: 44px;
 		height: 4px;
-		background: var(--line);
+		background: var(--outline);
 		margin: 0 auto;
 	}
 	.head {

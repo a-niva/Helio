@@ -392,7 +392,7 @@
 		padding: var(--pill-y) 0;
 		width: calc((100% - 3 * var(--s-2)) / 4);
 		min-height: var(--hit-session);
-		border: var(--b-2) solid var(--line);
+		border: var(--b-2) solid var(--outline);
 		border-radius: var(--r-2);
 	}
 	.coin {
@@ -404,6 +404,9 @@
 		font: 800 20px var(--f-num);
 	}
 	/* a plate on the bar is outlined; when none is left only its coin dims */
+	.chip:disabled {
+		border-color: var(--line);
+	}
 	.chip.used {
 		border-color: var(--bone);
 	}
@@ -464,7 +467,7 @@
 	}
 	.short {
 		min-height: var(--hit-min);
-		border: var(--b-2) solid var(--line);
+		border: var(--b-2) solid var(--outline);
 		border-radius: var(--r-2);
 		font: 800 20px var(--f-num);
 	}

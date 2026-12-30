@@ -1,6 +1,6 @@
 <!--
   Chip: a choice. Selected = --bone fill with --floor text (R5, same as Segmented); neutral keeps
-  the 2 px --line outline; proposed (by Helio) = --coach outline, ignored once selected.
+  the 2 px --outline edge; proposed (by Helio) = --coach outline, ignored once selected.
   Props: selected, proposed, text (Archivo instead of numerals), role, label, testid, onclick, children.
 -->
 <script lang="ts">
@@ -54,7 +54,7 @@
 		height: var(--hit-session);
 		display: grid;
 		place-items: center;
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
 		border-radius: var(--r-2);
 		font: 800 22px var(--f-num);
 		overflow: hidden;

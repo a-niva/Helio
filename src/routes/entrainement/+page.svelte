@@ -149,7 +149,7 @@
 		height: var(--hit-session);
 		display: grid;
 		place-items: center;
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
 		border-radius: var(--r-2);
 		font: 600 15px var(--f-txt);
 	}

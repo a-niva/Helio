@@ -32,7 +32,7 @@
 <style>
 	.seg {
 		display: flex;
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
 		border-radius: var(--r-2);
 		padding: 3px;
 		gap: 3px;

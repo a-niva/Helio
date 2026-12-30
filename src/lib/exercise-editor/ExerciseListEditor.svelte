@@ -721,7 +721,7 @@
 		cursor: grab;
 	}
 	.xe-boxed {
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
 		border-radius: var(--r-2);
 		color: var(--bone);
 	}
@@ -805,7 +805,7 @@
 		width: 100%;
 		min-height: var(--hit-session);
 		margin-top: var(--s-3);
-		border: 2px dashed var(--line);
+		border: 2px dashed var(--outline);
 		border-radius: var(--r-2);
 		font: 600 16px/1.2 var(--f-txt);
 		color: var(--bone);
