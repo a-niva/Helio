@@ -29,6 +29,7 @@ import type { WeekDay } from '$lib/domain/ext-l11';
 import { formatLoad } from '$lib/session/format';
 import { preferredDays } from '$lib/settings/change';
 import { swapRows } from '$lib/coach-view/swap';
+import { planDiffText, recentFreeSession, withoutSession } from './adjustment';
 import { fmt, STR } from '$lib/ui/strings.fr';
 import { fmtKg, fmtRange, formatNumber } from '$lib/ui/format';
 
@@ -118,7 +119,24 @@ export type TodayState =
 			label: string;
 			sub: string | null;
 	  }
-	| { kind: 'rest'; text: string; /** "ven.", "demain" */ nextDay: string };
+	| {
+			kind: 'rest';
+			text: string;
+			/** "ven.", "demain" */
+			nextDay: string;
+			/** A planned day of this week is still open: today can take it. */
+			catchUp: boolean;
+	  }
+	| {
+			/** A counted session already happened today: nothing is left to start. */
+			kind: 'done';
+			sessionId: string;
+			name: string;
+			sets: number;
+			minutes: number;
+			/** "jeudi", "demain" */
+			nextDay: string;
+	  };
 
 /** Why a lighter week is proposed: end of cycle, rising fatigue, or unknown. */
 export interface DeloadProposal {
@@ -161,6 +179,8 @@ export interface TodayView {
 	note: { text: string; suggestionId: string } | null;
 	/** The most notable change versus the last performance (coach zone of the card). */
 	change: MainChange | null;
+	/** What a recent free session changed in this proposal. */
+	adjustment: string | null;
 	/** « Jambes encore fatiguées », only when a muscle group is still tired. */
 	tiredLine: string | null;
 	/** A deload the user has to accept or refuse (setting « Proposés »). */
@@ -262,6 +282,11 @@ export function blockScheme(b: ExerciseBlock): string {
 	if (s.tempo.eccentricS > 0) notes.push(`descente ${s.tempo.eccentricS}\u00a0s`);
 	if (s.tempo.pauseS > 0) notes.push(`pause ${s.tempo.pauseS}\u00a0s`);
 	return notes.length ? `${core} · ${notes.join(' · ')}` : core;
+}
+
+/** Read-only rows of any plan (preview of a coming session). */
+export function previewRows(plan: SessionPlan, equipment: Equipment): TodayRow[] {
+	return plan.blocks.map((b) => rowOf(b, equipment, false));
 }
 
 function rowOf(b: ExerciseBlock, equipment: Equipment, removed: boolean): TodayRow {
@@ -468,6 +493,23 @@ function nextPlannedDay(now: number, days: readonly WeekDay[]): string {
 	return 'bientôt';
 }
 
+/** The latest counted session of today, as the card that replaces « Démarrer ». */
+function doneState(i: TodayInput, days: readonly WeekDay[] | null): TodayState | null {
+	const from = localDayStart(i.now);
+	const t = sessionTallies(i.events)
+		.filter((x) => x.status === 'ended' && x.startedAt >= from && countsAsSession(x))
+		.at(-1);
+	if (!t || t.endedAt === null) return null;
+	return {
+		kind: 'done',
+		sessionId: t.sessionId,
+		name: t.name,
+		sets: t.sets,
+		minutes: Math.max(1, Math.round((t.endedAt - t.startedAt) / 60_000)),
+		nextDay: days?.length ? nextPlannedDay(i.now, days) : 'bientôt'
+	};
+}
+
 /** Swipe swaps: each replaced block takes the n-th coach alternative not already in the session. */
 export function applyReplacements(
 	ctx: CoachContext,
@@ -536,31 +578,46 @@ export function buildToday(i: TodayInput): TodayView {
 
 	const days = preferredDays(i.events);
 	const week = weekCells(i.events, i.now, days);
-	const doneToday = week[weekDayOf(i.now)].done;
+	const weekTarget = i.settings.engagement?.weeklyGoal ?? i.profile.sessionsPerWeek;
+	const weekDone = week.filter((c) => c.done).length;
+	const today = weekDayOf(i.now);
 	let state: TodayState = interruptedState(i.events) ?? { kind: 'plan' };
-	if (
+	const finished = state.kind === 'plan' && !i.trainAnyway ? doneState(i, days) : null;
+	if (finished) state = finished;
+	else if (
 		state.kind === 'plan' &&
 		!i.trainAnyway &&
 		days &&
 		days.length &&
-		!days.includes(weekDayOf(i.now)) &&
-		!doneToday
+		!days.includes(today)
 	) {
 		const day = nextPlannedDay(i.now, days);
 		state = {
 			kind: 'rest',
 			text: fmt(STR['L-24'].text, { day }),
-			nextDay: DAY_NAMES.includes(day) ? `${day.slice(0, 3)}.` : day
+			nextDay: DAY_NAMES.includes(day) ? `${day.slice(0, 3)}.` : day,
+			catchUp: weekDone < weekTarget && week.some((c) => c.planned && c.day < today && !c.done)
 		};
+	}
+
+	const free = state.kind === 'interrupted' ? null : recentFreeSession(i.events, i.now);
+	let adjustment: string | null = null;
+	if (free) {
+		const before = coachEngine.planSessionDetailed(
+			coachContext({ ...i, events: withoutSession(i.events, free) }),
+			{ availableMin: i.availableMin ?? i.profile.sessionMinutes, readiness: i.readiness }
+		);
+		adjustment = planDiffText(before.plan, planned.plan);
 	}
 
 	return {
 		state,
 		dateLabel: dateLabel(i.now),
 		week,
-		weekDone: week.filter((c) => c.done).length,
+		weekDone,
 		// Same goal as the rhythm (L14): the Engagement setting, the profile as a fallback.
-		weekTarget: i.settings.engagement?.weeklyGoal ?? i.profile.sessionsPerWeek,
+		weekTarget,
+		adjustment,
 		plan,
 		suggestions,
 		rows: ordered.map((b) => rowOf(b, i.equipment, removed.has(b.blockId))),

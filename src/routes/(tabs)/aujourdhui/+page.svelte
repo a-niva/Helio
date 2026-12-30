@@ -16,6 +16,9 @@
 	import { asRoute } from '$lib/settings/nav';
 	import { deloadText, getTodayStore } from '$lib/today';
 	import SessionSheet from '$lib/today/SessionSheet.svelte';
+	import PlanPreviewSheet from '$lib/today/PlanPreviewSheet.svelte';
+	import BackupNudge from '$lib/today/BackupNudge.svelte';
+	import { backupNudgeDue, postpone, readPostponed } from '$lib/today/backup-nudge';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import { Banner, Button, Chip, CoachBadge, Icon, Sheet, STR, TextAction } from '$lib/ui';
@@ -26,6 +29,11 @@
 	const view = $derived(store.view);
 	let menuOpen = $state(false);
 	let sessionOpen = $state(false);
+	let previewOpen = $state(false);
+	let postponedAt = $state(readPostponed());
+	const backupDue = $derived(
+		store.ready && backupNudgeDue(store.settings, store.now, store.events, postponedAt)
+	);
 
 	// /preparer redirects here with ?seance=1: open the sheet, then drop the query.
 	$effect(() => {
@@ -38,6 +46,15 @@
 		if (page.url.searchParams.get('libre') !== '1' || !store.ready || !view) return;
 		if (view.state.kind === 'interrupted') void goto(resolve('/seance'), { replaceState: true });
 		else void goFree(true);
+	});
+	// « Version courte » on the daily reminder (?court=1): 20 minutes, sheet open.
+	$effect(() => {
+		if (page.url.searchParams.get('court') !== '1' || !store.ready || !view) return;
+		replaceState(resolve('/aujourdhui'), page.state);
+		if (view.state.kind === 'interrupted') return;
+		store.availableMin = 20;
+		store.trainAnyway = true;
+		sessionOpen = true;
 	});
 	const exCount = $derived(view?.plan.blocks.length ?? 0);
 
@@ -81,6 +98,8 @@
 	let deloadOpen = $state(false);
 
 	const MENU = [
+		{ href: '/ajouter', label: 'Ajouter une séance passée', icon: 'add' },
+		{ href: '/entrainement', label: 'Mon entraînement', icon: 'week' },
 		{ href: '/reglages', label: 'Réglages', icon: 'settings' },
 		{ href: '/materiel', label: 'Mon matériel', icon: 'equipment' },
 		{ href: '/test-voix', label: 'Test de la voix', icon: 'mic' },
@@ -89,6 +108,26 @@
 </script>
 
 <svelte:head><title>Helio — aujourd’hui</title></svelte:head>
+
+{#snippet adjustmentLine()}
+	{#if view?.adjustment}
+		<p class="tj-line tj-adjust" data-testid="adjustment">
+			<Icon name="coach" size={20} /><span>{view.adjustment}</span>
+		</p>
+	{/if}
+{/snippet}
+
+{#snippet nextLink()}
+	<button
+		type="button"
+		class="tj-line tj-prepare"
+		data-testid="preview-next"
+		onclick={() => (previewOpen = true)}
+	>
+		<span class="tj-lead"><Icon name="list" size={20} />Voir la prochaine séance</span>
+		<Icon name="forward" size={20} />
+	</button>
+{/snippet}
 
 {#snippet deloadBlock()}
 	{#if view?.deloadProposal}
@@ -182,19 +221,63 @@
 
 		<div class="gap"></div>
 
-		{#if view.state.kind === 'rest'}
+		{#if view.state.kind === 'done'}
+			<section class="tj-rest" data-testid="done-day">
+				<div class="tj-restico"><Icon name="done" size={36} /></div>
+				<div class="t-label">{view.state.name}</div>
+				<h1 class="tj-name">Fait pour aujourd’hui</h1>
+				<p class="tj-meta" data-testid="done-meta">
+					{view.state.sets}&nbsp;{view.state.sets > 1 ? 'séries' : 'série'} · {view.state
+						.minutes}&nbsp;min
+				</p>
+				<p class="t-small dust">
+					Prochaine&nbsp;: {view.state.nextDay} · {view.plan.name}
+				</p>
+			</section>
+			<div class="tj-zone">
+				{@render adjustmentLine()}
+				{@render deloadBlock()}
+				{@render nextLink()}
+				<button
+					type="button"
+					class="tj-line tj-prepare"
+					data-testid="free-session-done"
+					onclick={() => void goFree(false)}
+				>
+					<span class="tj-lead"><Icon name="dumbbell" size={20} />Séance libre</span>
+					<Icon name="forward" size={20} />
+				</button>
+				<div class="tj-free">
+					<TextAction
+						label="M’entraîner encore"
+						testid="train-again"
+						onclick={() => (store.trainAnyway = true)}
+					/>
+				</div>
+			</div>
+		{:else if view.state.kind === 'rest'}
 			<section class="tj-rest" data-testid="rest-day">
 				<div class="tj-restico"><Icon name="rest" size={36} /></div>
 				<div class="t-label">Aujourd’hui</div>
 				<h1 class="tj-name">Repos aujourd’hui</h1>
-				<p class="tj-meta">Prochaine&nbsp;: {view.state.nextDay} · {view.plan.name}</p>
+				{#if view.state.catchUp}
+					<p class="tj-meta" data-testid="catch-up">{view.plan.name} t’attend, si tu veux.</p>
+				{:else}
+					<p class="tj-meta">Prochaine&nbsp;: {view.state.nextDay} · {view.plan.name}</p>
+				{/if}
 				<p class="t-small dust">{view.recovery.sentence}</p>
 			</section>
 			<div class="tj-zone">
+				{@render adjustmentLine()}
 				{@render deloadBlock()}
-				<Button variant="ghost" testid="train-anyway" onclick={() => (store.trainAnyway = true)}>
-					{STR['L-24'].action}
+				<Button
+					variant={view.state.catchUp ? 'primary' : 'ghost'}
+					testid="train-anyway"
+					onclick={() => (store.trainAnyway = true)}
+				>
+					{view.state.catchUp ? 'La faire aujourd’hui' : STR['L-24'].action}
 				</Button>
+				{@render nextLink()}
 				<div class="tj-free">
 					<TextAction
 						label={STR['L-34'].free}
@@ -259,6 +342,7 @@
 								<CoachBadge text={view.change.badge} />
 							</p>
 						{/if}
+						{@render adjustmentLine()}
 						{#if view.tiredLine}
 							<p class="tj-line" data-testid="tired-line">{view.tiredLine}</p>
 						{/if}
@@ -307,10 +391,31 @@
 			</section>
 		{/if}
 
+		{#if backupDue && view.state.kind !== 'interrupted'}
+			<BackupNudge
+				onpostpone={() => {
+					postpone(store.now);
+					postponedAt = store.now;
+				}}
+			/>
+		{/if}
+
 		<div class="gap"></div>
 	</main>
 
 	<SessionSheet bind:open={sessionOpen} {store} />
+	<PlanPreviewSheet
+		bind:open={previewOpen}
+		kicker="Prochaine séance"
+		title={view.plan.name}
+		minutes={view.plan.estimatedMin}
+		rows={view.rows}
+		actionLabel="M’entraîner maintenant"
+		onaction={() => {
+			previewOpen = false;
+			store.trainAnyway = true;
+		}}
+	/>
 
 	<Sheet bind:open={menuOpen} label="Menu">
 		<nav class="menu" data-testid="menu">
@@ -524,6 +629,13 @@
 		text-decoration: none;
 		background-color: transparent;
 		border-radius: 0;
+	}
+	.tj-adjust {
+		justify-content: flex-start;
+		align-items: flex-start;
+		padding-block: var(--s-3);
+		color: var(--coach);
+		font: var(--t-small);
 	}
 	.tj-change {
 		font-weight: 600;
