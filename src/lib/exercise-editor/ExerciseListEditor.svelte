@@ -95,6 +95,7 @@
 	const ids = $derived(items.map((i) => i.id));
 	const locked = (item: EditorItem) => item.locked ?? 0;
 
+	const SEP = ' · ';
 	const bandsOf = (item: EditorItem) => {
 		const ex = exerciseById(item.exerciseId);
 		return ex?.loadKind === 'band' ? achievableLoads(equipment, ex) : [];
@@ -104,8 +105,14 @@
 		openId = openId === id ? null : id;
 	}
 
-	// The unfolded panel may open below the fold.
-	const reveal = (node: HTMLElement) => node.scrollIntoView({ block: 'nearest' });
+	// The unfolded panel may open below the fold; the row's header must stay on screen.
+	function reveal(panel: HTMLElement) {
+		const item = panel.parentElement as HTMLElement;
+		item.scrollIntoView({ block: 'nearest' });
+		const scroller = scrollerOf(item);
+		if (scroller && item.getBoundingClientRect().top < scroller.getBoundingClientRect().top)
+			item.scrollIntoView({ block: 'start' });
+	}
 
 	function move(item: EditorItem, order: string[] | null) {
 		if (!order) return;
@@ -454,20 +461,25 @@
 						onpointercancel={swUp}
 						onclickcapture={swClick}
 					>
-						<button
-							type="button"
-							class="xe-main"
-							data-testid={tid.row}
-							aria-expanded={open}
-							onclick={() => toggle(item.id)}
-						>
-							<span class="xe-lead" aria-hidden="true" data-n={i + 1}></span>
-							<span class="xe-text">
+						<div class="xe-body">
+							<button
+								type="button"
+								class="xe-main"
+								data-testid={tid.row}
+								aria-expanded={open}
+								onclick={() => toggle(item.id)}
+							>
+								<span class="xe-lead" aria-hidden="true" data-n={i + 1}></span>
 								<span class="lr-title">{item.name}</span>
-								<span class="lr-sub">{item.sub ?? schemeText(item.sets)}</span>
-							</span>
-						</button>
-						{#if trailing}<span class="xe-trail">{@render trailing(item)}</span>{/if}
+								<!-- a narrow line breaks at « · », never inside « 8–12 » -->
+								<span class="lr-sub">
+									{#each (item.sub ?? schemeText(item.sets)).split(' · ') as part, k (k)}
+										{#if k}{SEP}{/if}<span class="xe-part">{part}</span>
+									{/each}
+								</span>
+							</button>
+							{#if trailing}<span class="xe-trail">{@render trailing(item)}</span>{/if}
+						</div>
 						<button
 							type="button"
 							class="xe-grip"
@@ -575,6 +587,8 @@
 	}
 	/* R3: the row and its settings in one card */
 	.xe-item.open {
+		/* clear of the scroller's edge fade when brought into view */
+		scroll-margin-top: var(--s-6);
 		margin: var(--s-2) 0;
 		padding: 0 var(--s-2) var(--s-2);
 		border: 1px solid var(--line);
@@ -632,20 +646,31 @@
 	.xe-line.live {
 		transition: none;
 	}
-	.xe-main {
+	/* The name spans the row; value and badge share the second line with the sets. */
+	.xe-body {
 		flex: 1;
 		min-width: 0;
-		display: flex;
-		align-items: center;
-		gap: var(--lead-gap);
+		display: grid;
+		grid-template-columns: var(--lead) minmax(0, 1fr) auto;
+		column-gap: var(--lead-gap);
+	}
+	.xe-main {
+		grid-column: 1 / -1;
+		grid-row: 1 / span 2;
+		display: grid;
+		grid-template-columns: subgrid;
+		grid-template-rows: subgrid;
+		align-content: center;
+		row-gap: 2px;
 		min-height: var(--hit-session);
 		padding: var(--s-2) 0;
 		text-align: left;
 		color: var(--bone);
 	}
 	.xe-lead {
-		flex: none;
-		width: var(--lead);
+		grid-column: 1;
+		grid-row: 1 / span 2;
+		align-self: center;
 		display: grid;
 		justify-items: center;
 		font: 800 20px var(--f-num);
@@ -656,23 +681,26 @@
 	.xe-lead::before {
 		content: attr(data-n);
 	}
-	.xe-text {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-	}
 	.lr-title {
+		grid-column: 2 / -1;
+		grid-row: 1;
 		font: var(--t-item);
 		overflow-wrap: anywhere;
 	}
 	.lr-sub {
+		grid-column: 2;
+		grid-row: 2;
+		align-self: center;
 		font: var(--t-small);
 		color: var(--dust);
 	}
+	.xe-part {
+		white-space: nowrap;
+	}
 	.xe-trail {
-		flex: none;
+		grid-column: 3;
+		grid-row: 2;
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
