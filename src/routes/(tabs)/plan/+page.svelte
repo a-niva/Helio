@@ -7,7 +7,6 @@
 	import { coachEngine, createEnv } from '$lib/coach';
 	import {
 		coachContext,
-		WEEK_LETTERS,
 		acceptFrequencyEvents,
 		cycleView,
 		frequencyProposal,
@@ -16,6 +15,9 @@
 	import { WEEK_SHORT, preferredDays } from '$lib/settings';
 	import { Card, Icon, ListRow, Zone } from '$lib/ui';
 	import { asRoute } from '$lib/settings/nav';
+	import PlanPreviewSheet from '$lib/today/PlanPreviewSheet.svelte';
+	import { previewRows } from '$lib/today';
+	import { weekPlanRows } from '$lib/today/week-plan';
 	import '$lib/settings/l11.css';
 
 	const store = getTodayStore();
@@ -64,14 +66,12 @@
 			}),
 			{ availableMin: profile.sessionMinutes, count: days.length }
 		);
-		return days.map((d, i) => ({
-			day: d,
-			letter: WEEK_LETTERS[d],
-			name: plans[i].name,
-			exercises: plans[i].blocks.length,
-			min: plans[i].estimatedMin
-		}));
+		return weekPlanRows(days, view.week, plans);
 	});
+	const STATUS = { done: 'Fait cette semaine · ', next: 'Prochaine · ', later: '' } as const;
+	let shownDay = $state<number | null>(null);
+	let previewOpen = $state(false);
+	const shown = $derived(week.find((r) => r.day === shownDay) ?? null);
 
 	$effect(() => {
 		if (store.ready && !store.profile)
@@ -141,12 +141,24 @@
 				{/snippet}
 				{#each week as r (r.day)}
 					<ListRow
-						title={r.name}
-						sub={`${r.exercises}\u00a0exercices · ~${r.min}\u00a0min`}
-						label={`${WEEK_SHORT[r.day]} · ${r.name}`}
+						title={r.plan.name}
+						sub={`${STATUS[r.status]}${r.plan.blocks.length}\u00a0exercices · ~${r.plan.estimatedMin}\u00a0min`}
+						label={`${WEEK_SHORT[r.day]} · ${r.plan.name}, voir les exercices`}
 						testid="plan-day"
+						onclick={() => {
+							shownDay = r.day;
+							previewOpen = true;
+						}}
 					>
-						{#snippet lead()}<span class="day">{WEEK_SHORT[r.day].replace('.', '')}</span>{/snippet}
+						{#snippet lead()}
+							<span class="day" class:next={r.status === 'next'} data-status={r.status}>
+								{#if r.status === 'done'}
+									<Icon name="done" size={20} />
+								{:else}
+									{WEEK_SHORT[r.day].replace('.', '')}
+								{/if}
+							</span>
+						{/snippet}
 					</ListRow>
 				{/each}
 			</Zone>
@@ -163,6 +175,16 @@
 	</main>
 </div>
 
+{#if shown}
+	<PlanPreviewSheet
+		bind:open={previewOpen}
+		kicker={WEEK_SHORT[shown.day]}
+		title={shown.plan.name}
+		minutes={shown.plan.estimatedMin}
+		rows={previewRows(shown.plan, store.equipment)}
+	/>
+{/if}
+
 <style>
 	/* S15: same top margin and size as the root title of the other tab screens */
 	.plan .top {
@@ -176,6 +198,11 @@
 	}
 	.plan :global(.card) {
 		margin-top: var(--s-4);
+	}
+	.day.next {
+		color: var(--bone);
+		text-decoration: underline;
+		text-underline-offset: var(--s-1);
 	}
 	.day {
 		font: var(--t-label);

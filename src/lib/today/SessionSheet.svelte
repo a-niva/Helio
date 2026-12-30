@@ -7,6 +7,9 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { ZONE_LABEL } from '$lib/coach/zones';
+	import { appendMany } from '$lib/db';
+	import type { BodyZone, Readiness } from '$lib/domain';
 	import { pulseWith } from '$lib/device/haptics';
 	import {
 		Button,
@@ -32,6 +35,49 @@
 	let { open = $bindable(false), store }: { open?: boolean; store: TodayStore } = $props();
 
 	const PRESETS = [20, 30, 45, 60];
+	const FORMS: { id: Readiness; label: string }[] = [
+		{ id: 'fresh', label: 'En forme' },
+		{ id: 'normal', label: 'Normal' },
+		{ id: 'tired', label: 'Fatigué' }
+	];
+	const PAIN_ZONES: BodyZone[] = [
+		'shoulder',
+		'elbow',
+		'wrist',
+		'lower_back',
+		'upper_back',
+		'neck',
+		'hip',
+		'knee',
+		'ankle'
+	];
+
+	let painOpen = $state(false);
+	let zones = $state<BodyZone[]>([]);
+
+	function toggleZone(z: BodyZone) {
+		zones = zones.includes(z) ? zones.filter((x) => x !== z) : [...zones, z];
+	}
+
+	async function lighten() {
+		await appendMany(
+			zones.map((zone) => ({
+				type: 'CautionReported' as const,
+				payload: { zone, exerciseId: null }
+			}))
+		);
+		zones = [];
+		painOpen = false;
+		live = 'Zone notée\u00a0: la séance est allégée.';
+	}
+
+	function swapRow(r: TodayRow) {
+		store.swapNext(r.blockId);
+		const after = store.view?.rows.find((x) => x.blockId === r.blockId)?.name;
+		const changed = !!after && after !== r.name;
+		live = changed ? `Remplacé par ${after}` : 'Pas d’autre exercice à proposer';
+		pulseWith(store.settings.feedback.haptics, changed ? 'validate' : 'refused');
+	}
 
 	const view = $derived(store.view);
 	const minutes = $derived(store.availableMin ?? store.profile?.sessionMinutes ?? 30);
@@ -39,6 +85,7 @@
 	const kept = $derived(rows.filter((r) => !r.removed));
 	const gone = $derived(rows.filter((r) => r.removed));
 	const count = $derived(kept.length);
+	const cautions = $derived(view?.checks.filter((c) => c.kind === 'caution') ?? []);
 
 	let editing = $state(false);
 	let whyRow = $state<TodayRow | null>(null);
@@ -48,7 +95,10 @@
 	);
 
 	$effect(() => {
-		if (!open) editing = false;
+		if (open) return;
+		editing = false;
+		painOpen = false;
+		zones = [];
 	});
 
 	function setMinutes(v: number) {
@@ -246,8 +296,25 @@
 			</p>
 
 			<div class="ss-scroll" use:scrollFade={{ axis: 'y' }}>
+				<div class="ss-forms" role="radiogroup" aria-label="Forme du jour">
+					{#each FORMS as f (f.id)}
+						<Chip
+							text
+							selected={store.readiness === f.id}
+							testid={`sheet-form-${f.id}`}
+							onclick={() => store.setReadiness(f.id)}
+						>
+							{f.label}
+						</Chip>
+					{/each}
+				</div>
+				{#each cautions as c (c.text)}
+					<p class="t-small ss-caution" data-testid="sheet-caution">
+						<Icon name="alert" size={18} /><span>{c.text}</span>
+					</p>
+				{/each}
 				<TextAction
-					label={editing ? 'Terminé' : 'Modifier l’ordre'}
+					label={editing ? 'Terminé' : 'Modifier la liste'}
 					testid="edit-order"
 					onclick={() => (editing = !editing)}
 				/>
@@ -304,6 +371,15 @@
 														onclick={() => shift(r.blockId, 1)}
 													>
 														<Icon name="down" size={20} />
+													</button>
+													<button
+														type="button"
+														class="ss-act"
+														aria-label={`Changer ${r.name}`}
+														data-testid="swap"
+														onclick={() => swapRow(r)}
+													>
+														<Icon name="swap" size={20} />
 													</button>
 													<button
 														type="button"
@@ -377,6 +453,36 @@
 					</Zone>
 				{/if}
 
+				<TextAction
+					label={painOpen ? 'Fermer' : 'Une gêne quelque part ?'}
+					testid="pain-toggle"
+					onclick={() => (painOpen = !painOpen)}
+				/>
+				{#if painOpen}
+					<div class="ss-pain" data-testid="pain-panel">
+						<div class="t-label">{STR['L-29'].question}</div>
+						<div class="ss-zones" role="group" aria-label={STR['L-29'].question}>
+							{#each PAIN_ZONES as z (z)}
+								<Chip
+									text
+									role="button"
+									selected={zones.includes(z)}
+									testid={`pain-${z}`}
+									onclick={() => toggleZone(z)}
+								>
+									{ZONE_LABEL[z]}
+								</Chip>
+							{/each}
+						</div>
+						{#if zones.length}
+							<p class="t-small">
+								Les exercices qui sollicitent {zones.length > 1 ? 'ces zones' : 'cette zone'} sont allégés
+								pendant 2&nbsp;semaines.
+							</p>
+							<Button variant="ghost" testid="pain-apply" onclick={lighten}>Alléger</Button>
+						{/if}
+					</div>
+				{/if}
 				<TextAction
 					label="Proposer une autre séance"
 					testid="regenerate"
@@ -569,5 +675,30 @@
 		flex: none;
 		padding-top: var(--s-3);
 		border-top: 1px solid var(--line);
+	}
+	.ss-forms {
+		display: flex;
+		gap: var(--s-2);
+		margin-bottom: var(--s-2);
+	}
+	.ss-forms :global(.chip) {
+		flex: 1;
+		height: var(--hit-min);
+	}
+	.ss-caution {
+		display: flex;
+		gap: var(--s-2);
+		margin: 0 0 var(--s-2);
+		color: var(--caution);
+	}
+	.ss-pain {
+		display: grid;
+		gap: var(--s-3);
+		padding-block: var(--s-3);
+	}
+	.ss-zones {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
 	}
 </style>

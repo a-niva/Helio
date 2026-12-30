@@ -30,6 +30,7 @@
 	import { resolve } from '$app/paths';
 	import EquipmentEditor from '$lib/settings/EquipmentEditor.svelte';
 	import FamilyPicker from '$lib/settings/FamilyPicker.svelte';
+	import RestoreBackup from '$lib/settings/RestoreBackup.svelte';
 	import { prefersReducedMotion } from '$lib/ui/motion';
 	import RollingCount from '$lib/settings/RollingCount.svelte';
 	import '$lib/settings/l11.css';
@@ -194,6 +195,9 @@
 						</button>
 					{/each}
 				</div>
+				{#if store.ready && !store.profile}
+					<RestoreBackup onrestored={() => void goReplace('/aujourdhui')} />
+				{/if}
 			{:else if step === 2}
 				<h1 class="t-h1">Tu t’entraînes depuis…</h1>
 				<div class="cards">
