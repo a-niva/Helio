@@ -172,7 +172,9 @@
 					{/each}
 				</div>
 			{/if}
-			<p class="sub when" data-testid="past-when">{fmtDateLong(chosen.at)}</p>
+			{#if chosen !== days[0]}
+				<p class="sub when" data-testid="past-when">{fmtDateLong(chosen.at)}</p>
+			{/if}
 		</section>
 
 		<section class="ex" aria-label="Exercices">
