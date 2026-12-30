@@ -1,106 +1,351 @@
-# Inventaire des défauts des écrans (30/12/2026)
+# Inventaire des défauts des écrans (30/12/2026, deuxième passe)
 
-Crible : `CRIBLE-ECRANS.md`. Source : les 23 captures de `scripts/shots.mjs` (360×780, thème sombre, données fictives « régulier »). Les numéros `#01` à `#23` sont ceux des captures, la lettre renvoie à la question du crible.
+Crible : `CRIBLE-ECRANS.md`. Les lettres renvoient à ses questions.
 
-Gravité : **1** bloque ou trompe, **2** gêne, **3** finition. Lecture d'images seulement : rien n'a été vérifié dans le code ni sur téléphone. « À vérifier » signale une hypothèse.
+## Méthode et limites
+
+- **Images :** 71 captures de `scripts/shots.mjs` (360×780), dont les bas de page (`-suite`), le premier jour (`vide-`), le retour de pause, le mode posé, le micro actif et quelques écrans clairs. Données fictives. Les écrans sont désignés par le nom de capture, sans numéro.
+- **Code :** micro, voix, sons, et chaque constat douteux.
+- **Jamais essayé :** téléphone réel. Ni son entendu, ni vibration, ni animation, ni clavier Android.
+
+Preuve : **V** vu sur capture, **C** établi dans le code, **T** à essayer sur téléphone.
+Gravité : **1** bloque, trompe ou fait perdre une donnée, **2** gêne, **3** finition.
+
+## Retiré ou corrigé de la première passe
+
+| Ancien constat | Verdict |
+|---|---|
+| « Ta forme aujourd'hui » coupé par la barre d'onglets (gravité 1) | **Faux** : simple défilement |
+| « Régulier ? 6/6 » coupé | **Faux** : simple défilement |
+| Journal du coach : « Appliquer » et « Remettre » sans valeur (gravité 1) | **Faux pour l'essentiel** : le jeu de données fictif enregistre les charges sous un format que l'app ne produit pas |
+| « 2/3 contre 6 semaines au rythme », à vérifier | **Confirmé**, cause trouvée (P3) |
+| « Moteur hors ligne » jugé seulement technique | **Aggravé** : le texte peut être faux (M2) |
+| « Allègement : pas d'accès direct » | **Aggravé** : la confirmation demandée est impossible (P2) |
+| Préparation : « moins de deux exercices visibles » | Précisé : deux exercices visibles |
+
+## Les plus graves
+
+| Id | Défaut | Preuve |
+|---|---|---|
+| P1 | **« Séance complète » quoi qu'on ait fait.** Une séance de 8 exercices arrêtée après 1 série est déclarée complète. Seul un record change le titre. | V `bilan-prevu`, C `bilan/view.ts:19` |
+| P2 | **Avertissement impossible à suivre.** « Allègement proposé : à confirmer dans le journal du coach », alors que le journal n'a aucun bouton pour une proposition en attente. La confirmation est sur Aujourd'hui. | V `preparation`, C `plan.ts:651`, `journal-view.ts` (aucune action si non résolue) |
+| P3 | **La semaine en cours compte comme ratée.** Un lundi matin, l'historique dit « 2/3 semaines au rythme » quand Aujourd'hui dit « 6 semaines au rythme ». | V `historique`, C `calendar.ts:118` |
+| P4 | **Résultat de série tronqué en mode posé.** À 360 px, « 2 × 14 kg × 12 » s'affiche « 2 × 14 kg × 1 » : un résultat faux, au moment de le vérifier. | V `pose-repos`, C `NoticeLine.svelte:112` (`nowrap` sans repli) |
+| P5 | **Refus du micro définitif.** « Plus tard, au doigt » ou un refus : plus aucun écran ne permet de revenir dessus (M1). | C `live.svelte.ts:45, 336` |
+| P6 | **Le bilan affiche « 81 » pour 1 série.** Les chiffres fantômes « 88 » encadrent le « 1 ». | V `bilan`, `bilan-prevu` |
+| P7 | **« Micro coupé » et « Dis go » sur le même écran.** La consigne vocale ignore l'état du micro. | V `maintien-pret`, C `HoldScreen.svelte:24` |
 
 ## Défauts transversaux
 
 | Id | G | Q | Défaut | Piste |
 |---|---|---|---|---|
-| T1 | 1 | B | Les écrans de séance (#15, #16, #19, #20, #22, #23) sont tous noirs avec le même en-tête. Préparation, effort, repos, choix et bilan ne se distinguent qu'en lisant. | Un marqueur par état : couleur de fond ou bandeau, grande icône, forme |
-| T2 | 2 | B | Les sous-écrans (#05 à #11) partagent le même en-tête « retour + titre », sans icône ni repère. | Icône de l'écran dans le titre |
-| T3 | 2 | J | Des valeurs nulles sont affichées telles quelles : « 0 séance cette semaine » et sept cases vides (#02), « 0:00 » (#17), « EXO 1 » et sa barre avant tout choix (#19). | Masquer, ou remplacer par l'action à faire |
-| T4 | 2 | C | La notation « 2 × 14 kg × 12 » (#16) enchaîne deux « × » de sens différents. | « 2 × 14 kg · 12 reps » |
-| T5 | 2 | B, D | Les chiffres fantômes derrière les grands nombres (#16, #23) se lisent comme un bug ; « 1 » ressemble à « 81 ». | Les supprimer ou les éclaircir fortement |
-| T6 | 2 | C | Du jargon ou des signes sans légende : « 3 en réserve », losange bleu (#15, #20), « ↓4 kg » (#13), valeurs bleues (#19), points de couleur des muscles (#12). | Légende au toucher visible, ou mots courants |
+| T1 | 1 | B | Série, repos, choix libre, maintien, bilan : même fond noir, même en-tête. L'état ne se sait qu'en lisant. | Un marqueur par état : bandeau, forme, grande icône |
+| T2 | 1 | C | « × » a trois sens. « 2 × 14 kg » = deux haltères, « 2 × 8–12 » = deux séries, « 30 kg × 9 » = neuf reps. Les deux premiers se côtoient sur la même ligne. | « 2 haltères de 14 kg », « 2 séries · 8–12 » |
+| T3 | 1 | B, D | Chiffres fantômes derrière les grands nombres : se lisent comme d'autres chiffres (P6). | Les supprimer |
+| T4 | 2 | B | Tous les sous-écrans : même en-tête « retour + titre », sans repère. | Icône de l'écran dans le titre |
+| T5 | 2 | J | Valeurs nulles ou sans objet affichées : « 0 séance », « — / 0 / — », réglage du coach avant toute séance, disques non possédés, barre de progression d'une séance libre. | Masquer, ou remplacer par l'action |
+| T6 | 2 | C | Signes et jargon sans légende : « en réserve », losange bleu, « ↓4 kg », « +5 », « Progression : charge ». | Mots courants |
+| T7 | 2 | C | La charge d'un exercice chronométré lesté (marche du fermier) n'apparaît nulle part : seulement « 30 s ». | Afficher « 2 × 14 kg · 30 s » |
+| T8 | 2 | D | Les actions secondaires sont des textes sans forme de bouton : « Monter la barre », « Voir la séance », « Reprendre la séance », « J'ai déjà une sauvegarde », « Plus tard ». | Un style de lien reconnaissable |
+
+## Micro et commandes vocales (établi par le code)
+
+Le micro est actif pendant les séries, les repos et les maintiens, si la permission a été accordée et la voix activée. Il est coupé sur les écrans de choix et de bilan.
+
+| Id | G | Q | Défaut | Preuve |
+|---|---|---|---|---|
+| M1 | 1 | F | « Plus tard » ou refus : mémorisé dans `helio.mic`, seul le premier écran de demande l'écrit. Ni les réglages, ni le test de voix, ni « Tout effacer » ne le changent. | C `live.svelte.ts:45, 148-153, 329, 336` |
+| M2 | 1 | F | Réglages affiche « Voix active · moteur hors ligne » d'après la préférence, même si le micro est refusé ou le modèle absent. | C `group-summary.ts:41` |
+| M3 | 1 | F | Le modèle hors ligne ne se télécharge que depuis « Test de la voix ». Sinon l'app bascule sans le dire sur la voix du navigateur : réseau requis, son envoyé à un serveur, alors que l'écran de demande dit « Rien n'est enregistré ». Aucune taille de téléchargement indiquée. | C `engines/select.ts:13`, `test-voix/+page.svelte` |
+| M4 | 1 | F | Sur les écrans « en main » (série et repos), le micro écoute et agit sans aucun témoin ni consigne. Un nombre prononcé change les reps. Le témoin de l'en-tête n'apparaît qu'en cas d'anomalie. | V `serie-micro-actif` identique à `seance-serie`, C `session/header.ts` |
+| M5 | 2 | F | Les consignes « Dis … » s'affichent même micro coupé : maintien, repos posé (« Dis un ou go », « Dis non puis le nombre »). | V `maintien-pret`, C `HoldScreen.svelte:24`, `RestPosed.svelte:25, 108` |
+| M6 | 2 | F | Une feuille ouverte (monter la barre, pourquoi, remplacer) ne met pas l'écoute en sourdine : seules la pause et la reprise le font. Des nombres dits à voix haute peuvent être comptés. | C `voice-bridge.ts:105`, T |
+| M7 | 2 | F | Aucun moteur disponible : ni demande, ni témoin, ni message. La voix ne marche pas, sans explication. | C `live.svelte.ts:102, 217-221` |
+| M8 | 2 | F | Aucune commande vocale pour « Commencer » : il faut toucher, ou compter la première rep. | C `voice/phases.ts` |
+| M9 | 3 | F | Pendant la pause, le micro reste ouvert (commandes ignorées). | C `voice-bridge.ts:105` |
+| M10 | 3 | F | Bandeau « hors ligne » présent sur les écrans posés et de maintien seulement. | C `VoiceBanner` |
+
+## Sons, voix, vibrations (établi par le code, jamais entendu)
+
+| Événement | Son | Voix | Vibration | Trou |
+|---|---|---|---|---|
+| Ouverture de séance, choix d'exercice libre | — | — | choix seul | rien ne dit « à toi » |
+| « Commencer » (début de série) | — | — | — | **silencieux** |
+| Compte pendant la série | mot-clé reconnu | total si incertain | — | |
+| Série validée | oui | — | oui | pas de rappel du résultat |
+| 10 s avant la fin du repos | bip quand la phrase ne s'applique pas | « Dix secondes » si repos d'au moins 30 s | — | |
+| Fin du repos | oui, une fois | série suivante | oui | **aucun rappel** si on n'a pas entendu ; rien si plus de 2 s de retard (écran éteint) |
+| Changement d'exercice | — | « Ensuite : … » pendant le repos | — | |
+| Maintien | décompte et fin | « Moitié », « Cinq… Un » | — | |
+| Record | oui, au bilan | — | oui | rien au moment où il tombe |
+| Fin de séance sans record | — | — | — | **silencieux** |
+
+Pour les annonces, l'audio n'est débloqué qu'après un premier toucher sur l'écran de séance (T : séance rouverte depuis une notification).
 
 ## Écran par écran
 
-### Accueil et premier lancement
+Verdicts : **KO**, **AR** (à revoir), les autres questions sont correctes ou sans objet. F, G, H ne valent qu'en séance (voir ci-dessus).
 
-| Écran | G | Q | Défaut |
-|---|---|---|---|
-| #01 onboarding | 3 | B | Grand vide entre le titre et les choix ; aucune image ne dit ce qu'est l'application. |
-| #01 onboarding | 3 | E | « J'ai déjà une sauvegarde » ressemble à une légende, pas à un bouton. |
-| #02 aujourd'hui | 1 | C | « Ta semaine dernière » est un paragraphe dense, avec « Charge montée » répété deux fois. |
-| #02 aujourd'hui | 1 | A | « Ta forme aujourd'hui » est coupé par la barre d'onglets. |
-| #02 aujourd'hui | 2 | A | « Démarrer » n'a pas l'air d'un bouton : c'est un texte dans la carte jaune. |
-| #02 aujourd'hui | 2 | C | « Plus de reps : … » et l'étiquette « +1 rep » disent la même chose. |
-| #02 aujourd'hui | 2 | A | Six blocs concurrents sur un écran : en-tête, semaine, bilan, séance, conseil, allègement. |
+### Premier lancement
 
-### Écrans calmes
+**`onboarding`, `accueil-2` à `accueil-5`** — KO : — · AR : B, C, J
 
-| Écran | G | Q | Défaut |
-|---|---|---|---|
-| #03 plan | 3 | D | « LUN » souligné et « S1 » ne s'expliquent pas. |
-| #04 progrès | 2 | C | « +30 s » en grand ne dit rien sans la phrase du dessous ; « +5 » sous les muscles est obscur et minuscule. |
-| #04 progrès | 3 | J | « Régulier ? 6/6 » est coupé par la barre d'onglets. |
-| #05 historique | 1 | C | « 2/3 semaines au rythme » contredit « 6 semaines au rythme » de #02 (à vérifier : deux mesures différentes sous les mêmes mots). |
-| #05 historique | 2 | B | La légende montre « séance » en blanc alors que tous les jours faits sont rouges (record) ; « prévue » n'apparaît nulle part. |
-| #06 bibliothèque | 2 | C | Nom coupé (« Abduction de hanche élasti… ») et filtres coupés au bord sans indice de défilement. |
-| #07 matériel | 2 | C | Paragraphe d'explication permanent sur les haltères réglables. |
-| #07 matériel | 2 | C | Les douze « charges possibles » répètent minimum, maximum et pas. |
-| #08 réglages | 2 | C | « Coach · progression standard » répète le titre ; « moteur hors ligne » est technique. |
-| #08 réglages | 3 | D | L'icône de la section « Plus » (liste à cocher) ne signifie rien. |
-| #09 journal du coach | 1 | C | « Appliquer », « Remettre », « Remettre 50 s », « Appliquer × 14 » : on ne sait pas ce qui va changer ni ce qui est en vigueur. |
-| #09 journal du coach | 2 | A, D | Rien ne dit à quoi sert l'écran ; même icône de calendrier à chaque date. |
-| #10 ajouter | 1 | J | Écran presque entièrement vide : ni consigne, ni exercices récents, ni modèle de séance. Aucune version dédiée à l'état vide. |
-| #10 ajouter | 3 | C | La date écrite répète la puce « Aujourd'hui ». |
-| #12 exercice | 2 | C | « Progression : charge » ne veut rien dire pour l'utilisateur. |
-| #12 exercice | 2 | C | Légende du graphique coupée (« tendance 4 s… »). |
+| G | Q | Défaut |
+|---|---|---|
+| 2 | A | Étape 3 : les cartes de matériel sont des cadres vides, sans case ni signe « à toucher ». |
+| 2 | A | Étape 3 : le compteur « 44 exercices faisables », seul retour du choix, est sous la ligne de flottaison. |
+| 3 | B | Étapes 1 et 2 : grand vide au milieu, aucune image de ce qu'est l'application. |
+| 3 | C | Étape 5 : le dernier bouton dit « Continuer » au lieu d'annoncer la fin. |
+| 3 | C | « Passer » sur chaque étape, et « J'ai déjà une sauvegarde » ressemble à une légende (T8). |
+| 3 | E | Étapes 1 et 2 avancent au toucher, les suivantes demandent « Continuer ». |
+
+### Accueil
+
+**`aujourdhui`, `vide-aujourdhui`** — KO : C · AR : A, D
+
+| G | Q | Défaut |
+|---|---|---|
+| 1 | C | « Ta semaine dernière » : paragraphe dense, « Charge montée » répété, « : » rejeté à la ligne, « (Planche, 56 s +11) » illisible. |
+| 2 | A | Sept blocs concurrents et deux écrans de haut : en-tête, semaine, bilan, séance, conseil, allègement, forme, puis demande de notification. |
+| 2 | A | « Démarrer » est un texte dans la carte jaune, pas un bouton. |
+| 2 | C | « Plus de reps : … » et « +1 rep » disent la même chose. |
+| 3 | C | « Ta forme aujourd'hui » sur deux lignes à côté de « Facultatif ». |
+| 3 | A | La demande de notification, tout en bas, sera rarement vue. |
+| 3 | J | Premier jour : « 0 séance cette semaine » et sept cases vides, sans mot d'accueil. |
+
+**`retour-aujourdhui`, `retour-reprise`, `preparer`** — AR : A, C
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | A | Deux exercices visibles : le texte d'accueil et trois boutons prennent l'écran. |
+| 2 | C | « 2 × 16 kg » à côté de « 5 × 8–12 » (T2). |
+| 3 | C | « Environ 90 % » alors que le squat passe de 22 à 18 kg (82 %). |
+
+### Onglets et consultation
+
+**`plan`, `vide-plan`** — AR : B, C
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | C | « Semaine 6 sur 6 » avec sept cases (la septième est l'allègement). Au-delà de six semaines, le compteur reste à 6 sur 6 (`plan-view.ts:28`). |
+| 3 | D | « LUN » souligné et « S1 » non expliqués. |
+
+**`progres`, `vide-progres`** — AR : C, D, J
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | C | « Je progresse ? +30 s » : la réponse générale est la durée d'une planche. |
+| 2 | C | « +5 » sous « Pectoraux » se lit comme une valeur des pectoraux, c'est « 5 autres muscles ». Libellés minuscules. |
+| 3 | C | « 60 % gardées » puis « 60 % de ses suggestions gardées telles quelles » : doublon. |
+| 3 | A | Vide : bon message, mais aucun bouton pour démarrer une séance. |
+| 3 | B | Vide : une fausse courbe en pointillés ressemble à un graphique. |
+
+**`historique`, `vide-historique`** — KO : C (P3) · AR : B, D, J
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | D | La légende montre « séance » en blanc et « prévue » ; tous les jours faits sont rouges (record). |
+| 2 | D | Tout est « record » (25 en 6 séances dans ces données) : le marqueur ne signale plus rien. |
+| 3 | J | Vide : les lignes en pointillés ressemblent à un chargement. |
+
+**`journal-coach`, `vide-journal-coach`** — AR : A, C
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | A | Rien ne dit à quoi sert l'écran. |
+| 2 | A | Une proposition en attente n'a aucun bouton (P2). |
+| 3 | D | Un grand titre de date avec la même icône pour une seule ligne. |
+
+**`bibliotheque`** — AR : C, E
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | C | Noms coupés : « Abduction de hanche élasti… », « Curl ischio-jambiers élastiq… ». |
+| 3 | C | Filtres coupés au bord, sans indice de défilement. |
+| 3 | E | Recherche sans focus ; à juger sur téléphone. |
+
+**`exercice`, `vide-exercice`** — AR : C, J
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | C | Légende du graphique coupée : « tendance 4 s… ». |
+| 2 | J | Premier jour : « — / 0 / — », deux fausses lignes et « Ne plus ajuster cet exercice » avant toute séance. |
+| 2 | C | « 22 kg × 13 » pour deux haltères, quand l'historique écrit « 2 × 18 kg » (T2). |
+| 3 | C | « Progression : charge » ne veut rien dire. |
+| 3 | D | « Record » en gris ici, en rouge dans l'historique. |
+
+### Réglages et saisie
+
+**`materiel`** — AR : C
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | C | Paragraphe d'explication permanent sur les haltères réglables. |
+| 2 | C, D | Les douze « charges possibles » répètent minimum, maximum et pas, et ressemblent à des boutons. |
+
+**`reglages`** — KO : F (M1, M2) · AR : C
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | C | Sauvegarde dite deux fois de suite : bandeau « Pas de sauvegarde récente » puis « Jamais exporté ». |
+| 3 | C | « Coach / Coach · progression standard ». |
+| 3 | D | L'icône de la section « Plus » ne signifie rien. |
+
+**`entrainement`** — AR : H
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | H | Enregistrement immédiat sans aucun retour : on cherche un bouton « Enregistrer ». |
+
+**`ajouter`, `ajouter-choix`** — AR : A, E, J
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | J | Écran presque vide : trois dates et un bouton. La liste d'exercices pourrait y être directement. |
+| 3 | C | La date écrite répète « Aujourd'hui ». |
+| 3 | E | La feuille « Exercice » n'ouvre pas le clavier. |
+
+**`test-voix`** — AR : A, C
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | A | « Commencer le test » est l'action principale alors que le modèle manque : le test portera sur la voix du navigateur sans le dire (M3). |
+| 2 | C | « Télécharger le modèle » sans taille ni avertissement de données mobiles. |
 
 ### Préparer
 
-| Écran | G | Q | Défaut |
-|---|---|---|---|
-| #13 préparation | 1 | C | La charge, l'étiquette et la poignée écrasent le nom, qui passe sur quatre lignes. |
-| #13 préparation | 1 | A | Durées, forme et avertissement prennent la place : moins de deux exercices visibles. |
-| #13 préparation | 2 | I | « Allègement proposé : à confirmer dans le journal du coach » n'offre aucun accès direct. |
-| #14 ligne dépliée | 2 | A | Le nom de l'exercice sort de l'écran quand la ligne est ouverte. |
-| #14, #18 | 3 | D | Une flèche « descendre » seule au milieu, sans libellé ; doublon avec la poignée. |
-| #14 ligne dépliée | 3 | C | « 2 × 8–12 » sous le nom répète les réglages juste en dessous. |
+**`preparation`, `preparation-ligne`** — KO : C · AR : A, D
+
+| G | Q | Défaut |
+|---|---|---|
+| 1 | C | Charge, étiquette et poignée écrasent le nom : « Soulevé de terre roumain haltères » sur quatre lignes. |
+| 1 | I | Allègement impossible à confirmer là où on est envoyé (P2). |
+| 2 | A | Durées, forme et avertissement : deux exercices visibles. |
+| 2 | A | Ligne dépliée : le début du nom sort de l'écran. |
+| 2 | C | Ligne fermée « 2 × 8–12 », réglage ouvert « 12 reps » : deux vérités. |
+| 3 | D | « Série par série » et sa flèche sur deux lignes séparées. |
+| 3 | A | « Ta forme » demandée ici et sur Aujourd'hui. |
 
 ### En séance
 
-| Écran | G | Q | Défaut |
-|---|---|---|---|
-| #15 série | 2 | C | Espace manquant : « 8–12 reps· 3 en réserve ». |
-| #15 série | 2 | A | Charge proposée 14 kg, « Samedi : 2 × 18 kg » : la baisse n'est expliquée par rien de lisible. |
-| #15 série | 2 | C | « Régler » ne dit pas quoi. |
-| #15 série | 3 | B | Charge et reps ont la même taille et se touchent presque ; les − / + se confondent. |
-| #16, #22 repos | 2 | C | « Repos habituel 1:45 » répète le minuteur. |
-| #16, #22 repos | 2 | D, H | Le « 3 » encadré en bleu a l'air déjà choisi : on ne sait pas s'il est enregistré. |
-| #16 repos | 3 | C | « Il t'en restait combien ? » sans unité (reps). |
-| #17 pause | 2 | C | La ligne « nom · série 2/2 · 0:00 » passe à la ligne sur « 0:00 ». |
-| #19 choix libre | 1 | C | Titre coupé en « COMMENCES- / TU ? ». |
-| #19 choix libre | 2 | E | La liste proposée est repoussée sous les récents ; clavier ouvert, il resterait peu de résultats (à vérifier sur téléphone). |
-| #20 série libre | 2 | D | « Monter la barre » est un texte gris pâle, peu visible. |
-| #20 série libre | 3 | C | « Autre exercice » passe sur deux lignes. |
-| #21 monter la barre | 2 | D | Les disques indisponibles sont presque invisibles, sans dire pourquoi ; les quantités restantes sont minuscules. |
-| #21 monter la barre | 2 | D | La flèche « retirer le dernier disque » se lit comme « retour ». |
-| #22 repos libre | 2 | A | Trois boutons de même poids en bas, aucun ne ressort. |
-| #23 bilan | 1 | C | « Séance complète » après une seule série. |
-| #23 bilan | 2 | J | « Comment c'était ? » demandé pour une série d'une minute. |
-| #23 bilan | 2 | C | « Terminer » a ici un autre sens qu'en séance, où il mène à ce bilan. |
+**`seance-serie`, `serie-micro-actif`, `libre-serie`** — KO : F (M4) · AR : C, D
 
-## Non vérifié (à faire sur téléphone ou dans le code)
+| G | Q | Défaut |
+|---|---|---|
+| 1 | A | La charge passe de 18 à 14 kg ; le seul signal est un petit losange bleu à côté du texte gris. |
+| 2 | C | Espace manquant : « 8–12 reps· 3 en réserve » (`SetInHand.svelte:143`). |
+| 2 | C | « Régler » ne dit pas quoi. |
+| 2 | D | Libre : « Monter la barre » en gris pâle, et « 30 kg » ne dit pas si la barre est comprise. |
+| 3 | B | Charge et reps de même taille, presque collées. |
+| 3 | C | « Autre exercice » sur deux lignes. |
 
-Les captures ne montrent ni le son ni le mouvement : ce sont des questions ouvertes, pas des défauts constatés.
+**`serie-menu`, `serie-remplacer`** — AR : C, D
 
-- **F, micro :** aucune capture de séance ne montre son état (le script le désactive). Vérifier qu'il s'allume, et que l'état est visible.
-- **G, annonce :** début de série, fin de repos, changement d'exercice. Se déclenchent-ils seuls ? Sont-ils bloqués écran éteint ?
-- **H, confirmation :** voix, son ou vibration après « Série faite », un disque posé, la fin de séance.
-- **E, clavier :** ouverture automatique sur #19 et dans la bibliothèque.
-- **D, animations et états pressés.**
+| G | Q | Défaut |
+|---|---|---|
+| 3 | D | Menu : trois boutons identiques, « Passer l'exercice » compris, sans icône ni titre. |
+| 3 | C | « Fessiers et ischios, même mouvement. » répété sur les trois propositions. |
+| 3 | C | « Passer » et « Reporter en fin » : la différence n'est pas dite. |
+
+**`serie-pourquoi`** — KO : C · AR : A
+
+| G | Q | Défaut |
+|---|---|---|
+| 1 | C | N'explique pas la baisse : « À 14 kg, tu devrais tenir 8 reps 10 fois sur 10 », puis « en hausse d'environ 11 % par semaine ». On lit l'inverse de la décision. La justesse de la baisse reste à vérifier sur de vraies données. |
+| 3 | C | « 10 fois sur 10 » est une tournure étrange. |
+
+**`seance-repos`, `libre-repos`, `transition`** — AR : A, C, D
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | A | Changement d'exercice : « Il t'en restait combien ? » (série précédente) placé sous l'exercice suivant. |
+| 2 | D, H | Le « 3 » encadré de bleu a l'air déjà enregistré alors que c'est facultatif. |
+| 2 | A | Libre : trois boutons de même poids. |
+| 3 | C | « Repos habituel 1:45 » répète le minuteur ; question sans unité (reps). |
+
+**`pose-serie`** — AR : A, C
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | A | **La charge n'est pas affichée.** Impossible de savoir quoi prendre sans reprendre le téléphone. |
+| 2 | C | « 12 » géant avant d'avoir rien fait : on croit 12 reps comptées, seul « Objectif » en petit le dément. |
+
+**`pose-repos`** — KO : C (P4) · AR : C
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | C | Nom réduit à « SOULEVÉ D… ». |
+| 2 | C | « Ensuite » sans nom d'exercice. |
+
+**`maintien-pret`** — KO : F (P7) · AR : A, C
+
+| G | Q | Défaut |
+|---|---|---|
+| 1 | A | Aucun bouton : il faut maintenir toute la surface, dit seulement en petit après « Dis go ». |
+| 2 | C | Cible écrite deux fois (« cible 55 s »). |
+| 2 | A | La charge d'un maintien lesté n'est pas affichée (T7). |
+
+**`seance-pause`, `seance-plan`** — AR : C
+
+| G | Q | Défaut |
+|---|---|---|
+| 3 | C | Durée sans libellé, rejetée seule à la ligne. |
+| 2 | C | « 2 × 12 », « 3 × 9 », « 3 séries · 11 / 10 / 9 » : trois écritures dans la même liste (T2). |
+
+**`libre-choix`** — KO : C · AR : A, E
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | C | Titre coupé : « COMMENCES- / TU ? ». |
+| 2 | C | **Fautes d'accord :** « Épaules prêts », « Cuisses prêts » (`pick.ts:180`). |
+| 2 | B | Barre de progression en pointillés, « Exo 1 » et bouton pause avant d'avoir rien commencé. |
+| 2 | E | Clavier ouvert, peu de résultats visibles. T : le focus est donné par le code, Android peut ne pas ouvrir le clavier. |
+| 3 | C | Puces de familles coupées au bord. |
+
+**`monter-la-barre`** — KO : C · AR : D
+
+| G | Q | Défaut |
+|---|---|---|
+| 1 | C | « 10 ×1 » signifie « il en reste 1 », se lit « 1 posé ». Le disque de 5 kg réellement posé n'a aucune marque. |
+| 2 | D, J | Disques non possédés (20, 15, 2) grisés comme les disques déjà utilisés : deux cas, un même aspect. |
+| 2 | D | « Retirer le dernier disque » est la flèche « retour », à la place d'un disque. |
+| 3 | A | Une seule moitié de barre dessinée, sans le dire. |
+
+**`bilan`, `bilan-prevu`** — KO : C (P1, P6) · AR : A, H, J
+
+| G | Q | Défaut |
+|---|---|---|
+| 2 | A | Aucune liste de ce qui a été fait : un nombre et « 1 min ». |
+| 2 | H | Fin de séance silencieuse sans record. |
+| 3 | J | « Comment c'était ? » après une seule série. |
+
+**`micro-question`** — AR : C, D
+
+| G | Q | Défaut |
+|---|---|---|
+| 1 | C | « Rien n'est enregistré » sans dire que le son peut partir sur un serveur (M3). |
+| 3 | D | La légende « un, deux, trois… » chevauche le cercle. |
+
+**`clair-aujourdhui`, `clair-serie`** — Rien de propre au thème clair sur ces trois images ; les autres écrans n'ont pas été vus en clair.
+
+## Écrans qui se confondent
+
+| Paire | Marqueur proposé |
+|---|---|
+| Série en main / série avec micro actif | Témoin d'écoute |
+| Repos / repos avec changement d'exercice | Bandeau « Nouvel exercice » |
+| Reprise / préparer / accueil au retour | Trois adresses, un seul écran : normal, à garder en tête |
+| Bilan libre / bilan prévu après arrêt | Titre selon ce qui a été fait |
 
 ## Non couvert
 
-Mode posé, maintien isométrique, transition entre exercices, reprise, remplacement en séance, feuille « pourquoi », thème clair, premier jour sans données, police agrandie.
+Feuille de correction d'une série, feuille de regroupement de journée, exercice unilatéral (changement de côté), maintien en cours, test de voix en cours, bilan avec record, états d'erreur et hors ligne, police agrandie, écran plus large que 360 px.
 
-## Par où commencer
+## Ordre de traitement proposé
 
-1. T1 : donner une identité visuelle à chaque état de séance.
-2. #13 et #02 : rendre lisibles la préparation et l'accueil.
-3. #09 et #05 : lever les ambiguïtés de sens.
-4. #10 et T3 : traiter les états vides et les zéros.
+1. P1, P4, P6 : ce que l'app affiche est faux.
+2. M1 à M4 : le micro (réactivation, état vrai, témoin).
+3. P2, P3 : impasse et culpabilisation.
+4. T2 et « monter la barre » : lever les ambiguïtés de chiffres.
+5. T1 et les trous sonores : reconnaître l'état sans lire.
+6. Le reste, écran par écran.
