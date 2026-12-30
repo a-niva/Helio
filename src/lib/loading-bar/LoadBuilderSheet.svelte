@@ -42,7 +42,9 @@
 </script>
 
 {#if mode && usable}
-	<Button variant="text" testid="bar-open" onclick={() => (open = true)}>{label}</Button>
+	<div class="lbs-open">
+		<Button variant="text" testid="bar-open" onclick={() => (open = true)}>{label}</Button>
+	</div>
 
 	<div use:toBody>
 		<Sheet bind:open {label} title={label} detent="full">
@@ -62,6 +64,14 @@
 {/if}
 
 <style>
+	.lbs-open {
+		display: grid;
+	}
+	/* used in session: 56 px */
+	.lbs-open :global(.btn) {
+		height: var(--hit-session);
+		min-height: var(--hit-session);
+	}
 	.lbs-done {
 		position: sticky;
 		bottom: 0;

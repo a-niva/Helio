@@ -127,7 +127,7 @@ test('plan de séance : retirer, reprendre, série bonus, monter', async ({ page
 	// tuning a set rewrites the block: the row stays unfolded, the sheet stays put
 	const squat = rows.filter({ hasText: 'Squat gobelet' }).first();
 	await squat.getByTestId('sheet-row').click();
-	const reps = squat.getByRole('group', { name: 'Reps, série 1' });
+	const reps = squat.getByRole('group', { name: /^Reps/ });
 	const was = Number.parseInt((await reps.locator('.val, strong, span').first().innerText()) || '');
 	await reps.getByRole('button', { name: /^Plus/ }).click();
 	await expect(reps).toContainText(String(was + 1));

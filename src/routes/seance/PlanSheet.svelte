@@ -39,6 +39,7 @@
 			name: exerciseById(b.exerciseId)?.name ?? 'Exercice retiré',
 			sets: toEditorSets(b),
 			offset: doneOf(b),
+			open: isOpenBlock(b.blockId),
 			sub: subOf(b)
 		}))
 	);
@@ -107,36 +108,38 @@
 	<div class="ps-root" data-testid="plan-sheet">
 		<div class="ps-list" use:scrollFade={{ axis: 'y' }}>
 			{#if groups.done.length > 0}
-				<Zone kicker label="Fait" testid="plan-done">
+				<Zone label="Fait" icon="done" testid="plan-done">
 					{#each groups.done as r (r.blockId)}
 						<div class="ps-line done" data-testid="plan-row">
 							<ListRow
 								wrap
-								icon="done"
 								title={r.name}
-								sub={`Fait · ${r.setCount}\u00a0${r.setCount > 1 ? 'séries' : 'série'}`}
+								sub={`${r.setCount}\u00a0${r.setCount > 1 ? 'séries' : 'série'}`}
 							/>
 						</div>
 					{/each}
 				</Zone>
 			{/if}
-			<ExerciseListEditor
-				{items}
-				equipment={ctrl.equipment}
-				haptics={ctrl.settings.feedback.haptics}
-				testids={{ item: 'plan-row', add: 'plan-add-exercise' }}
-				onreorder={reorder}
-				onremove={remove}
-				onsets={setSets}
-				onreplace={(id) => choose(id)}
-				onadd={() => choose(null)}
-				onequipment={(e) => void ctrl.saveEquipment(e)}
-			/>
+			<!-- the title only shows once there is something to tell it apart from -->
+			<Zone label={groups.done.length > 0 ? 'À venir' : undefined}>
+				<ExerciseListEditor
+					{items}
+					equipment={ctrl.equipment}
+					haptics={ctrl.settings.feedback.haptics}
+					testids={{ item: 'plan-row', add: 'plan-add-exercise' }}
+					onreorder={reorder}
+					onremove={remove}
+					onsets={setSets}
+					onreplace={(id) => choose(id)}
+					onadd={() => choose(null)}
+					onequipment={(e) => void ctrl.saveEquipment(e)}
+				/>
+			</Zone>
 			{#if groups.skipped.length > 0}
-				<Zone kicker label="Passé" testid="plan-skipped">
+				<Zone label="Passé" icon="close" testid="plan-skipped">
 					{#each groups.skipped as r (r.blockId)}
 						<div class="ps-line skipped" data-testid="plan-row">
-							<ListRow wrap icon="close" title={r.name} sub="Passé" />
+							<ListRow wrap title={r.name} />
 							<TextAction
 								align="end"
 								label="Reprendre"
@@ -191,6 +194,17 @@
 	.ps-line.skipped :global(.lr-title) {
 		text-decoration: line-through;
 		color: var(--dust-on-slab);
+	}
+	/* in session every target is 56 px */
+	.ps-list :global(.mini button),
+	.ps-list :global(.xe-icon),
+	.ps-list :global(.xe-grip),
+	.ps-list :global(.xe-load .sq) {
+		width: var(--hit-session);
+		height: var(--hit-session);
+	}
+	.ps-more :global(.btn) {
+		min-height: var(--hit-session);
 	}
 	.ps-root {
 		flex: 1;

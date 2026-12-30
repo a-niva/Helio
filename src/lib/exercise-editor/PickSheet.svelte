@@ -119,12 +119,12 @@
 			{/each}
 		{:else}
 			{#if alternatives.length}
-				<Zone kicker label="À la place" icon="swap">
+				<Zone label="À la place" icon="swap">
 					{#each alternatives as row (row.exerciseId)}{@render line(row)}{/each}
 				</Zone>
 			{/if}
 			{#if recent.length}
-				<Zone kicker label="Récents" icon="history">
+				<Zone label="Récents" icon="history">
 					{#each recent as row (row.exerciseId)}{@render line(row)}{/each}
 				</Zone>
 			{/if}
@@ -166,6 +166,10 @@
 		border-radius: var(--r-2);
 		color: var(--bone);
 		font: var(--t-body);
+	}
+	.pl-search:focus-visible {
+		outline: 3px solid var(--coach);
+		outline-offset: 2px;
 	}
 	.pl {
 		display: grid;

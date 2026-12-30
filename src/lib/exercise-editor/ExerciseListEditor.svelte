@@ -7,7 +7,6 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
 	import { achievableLoads, exerciseById } from '$lib/catalog';
-	import { exerciseIcon } from '$lib/catalog/exercise-icon';
 	import { pulseWith } from '$lib/device/haptics';
 	import type { Equipment } from '$lib/domain';
 	import { bandLabel, formatLoad } from '$lib/session/format';
@@ -21,6 +20,9 @@
 		MAX_SETS,
 		addSet,
 		dragTarget,
+		isUniform,
+		patchRest,
+		setCount,
 		moveId,
 		patchSet,
 		removeSet,
@@ -197,6 +199,10 @@
 		}
 	}
 
+	/** Rows the user asked to edit set by set. */
+	let bySet = $state<Record<string, boolean>>({});
+	type Patch = (patch: Partial<EditorSet>) => void;
+
 	// --- Drag handle to reorder ---
 	const EDGE_PX = 64;
 	let itemEls = $state<Record<string, HTMLElement | undefined>>({});
@@ -280,22 +286,79 @@
 	}
 </script>
 
-{#snippet sets(item: EditorItem)}
+{#snippet controls(item: EditorItem, set: EditorSet, nth: string, patch: Patch, loading: boolean)}
 	{@const ex = exerciseById(item.exerciseId)}
 	{@const bands = bandsOf(item)}
+	{#if set.holdS !== null}
+		<MiniStepper
+			label={`Durée${nth}`}
+			value={set.holdS}
+			min={5}
+			max={600}
+			step={5}
+			unit="s"
+			{haptics}
+			onchange={(holdS) => patch({ holdS })}
+		/>
+	{:else}
+		<MiniStepper
+			label={`Reps${nth}`}
+			value={set.reps ?? 0}
+			min={1}
+			max={99}
+			step={1}
+			unit="reps"
+			{haptics}
+			onchange={(reps) => patch({ reps })}
+		/>
+	{/if}
+	{#if bands.length > 1}
+		<div class="xe-bands" role="radiogroup" aria-label={`Élastique${nth}`}>
+			{#each bands as band (band.kind === 'band' ? band.levelId : '')}
+				{#if band.kind === 'band'}
+					<Chip
+						text
+						selected={set.load.kind === 'band' && set.load.levelId === band.levelId}
+						onclick={() => patch({ load: band })}
+					>
+						{bandLabel(equipment, band.levelId)}
+					</Chip>
+				{/if}
+			{/each}
+		</div>
+	{:else}
+		<div class="xe-load">
+			<LoadStepper
+				exercise={ex}
+				{equipment}
+				load={set.load}
+				haptic={() => pulseStepper(haptics)}
+				onchange={(load) => patch({ load })}
+			/>
+			{#if loading}
+				<!-- one loading for the exercise: it applies to every set still to do -->
+				<LoadBuilderSheet
+					load={set.load}
+					{equipment}
+					onload={(load) => onsets(item.id, patchRest(item.sets, { load }, locked(item)))}
+					{onequipment}
+				/>
+			{/if}
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet sets(item: EditorItem)}
 	{@const done = locked(item)}
+	{@const offset = item.offset ?? 0}
+	{@const together = !bySet[item.id] && done < item.sets.length && isUniform(item.sets, done)}
 	{#if item.sets[0]?.load.kind === 'implement' && item.sets[0].load.count === 2}
 		<p class="xe-note">Charge par haltère</p>
 	{/if}
-	{#each item.sets as set, k (k)}
-		<div
-			class="xe-set"
-			role="group"
-			aria-label={`Série ${k + 1 + (item.offset ?? 0)}`}
-			data-testid={tid.set}
-		>
+	{#each together ? item.sets.slice(0, done) : item.sets as set, k (k)}
+		<div class="xe-set" role="group" aria-label={`Série ${k + 1 + offset}`} data-testid={tid.set}>
 			<div class="xe-set-head">
-				<span class="t-label">Série {k + 1 + (item.offset ?? 0)}</span>
+				<span class="t-label">Série {k + 1 + offset}</span>
 				{#if k < done}
 					<span class="xe-done">
 						<Icon name="done" size={18} />Faite ·
@@ -306,7 +369,7 @@
 					<button
 						type="button"
 						class="xe-icon press-c"
-						aria-label={`Retirer la série ${k + 1 + (item.offset ?? 0)}`}
+						aria-label={`Retirer la série ${k + 1 + offset}`}
 						data-testid={tid.removeSet}
 						onclick={() => onsets(item.id, removeSet(item.sets, k, done))}
 					>
@@ -315,70 +378,48 @@
 				{/if}
 			</div>
 			{#if k >= done}
-				{#if set.holdS !== null}
-					<MiniStepper
-						label={`Durée, série ${k + 1}`}
-						value={set.holdS}
-						min={5}
-						max={600}
-						step={5}
-						unit="s"
-						{haptics}
-						onchange={(holdS) => onsets(item.id, patchSet(item.sets, k, { holdS }, done))}
-					/>
-				{:else}
-					<MiniStepper
-						label={`Reps, série ${k + 1}`}
-						value={set.reps ?? 0}
-						min={1}
-						max={99}
-						step={1}
-						unit="reps"
-						{haptics}
-						onchange={(reps) => onsets(item.id, patchSet(item.sets, k, { reps }, done))}
-					/>
-				{/if}
-				{#if bands.length > 1}
-					<div class="xe-bands" role="radiogroup" aria-label={`Élastique, série ${k + 1}`}>
-						{#each bands as band (band.kind === 'band' ? band.levelId : '')}
-							{#if band.kind === 'band'}
-								<Chip
-									text
-									selected={set.load.kind === 'band' && set.load.levelId === band.levelId}
-									onclick={() => onsets(item.id, patchSet(item.sets, k, { load: band }, done))}
-								>
-									{bandLabel(equipment, band.levelId)}
-								</Chip>
-							{/if}
-						{/each}
-					</div>
-				{:else}
-					<div class="xe-load">
-						<LoadStepper
-							exercise={ex}
-							{equipment}
-							load={set.load}
-							haptic={() => pulseStepper(haptics)}
-							onchange={(load) => onsets(item.id, patchSet(item.sets, k, { load }, done))}
-						/>
-						{#if k === done}
-							<!-- one loading for the exercise: it applies to every set still to do -->
-							<LoadBuilderSheet
-								load={set.load}
-								{equipment}
-								onload={(load) =>
-									onsets(
-										item.id,
-										item.sets.map((x, i) => (i < done ? x : { ...x, load }))
-									)}
-								{onequipment}
-							/>
-						{/if}
-					</div>
-				{/if}
+				{@render controls(
+					item,
+					set,
+					`, série ${k + 1}`,
+					(p) => onsets(item.id, patchSet(item.sets, k, p, done)),
+					k === done
+				)}
 			{/if}
 		</div>
 	{/each}
+	{#if together}
+		<div class="xe-set" role="group" aria-label="Toutes les séries" data-testid={tid.set}>
+			{#if !item.open}
+				<MiniStepper
+					label="Séries"
+					value={item.sets.length - done}
+					min={1}
+					max={MAX_SETS - done}
+					step={1}
+					unit={item.sets.length - done > 1 ? 'séries' : 'série'}
+					{haptics}
+					onchange={(n) => onsets(item.id, setCount(item.sets, n, done))}
+				/>
+			{/if}
+			{@render controls(
+				item,
+				item.sets[done],
+				'',
+				(p) => onsets(item.id, patchRest(item.sets, p, done)),
+				true
+			)}
+		</div>
+		{#if item.sets.length - done > 1}
+			<TextAction label="Série par série" testid="by-set" onclick={() => (bySet[item.id] = true)} />
+		{/if}
+	{:else if !item.open && item.sets.length < MAX_SETS}
+		<TextAction
+			label="+ Série"
+			testid={tid.addSet}
+			onclick={() => onsets(item.id, addSet(item.sets))}
+		/>
+	{/if}
 {/snippet}
 
 <div class="xe">
@@ -386,7 +427,6 @@
 		{#each items as item, i (item.id)}
 			{@const dx = swipe?.id === item.id ? swipe.dx : 0}
 			{@const open = openId === item.id}
-			{@const ex = exerciseById(item.exerciseId)}
 			<div
 				role="listitem"
 				data-testid={tid.item}
@@ -421,9 +461,7 @@
 							aria-expanded={open}
 							onclick={() => toggle(item.id)}
 						>
-							<span class="xe-lead" aria-hidden="true">
-								<Icon name={ex ? exerciseIcon(ex) : 'dumbbell'} size={24} />
-							</span>
+							<span class="xe-lead" aria-hidden="true" data-n={i + 1}></span>
 							<span class="xe-text">
 								<span class="lr-title">{item.name}</span>
 								<span class="lr-sub">{item.sub ?? schemeText(item.sets)}</span>
@@ -448,13 +486,6 @@
 				{#if open}
 					<div class="xe-panel" data-testid="edit-panel" use:reveal>
 						{@render sets(item)}
-						{#if item.sets.length < MAX_SETS}
-							<TextAction
-								label="+ Série"
-								testid={tid.addSet}
-								onclick={() => onsets(item.id, addSet(item.sets))}
-							/>
-						{/if}
 						{#if locked(item)}
 							<p class="xe-note">Les séries faites restent telles quelles.</p>
 						{/if}
@@ -527,7 +558,31 @@
 	}
 	.xe-item {
 		position: relative;
-		border-bottom: 1px solid var(--line);
+		background: var(--floor);
+	}
+	.xe-item + .xe-item:not(.open)::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		right: 0;
+		left: var(--inset);
+		z-index: 1;
+		height: 1px;
+		background: var(--line);
+	}
+	.xe-item.open + .xe-item::before {
+		display: none;
+	}
+	/* R3: the row and its settings in one card */
+	.xe-item.open {
+		margin: var(--s-2) 0;
+		padding: 0 var(--s-2) var(--s-2);
+		border: 1px solid var(--line);
+		border-radius: var(--r-2);
+		background: var(--floor);
+	}
+	:global([role='dialog']) .xe-item.open,
+	:global([role='dialog']) .xe-item.open .xe-line {
 		background: var(--floor);
 	}
 	.xe-item.moving:not(.dragging) {
@@ -592,7 +647,14 @@
 		flex: none;
 		width: var(--lead);
 		display: grid;
+		justify-items: center;
+		font: 800 20px var(--f-num);
+		font-variant-numeric: tabular-nums;
 		color: var(--dust);
+	}
+	/* drawn by CSS so the number never becomes part of the row's text */
+	.xe-lead::before {
+		content: attr(data-n);
 	}
 	.xe-text {
 		flex: 1;
@@ -648,15 +710,16 @@
 	.xe-panel {
 		display: grid;
 		gap: var(--s-2);
-		padding: 0 0 var(--s-3) var(--s-3);
-		border-left: 3px solid var(--bone);
 		justify-items: stretch;
 	}
 	.xe-set {
 		display: grid;
 		gap: var(--s-2);
-		padding-bottom: var(--s-3);
-		border-bottom: 1px solid var(--line);
+		padding-bottom: var(--s-2);
+	}
+	.xe-set + .xe-set {
+		padding-top: var(--s-2);
+		border-top: 1px solid var(--line);
 	}
 	.xe-set-head {
 		display: flex;

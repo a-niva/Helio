@@ -14,6 +14,8 @@ export interface EditorSet {
 }
 
 export interface EditorItem {
+	/** No planned number of sets: the count can't be chosen. */
+	open?: boolean;
 	/** Sets done before these ones: numbering goes on from there. */
 	offset?: number;
 	id: string;
@@ -57,6 +59,25 @@ export function patchSet(
 	locked = 0
 ): EditorSet[] {
 	return index < locked ? sets : sets.map((s, i) => (i === index ? { ...s, ...patch } : s));
+}
+
+/** True when every set still to do is the same: they can then be edited as one. */
+export function isUniform(sets: readonly EditorSet[], locked = 0): boolean {
+	const rest = sets.slice(locked);
+	const key = (x: EditorSet) => JSON.stringify([x.reps, x.holdS, x.load]);
+	return rest.every((x) => key(x) === key(rest[0]));
+}
+
+/** `n` sets still to do, after the locked ones; new sets copy the last one. */
+export function setCount(sets: EditorSet[], n: number, locked = 0): EditorSet[] {
+	const total = Math.min(MAX_SETS, locked + Math.max(1, n));
+	const last = sets.at(-1);
+	if (!last) return sets;
+	return Array.from({ length: total }, (_, i) => sets[i] ?? { ...last });
+}
+
+export function patchRest(sets: EditorSet[], patch: Partial<EditorSet>, locked = 0): EditorSet[] {
+	return sets.map((x, i) => (i < locked ? x : { ...x, ...patch }));
 }
 
 /** "3 × 10", "2 séries · 8 / 6", "3 × 45 s". */

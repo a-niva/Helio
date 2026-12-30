@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
 	addSet,
 	dragTarget,
+	isUniform,
+	patchRest,
+	setCount,
 	moveId,
 	patchSet,
 	removeSet,
@@ -77,5 +80,29 @@ describe('gestures', () => {
 		expect(dragTarget(mids, 0, 60)).toBe(0);
 		expect(dragTarget(mids, 0, 110)).toBe(1);
 		expect(dragTarget(mids, 2, -210)).toBe(0);
+	});
+});
+
+describe('all sets at once', () => {
+	it('is uniform when every set still to do is the same, whatever was already done', () => {
+		expect(isUniform([set(10), set(10)])).toBe(true);
+		expect(isUniform([set(10), set(8)])).toBe(false);
+		expect(isUniform([set(10), set(10, 12)])).toBe(false);
+		expect(isUniform([set(12), set(10), set(10)], 1)).toBe(true);
+	});
+
+	it('changes the number of sets, never below one left to do nor above the maximum', () => {
+		expect(setCount([set(10)], 3)).toEqual([set(10), set(10), set(10)]);
+		expect(setCount([set(10), set(8), set(6)], 1)).toEqual([set(10)]);
+		expect(setCount([set(12), set(10)], 0, 1)).toEqual([set(12), set(10)]);
+		expect(setCount([set(10)], 40)).toHaveLength(10);
+	});
+
+	it('patches every set still to do', () => {
+		expect(patchRest([set(12), set(10), set(10)], { reps: 8 }, 1)).toEqual([
+			set(12),
+			set(8),
+			set(8)
+		]);
 	});
 });
