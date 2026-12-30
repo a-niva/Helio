@@ -188,6 +188,7 @@ test('abandon confirmé en vraie séance : retour à Aujourd’hui sans écran d
 async function startWithOneSet(page: Page) {
 	await page.getByTestId('start').tap();
 	await expect(page).toHaveURL(/\/seance$/);
+	await page.getByTestId('set-start').tap();
 	await page.getByTestId('set-done').tap();
 	const side = page.getByTestId('side-go');
 	if (await side.isVisible().catch(() => false)) {

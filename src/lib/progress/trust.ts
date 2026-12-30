@@ -55,7 +55,8 @@ export function coachTrust(events: readonly HelioEvent[], since = -Infinity): Co
 		if (!top || count > top.count)
 			top = { exerciseId, name: exerciseById(exerciseId)?.name ?? exerciseId, count };
 	const keptPct = total >= MIN_RESOLVED ? Math.round((100 * n.accepted) / total) : null;
-	let answer = 'Pas encore assez de suggestions pour répondre.';
+	const missing = Math.max(1, MIN_RESOLVED - total);
+	let answer = `Encore ${missing}\u00a0${missing > 1 ? 'suggestions' : 'suggestion'} à garder ou corriger pour répondre.`;
 	if (keptPct !== null) {
 		answer = `${keptPct}\u00a0% de ses suggestions gardées telles quelles.`;
 		if (top && top.count >= 2) answer += ` Le plus souvent corrigé\u00a0: ${top.name}.`;

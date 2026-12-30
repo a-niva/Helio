@@ -43,6 +43,8 @@ export interface PostureTimed {
 
 export interface PostureDetector extends PostureSource, PostureTimed {
 	push(sample: MotionSample): void;
+	/** While on, a phone lying still counts as posed at any angle (leaning on a wall). */
+	anyTilt(on: boolean): void;
 	readonly posture: Posture;
 	reset(): void;
 }
@@ -52,6 +54,14 @@ function tiltDeg(x: number, y: number, z: number): number {
 	if (n < 1e-6) return 90;
 	// z > 0 is screen up; face down gives > 90 deg.
 	return (Math.acos(Math.max(-1, Math.min(1, z / n))) * 180) / Math.PI;
+}
+
+/** Angle (deg) between two gravity vectors. */
+function angleDeg(a: readonly number[], b: readonly number[]): number {
+	const n = Math.hypot(...a) * Math.hypot(...b);
+	if (n < 1e-6) return 90;
+	const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+	return (Math.acos(Math.max(-1, Math.min(1, dot / n))) * 180) / Math.PI;
 }
 
 function stats(win: MotionSample[]) {
@@ -69,7 +79,7 @@ function stats(win: MotionSample[]) {
 	mz /= n;
 	let v = 0;
 	for (const s of win) v += (s.ax - mx) ** 2 + (s.ay - my) ** 2 + (s.az - mz) ** 2;
-	return { variance: v / n, tilt: tiltDeg(mx, my, mz) };
+	return { variance: v / n, tilt: tiltDeg(mx, my, mz), mean: [mx, my, mz] };
 }
 
 export function createPostureDetector(opts: Partial<PostureOptions> = {}): PostureDetector {
@@ -79,6 +89,9 @@ export function createPostureDetector(opts: Partial<PostureOptions> = {}): Postu
 	let lockUntil = -Infinity;
 	let lastT: number | null = null;
 	let changedAt: number | null = null;
+	let free = false;
+	/** Gravity when the phone was put down: picked up = turned away from it. */
+	let rest: number[] | null = null;
 	const subs = new Set<(p: Posture) => void>();
 
 	function set(p: Posture, t: number) {
@@ -98,16 +111,21 @@ export function createPostureDetector(opts: Partial<PostureOptions> = {}): Postu
 			const recent = win.filter((w) => w.t > s.t - o.handWindowMs);
 			if (recent.length >= 3) {
 				const r = stats(recent);
-				if (r.tilt > o.handTiltDeg || r.variance > o.handVariance) {
+				const tilt = rest ? angleDeg(r.mean, rest) : free ? 0 : r.tilt;
+				if (tilt > o.handTiltDeg || r.variance > o.handVariance) {
 					// Motion invalidates the stillness history.
 					win = recent.slice(-1);
 					set('hand', s.t);
+					if (posture === 'hand') rest = null;
 					return;
 				}
 			}
 			if (posture === 'hand' && s.t - win[0].t >= o.posedHoldMs * 0.95 && win.length >= 5) {
 				const a = stats(win);
-				if (a.tilt < o.posedTiltDeg && a.variance < o.posedVariance) set('posed', s.t);
+				if ((free || a.tilt < o.posedTiltDeg) && a.variance < o.posedVariance) {
+					set('posed', s.t);
+					if (posture !== 'hand') rest = a.mean;
+				}
 			}
 		},
 		subscribe(cb) {
@@ -115,7 +133,11 @@ export function createPostureDetector(opts: Partial<PostureOptions> = {}): Postu
 			return () => subs.delete(cb);
 		},
 		lock(ms) {
-			lockUntil = (lastT ?? o.now()) + ms;
+			// a tap never shortens a longer lock
+			lockUntil = Math.max(lockUntil, (lastT ?? o.now()) + ms);
+		},
+		anyTilt(on) {
+			free = on;
 		},
 		get posture() {
 			return posture;
@@ -125,6 +147,7 @@ export function createPostureDetector(opts: Partial<PostureOptions> = {}): Postu
 		},
 		reset() {
 			changedAt = null;
+			rest = null;
 			win = [];
 			posture = 'hand';
 			lockUntil = -Infinity;
@@ -136,6 +159,7 @@ export function createPostureDetector(opts: Partial<PostureOptions> = {}): Postu
 export interface BrowserPostureSource extends PostureSource, PostureTimed {
 	start(): void;
 	stop(): void;
+	anyTilt(on: boolean): void;
 	readonly running: boolean;
 }
 
@@ -162,6 +186,7 @@ export function browserPostureSource(
 	return {
 		subscribe: (cb) => detector.subscribe(cb),
 		lock: (ms) => detector.lock(ms),
+		anyTilt: (on) => detector.anyTilt(on),
 		get lastPostureChangeAt() {
 			return detector.lastPostureChangeAt;
 		},

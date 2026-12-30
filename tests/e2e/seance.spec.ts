@@ -1,5 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
-import { doSet, done, holdPress, laterMic, skip, watch, moveToTop } from './seance-helpers';
+import {
+	doSet,
+	holdPress,
+	laterMic,
+	skip,
+	watch,
+	moveToTop,
+	finishSet,
+	stayInHand
+} from './seance-helpers';
 
 const ring = (page: Page) => page.getByTestId('rest-timer');
 
@@ -13,16 +22,18 @@ test('séance de démonstration complète au tap', async ({ page }) => {
 	await page.clock.pauseAt(new Date('2026-12-15T18:00:05'));
 	await laterMic(page);
 	await page.goto('/seance?plan=full');
+	await expect(page.getByTestId('start-demo')).toBeVisible();
+	await stayInHand(page);
 	await page.getByTestId('start-demo').click();
 	await expect(page.getByRole('heading', { name: 'Pompes' })).toBeVisible();
 	await shot(page, 's04-pompes');
 
 	// Série 1 validée puis annulée, puis validée et corrigée pendant le repos.
-	await done(page).click();
+	await finishSet(page);
 	await expect(ring(page)).toBeVisible();
 	await page.getByTestId('notice-undo').click();
 	await expect(page.getByRole('heading', { name: 'Pompes' })).toBeVisible();
-	await done(page).click();
+	await finishSet(page);
 	await page.clock.runFor(6000);
 	await page.getByTestId('notice-fix').click();
 	await page.getByRole('button', { name: 'Plus une répétition' }).click();
@@ -52,8 +63,10 @@ test('séance de démonstration complète au tap', async ({ page }) => {
 	await plus.click();
 	await expect(plus).toHaveAttribute('aria-disabled', 'true');
 	await shot(page, 's04-squat');
-	await done(page).click();
-	await expect(page.getByTestId('loading-panel')).toContainText('24 → 20');
+	await finishSet(page);
+	// the load chosen for this set holds for the next one: nothing to change on the bar
+	await expect(page.getByTestId('rest-next')).toContainText('24');
+	await expect(page.getByTestId('loading-panel')).toHaveCount(0);
 	await skip(page).click();
 	await doSet(page);
 	await doSet(page, { keepRest: true });
@@ -89,9 +102,11 @@ test('rechargement au milieu du repos : reprise au bon endroit', async ({ page }
 	const { errors, dialogs } = watch(page);
 	await laterMic(page);
 	await page.goto('/seance?plan=full');
+	await expect(page.getByTestId('start-demo')).toBeVisible();
+	await stayInHand(page);
 	await page.getByTestId('start-demo').click();
 	await doSet(page);
-	await done(page).click();
+	await finishSet(page);
 	await expect(ring(page)).toBeVisible();
 
 	await page.reload();
@@ -107,6 +122,8 @@ test('plan de séance : retirer, reprendre, série bonus, monter', async ({ page
 	const { errors } = watch(page);
 	await laterMic(page);
 	await page.goto('/seance?plan=full');
+	await expect(page.getByTestId('start-demo')).toBeVisible();
+	await stayInHand(page);
 	await page.getByTestId('start-demo').click();
 	await page.getByTestId('pause').click();
 	await page.getByTestId('pause-plan').click();

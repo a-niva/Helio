@@ -50,6 +50,11 @@ const HINT_KEY = 'helio.hint.posed';
 const RECOVERED_MS = 2000;
 /** No change of posture within this long after a tap (spec 05). */
 const TAP_LOCK_MS = 2000;
+/** Time to put the phone down after « Commencer » before a move means « picked up ». */
+const PUT_DOWN_MS = 4000;
+
+type Source = PostureSource &
+	PostureTimed & { start?(): void; stop?(): void; anyTilt?(on: boolean): void };
 
 function read(key: string): string | null {
 	try {
@@ -86,8 +91,11 @@ export class HandsFree {
 	denialNote = $state(false);
 	/** Posture decided by the sensor. */
 	sensor = $state<Posture>('hand');
-	/** Posture chosen by the "Mode posé" menu entry, until the sensor says otherwise. */
+	/** « Grand écran » chosen by hand while the automatic switch is off. */
 	forced = $state<Posture | null>(null);
+	/** Set taken back in hand (key of the set), and rest looked at in hand. */
+	#handSet = $state('');
+	#handRest = $state(false);
 	/** Date.now() of the last posture change (lock of the long press). */
 	postureChangedAt = $state(0);
 	voice = $state.raw<VoiceController | null>(null);
@@ -103,12 +111,12 @@ export class HandsFree {
 	recovered = $state(false);
 	hintSeen = $state(false);
 
-	posture = $derived<Posture>(this.forced ?? (this.#settingUp() ? 'hand' : this.sensor));
+	posture = $derived<Posture>(this.#postureNow());
 
 	#ctrl = getSessionController();
 	#capable = false;
 	#active = false;
-	#posture: (PostureSource & PostureTimed & { start?(): void; stop?(): void }) | null = null;
+	#posture: Source | null = null;
 	#unsubPosture: (() => void) | null = null;
 	#starting = false;
 	#lastReason: string | null = null;
@@ -221,6 +229,24 @@ export class HandsFree {
 		return this.#settingUp();
 	}
 
+	/**
+	 * A set in progress shows the big counter by itself; the sensor only says when the phone is back
+	 * in hand. The other phases follow the sensor.
+	 */
+	#postureNow(): Posture {
+		const ctrl = this.#ctrl;
+		if (this.#settingUp()) return 'hand';
+		if (ctrl.phase === 'rest' && this.#handRest) return 'hand';
+		if (this.forced) return this.forced;
+		if (ctrl.phase !== 'set' || !ctrl.settings.session.autoPosture) return this.sensor;
+		return this.#handSet === this.#setKey() ? 'hand' : 'posed';
+	}
+
+	#setKey(): string {
+		const cur = this.#ctrl.current;
+		return cur ? `${cur.block.blockId}:${cur.setIndex}` : '';
+	}
+
 	#settingUp(): boolean {
 		const ctrl = this.#ctrl;
 		return setupHold({
@@ -229,6 +255,7 @@ export class HandsFree {
 			exerciseId: ctrl.current?.block.exerciseId ?? null,
 			doneExerciseIds: ctrl.setsDone.map((s) => s.exerciseId),
 			count: this.bridgeState.count,
+			always: ctrl.settings.session.autoPosture,
 			sideStarted: ctrl.leftDone !== null,
 			confirmed: ctrl.confirmedBlock === ctrl.current?.block.blockId
 		});
@@ -271,6 +298,18 @@ export class HandsFree {
 			const mic = this.mic;
 			const voiceWanted = ctrl.settings.voice.enabled;
 			untrack(() => void this.#setActive(active, mic === 'granted' && voiceWanted));
+		});
+
+		// Big counter on screen: any still phone counts as put down, and moving it takes it back.
+		$effect(() => {
+			const inSet = ctrl.phase === 'set' && this.posture === 'posed';
+			const resting = ctrl.phase === 'rest';
+			untrack(() => {
+				this.#posture?.anyTilt?.(inSet);
+				if (inSet) this.postureChangedAt = Date.now();
+				if (!resting && !inSet) this.#handRest = false;
+			});
+			if (resting) return () => untrack(() => (this.#handRest = false));
 		});
 
 		$effect(() => {
@@ -329,7 +368,7 @@ export class HandsFree {
 						set: cur.open ? cur.number : cur.setIndex + 1,
 						total: cur.open ? cur.number : cur.setCount,
 						exercise: cur.name,
-						value: formatPlanned(cur.planned, ctrl.equipment)
+						value: formatPlanned(ctrl.upcoming ?? cur.planned, ctrl.equipment)
 					}
 				: null
 		};
@@ -369,14 +408,27 @@ export class HandsFree {
 
 	// ----- posture -----
 
-	/** "Mode posé" of the ⋯ menu: the posed screen without waiting for the sensor. */
+	/** « Grand écran » of the ⋯ menu: the big counter without waiting for the sensor. */
 	forcePosed(): void {
-		void this.#changePosture(() => (this.forced = 'posed'));
+		void this.#changePosture(() => {
+			this.#handSet = '';
+			if (!this.#ctrl.settings.session.autoPosture) this.forced = 'posed';
+		});
 	}
 
-	/** Back to the hand screen (manual mode). */
-	releaseForced(): void {
-		void this.#changePosture(() => (this.forced = null));
+	/** « Régler »: back to the hand screen, for this set or this rest. */
+	takeInHand(): void {
+		void this.#changePosture(() => {
+			this.forced = null;
+			if (this.#ctrl.phase === 'rest') this.#handRest = true;
+			else this.#handSet = this.#setKey();
+		});
+	}
+
+	/** « Série faite » tapped on the big counter: the finger is there, so the rest opens in hand. */
+	async finishByTap(): Promise<void> {
+		this.#handRest = true;
+		await this.#ctrl.validate();
 	}
 
 	/** Called on every touch of the session screens: no posture change right after a tap. */
@@ -407,7 +459,7 @@ export class HandsFree {
 
 	#startPosture() {
 		if (this.#posture) return;
-		let source: (PostureSource & PostureTimed & { start?(): void; stop?(): void }) | null = null;
+		let source: Source | null = null;
 		if (e2eVoice()) {
 			const fake = fakePostureSource(() => Date.now());
 			const hook: FakePostureHook = { set: (p) => fake.set(p) };
@@ -421,7 +473,10 @@ export class HandsFree {
 		this.#unsubPosture = source.subscribe((p) => {
 			void this.#changePosture(() => {
 				this.sensor = p;
-				// picking the phone up ends « Poser le téléphone »; putting it down confirms it
+				this.#handRest = false;
+				if (p === 'posed') this.#handSet = '';
+				else if (this.#ctrl.phase === 'set' && Date.now() >= this.postureChangedAt + PUT_DOWN_MS)
+					this.#handSet = this.#setKey();
 				if (p === 'hand') this.forced = null;
 			});
 		});
@@ -508,7 +563,7 @@ export class HandsFree {
 		// The name was already said during the rest (cue « Ensuite »): not again.
 		const told = !!prev && this.#fired.has(nextExerciseKey(prev.eventId));
 		void this.#speaker.say(
-			spokenNextSet(cur.open ? cur.number - 1 : cur.setIndex, cur.planned, {
+			spokenNextSet(cur.open ? cur.number - 1 : cur.setIndex, ctrl.upcoming ?? cur.planned, {
 				setCount: cur.open ? undefined : cur.setCount,
 				name: cur.name,
 				nameChanged: !told && (!prev || prev.blockId !== cur.block.blockId)
@@ -533,14 +588,14 @@ export class HandsFree {
 				: null,
 			next:
 				resting && prev.blockId !== cur.block.blockId
-					? { name: cur.name, kg: loadKg(cur.planned.load) }
+					? { name: cur.name, kg: loadKg(ctrl.draft.load) }
 					: null,
 			hold:
 				phase === 'hold'
 					? {
 							key: `${setKey}:${ctrl.side}`,
 							elapsedS: Math.floor(ctrl.holdElapsedS * 2) / 2,
-							targetS: cur.planned.holdS ?? null
+							targetS: ctrl.draft.holdS
 						}
 					: null,
 			sideSwitch: ctrl.sideSwitching ? setKey : null

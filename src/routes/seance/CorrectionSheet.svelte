@@ -25,10 +25,10 @@
 		<div class="label head">
 			Corriger · {exerciseName(last.exerciseId)} · série {last.setIndex + 1}
 		</div>
-		{#if !ctrl.canCorrect}
+		{#if !ctrl.canFix}
 			<p class="data dust closed">Trop tard pour corriger cette série.</p>
 		{/if}
-		<div class="stack" class:off={!ctrl.canCorrect}>
+		<div class="stack" class:off={!ctrl.canFix}>
 			{#if iso}
 				<div class="label">Durée</div>
 				<Stepper
@@ -44,7 +44,7 @@
 					{exercise}
 					equipment={ctrl.equipment}
 					load={last.result.load}
-					disabled={!ctrl.canCorrect}
+					disabled={!ctrl.canFix}
 					onchange={(load) => void ctrl.correct({ load })}
 				/>
 				<div class="label">Répétitions</div>

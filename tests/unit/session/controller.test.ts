@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EXAMPLE_EQUIPMENT, EXERCISES } from '$lib/catalog';
 import { createJournal, HelioDB, type Journal } from '$lib/db';
 import { buildDemoPlan } from '$lib/session/demo-plan';
+import { createDraftStore } from '$lib/session/draft-store';
 import { createSessionController, type SessionController } from '$lib/session/controller.svelte';
 
 let n = 0;
@@ -233,14 +234,50 @@ describe('rest', () => {
 		expect(c.restTotalS).toBe(75);
 	});
 
-	it('cuts the rest with skipped: true when the exercise is skipped', async () => {
+	it('keeps the rest running when the exercise is skipped', async () => {
 		const c = await started();
 		await c.validate();
+		const before = c.restRemainingS;
 		advance(5000);
+		c.tick();
 		expect(await c.skipExercise(null)).toBe(true);
+		expect(c.phase).toBe('rest');
+		expect(c.current?.name).toBe('Squat gobelet');
+		expect(await types()).not.toContain('RestEnded');
+		// another exercise comes next: only the target grows, the time already rested counts
+		expect(c.restRemainingS).toBeGreaterThanOrEqual(before - 5);
+		await c.startFromRest();
 		const ev = (await journal.allEvents()).filter((e) => e.type === 'RestEnded').at(-1);
-		expect(ev).toMatchObject({ payload: { skipped: true, actualS: 5 } });
-		expect(c.phase).not.toBe('rest');
+		expect(ev).toMatchObject({ payload: { skipped: false, actualS: 5 } });
+	});
+
+	it('keeps what was set up during the rest, and shows it as the next set', async () => {
+		const c = await started();
+		await c.validate();
+		c.setDraft({ reps: 7 });
+		expect(c.upcoming?.plannedReps).toBe(7);
+		await c.startFromRest();
+		expect(c.phase).toBe('set');
+		expect(c.draft.reps).toBe(7);
+		expect(c.confirmedBlock).toBe(c.current?.block.blockId);
+	});
+
+	it('does not start by itself while the next set is being set up', async () => {
+		await journal.append({
+			type: 'SettingChanged',
+			payload: { key: 'session.autoAdvance', value: true }
+		});
+		const c = await mk();
+		await c.startDemo();
+		await c.validate();
+		c.settingUp = true;
+		advance(200_000);
+		c.tick();
+		await new Promise((r) => setTimeout(r, 20));
+		expect(c.phase).toBe('rest');
+		c.settingUp = false;
+		c.tick();
+		await vi.waitFor(() => expect(c.phase).toBe('set'));
 	});
 
 	it('ends by itself at zero when autoAdvance is on, with a sound', async () => {
@@ -461,7 +498,48 @@ describe('end of session', () => {
 	});
 });
 
+describe('load chosen by the user', () => {
+	it('carries to the next sets of the exercise, not to another one', async () => {
+		const c = await started();
+		while (c.current?.name === 'Pompes') {
+			await c.validate();
+			await c.startFromRest();
+		}
+		expect(c.draft.load).toEqual({ kind: 'implement', kg: 20, count: 1 });
+		const planned = c.current!.planned.plannedReps!;
+		const heavier = { kind: 'implement' as const, kg: 22, count: 1 as const };
+		c.setDraft({ load: heavier, reps: planned - 2 });
+		await c.validate();
+		expect(c.upcoming).toMatchObject({ load: heavier, plannedReps: planned - 2, source: 'user' });
+		await c.startFromRest();
+		expect(c.draft).toMatchObject({ load: heavier, reps: planned - 2 });
+	});
+});
+
 describe('resume after reload', () => {
+	it('restores the values entered for the set in progress', async () => {
+		const stored = new Map<string, string>();
+		const draftStore = createDraftStore(() => ({
+			getItem: (k) => stored.get(k) ?? null,
+			setItem: (k, v) => void stored.set(k, v),
+			removeItem: (k) => void stored.delete(k)
+		}));
+		const open = async () => {
+			const c = createSessionController({ journal, now: () => t, tickMs: 1_000_000, draftStore });
+			controllers.push(c);
+			await c.attach();
+			return c;
+		};
+		const before = await open();
+		await before.startDemo();
+		before.setDraft({ reps: 15 });
+		before.confirmSet();
+		before.detach();
+		const after = await open();
+		expect(after.draft.reps).toBe(15);
+		expect(after.confirmedBlock).toBe('b1');
+	});
+
 	it('rebuilds a running rest from the journal', async () => {
 		const first = await started();
 		await first.validate();

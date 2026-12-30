@@ -5,6 +5,7 @@
 	 * its name as a 28 px section title, what to pick up, the target in 28 px digits and the
 	 * existing plate diagram when the load changes. Timer, reserve and dock belong to RestScreen.
 	 */
+	import type { Snippet } from 'svelte';
 	import { FitTitle } from '$lib/ui';
 	import { VT_NAMES } from '$lib/ui/motion';
 	import { STR, fmt } from '$lib/ui/strings.fr';
@@ -16,6 +17,9 @@
 		tempoCue
 	} from '$lib/session';
 	import LoadingPanel from './LoadingPanel.svelte';
+
+	/** The « Régler » button, on the target row. */
+	let { setup }: { setup?: Snippet } = $props();
 
 	const ctrl = getSessionController();
 
@@ -31,7 +35,7 @@
 	const takeText = $derived(fmt(STR['L-14'].take, { equipment: take }));
 	const takeInline = $derived(headW > 0 && probeW > 0 && probeW <= headW);
 	const advice = $derived(
-		cur ? loadingAdvice(equipment, cur.exercise, last?.result.load ?? null, cur.planned.load) : null
+		cur ? loadingAdvice(equipment, cur.exercise, last?.result.load ?? null, ctrl.draft.load) : null
 	);
 </script>
 
@@ -53,9 +57,10 @@
 			<p class="ts-take m-fade" data-testid="next-take">{takeText}</p>
 		{/if}
 		<div class="ts-target m-fade">
-			<span class="ts-val">{formatPlanned(cur.planned, equipment)}</span>
+			<span class="ts-val">{formatPlanned(ctrl.upcoming ?? cur.planned, equipment)}</span>
 			{#if cur.exercise?.unilateral}<span class="ts-small">par côté</span>{/if}
 			{#if cue}<span class="ts-small">{cue}</span>{/if}
+			{@render setup?.()}
 		</div>
 		{#if advice && !advice.same}
 			<div class="ts-load m-fade">
@@ -63,7 +68,7 @@
 					{equipment}
 					exercise={cur.exercise}
 					from={last?.result.load ?? null}
-					to={cur.planned.load}
+					to={ctrl.draft.load}
 					compact
 				>
 					{#if !takeInline}

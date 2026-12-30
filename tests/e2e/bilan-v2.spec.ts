@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { doSet, done, journal, startCompact, laterMic, watch } from './seance-helpers';
+import { doSet, journal, startCompact, laterMic, watch, finishSet } from './seance-helpers';
 
 type Page = import('@playwright/test').Page;
 
@@ -7,11 +7,11 @@ async function finishCompact(page: Page) {
 	for (let i = 0; i < 9; i++) {
 		if (i < 8) await doSet(page);
 		else {
-			await done(page).click();
+			await finishSet(page);
 			const side = page.getByTestId('side-go');
 			if (await side.isVisible().catch(() => false)) {
 				await side.click();
-				await done(page).click();
+				await finishSet(page);
 			}
 		}
 	}

@@ -1,5 +1,8 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import OpenActions from './OpenActions.svelte';
+	import SetupSheet from './SetupSheet.svelte';
 	import { setLabel } from '$lib/session/format';
 	import { Button, CoachBadge, GhostDigits, Icon, RirPills, Sheet } from '$lib/ui';
 	import HourglassFill from '$lib/ui/HourglassFill.svelte';
@@ -28,9 +31,34 @@
 	// Free session, rest after the last exercise: nothing is chosen yet (S23 variant)
 	const freePending = $derived(!cur && !!ctrl.session?.free);
 	let pickOpen = $state(false);
+	let setupOpen = $state(false);
+	let moreOpen = $state(false);
+	// A sheet open: what is said is not for the counter, and nothing starts by itself.
 	$effect(() => {
-		if (pickOpen) return hf.mute();
+		if (!pickOpen && !setupOpen && !moreOpen) return;
+		ctrl.settingUp = true;
+		const unmute = hf.mute();
+		return () => {
+			ctrl.settingUp = false;
+			unmute();
+		};
 	});
+
+	function replace() {
+		moreOpen = false;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- route owned by L10
+		void goto(`${resolve('/seance')}/remplacer`);
+	}
+
+	function skip() {
+		moreOpen = false;
+		void ctrl.skipExercise();
+	}
+
+	function seePlan() {
+		moreOpen = false;
+		ctrl.planOpen = true;
+	}
 
 	function pickNext(row: PickRow) {
 		pickOpen = false;
@@ -50,7 +78,7 @@
 		return lastPlanned.mode === 'load_reps' && lastPlanned.load.kind !== 'none';
 	});
 	const advice = $derived(
-		cur ? loadingAdvice(equipment, cur.exercise, last?.result.load ?? null, cur.planned.load) : null
+		cur ? loadingAdvice(equipment, cur.exercise, last?.result.load ?? null, ctrl.draft.load) : null
 	);
 
 	// Timer and hourglass (vision v4 §5.3)
@@ -85,11 +113,17 @@
 	const sameAsTimer = $derived(!atZero && !!ctrl.restNote && remaining === total);
 	// Coach pill only for an in-session correction of the next set (planned vs adjusted)
 	const change = $derived(
-		cur && !ctrl.inTransition
+		cur && !ctrl.inTransition && cur.planned.source === 'coach'
 			? nextChange(cur.block.sets[cur.setIndex], cur.planned, equipment)
 			: null
 	);
 </script>
+
+{#snippet setup()}
+	<div class="rs-setup">
+		<Button variant="ghost" testid="rest-setup" onclick={() => (setupOpen = true)}>Régler</Button>
+	</div>
+{/snippet}
 
 {#snippet reserve()}
 	{#if showRir}
@@ -187,19 +221,19 @@
 					</Button>
 				</div>
 			{:else if ctrl.inTransition}
-				<TransitionScreen />
+				<TransitionScreen {setup} />
 			{:else if cur}
 				<div class="rs-next" data-testid="rest-next">
 					<span class="label">Ensuite · série {setLabel(cur)}</span>
 					<span class="rs-next-row">
 						<span class="rs-val">
-							{formatPlanned(cur.planned, equipment)}{#if cur.exercise?.unilateral}<span
-									class="rs-side"
-								>
-									par côté
-								</span>{/if}
+							{formatPlanned(
+								ctrl.upcoming ?? cur.planned,
+								equipment
+							)}{#if cur.exercise?.unilateral}<span class="rs-side"> par côté </span>{/if}
 						</span>
 						{#if change}<CoachBadge text={change} />{/if}
+						{@render setup()}
 					</span>
 				</div>
 			{/if}
@@ -214,7 +248,7 @@
 						{equipment}
 						exercise={cur.exercise}
 						from={last?.result.load ?? null}
-						to={cur.planned.load}
+						to={ctrl.draft.load}
 					/>
 				</div>
 			{/if}
@@ -225,15 +259,41 @@
 			{#if cur?.open}
 				<OpenActions quiet />
 			{/if}
-			<Button
-				variant={atZero ? 'primary' : 'ghost'}
-				testid="rest-skip"
-				onclick={() => void ctrl.startFromRest()}
-			>
-				{atZero ? STR.REST.startNow : STR.REST.startEarly}
-			</Button>
+			<div class="rs-act">
+				{#if cur && !cur.open}
+					<Button
+						variant="ghost"
+						testid="rest-more"
+						label="Changer la suite"
+						onclick={() => (moreOpen = true)}
+					>
+						<Icon name="more" />
+					</Button>
+				{/if}
+				<Button
+					variant={atZero ? 'primary' : 'ghost'}
+					testid="rest-skip"
+					onclick={() => void ctrl.startFromRest()}
+				>
+					{atZero ? STR.REST.startNow : STR.REST.startEarly}
+				</Button>
+			</div>
 		</div>
 	</div>
+	{#if cur}
+		<SetupSheet bind:open={setupOpen} />
+		<Sheet bind:open={moreOpen} label="Changer la suite" title="Changer la suite">
+			<div class="rs-menu">
+				<Button variant="ghost" testid="rest-replace" onclick={replace}>
+					Remplacer {cur.name}
+				</Button>
+				<Button variant="ghost" testid="rest-skip-exercise" onclick={skip}>
+					Passer {cur.name}
+				</Button>
+				<Button variant="ghost" testid="rest-plan" onclick={seePlan}>Voir la séance</Button>
+			</div>
+		</Sheet>
+	{/if}
 	<Sheet bind:open={pickOpen} detent="full" column label={STR['L-33']}>
 		<div class="rs-pick">
 			<ExercisePicker mode="next" onpick={pickNext} />
@@ -383,6 +443,30 @@
 		align-items: center;
 		flex-wrap: wrap;
 		gap: var(--s-2) var(--s-3);
+	}
+	.rs-setup {
+		flex: none;
+		margin-left: auto;
+	}
+	.rs-setup > :global(.btn) {
+		width: auto;
+		padding-inline: var(--s-4);
+	}
+	.rs-act {
+		display: flex;
+		gap: var(--s-2);
+	}
+	.rs-act > :global(.btn) {
+		flex: 1;
+	}
+	.rs-act > :global([data-testid='rest-more']) {
+		flex: none;
+		width: var(--stepper);
+	}
+	.rs-menu {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
 	}
 	.rs-val {
 		font: var(--t-h2);

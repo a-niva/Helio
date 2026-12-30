@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { doSet, done, journal, laterMic, watch } from './seance-helpers';
+import { doSet, journal, laterMic, watch, finishSet } from './seance-helpers';
 import { updatableOrigin } from './helpers-l15.mjs';
 
 /** Waits for the service worker to be active and controlling this page. */
@@ -62,11 +62,11 @@ test('séance complète au tap hors ligne', async ({ page, context }) => {
 	for (let i = 0; i < 9; i++) {
 		if (i < 8) await doSet(page);
 		else {
-			await done(page).click();
+			await finishSet(page);
 			const side = page.getByTestId('side-go');
 			if (await side.isVisible().catch(() => false)) {
 				await side.click();
-				await done(page).click();
+				await finishSet(page);
 			}
 		}
 	}

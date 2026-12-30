@@ -179,7 +179,8 @@ test('A3 + A5 exercice choisi : séries sans total, jamais le bilan tout seul ; 
 		await expect(page.getByTestId('open-finish')).toBeVisible();
 		await expect(page).not.toHaveURL(/bilan/);
 		await skip(page).click();
-		// only the very first set is prepared
+		// only the very first set is prepared; the next ones open on the big counter
+		await page.getByTestId('hand-mode').tap();
 		await expect(page.getByTestId('set-start')).toHaveCount(0);
 	}
 
@@ -198,6 +199,7 @@ test('A3 bis « Passer l’exercice » : « Exercice suivant ? », Terminer → 
 	await pickFirst(page, 'pick-proposed');
 	await validateSet(page);
 	await skip(page).click();
+	await page.getByTestId('hand-mode').tap();
 	await page.getByTestId('more').tap();
 	await page.getByTestId('skip-exercise').tap();
 	await expect(page.getByTestId('pick-screen')).toBeVisible();
@@ -240,7 +242,7 @@ test('A4 « Autre exercice » pendant le repos : la transition montre l’exerci
 	await expect(page.getByTestId('rest-timer')).toBeVisible();
 
 	await skip(page).click();
-	await expect(heading(page)).toHaveText(name);
+	await expect(page.getByTestId('posed-context')).toContainText(name);
 	expect(name).not.toBe('');
 	expect(errors).toEqual([]);
 });
@@ -272,6 +274,7 @@ test('A6 rechargement sur l’écran de choix : carte « Séance libre », repri
 	await pickFirst(page, 'pick-proposed');
 	await validateSet(page);
 	await skip(page).click();
+	await page.getByTestId('hand-mode').tap();
 	await page.getByTestId('more').tap();
 	await page.getByTestId('skip-exercise').tap();
 	await expect(page.getByTestId('pick-screen')).toBeVisible();
@@ -322,6 +325,7 @@ test('« Démarrer » après des séries libres : la séance prévue reste à fa
 	await pickFirst(page, 'pick-proposed');
 	await validateSet(page);
 	await skip(page).click();
+	await page.getByTestId('hand-mode').tap();
 	await page.getByTestId('open-finish').tap();
 	await expect(page).toHaveURL(/\/seance\/bilan$/);
 	await page.getByTestId('bilan-finish').tap();

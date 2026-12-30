@@ -141,6 +141,11 @@ export function progressData(
 		get ready() {
 			return store.ready;
 		},
+		/** Sessions still to do before the curves show. */
+		get missingText() {
+			const n = Math.max(1, MIN_SESSIONS - sessionCount);
+			return `Encore ${n}${NBSP}${n > 1 ? 'séances' : 'séance'} pour voir tes courbes.`;
+		},
 		get enough() {
 			return store.ready && sessionCount >= MIN_SESSIONS;
 		},

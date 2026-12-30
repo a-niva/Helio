@@ -14,8 +14,8 @@
 	const hf = getHandsFree();
 
 	const cur = $derived(ctrl.current);
-	const target = $derived(cur?.planned.holdS ?? 0);
-	const loaded = $derived(!!cur && cur.planned.load.kind !== 'none');
+	const target = $derived(ctrl.draft.holdS ?? 0);
+	const loaded = $derived(!!cur && ctrl.draft.load.kind !== 'none');
 	const running = $derived(ctrl.phase === 'hold');
 	const previous = $derived(
 		(ctrl.previous?.sets ?? []).map((s) => formatDuration(s.result.holdS ?? 0)).join(' · ')
@@ -52,7 +52,7 @@
 			{/if}
 			{#if loaded || cur.exercise?.cue}
 				<div class="hs-cue" data-testid="hold-context">
-					{#if loaded}<b>{formatLoad(cur.planned.load, ctrl.equipment)}</b>{/if}
+					{#if loaded}<b>{formatLoad(ctrl.draft.load, ctrl.equipment)}</b>{/if}
 					{loaded && cur.exercise?.cue ? '· ' : ''}{cur.exercise?.cue ?? ''}
 				</div>
 			{/if}

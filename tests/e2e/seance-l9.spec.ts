@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fmt, STR } from '../../src/lib/ui/strings.fr';
-import { holdPress, journal, noOverflow, watch, moveToTop } from './seance-helpers';
+import { holdPress, journal, noOverflow, watch, moveToTop, finishSet } from './seance-helpers';
 
 type Hooks = {
 	__helioFakeVoice?: {
@@ -54,6 +54,7 @@ const say = (page: Page, text: string, final = false) =>
 async function posed(page: Page) {
 	await expect(page.getByTestId('set-hand')).toBeVisible();
 	await page.waitForFunction(() => !!window.__helioFakePosture && !!window.__helioFakeVoice);
+	await page.getByTestId('set-start').click();
 	await page.evaluate(() => window.__helioFakePosture!.set('posed'));
 	await expect(page.getByTestId('set-posed')).toBeVisible();
 }
@@ -66,6 +67,7 @@ test('9-1 poser le téléphone : S05 avec compteur de 240 px et colonne', async 
 	await boot(page);
 	await expect(page.getByTestId('set-hand')).toBeVisible();
 	await page.waitForFunction(() => !!window.__helioFakePosture);
+	await page.getByTestId('set-start').click();
 	const t0 = Date.now();
 	await page.evaluate(() => window.__helioFakePosture!.set('posed'));
 	await expect(zone(page)).toBeVisible({ timeout: 600 });
@@ -76,7 +78,7 @@ test('9-1 poser le téléphone : S05 avec compteur de 240 px et colonne', async 
 	// 240 px, capped at 50 cqi of the 390 px viewport minus the 2 x 16 px padding (179 px)
 	expect(size).toBe('179px');
 	// reprendre le téléphone ramène à S04
-	await page.waitForTimeout(2100);
+	await page.waitForTimeout(4300);
 	await page.evaluate(() => window.__helioFakePosture!.set('hand'));
 	await expect(page.getByTestId('set-hand')).toBeVisible();
 	expect(errors).toEqual([]);
@@ -140,7 +142,8 @@ test('9-6 à 9-8 comptage, nombre ignoré, dépassement, aucun son', async ({ pa
 	);
 	await expect(counter(page)).toHaveAttribute('data-state', 'over');
 	await expect(page.getByTestId('rep-column')).toHaveAttribute('data-over', 'true');
-	expect(await page.evaluate(() => window.__osc)).toBe(osc0);
+	// one signal of two notes for the first rep heard, nothing for the others
+	expect(await page.evaluate(() => window.__osc)).toBe(osc0! + 2);
 
 	// L5-5 : un nombre lointain s'affiche 1 s à côté du compteur, sans le déplacer
 	await say(page, 'quarante', true);
@@ -307,9 +310,9 @@ test('9-14 pré-permission avant la première série ; « Plus tard » ne redema
 	await expect(page.getByTestId('set-hand')).toBeVisible();
 	// la voix n'a pas démarré
 	expect(await page.evaluate(() => !!window.__helioFakeVoice)).toBe(false);
-	await page.getByTestId('set-done').click();
+	await finishSet(page);
 	await page.getByTestId('rest-skip').click();
-	await expect(page.getByTestId('set-hand')).toBeVisible();
+	await expect(page.getByTestId('set-posed')).toBeVisible();
 	await expect(page.getByTestId('mic-preprompt')).toHaveCount(0);
 	await page.reload();
 	await expect(page.getByTestId('mic-preprompt')).toHaveCount(0);
@@ -330,7 +333,8 @@ test('9-15 consigne L-05 au premier usage seulement', async ({ page }) => {
 	await say(page, 'un');
 	await expect(page.getByTestId('first-hint')).toHaveCount(0);
 	await page.reload();
-	await expect(page.getByTestId('set-hand')).toBeVisible();
+	// already started before the reload: straight back on the big counter
+	await expect(zone(page)).toBeVisible();
 	await page.waitForFunction(() => !!window.__helioFakePosture);
 	await page.evaluate(() => window.__helioFakePosture!.set('posed'));
 	await expect(zone(page)).toBeVisible();
@@ -353,6 +357,8 @@ test('9-16 glisser vers le bas : aucun effet', async ({ page }) => {
 
 test('Mode posé du menu ⋯, puis retour en main', async ({ page }) => {
 	await boot(page);
+	await page.getByTestId('set-start').click();
+	await page.getByTestId('hand-mode').click();
 	await page.getByTestId('more').click();
 	await page.getByTestId('posed-mode').click();
 	await expect(zone(page)).toBeVisible();

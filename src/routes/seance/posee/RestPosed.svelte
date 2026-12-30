@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FitTitle, HoldToConfirm, PosedLayout, RestRing } from '$lib/ui';
+	import { Button, FitTitle, HoldToConfirm, PosedLayout, RestRing } from '$lib/ui';
 	import HourglassFill from '$lib/ui/HourglassFill.svelte';
 	import { VT_NAMES } from '$lib/ui/motion';
 	import { STR, fmt } from '$lib/ui/strings.fr';
@@ -103,7 +103,9 @@
 					{/if}
 					<div class="data next" data-testid="rest-next">
 						Ensuite · {#if changed}{cur?.name} ·
-						{/if}<b>{cur ? formatPlanned(cur.planned, ctrl.equipment) : STR['L-37']}</b>
+						{/if}<b>
+							{cur ? formatPlanned(ctrl.upcoming ?? cur.planned, ctrl.equipment) : STR['L-37']}
+						</b>
 					</div>
 					{#if showCorrection && hf.listening}
 						<p class="dust correction" data-testid="correction-hint">
@@ -112,7 +114,12 @@
 					{/if}
 				{/snippet}
 				{#snippet footer()}
-					<VoiceFooter hint={STR.REST.hint} touch={STR.REST.hintTouch} />
+					<div class="rp-foot">
+						<VoiceFooter hint={STR.REST.hint} touch={STR.REST.hintTouch} />
+						<Button variant="ghost" testid="hand-mode" onclick={() => hf.takeInHand()}>
+							Régler
+						</Button>
+					</div>
 				{/snippet}
 			</PosedLayout>
 		</HoldToConfirm>
@@ -121,6 +128,22 @@
 {/if}
 
 <style>
+	.rp-foot {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.rp-foot > :global(.vf) {
+		flex: 1;
+		min-width: 0;
+	}
+	.rp-foot > :global(.btn) {
+		flex: none;
+		width: auto;
+		padding-inline: var(--s-4);
+	}
 	.fill {
 		position: relative;
 		flex: 1;

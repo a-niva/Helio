@@ -36,6 +36,22 @@ describe('posture detector', () => {
 		expect(ev[1].t - 3000).toBeLessThanOrEqual(600);
 	});
 
+	it('counts a phone leaning on a wall as posed during a set, until it is picked up', () => {
+		const r = rng(5);
+		// lying flat turned upright: same stillness, gravity along the screen
+		const lean = (s: MotionSample): MotionSample => ({ ...s, ay: s.az, az: s.ay });
+		const leaning = segment('still', 0, 3000, r).map(lean);
+		expect(run(leaning)).toEqual([]);
+		const det = createPostureDetector();
+		det.anyTilt(true);
+		const moved = [...pickup(3000, r), ...segment('hold_tilted', 4000, 2000, r)];
+		expect(
+			run([...leaning, ...moved], det)
+				.map((e) => e.p)
+				.slice(0, 2)
+		).toEqual(['posed', 'hand']);
+	});
+
 	it('stays posed on a slightly vibrating bench', () => {
 		const r = rng(3);
 		const ev = run(segment('bench', 0, 60000, r));

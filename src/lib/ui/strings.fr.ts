@@ -47,7 +47,8 @@ export const STR = {
 		line: 'Série {set} · {result}',
 		undo: 'Annuler',
 		fix: 'Corriger',
-		startNow: 'Démarrer la série'
+		startNow: 'Démarrer la série',
+		running: 'Le repos continue\u00a0: {time}'
 	},
 	'L-11': {
 		text: 'Il t’en restait combien\u00a0?',

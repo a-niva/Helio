@@ -188,11 +188,14 @@ describe('counting', () => {
 		expect(r.bridge.state.countSeq).toBe(before);
 	});
 
-	it('plays no sound while counting', () => {
+	it('plays one sound on the first rep heard, and again only after "annule"', () => {
 		const r = rig();
 		r.bridge.sync();
-		r.say('un deux trois quatre');
-		expect(r.sounds).toEqual([]);
+		r.say('un deux trois quatre', true);
+		expect(r.sounds).toEqual(['first_rep']);
+		r.say('annule', true);
+		r.say('un', true);
+		expect(r.sounds.filter((s) => s === 'first_rep')).toHaveLength(2);
 	});
 
 	it('resets the count on "annule" during the set', () => {

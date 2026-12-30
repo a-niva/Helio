@@ -7,7 +7,6 @@
 	import { getContext, onMount } from 'svelte';
 	import { Icon, TextAction } from '$lib/ui';
 	import { fmt, STR } from '$lib/ui/strings.fr';
-	import type { SetResultExt } from '$lib/domain/ext-l6';
 	import { formatResult, getSessionController } from '$lib/session';
 
 	let {
@@ -30,9 +29,8 @@
 	});
 
 	const last = $derived(ctrl.lastSet);
-	const twoSides = $derived(!!(last?.result as SetResultExt | undefined)?.sides);
 	const other = $derived(ctrl.notice && ctrl.notice.kind !== 'set' ? ctrl.notice : null);
-	const showSet = $derived(!other && !!last && (persist || ctrl.canCorrect || !!ctrl.notice));
+	const showSet = $derived(!other && !!last && (persist || ctrl.canFix || !!ctrl.notice));
 
 	const text = $derived(
 		other
@@ -45,15 +43,7 @@
 				: ''
 	);
 	const action = $derived<'undo' | 'fix' | null>(
-		other
-			? 'undo'
-			: !showSet
-				? null
-				: ctrl.canUndo
-					? 'undo'
-					: ctrl.canCorrect && !twoSides
-						? 'fix'
-						: null
+		other ? 'undo' : !showSet ? null : ctrl.canUndo ? 'undo' : ctrl.canFix ? 'fix' : null
 	);
 </script>
 

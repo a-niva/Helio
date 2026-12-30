@@ -36,7 +36,7 @@
 		{#each options as o (o.v)}
 			<Chip
 				selected={value === o.v}
-				proposed={value !== o.v && suggested === o.v}
+				proposed={value === null && suggested === o.v}
 				label={`${label} ${o.text}`}
 				onclick={() => pick(o.v)}
 			>

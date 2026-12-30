@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, MicIndicator } from '$lib/ui';
+	import { MicIndicator } from '$lib/ui';
 	import { getHandsFree } from './live.svelte';
 
 	/** `hint` goes with the listening mic; `touch` is the finger-only instruction. */
@@ -21,14 +21,6 @@
 			<p class="press" data-testid="touch-hint">{touch}</p>
 		{/if}
 	</div>
-	{#if hf.forced}
-		<!-- Fixed width: a full-width button squeezed the voice hint to one letter per line -->
-		<div class="hand">
-			<Button variant="ghost" testid="hand-mode" onclick={() => hf.releaseForced()}>
-				Reprendre en main
-			</Button>
-		</div>
-	{/if}
 </div>
 
 <style>
@@ -48,10 +40,6 @@
 		font: var(--t-ctx);
 		text-transform: uppercase;
 		text-align: center;
-	}
-	.hand {
-		flex: none;
-		max-width: 50%;
 	}
 	/* hints may wrap, at --t-small at least, instead of being cut */
 	.mic :global(.hint) {

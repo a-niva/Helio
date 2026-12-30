@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import {
+		Button,
 		FitTitle,
 		GhostDigits,
 		HoldToConfirm,
@@ -20,6 +21,8 @@
 
 	/** The screen goes dark after this long without a number, a keyword or a touch (E05-07). */
 	const SLEEP_MS = 20_000;
+
+	const TAP_GUARD_MS = 700;
 
 	const ctrl = getSessionController();
 	const hf = getHandsFree();
@@ -42,7 +45,16 @@
 
 	let lastEvent = $state(Date.now());
 	let now = $state(Date.now());
+	// « Commencer » and « Série faite » share the same spot: a double tap must not log the set
+	let locked = $state(true);
 	const asleep = $derived(now - lastEvent >= SLEEP_MS);
+
+	$effect(() => {
+		void ctrl.sideSwitching;
+		locked = true;
+		const id = setTimeout(() => (locked = false), TAP_GUARD_MS);
+		return () => clearTimeout(id);
+	});
 
 	onMount(() => {
 		const id = setInterval(() => (now = Date.now()), 1000);
@@ -91,9 +103,9 @@
 						style:view-transition-name={VT_NAMES.exerciseTitle}
 					>
 						<FitTitle text={cur.name} />
-						{#if planned.load.kind !== 'none'}
+						{#if ctrl.draft.load.kind !== 'none'}
 							<span class="load" data-testid="posed-load">
-								{formatLoad(planned.load, ctrl.equipment)}
+								{formatLoad(ctrl.draft.load, ctrl.equipment)}
 							</span>
 						{/if}
 						{#if ctrl.unilateral}
@@ -163,7 +175,34 @@
 						{#if hf.listening && !ctrl.sideSwitching && !hf.hintSeen && bridge.count === null}
 							<p class="hint" data-testid="first-hint">{STR['L-05']}</p>
 						{/if}
-						<VoiceFooter hint={STR['L-06']} touch={STR['L-06']} />
+						{#if hf.listening || hf.indicator === 'unavailable'}
+							<VoiceFooter hint={STR['L-06']} touch={STR['L-06']} />
+						{/if}
+						<div class="sp-act">
+							<Button variant="ghost" testid="hand-mode" onclick={() => hf.takeInHand()}>
+								Régler
+							</Button>
+							{#if ctrl.sideSwitching}
+								<Button
+									size="xl"
+									testid="side-go"
+									disabled={locked}
+									onclick={() => ctrl.skipSideSwitch()}
+								>
+									{STR['L-20'].right}
+								</Button>
+							{:else}
+								<Button
+									size="xl"
+									testid="set-done"
+									disabled={locked}
+									onclick={() => void hf.finishByTap()}
+								>
+									Série faite
+									<Icon name="check" size={30} />
+								</Button>
+							{/if}
+						</div>
 					</div>
 				{/snippet}
 			</PosedLayout>
@@ -213,6 +252,20 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-2);
+	}
+	.sp-act {
+		display: flex;
+		align-items: stretch;
+		gap: var(--s-2);
+	}
+	.sp-act > :global(.btn) {
+		width: auto;
+		height: auto;
+		padding-inline: var(--s-4);
+		flex: none;
+	}
+	.sp-act > :global(.btn.xl) {
+		flex: 1;
 	}
 	.dust {
 		color: var(--dust);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { noOverflow, watch } from './seance-helpers';
+import { noOverflow, watch, stayInHand } from './seance-helpers';
 
 const WORDS = ['un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
 
@@ -12,10 +12,13 @@ async function boot(page: Page, posture: 'hand' | 'posed' = 'hand') {
 	await page.clock.install({ time: new Date('2026-12-15T18:00:00') });
 	await page.clock.pauseAt(new Date('2026-12-15T18:00:05'));
 	await page.goto('/seance?plan=compact');
+	await expect(page.getByTestId('start-demo')).toBeVisible();
+	if (posture === 'hand') await stayInHand(page);
 	await page.getByTestId('start-demo').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
 	await page.waitForFunction(() => !!window.__helioFakePosture && !!window.__helioFakeVoice);
 	if (posture === 'posed') {
+		await page.getByTestId('set-start').click();
 		await page.evaluate(() => window.__helioFakePosture!.set('posed'));
 		await expect(page.getByTestId('set-posed')).toBeVisible();
 		await page.clock.runFor(1600);

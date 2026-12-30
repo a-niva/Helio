@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { doSet, done, laterMic, watch } from './seance-helpers';
+import { doSet, laterMic, watch, finishSet } from './seance-helpers';
 
 test.use({ hasTouch: true });
 
@@ -165,7 +165,7 @@ test('Prévenir en arrière-plan : sous-ligne, feuille et fin de repos en arriè
 	await page.goto('/seance?plan=compact');
 	await page.getByTestId('start-demo').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
-	await done(page).click();
+	await finishSet(page);
 	await expect(page.getByTestId('rest-timer')).toBeVisible();
 
 	// visible: nothing
@@ -225,7 +225,7 @@ test('Réglage coupé : rien en arrière-plan', async ({ page }) => {
 	await page.goto('/seance?plan=compact');
 	await page.getByTestId('start-demo').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
-	await done(page).click();
+	await finishSet(page);
 	await setVisibility(page, 'hidden');
 	await page.clock.runFor(30 * 60_000);
 	expect(await shown(page)).toEqual([]);

@@ -66,7 +66,7 @@
 		<EmptyState
 			icon="trend-up"
 			title="Rien à mesurer encore"
-			text="Tes courbes arrivent après quelques séances."
+			text={data.missingText}
 			actionLabel="Voir ma séance"
 			href={resolve(asRoute('/aujourdhui'))}
 			testid="progres-empty"

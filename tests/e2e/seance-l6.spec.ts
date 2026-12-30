@@ -68,7 +68,7 @@ test('V0-3 l’avancement compte les exercices terminés, annulation comprise', 
 	await progress(page, 0, 3, 1);
 });
 
-test('6-4 corriger depuis le repos pendant 10 s', async ({ page }) => {
+test('6-4 corriger pendant tout le repos', async ({ page }) => {
 	await page.clock.install({ time: new Date('2026-12-15T18:00:00') });
 	await startCompact(page);
 	await done(page).click();
@@ -81,8 +81,8 @@ test('6-4 corriger depuis le repos pendant 10 s', async ({ page }) => {
 	await page.getByRole('button', { name: 'Plus une répétition' }).click();
 	await page.keyboard.press('Escape');
 	await expect(page.getByTestId('notice-line')).toContainText('14');
-	await page.clock.runFor(6000);
-	await expect(page.getByTestId('notice-fix')).toHaveCount(0);
+	await page.clock.runFor(30_000);
+	await expect(page.getByTestId('notice-fix')).toBeVisible();
 	await expect(page.getByTestId('notice-line')).toContainText(/Série 1/);
 	expect(await journal(page, 'SetCorrected')).toHaveLength(2);
 });

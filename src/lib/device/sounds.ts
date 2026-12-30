@@ -1,4 +1,5 @@
-import type { SoundId, SoundPlayer } from '../domain/device';
+import type { SoundPlayer } from '../domain/device';
+import type { SoundIdExt } from '../domain/ext-sounds';
 
 export type SoundVolume = 'low' | 'medium' | 'high';
 
@@ -8,6 +9,7 @@ export const VOLUME_GAIN: Record<SoundVolume, number> = { low: 0.4, medium: 0.7,
 export interface ToggleableSoundPlayer extends SoundPlayer {
 	enabled: boolean;
 	volume: SoundVolume;
+	play(id: SoundIdExt): void;
 }
 
 type Note = {
@@ -19,8 +21,13 @@ type Note = {
 	f2?: number;
 };
 
-const NOTES: Record<SoundId, Note[]> = {
+const NOTES: Record<SoundIdExt, Note[]> = {
 	keyword: [{ f: 140, f2: 90, at: 0, dur: 0.06, gain: 0.5, type: 'triangle' }],
+	// Two rising clicks: unlike any other cue, short enough to end before the second rep.
+	first_rep: [
+		{ f: 988, at: 0, dur: 0.05, gain: 0.35, type: 'triangle' },
+		{ f: 1976, at: 0.07, dur: 0.09, gain: 0.35, type: 'triangle' }
+	],
 	set_done: [
 		{ f: 2200, f2: 700, at: 0, dur: 0.03, gain: 0.45, type: 'square' },
 		{ f: 180, f2: 110, at: 0.01, dur: 0.07, gain: 0.5, type: 'triangle' }
@@ -48,7 +55,7 @@ const NOTES: Record<SoundId, Note[]> = {
 let current: ToggleableSoundPlayer | undefined;
 
 /** Plays on the sound player of the running session (kept in line with the Sons setting). */
-export function playCurrent(id: SoundId): void {
+export function playCurrent(id: SoundIdExt): void {
 	current?.play(id);
 }
 

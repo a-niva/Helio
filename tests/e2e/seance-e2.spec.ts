@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { done, skip, watch } from './seance-helpers';
+import { finishSet, skip, watch } from './seance-helpers';
 
 async function boot(page: Page, plan: 'compact' | 'long' = 'compact') {
 	await page.setViewportSize({ width: 360, height: 780 });
@@ -21,8 +21,9 @@ test('E2 R3 : la ligne de confirmation ne recoupe aucun bouton du dock (S04, 360
 	const { errors } = watch(page);
 	await boot(page, 'long');
 	// the second exercise has a load: « Régler » may show; the first set always has « ⋯ » and « Série faite »
-	await done(page).click();
+	await finishSet(page);
 	await skip(page).click();
+	await page.getByTestId('hand-mode').click();
 	await expect(page.getByTestId('set-hand')).toBeVisible();
 	await expect(page.getByTestId('notice-line')).toContainText(/Série 1/);
 	const toast = (await box(page, 'notice-line'))!;
@@ -60,6 +61,7 @@ test('E2 R8 : « Soulevé de terre roumain haltères » tient sur 2 lignes en s�
 
 test('E2 R8 : le nom long reste sur 2 lignes en mode posé (S05)', async ({ page }) => {
 	await boot(page, 'long');
+	await page.getByTestId('set-start').click();
 	await page.evaluate(() => window.__helioFakePosture!.set('posed'));
 	await expect(page.getByTestId('set-posed')).toBeVisible();
 	const t = page.getByTestId('posed-context').locator('.ft-root');

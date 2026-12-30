@@ -45,9 +45,11 @@ import {
 } from '$lib/domain/ext-l9';
 import { withTransition } from '$lib/ui/motion';
 import { STR } from '$lib/ui/strings.fr';
-import { applyAdjustments, type AdjustFn } from './adjust';
-import { baseId, isOpenBlock } from './blocks';
+import { applyAdjustments, carryLoad, type AdjustFn } from './adjust';
+import { baseId, isHandPicked, isOpenBlock } from './blocks';
 import { createClockStore, type ClockStore } from './clock-store';
+import { withSides } from './correct';
+import { createDraftStore, type DraftStore } from './draft-store';
 import { buildDemoPlan, type DemoOptions } from './demo-plan';
 import { exerciseName } from './format';
 
@@ -132,6 +134,8 @@ export interface ControllerOptions {
 	adjust?: AdjustFn;
 	/** Keeps pauses across a page reload. Tests inject their own storage. */
 	clockStore?: ClockStore;
+	/** Keeps the values entered for the next set across a page reload. */
+	draftStore?: DraftStore;
 	/** Wraps each phase change (default: view transition). Tests inject a spy. */
 	transition?: (update: () => void | Promise<void>) => Promise<void>;
 }
@@ -182,6 +186,8 @@ export class SessionController {
 	justFinished = $state(false);
 	/** Block whose load and reps were confirmed with « Commencer ». */
 	confirmedBlock = $state('');
+	/** A sheet setting up the next set is open: an automatic start waits for it to close. */
+	settingUp = $state(false);
 	/** Bumped at each natural end of rest (M-06b veil). */
 	restEndSignal = $state(0);
 	/** Unilateral: side being done, and end of the 5 s change-of-side pause (0 = none). */
@@ -198,6 +204,7 @@ export class SessionController {
 	#transition: NonNullable<ControllerOptions['transition']>;
 	#adjust: AdjustFn | undefined;
 	#clockStore: ClockStore;
+	#draftStore: DraftStore;
 	/** Session the in-memory clock adjustments belong to. */
 	#clockOwner: string | null = null;
 	#adjustedAt = 0;
@@ -214,6 +221,8 @@ export class SessionController {
 	/** The journal as stored: `events` is its view grouped by 3 h slot. */
 	#raw: HelioEvent[] = [];
 	#draftKey = '';
+	/** The planned values the draft started from, to follow them until the user changes something. */
+	#draftBase = '';
 	#settling = false;
 	#lockWanted = false;
 	#lockMissSince = 0;
@@ -237,15 +246,28 @@ export class SessionController {
 		const { blockIndex, setIndex } = s.position;
 		const block = s.blocks[blockIndex].block;
 		const last = this.lastSet;
-		const planned =
+		const raw = block.sets[setIndex];
+		const adjusted =
 			this.#adjust && last && last.blockId === block.blockId
 				? applyAdjustments(
-						block.sets[setIndex],
+						raw,
 						this.#adjust(this.events, s.sessionId, last.eventId),
 						block.blockId,
 						setIndex
 					)
-				: block.sets[setIndex];
+				: raw;
+		// a block moved or resumed keeps its base id: the load chosen before still holds
+		const prev = s.sets.findLast(
+			(x) => x.exerciseId === block.exerciseId && baseId(x.blockId) === baseId(block.blockId)
+		);
+		const planned = prev
+			? carryLoad(
+					raw,
+					adjusted,
+					s.blocks.find((b) => b.block.blockId === prev.blockId)?.block.sets[prev.setIndex],
+					prev.result
+				)
+			: adjusted;
 		return {
 			block,
 			exercise: exerciseById(block.exerciseId),
@@ -257,6 +279,16 @@ export class SessionController {
 			open: isOpenBlock(block.blockId),
 			number: s.sets.filter((x) => x.exerciseId === block.exerciseId).length + 1
 		};
+	});
+
+	/** The next set with the values on screen: what every announcement and preview must show. */
+	upcoming = $derived.by<PlannedSet | null>(() => {
+		const planned = this.current?.planned;
+		if (!planned) return null;
+		const { load, reps, holdS } = this.draft;
+		return planned.mode === 'isometric'
+			? { ...planned, load, holdS }
+			: { ...planned, load, plannedReps: reps };
 	});
 
 	/** Sets done so far, in journal order. */
@@ -332,6 +364,10 @@ export class SessionController {
 	);
 	canUndo = $derived(this.undoRemainingMs > 0);
 	canCorrect = $derived(this.correctRemainingMs > 0);
+	/** The correction sheet stays available for the whole rest, like {@link correct}. */
+	canFix = $derived(
+		this.canCorrect || (!!this.lastSet && this.#rest?.afterSetEventId === this.lastSet.eventId)
+	);
 
 	/** The exercise being done sets each side separately. */
 	unilateral = $derived(!!this.current?.exercise?.unilateral);
@@ -368,6 +404,7 @@ export class SessionController {
 		this.#transition = opts.transition ?? withTransition;
 		this.#adjust = opts.adjust;
 		this.#clockStore = opts.clockStore ?? createClockStore();
+		this.#draftStore = opts.draftStore ?? createDraftStore();
 		this.nowMs = this.#now();
 	}
 
@@ -380,6 +417,7 @@ export class SessionController {
 		this.events = groupWorkouts(this.#raw, this.nowMs);
 		this.#restoreClock();
 		this.#afterChange();
+		this.#restoreDraft();
 		const lastEventAt = this.events.at(-1)?.at;
 		// A pause already taken off the clock is not an absence to take off again.
 		const lastAt = lastEventAt === undefined ? undefined : Math.max(lastEventAt, this.#adjustedAt);
@@ -538,6 +576,22 @@ export class SessionController {
 		this.#pausedAt = saved.pausedAt ?? 0;
 	}
 
+	#saveDraft(): void {
+		if (!this.session || !this.#draftKey) return;
+		this.#draftStore.write({
+			key: this.#draftKey,
+			draft: $state.snapshot(this.draft) as SetDraft,
+			confirmed: this.confirmedBlock
+		});
+	}
+
+	#restoreDraft(): void {
+		const saved = this.#draftKey ? this.#draftStore.read(this.#draftKey) : null;
+		if (!saved) return;
+		this.draft = saved.draft;
+		this.confirmedBlock = saved.confirmed;
+	}
+
 	/** Adjustments never outlive their session. */
 	#dropStaleClock(): void {
 		const id = this.session?.sessionId ?? null;
@@ -626,7 +680,14 @@ export class SessionController {
 	/** Update the on-screen values (steppers, rir). */
 	setDraft(patch: Partial<SetDraft>): void {
 		this.draft = { ...this.draft, ...patch };
+		this.#saveDraft();
 		if ('reps' in patch) this.#markRepCount();
+	}
+
+	/** « Commencer »: load and reps are set, the set begins. */
+	confirmSet(): void {
+		this.confirmedBlock = this.session?.position?.blockId ?? '';
+		this.#saveDraft();
 	}
 
 	/**
@@ -655,7 +716,7 @@ export class SessionController {
 			if (!restOpen && t - last.at > CORRECT_WINDOW_MS) return false;
 			await this.#append({
 				type: 'SetCorrected',
-				payload: { setEventId: last.eventId, patch, channel }
+				payload: { setEventId: last.eventId, patch: withSides(last.result, patch), channel }
 			});
 			return true;
 		});
@@ -700,7 +761,7 @@ export class SessionController {
 	 * overtime included. Never counted as a skipped rest.
 	 */
 	async startFromRest(): Promise<boolean> {
-		return this.#run(() => this.#endRest(false, true));
+		return this.#run(() => this.#endRest(true, true));
 	}
 
 	/** Voice-bridge name of {@link startFromRest}. */
@@ -718,11 +779,6 @@ export class SessionController {
 		this.restEndSignal += 1;
 		this.#device.sounds?.play('rest_end');
 		this.#device.haptics?.pulse('rest_end');
-	}
-
-	/** Cut the rest in progress because the exercise changes (the only `skipped: true`). */
-	async #cutRest(): Promise<void> {
-		if (this.#rest) await this.#endRest(true, true);
 	}
 
 	// ----- unilateral (P-08) -----
@@ -780,7 +836,7 @@ export class SessionController {
 			const id = blockId ?? s?.position?.blockId;
 			const bs = s?.blocks.find((b) => b.block.blockId === id);
 			if (!s || !bs || bs.skipped || bs.sets.length >= bs.block.sets.length) return false;
-			if (bs.block.blockId === s.position?.blockId) await this.#cutRest();
+			// a rest in progress keeps running, whatever comes next
 			await this.#append({
 				type: 'ExerciseSkipped',
 				payload: { sessionId: s.sessionId, blockId: bs.block.blockId, reason }
@@ -808,7 +864,6 @@ export class SessionController {
 			if (!s || !bs || bs.skipped || bs.sets.length >= bs.block.sets.length || sets.length === 0)
 				return false;
 			if (bs.block.exerciseId === toId) return false;
-			if (bs.block.blockId === s.position?.blockId) await this.#cutRest();
 			const fromId = bs.block.exerciseId;
 			const base = bs.block.blockId.split('+')[0];
 			const added = s.blocks.filter((b) => b.block.blockId.startsWith(`${base}+`)).length;
@@ -1052,7 +1107,6 @@ export class SessionController {
 			if (!s || !pos || pos.blockId === blockId) return false;
 			const target = s.blocks.findIndex((b) => b.block.blockId === blockId);
 			if (target < 0 || target < pos.blockIndex) return false;
-			await this.#cutRest();
 			let after = blockId;
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local
 			const used = new Set<string>();
@@ -1254,13 +1308,26 @@ export class SessionController {
 		const key = s ? `${s.sessionId}|${pos?.blockId}|${pos?.setIndex}|${this.lastSet?.eventId}` : '';
 		if (key !== this.#draftKey) {
 			this.#draftKey = key;
-			if (this.current) this.draft = draftOf(this.current.planned);
+			if (this.current) {
+				this.draft = draftOf(this.current.planned);
+				this.#draftBase = JSON.stringify(this.draft);
+			}
 			this.#holdMode = 'ready';
 			this.#holdPinged = false;
 			this.side = 'left';
 			this.#left = null;
 			this.sideSwitchEnd = 0;
-			if (!s) this.#forceSummary = false;
+			if (!s) {
+				this.#forceSummary = false;
+				this.#draftStore.clear();
+			}
+		} else if (this.phase === 'rest' && this.current) {
+			// The coach may correct the next set once the reserve is given: follow it, unless the user
+			// already chose other values.
+			const next = JSON.stringify(draftOf(this.current.planned));
+			if (next !== this.#draftBase && JSON.stringify(this.draft) === this.#draftBase)
+				this.draft = draftOf(this.current.planned);
+			this.#draftBase = next;
 		}
 		if (this.#device.sounds)
 			this.#device.sounds.enabled =
@@ -1386,11 +1453,14 @@ export class SessionController {
 		];
 	}
 
-	async #endRest(skipped: boolean, silent: boolean): Promise<boolean> {
+	async #endRest(byUser: boolean, silent: boolean): Promise<boolean> {
 		const rest = this.#rest;
 		const s = this.session;
 		if (!rest || !s) return false;
 		const actualS = Math.max(0, Math.round((this.#now() - rest.startedAt) / 1000));
+		// Started by the user: the values were on screen during the rest. An exercise picked by hand
+		// that starts by itself still waits for « Commencer ».
+		if (s.position && (byUser || !isHandPicked(s.position.blockId))) this.confirmSet();
 		await this.#append({
 			type: 'RestEnded',
 			payload: {
@@ -1398,10 +1468,10 @@ export class SessionController {
 				afterSetEventId: rest.afterSetEventId,
 				plannedS: rest.plannedS,
 				actualS,
-				skipped
+				skipped: false
 			}
 		});
-		if (!skipped && !silent) {
+		if (!silent) {
 			this.restEndSignal += 1;
 			this.#device.sounds?.play('rest_end');
 			this.#device.haptics?.pulse('rest_end');
@@ -1428,7 +1498,7 @@ export class SessionController {
 	#restOver(): boolean {
 		const rest = this.#rest;
 		if (!rest) return false;
-		if (this.settings.session.autoAdvance) return this.restRemainingS <= 0;
+		if (this.settings.session.autoAdvance) return this.restRemainingS <= 0 && !this.settingUp;
 		return this.clockMs - rest.startedAt > BREAK_MS;
 	}
 
@@ -1446,7 +1516,7 @@ export class SessionController {
 				this.#device.sounds?.play('hold_tick');
 			}
 		} else if (this.#holdMode === 'running' && !this.#holdPinged) {
-			const target = this.current?.planned.holdS;
+			const target = this.draft.holdS;
 			if (target && this.holdElapsedS >= target) {
 				this.#holdPinged = true;
 				this.#device.sounds?.play('hold_end');

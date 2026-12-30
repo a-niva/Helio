@@ -207,6 +207,7 @@
 					</div>
 					<LoadBuilderSheet
 						load={draft.load}
+						exercise={cur.exercise}
 						{equipment}
 						bind:open={barOpen}
 						onload={(load) => ctrl.setDraft({ load })}
@@ -275,11 +276,7 @@
 				{STR['L-20'].right}
 			</Button>
 		{:else if hf.preparing}
-			<Button
-				size="xl"
-				testid="set-start"
-				onclick={() => (ctrl.confirmedBlock = cur.block.blockId)}
-			>
+			<Button size="xl" testid="set-start" onclick={() => ctrl.confirmSet()}>
 				Commencer
 				<Icon name="play" size={30} />
 			</Button>
@@ -303,7 +300,9 @@
 
 	<Sheet bind:open={moreOpen} label="Plus d’actions">
 		<div class="menu">
-			<Button variant="ghost" testid="posed-mode" onclick={posedMode}>Poser le téléphone</Button>
+			{#if !hf.preparing}
+				<Button variant="ghost" testid="posed-mode" onclick={posedMode}>Grand écran</Button>
+			{/if}
 			<Button variant="ghost" testid="replace" onclick={replace}>Remplacer</Button>
 			<Button variant="ghost" testid="skip-exercise" onclick={skip}>Passer l’exercice</Button>
 		</div>

@@ -1,5 +1,6 @@
-import type { SetChannel, SetResult, SoundId, VoiceIntent, VoicePhase } from '$lib/domain';
+import type { SetChannel, SetResult, VoiceIntent, VoicePhase } from '$lib/domain';
 import type { SetCadencePayload } from '$lib/domain/ext-l9';
+import type { SoundIdExt } from '$lib/domain/ext-sounds';
 import type { SkipRestIntent } from '$lib/domain/ext-voice-fixes';
 import { fmt, STR } from '$lib/ui/strings.fr';
 
@@ -59,7 +60,7 @@ export interface BridgeVoice {
 export interface BridgeDeps {
 	session: BridgeSession;
 	voice: BridgeVoice;
-	sounds?: { play(id: SoundId): void };
+	sounds?: { play(id: SoundIdExt): void };
 	/** Clock for the « not understood » throttle. Default: Date.now. */
 	now?: () => number;
 	/** Timer used for the keyword label. Default: setTimeout. Returns a cancel function. */
@@ -304,6 +305,8 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 					}
 					if (session.phase !== 'set' || session.sideSwitching) return;
 					announced = false;
+					// Heard: the user can look away. Once per side, and again after « annule ».
+					if (state.count === null) sounds?.play('first_rep');
 					filledAll.push(...intent.filled);
 					steps.push({ n: intent.n, at: now(), filled: intent.filled });
 					session.setDraft({ reps: intent.n });

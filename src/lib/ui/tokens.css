@@ -241,11 +241,14 @@
 html {
 	background: var(--floor);
 	-webkit-text-size-adjust: 100%;
+	/* Pulling down must never refresh the installed app: it would drop the set in progress */
+	overscroll-behavior: none;
 	transition: background-color var(--d-3);
 }
 
 body {
 	min-height: 100vh;
+	overscroll-behavior: none;
 	background: var(--floor);
 	color: var(--bone);
 	font: var(--t-body);
