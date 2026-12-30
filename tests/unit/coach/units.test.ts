@@ -563,6 +563,29 @@ describe('in-session adjustment', () => {
 	});
 });
 
+describe('load lowered', () => {
+	it('names the previous load and reserve, and shows the strength without its trend', () => {
+		const evs = ['s0', 's1'].flatMap((s, i) =>
+			[0, 1, 2].map((k) =>
+				setEv(T0 + i * 3 * DAY + k, s, 'one-arm-row', k, {
+					load: dumbbell(18),
+					reps: 8,
+					rir: 1
+				})
+			)
+		);
+		const plan = engine.planSessionDetailed(ctxOf(evs, T0 + 7 * DAY), {
+			availableMin: 60,
+			readiness: null
+		});
+		const lowered = plan.suggestions.find((x) => x.reasonKey === 'load.lower');
+		expect(lowered?.exerciseId).toBe('one-arm-row');
+		expect(lowered?.reason).toMatch(/^À 18\skg, finir tes \d+ reps avec \d en réserve/);
+		const force = lowered?.data.find((d) => d.label === 'Force estimée');
+		expect(force?.value).not.toContain('par semaine');
+	});
+});
+
 describe('forme du jour', () => {
 	it('lowers sets and raises the reserve when tired', () => {
 		const normal = engine.planSession(ctxOf([], T0), { availableMin: 60, readiness: null });
@@ -764,6 +787,16 @@ describe('explanations', () => {
 			expect(out, k).not.toMatch(/\{/);
 			expect(t.length).toBeGreaterThan(0);
 		}
+	});
+	it('says why the load goes down, and words a sure bet plainly', () => {
+		const lower = render('load.lower', { from: '18 kg', to: '14 kg', reps: 8, rir: 3 });
+		expect(lower).toBe(
+			'À 18 kg, finir tes 8 reps avec 3 en réserve n’est pas assez sûr. On descend à 14 kg.'
+		);
+		expect(wordCount(lower)).toBeLessThan(25);
+		const up = { from: '14 kg', to: '16 kg', reps: 8 };
+		expect(render('load.up', { ...up, tenths: 10 })).toContain('8 reps à coup sûr.');
+		expect(render('load.up', { ...up, tenths: 9 })).toContain('8 reps 9 fois sur 10.');
 	});
 	it('formats readable data', () => {
 		expect(fmtDate(Date.UTC(2026, 11, 12, 10))).toBe('12 déc.');
