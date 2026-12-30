@@ -131,6 +131,7 @@
 					onchange={(v) => change({ experience: v as Training['experience'] })}
 				/>
 			</Zone>
+			<p class="t-small dust saved">Chaque changement est enregistré tout de suite.</p>
 		</main>
 	{/if}
 </div>
@@ -156,6 +157,9 @@
 		background: var(--current);
 		border-color: var(--current);
 		color: var(--on-current);
+	}
+	.saved {
+		margin-top: var(--s-4);
 	}
 	.consequence {
 		margin-top: var(--s-3);
