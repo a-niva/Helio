@@ -68,12 +68,21 @@
 			achievableLoads(equipment, cur.exercise).length > 1
 	);
 	const loadTag = $derived(
-		draft.load.kind === 'implement' ? (draft.load.count === 2 ? 'par haltère' : '1 haltère') : ''
+		draft.load.kind === 'implement'
+			? draft.load.count === 2
+				? 'par haltère'
+				: '1 haltère'
+			: draft.load.kind === 'barbell'
+				? 'barre comprise'
+				: ''
 	);
 	const repsSource = $derived(
 		planned?.source === 'coach' && draft.reps === planned.plannedReps ? 'coach' : 'user'
 	);
-	const loadFromCoach = $derived(planned?.source === 'coach' && draft.load === planned.load);
+	// By value: the draft is a $state proxy, never identical to the planned object.
+	const loadFromCoach = $derived(
+		planned?.source === 'coach' && JSON.stringify(draft.load) === JSON.stringify(planned.load)
+	);
 	const range = $derived.by(() => {
 		if (!planned) return '';
 		if (planned.repsMin !== null && planned.repsMax !== null)
@@ -141,7 +150,7 @@
 			</div>
 			<p class="sih-meta">
 				Série {setLabel(cur)} · {range}&nbsp;reps{#if planned.rirTarget !== null && !cur.open}
-					· {planned.rirTarget}&nbsp;en&nbsp;réserve{/if}{#if showWhy}<button
+					&nbsp;· {planned.rirTarget}&nbsp;en&nbsp;réserve{/if}{#if showWhy}<button
 						type="button"
 						class="sih-why press-c"
 						aria-label="Pourquoi ?"
@@ -243,7 +252,7 @@
 			{/if}
 			{#if showLoading && !cur.open}
 				<Button variant="ghost" testid="loading-open" onclick={() => (loadingOpen = true)}>
-					Régler{#if badge}<span class="sih-badge">{badge}</span>{/if}
+					Régler la charge{#if badge}<span class="sih-badge">{badge}</span>{/if}
 				</Button>
 			{/if}
 			<Button

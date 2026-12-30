@@ -43,7 +43,13 @@
 
 {#if mode && usable}
 	<div class="lbs-open">
-		<Button variant="text" testid="bar-open" onclick={() => (open = true)}>{label}</Button>
+		<Button
+			variant={mode === 'barbell' ? 'ghost' : 'text'}
+			testid="bar-open"
+			onclick={() => (open = true)}
+		>
+			{label}
+		</Button>
 	</div>
 
 	<div use:toBody>
@@ -66,6 +72,7 @@
 <style>
 	.lbs-open {
 		display: grid;
+		margin-top: var(--s-2);
 	}
 	/* used in session: 56 px */
 	.lbs-open :global(.btn) {
