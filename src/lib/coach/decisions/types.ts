@@ -18,6 +18,9 @@ export interface Seed {
 	/** Model state transferred to the new exercise (difficulty ratio applied, uncertainty widened). */
 	filter?: StrengthFilter;
 	loadKind: Exercise['loadKind'];
+	/** How the measured exercise is done, to convert its loads to another implement. */
+	unilateral?: boolean;
+	pattern?: Exercise['pattern'];
 	/** Label of the exercise the estimate comes from (for the explanation). */
 	from: string;
 	/** Multiplier applied to the seed (0.9 = 10 % of caution). */

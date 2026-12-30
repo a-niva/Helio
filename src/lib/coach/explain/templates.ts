@@ -5,6 +5,8 @@ export const TEMPLATES: Record<string, string> = {
 	'load.up':
 		'À {to}, tu devrais tenir {reps} reps {tenths} fois sur 10. On passe de {from} à {to}.',
 	'load.hold': 'On garde {load} : la charge suivante est encore juste. Vise {reps} reps par série.',
+	'load.ease':
+		'{load} tenus : on garde la charge. Vise {reps} reps pour finir avec {rir} en réserve.',
 	'load.lower':
 		'À {from}, finir tes {reps} reps avec {rir} en réserve n’est pas assez sûr. On descend à {to}.',
 	'load.cold':
@@ -19,7 +21,7 @@ export const TEMPLATES: Record<string, string> = {
 		'Trois hausses refusées : le pas est réduit de moitié. Montée à {to} après deux séances réussies.',
 	'load.big_step':
 		'Le palier suivant est trop grand : fourchette élargie jusqu’à {max} reps avant de monter.',
-	'load.return': 'Reprise en douceur : charges à 90\u00a0%, soit {load}.',
+	'load.return': 'Reprise en douceur : {load}, avec des reps en bas de fourchette.',
 	'load.caution': 'Zone {zone} signalée : charge réduite d’un cran et réserve +2 pendant 14 jours.',
 	'load.locked': 'Cet exercice n’est plus ajusté : mêmes valeurs que la dernière fois.',
 	'load.freeze': 'Charge de la semaine élevée : pas de hausse, on garde {load}.',

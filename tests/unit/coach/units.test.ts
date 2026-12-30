@@ -563,8 +563,8 @@ describe('in-session adjustment', () => {
 	});
 });
 
-describe('load lowered', () => {
-	it('names the previous load and reserve, and shows the strength without its trend', () => {
+describe('reserve too low, all reps done', () => {
+	it('keeps the load, asks for fewer reps, and shows the strength without its trend', () => {
 		const evs = ['s0', 's1'].flatMap((s, i) =>
 			[0, 1, 2].map((k) =>
 				setEv(T0 + i * 3 * DAY + k, s, 'one-arm-row', k, {
@@ -578,10 +578,12 @@ describe('load lowered', () => {
 			availableMin: 60,
 			readiness: null
 		});
-		const lowered = plan.suggestions.find((x) => x.reasonKey === 'load.lower');
-		expect(lowered?.exerciseId).toBe('one-arm-row');
-		expect(lowered?.reason).toMatch(/^À 18\skg, finir tes \d+ reps avec \d en réserve/);
-		const force = lowered?.data.find((d) => d.label === 'Force estimée');
+		const eased = plan.suggestions.find((x) => x.reasonKey === 'load.ease');
+		expect(eased?.exerciseId).toBe('one-arm-row');
+		expect(eased?.reason).toMatch(/^18\skg tenus : on garde la charge\. Vise \d+ reps/);
+		const first = plan.plan.blocks.find((b) => b.exerciseId === 'one-arm-row')?.sets[0];
+		expect(first?.load).toEqual(dumbbell(18));
+		const force = eased?.data.find((d) => d.label === 'Force estimée');
 		expect(force?.value).not.toContain('par semaine');
 	});
 });

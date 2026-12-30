@@ -85,6 +85,8 @@ export function seedFrom(env: Env, ex: Exercise, factor: number): Seed | null {
 		e1rm: Math.exp(f.m[0]),
 		filter: transferPrior(f, 1 / factor),
 		loadKind: ex.loadKind,
+		unilateral: ex.unilateral,
+		pattern: ex.pattern,
 		from: ex.name,
 		factor
 	};
@@ -146,8 +148,10 @@ function startLoad(b: Base, seed: Seed | null): { load: Load; seeded: boolean; r
 	const loads = env.port.achievableLoads(ex);
 	if (ex.loadKind === 'bodyweight' || ex.loadKind === 'bodyweight_plus')
 		return { load: loads[0], seeded: false };
-	if (seed?.filter && seed.loadKind === ex.loadKind) {
-		const d = decideLoaded(seed.filter, {
+	const ratio = seed ? loadRatioBetween(seed, ex) : null;
+	if (seed?.filter && ratio !== null) {
+		const from = ratio === 1 ? seed.filter : transferPrior(seed.filter, 1 / ratio);
+		const d = decideLoaded(from, {
 			loads: loads.map((l) => env.kg(l)),
 			lastLoad: null,
 			lastFailed: false,
@@ -165,7 +169,44 @@ function startLoad(b: Base, seed: Seed | null): { load: Load; seeded: boolean; r
 		{ beginner: iso ? 0.12 : 0.2, intermediate: iso ? 0.2 : 0.3, advanced: iso ? 0.3 : 0.4 }[
 			env.experience
 		] ?? 0.2;
-	return { load: loads[Math.floor(frac * (loads.length - 1))], seeded: false };
+	// The share of the range depends on the plates owned: a big stock must not mean a heavy start.
+	const capKg = START_CAP_KG[iso ? 'isolation' : 'compound'][env.experience] * perHand(ex);
+	const idx = Math.min(Math.floor(frac * (loads.length - 1)), idxOfKg(loads, capKg, env));
+	return { load: loads[idx], seeded: false };
+}
+
+/** Most kg per hand proposed on a first try, without any history. */
+const START_CAP_KG = {
+	isolation: { beginner: 5, intermediate: 8, advanced: 12 },
+	compound: { beginner: 10, intermediate: 16, advanced: 24 }
+} as const;
+
+/** Load of one exercise unit counted in "one hand" loads: a bar is held by two. */
+function perHand(ex: Pick<Exercise, 'loadKind' | 'unilateral'>): number {
+	if (ex.loadKind === 'barbell') return 2;
+	return ex.loadKind === 'dumbbell_pair' || ex.unilateral ? 1 : 1.5;
+}
+
+const FREE_WEIGHTS: ReadonlySet<string> = new Set([
+	'dumbbell_pair',
+	'dumbbell_single',
+	'kettlebell',
+	'barbell'
+]);
+
+/**
+ * How a strength measured with one implement reads with another one (both hands on a bar, one hand
+ * on a dumbbell), kept 10 % under. An isolation exercise started from a compound one gets half of
+ * it; never more the other way round. Null when the two cannot be compared.
+ */
+function loadRatioBetween(seed: Seed, ex: Exercise): number | null {
+	const pattern =
+		seed.pattern && seed.pattern !== 'isolation' && ex.pattern === 'isolation' ? 0.5 : 1;
+	if (seed.loadKind === ex.loadKind && (seed.unilateral ?? ex.unilateral) === ex.unilateral)
+		return pattern;
+	if (!FREE_WEIGHTS.has(seed.loadKind) || !FREE_WEIGHTS.has(ex.loadKind)) return null;
+	const from = perHand({ loadKind: seed.loadKind, unilateral: seed.unilateral ?? false });
+	return 0.9 * pattern * (perHand(ex) / from);
 }
 
 function idxOfKg(loads: readonly Load[], kg: number, env: Env): number {
@@ -262,7 +303,11 @@ function returnTarget(b: Base, t: Target, days: number): Target {
 		};
 	}
 	const loads = env.port.achievableLoads(ex);
-	const idx = idxOfKg(loads, env.kg(t.lastLoad ?? t.load) * 0.9, env);
+	const ref = env.kg(t.lastLoad ?? t.load);
+	let idx = idxOfKg(loads, ref * 0.9, env);
+	// Loads far apart: a drop of more than 20 % is no gentle return, the low reps are enough.
+	const top = idxOfKg(loads, ref, env);
+	while (idx < top && env.kg(loads[idx]) < ref * 0.8) idx++;
 	const load = loads[idx];
 	return {
 		...t,
@@ -270,6 +315,7 @@ function returnTarget(b: Base, t: Target, days: number): Target {
 		field: 'load',
 		value: load,
 		plannedReps: range.min + 1,
+		repsBySet: undefined,
 		repsMin: range.min,
 		repsMax: range.max,
 		tempo: FREE_TEMPO,
@@ -396,6 +442,7 @@ function withCaution(b: Base, t: Target): Target {
 		value: load,
 		previous: t.lastLoad,
 		plannedReps: b.range.min + 1,
+		repsBySet: undefined,
 		repsMin: b.range.min,
 		repsMax: b.range.max,
 		tempo: t.tempo,
@@ -529,6 +576,11 @@ function loadedTarget(b: Base): Target {
 		note: null
 	};
 	const withEvidence = (t: Target): Target => ({ ...t, data: [...t.data, evidence] });
+	/** Value only: a weekly rise next to an easier target reads as the opposite of the decision. */
+	const withLevel = (t: Target): Target => ({
+		...t,
+		data: [...t.data, { ...evidence, value: evidence.value.split(', ')[0] }]
+	});
 
 	if (rising && (freeze || (halved && !okUp))) {
 		const hold = decideLoaded(f, { ...opts, capIdx: idx });
@@ -574,6 +626,20 @@ function loadedTarget(b: Base): Target {
 			})
 		);
 	}
+	if (free.index < idx && !st.anyFailed && !dl.active) {
+		// The load was held: keep it and ask for fewer reps, so that the reserve comes back.
+		const repsBySet = repsForLoad(f, kgs[idx], opts);
+		return withLevel(
+			mk({
+				field: 'reps',
+				value: repsBySet[0],
+				plannedReps: repsBySet[0],
+				repsBySet,
+				reasonKey: 'load.ease',
+				params: { load: fmtLoad(cur), reps: repsBySet[0], rir: b.rir }
+			})
+		);
+	}
 	if (free.index < idx) {
 		const load = loads[free.index];
 		const lower = mk({
@@ -593,9 +659,7 @@ function loadedTarget(b: Base): Target {
 			atMax: env.port.isAtMax(ex, load)
 		});
 		if (st.anyFailed) return withEvidence(lower);
-		// A weekly rise next to a lighter load reads as the opposite of the decision: value only.
-		const value = evidence.value.split(', ')[0];
-		return { ...lower, data: [...lower.data, { ...evidence, value }] };
+		return withLevel(lower);
 	}
 	return withEvidence(
 		mk({
