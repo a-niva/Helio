@@ -275,9 +275,7 @@ describe('formatting', () => {
 		const b = buildToday(input).plan.blocks[0];
 		const load = { kind: 'implement', kg: 14, count: 2 } as const;
 		const sets = b.sets.map((x) => ({ ...x, mode: 'isometric' as const, load, holdS: 30 }));
-		expect(blockValue({ ...b, sets }, input.equipment)).toBe(
-			'2\u00a0×\u00a014\u00a0kg · 30\u00a0s'
-		);
+		expect(blockValue({ ...b, sets }, input.equipment)).toBe('2\u00a0×\u00a014\u00a0kg');
 	});
 });
 

@@ -27,7 +27,7 @@ import type {
 import { MUSCLES } from '$lib/domain';
 import type { PlanDetail } from '$lib/domain/ext-l5';
 import type { WeekDay } from '$lib/domain/ext-l11';
-import { formatHold, formatLoad } from '$lib/session/format';
+import { formatLoad } from '$lib/session/format';
 import { preferredDays } from '$lib/settings/change';
 import { swapRows } from '$lib/coach-view/swap';
 import { planDiffText, recentFreeSession, withoutSession } from './adjustment';
@@ -85,7 +85,7 @@ export interface TodayRow {
 	name: string;
 	/** "4 séries · 10–15", "3 séries · 45 s", with a tempo note when the coach set one. */
 	scheme: string;
-	/** Always with its unit: "24 kg", "× 15", "45 s", "2 × 14 kg · 30 s". */
+	/** Always with its unit: "24 kg", "× 15", "45 s". */
 	value: string;
 	muscle: string;
 	muscleIndex: number;
@@ -260,11 +260,13 @@ function firstSet(b: ExerciseBlock): PlannedSet | undefined {
 	return b.sets[0];
 }
 
-/** "24 kg", "× 15", "45 s", "2 × 14 kg · 30 s". */
+/** "24 kg", "× 15", "45 s". */
 export function blockValue(b: ExerciseBlock, equipment: Equipment): string {
 	const s = firstSet(b);
 	if (!s) return '';
-	if (s.mode === 'isometric') return formatHold(s.load, s.holdS, equipment);
+	// The scheme already gives the duration of a loaded hold.
+	if (s.mode === 'isometric' && s.load.kind === 'none')
+		return `${formatNumber(s.holdS ?? 0)}\u00a0s`;
 	if (s.load.kind === 'none') return `×\u00a0${s.plannedReps ?? s.repsMax ?? 0}`;
 	return formatLoad(s.load, equipment);
 }

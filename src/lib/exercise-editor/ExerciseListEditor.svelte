@@ -701,9 +701,11 @@
 		grid-column: 3;
 		grid-row: 2;
 		position: relative;
+		/* room for « 2 séries · 8–12 » on one line at 360 px */
+		margin-left: calc(var(--s-1) - var(--lead-gap));
 		display: flex;
 		align-items: center;
-		gap: var(--s-2);
+		gap: var(--s-1);
 	}
 	.xe-grip,
 	.xe-icon {
