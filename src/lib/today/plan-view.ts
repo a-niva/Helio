@@ -46,8 +46,7 @@ export function frequencyProposal(
 ): FrequencyProposal | null {
 	const since = now - PRACTICE_WEEKS * 7 * DAY_MS;
 	const done = sessionTallies(events).filter(
-		(t) =>
-			countsAsSession(t) && t.endedAt !== null && t.endedAt > since && t.endedAt <= now
+		(t) => countsAsSession(t) && t.endedAt !== null && t.endedAt > since && t.endedAt <= now
 	).length;
 	if (done < MIN_SESSIONS) return null;
 	const to = Math.min(6, Math.max(1, Math.round(done / PRACTICE_WEEKS)));

@@ -33,7 +33,7 @@ describe('frequencyProposal', () => {
 		expect(frequencyProposal(ev, NOW, 3)).toEqual({ from: 3, to: 2, done: 6 });
 	});
 	it('proposes a higher frequency', () => {
-		const ev = Array.from({ length: 12 }, (_, i) => ended(i * 1.7 + 0.5, i));
+		const ev = Array.from({ length: 12 }, (_, i) => ended(i * 1.7 + 0.5, i)).flat();
 		expect(frequencyProposal(ev, NOW, 3)?.to).toBe(4);
 	});
 	it('stays silent when practice matches, or when there is too little data', () => {

@@ -18,7 +18,9 @@ describe('sessionTallies', () => {
 	});
 
 	it('counts a free session only from FREE_SESSION_MIN_SETS sets', () => {
-		const short = journal().free('s', FREE_SESSION_MIN_SETS - 1).end('s');
+		const short = journal()
+			.free('s', FREE_SESSION_MIN_SETS - 1)
+			.end('s');
 		const full = journal().free('f', FREE_SESSION_MIN_SETS).end('f');
 		expect(countsAsSession(sessionTallies(short.events)[0])).toBe(false);
 		expect(isShortSession(sessionTallies(short.events)[0])).toBe(true);

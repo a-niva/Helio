@@ -5,13 +5,13 @@ export const MONDAY = new Date(2026, 11, 14, 18, 0).getTime();
 export const DAY = 86_400_000;
 
 const RESULT: SetResult = {
-	mode: 'reps',
+	mode: 'load_reps',
 	load: { kind: 'implement', kg: 14, count: 2 },
 	reps: 10,
 	holdS: null,
 	rir: 2,
 	tempo: { eccentricS: 0, pauseS: 0 },
-	side: null
+	side: 'both'
 };
 
 function block(exerciseId: string, sets: number): ExerciseBlock {
@@ -20,10 +20,10 @@ function block(exerciseId: string, sets: number): ExerciseBlock {
 		exerciseId,
 		restS: 90,
 		supersetWith: null,
-		rung: null,
+		rung: 'reps',
 		sets: Array.from({ length: sets }, (_, index) => ({
 			index,
-			mode: 'reps',
+			mode: 'load_reps',
 			load: RESULT.load,
 			repsMin: 8,
 			repsMax: 12,
@@ -31,7 +31,7 @@ function block(exerciseId: string, sets: number): ExerciseBlock {
 			holdS: null,
 			tempo: RESULT.tempo,
 			rirTarget: 2,
-			source: 'history',
+			source: 'coach',
 			suggestionId: null
 		}))
 	};
