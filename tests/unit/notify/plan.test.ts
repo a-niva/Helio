@@ -104,7 +104,7 @@ describe('usual hour', () => {
 					readiness: null,
 					plan: { sessionId: id, name: 'x', blocks: [], estimatedMin: 30, checks: [] }
 				}
-			}) as const;
+			}) as HelioEvent;
 		expect(sessionStarts([started('past-a', at(1, 18)), started('b', at(2, 7))])).toHaveLength(2);
 		expect(habitStarts([started('past-a', at(1, 18)), started('b', at(2, 7))])).toEqual([at(2, 7)]);
 	});

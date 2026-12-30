@@ -6,6 +6,7 @@ export * from './equipment-draft';
 export * from './group-summary';
 export * from './onboarding';
 export * from './plan-view';
+export * from './training';
 export * from './voice-engine';
 export * from './voice-test';
 export { EventsStore, createEventsStore } from './store.svelte';

@@ -1,5 +1,7 @@
 import { countsAsSession, sessionTallies } from '$lib/db';
 import type { HelioEvent, NewEvent, Profile } from '$lib/domain';
+import { PREFERRED_DAYS_KEY, type WeekDay } from '$lib/domain/ext-l11';
+import { adjustDays, DEFAULT_DAYS } from '$lib/settings/training';
 
 const DAY_MS = 86_400_000;
 export const PRACTICE_WEEKS = 3;
@@ -53,10 +55,23 @@ export function frequencyProposal(
 	return Math.abs(to - planned) >= 1 ? { from: planned, to, done } : null;
 }
 
-/** Events recorded when the user accepts the change: the profile with the new frequency. */
-export function acceptFrequencyEvents(profile: Profile, to: number): NewEvent[] {
-	return [
+/**
+ * Events recorded when the user accepts the change: the profile with the new frequency and, when
+ * the current training days are passed (null: none stored), those days adjusted to match.
+ */
+export function acceptFrequencyEvents(
+	profile: Profile,
+	to: number,
+	days?: readonly WeekDay[] | null
+): NewEvent[] {
+	const events: NewEvent[] = [
 		{ type: 'ProfileSet', payload: { profile: { ...profile, sessionsPerWeek: to } } },
 		{ type: 'SettingChanged', payload: { key: 'engagement.weeklyGoal', value: to } }
 	];
+	if (days !== undefined)
+		events.push({
+			type: 'SettingChanged',
+			payload: { key: PREFERRED_DAYS_KEY, value: adjustDays(days ?? DEFAULT_DAYS, to) }
+		});
+	return events;
 }

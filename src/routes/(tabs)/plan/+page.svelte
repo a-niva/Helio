@@ -80,7 +80,7 @@
 
 	async function accept() {
 		if (!profile || !proposal) return;
-		await appendMany(acceptFrequencyEvents(profile, proposal.to));
+		await appendMany(acceptFrequencyEvents(profile, proposal.to, preferredDays(store.events)));
 	}
 
 	function keep() {

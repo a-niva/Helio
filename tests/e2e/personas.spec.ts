@@ -1,6 +1,7 @@
 /* The moments around the session: after it, between two, on a new phone. */
 import { expect, test, type Page } from '@playwright/test';
 import { onboard } from './helpers-l10';
+import { fileOf } from './helpers-node.mjs';
 import { readEvents, watch } from './helpers-l11';
 
 test.use({ hasTouch: true });
@@ -160,24 +161,19 @@ test('nouveau téléphone : la sauvegarde se restaure dès la première étape',
 	);
 	await page.goto('/onboarding');
 	await expect(page.getByTestId('onboarding-restore')).toBeVisible();
-	await page.getByTestId('onboarding-restore-file').setInputFiles({
-		name: 'helio.json',
-		mimeType: 'application/json',
-		buffer: Buffer.from(
-			JSON.stringify({
-				format: 'helio-backup',
-				formatVersion: 1,
-				exportedAt: Date.now(),
-				appVersion: '0.0.1',
-				eventCount: events.length,
-				events: events.map((e) => {
-					const copy: Record<string, unknown> = { ...e };
-					delete copy.seq;
-					return copy;
-				})
-			})
-		)
+	const backup = JSON.stringify({
+		format: 'helio-backup',
+		formatVersion: 1,
+		exportedAt: Date.now(),
+		appVersion: '0.0.1',
+		eventCount: events.length,
+		events: events.map((e) => {
+			const copy: Record<string, unknown> = { ...e };
+			delete copy.seq;
+			return copy;
+		})
 	});
+	await page.getByTestId('onboarding-restore-file').setInputFiles(fileOf('helio.json', backup));
 	await expect(page).toHaveURL(/\/aujourdhui$/);
 	await expect(page.getByTestId('done-day')).toBeVisible();
 });

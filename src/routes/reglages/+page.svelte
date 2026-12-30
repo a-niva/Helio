@@ -7,7 +7,7 @@
 	import { readPersistedVoiceLog } from '$lib/voice';
 	import { fmt, NOTIFY_STR } from '$lib/ui/strings.fr';
 	import { DEFAULT_HOUR, hourLabel, reminderSub, usualHour } from '$lib/notify/policy';
-	import { remindersPaused, sessionStarts } from '$lib/notify/plan';
+	import { habitStarts, remindersPaused } from '$lib/notify/plan';
 	import { sessionNotifyOn } from '$lib/notify/settings';
 	import { audioPrefs } from '$lib/session/cues';
 	import { permission, periodicSyncSupported, requestPermission } from '$lib/notify/show';
@@ -36,6 +36,8 @@
 		exportData,
 		prepareImport,
 		settingAt,
+		trainingOf,
+		trainingSummary,
 		type PreparedImport,
 		type RowDef,
 		type SettingKey
@@ -83,6 +85,7 @@
 	let likesLocal = $state<FamilyPrefs | null>(null);
 	const likes = $derived(likesLocal ?? familyPrefs(store.events));
 	const likesCount = $derived(Object.keys(likes).length);
+	const training = $derived(store.profile ? trainingOf(store.profile, store.events) : null);
 	function saveLikes(next: FamilyPrefs) {
 		likesLocal = next;
 		void append({ type: 'SettingChanged', payload: { key: FAMILY_PREFS_KEY, value: next } });
@@ -105,7 +108,7 @@
 	let askFor = $state<SettingKey | null>(null);
 	let askOpen = $state(false);
 	let blocked = $state(false);
-	const starts = $derived(sessionStarts(store.events));
+	const starts = $derived(habitStarts(store.events));
 	const usual = $derived(usualHour(starts));
 	const hour = $derived(usual ?? DEFAULT_HOUR);
 	const NOTIFY_KEYS: SettingKey[] = ['engagement.reminders', 'session.notify'];
@@ -295,7 +298,19 @@
 									</div>
 								{:else if row.kind === 'stepper' && visible(row)}
 									<div class="step">
-										<div class="grow fl">{row.label}</div>
+										<div class="grow">
+											<div class="fl">{row.label}</div>
+											{#if row.sub}<div class="step-sub">{row.sub}</div>{/if}
+											{#if row.link}
+												<a
+													class="step-link"
+													href={resolve(asRoute(row.link.href))}
+													data-testid={`link-${row.key}`}
+												>
+													{row.link.label}
+												</a>
+											{/if}
+										</div>
 										<div class="side" data-testid={`set-${row.key}`}>
 											<MiniStepper
 												label={row.label}
@@ -318,6 +333,13 @@
 		</Zone>
 
 		<Zone label="Plus" icon="list">
+			<ListRow
+				icon="week"
+				title="Mon entraînement"
+				sub={training ? trainingSummary(training.days, training.minutes) : 'Jours, durée, objectif'}
+				href={resolve(asRoute('/entrainement'))}
+				testid="link-training"
+			/>
 			<ListRow
 				icon="equipment"
 				title="Mon matériel"
@@ -560,6 +582,18 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-2);
+	}
+	.step-sub {
+		font: var(--t-small);
+		color: var(--dust);
+	}
+	.step-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--hit-min);
+		font: var(--t-small);
+		font-weight: 600;
+		text-decoration: underline;
 	}
 	.side {
 		flex: none;

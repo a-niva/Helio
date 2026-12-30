@@ -51,6 +51,9 @@ export type RowDef =
 			max: number;
 			step: number;
 			unit?: string;
+			sub?: string;
+			/** Text link under the row, to the screen that goes with it. */
+			link?: { label: string; href: string };
 			/** Shown only when another setting has this value. */
 			when?: { key: SettingKey; equals: string | number | boolean };
 	  }
@@ -312,7 +315,9 @@ export const SETTING_GROUPS: GroupDef[] = [
 				min: 1,
 				max: 6,
 				step: 1,
-				unit: 'séances'
+				unit: 'séances',
+				sub: 'Compte les séances, sans changer les jours',
+				link: { label: 'Choisir mes jours', href: '/entrainement' }
 			},
 			{ kind: 'toggle', key: 'engagement.reminders', label: 'Rappels' }
 		]

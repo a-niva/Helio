@@ -58,3 +58,27 @@ describe('acceptFrequencyEvents', () => {
 		expect(e).toEqual({ type: 'ProfileSet', payload: { profile: { ...p, sessionsPerWeek: 2 } } });
 	});
 });
+
+describe('acceptFrequencyEvents with training days', () => {
+	const p: Profile = {
+		goal: 'hypertrophy',
+		experience: 'beginner',
+		sessionsPerWeek: 3,
+		sessionMinutes: 45,
+		bodyKg: null
+	};
+	const days = (value: number[]) => ({
+		type: 'SettingChanged',
+		payload: { key: 'engagement.days', value }
+	});
+
+	it('also writes days adjusted to the new frequency', () => {
+		expect(acceptFrequencyEvents(p, 2, [0, 2, 4])).toContainEqual(days([0, 4]));
+	});
+	it('adjusts the default days when none were stored', () => {
+		expect(acceptFrequencyEvents(p, 2, null)).toContainEqual(days([0, 4]));
+	});
+	it('leaves days alone when they are not passed', () => {
+		expect(acceptFrequencyEvents(p, 2)).toHaveLength(2);
+	});
+});
