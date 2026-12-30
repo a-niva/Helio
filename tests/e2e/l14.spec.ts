@@ -29,14 +29,14 @@ async function noForbiddenWord(page: Page) {
 	expect(text.includes('!')).toBe(false);
 }
 
-test('14-2 12 jours sans séance : S21, charges à environ 90 % avec unités', async ({ page }) => {
+test('14-2 12 jours sans séance : S21, charges allégées avec unités', async ({ page }) => {
 	const errors = watch(page);
 	await laterMic(page);
 	const now = Date.now();
 	await seed(page, absent(now, 12), '/aujourdhui');
 	await expect(page).toHaveURL(/\/reprise$/);
 	await expect(page.getByTestId('reprise-title')).toHaveText('Content de te revoir.');
-	await expect(page.getByTestId('reprise-body')).toContainText('90');
+	await expect(page.getByTestId('reprise-body')).toContainText('plus léger');
 	await expect(page.getByTestId('reprise-label')).toContainText('Séance de reprise');
 
 	const rows = page.getByTestId('reprise-list').getByTestId('exercise-row');

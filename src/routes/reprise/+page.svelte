@@ -119,20 +119,20 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		padding-top: var(--s-4);
+		padding-top: var(--s-3);
 	}
 	.title {
-		margin-top: var(--s-4);
+		margin-top: var(--s-2);
 		max-width: 7em;
 	}
 	.body {
-		margin-top: var(--s-4);
+		margin-top: var(--s-3);
 		font: var(--t-body);
-	}
-	.body {
 		color: var(--dust);
-		margin-bottom: var(--gap-out);
-		line-height: 1.5;
+	}
+	/* tighter than between two zones: the list is what this screen is for */
+	.scroll > :global(.cz) {
+		margin-top: var(--s-4);
 	}
 	.dock > :global(.ta-root) {
 		align-self: center;
