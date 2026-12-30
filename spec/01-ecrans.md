@@ -78,7 +78,7 @@ Trois onglets, car chaque onglet supplémentaire rétrécit les cibles. Le mode 
 |---|---|---|
 | 1 | Objectif : Gagner en force · Prendre du muscle · Être en forme | 3 cartes de 96 px ; un tap avance |
 | 2 | Expérience : moins d'un an · 1 à 3 ans · plus de 3 ans | 3 cartes ; un tap avance |
-| 3 | **Matériel** : haltères (segment Réglables · Fixes ; réglables : minimum, maximum, pas ; fixes : paires en pastilles), banc, barre de traction, élastiques (Légère · Moyenne · Forte), kettlebell, barre et disques | Cartes cochables (`--selected`) ; compteur « 64 exercices faisables » mis à jour à chaque coche ; « Continuer » |
+| 3 | **Matériel** : haltères (segment Réglables · Fixes ; réglables : minimum, maximum, pas ; fixes : paires en pastilles), banc, barre de traction, élastiques (Légère · Moyenne · Forte), kettlebell, barre et disques | Une colonne de lignes cochables de 56 px (icône, nom, case à droite) ; cochée : en-tête rempli `--selected`, réglages dépliés dessous ; compteur « 64 exercices faisables » mis à jour à chaque coche ; « Continuer » |
 | 4 | Rythme : jours (L à D) et durée type (20 / 30 / 45 / 60 min) | Pastilles ; « Continuer » |
 
 - **Tap** : « Passer » en haut à droite à chaque étape ; à l'étape 3, « Rien de tout ça : poids du corps ».
@@ -240,7 +240,7 @@ Séances par date (nom, durée, séries, records) ; détail ; « Corriger » une
 
 ## S18 — Mon matériel
 
-Compteur d'exercices faisables (animé) ; haltères (segment Réglables · Fixes ; minimum, maximum, pas ; charges possibles affichées) ; banc, barre de traction, élastiques, kettlebells, barre et disques, lest (interrupteurs de 56 px). Toute modification recalcule immédiatement les propositions du coach.
+Compteur d'exercices faisables (animé) ; haltères (segment Réglables · Fixes ; minimum, maximum, pas ; charges possibles affichées) ; banc, barre de traction, élastiques, kettlebells, barre et disques, lest (interrupteurs de 56 px) ; un matériel activé qui a des réglages forme avec eux une carte, dans les marges de la page. Toute modification recalcule immédiatement les propositions du coach.
 
 ## S19 — Réglages
 
