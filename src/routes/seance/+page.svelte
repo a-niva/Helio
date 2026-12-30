@@ -55,6 +55,12 @@
 					libre
 				)
 			: null;
+		// already on the chooser of an empty session: nothing to start over
+		if (idle && !first && ctrl.session?.blocks.length === 0) {
+			freeStarting = false;
+			cleanUrl();
+			return;
+		}
 		// a pick left without any set is dropped: start over on the chooser
 		void (idle ? ctrl.discardEmpty() : Promise.resolve())
 			.then(() => ctrl.startFree(first))

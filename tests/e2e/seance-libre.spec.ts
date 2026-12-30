@@ -87,6 +87,10 @@ async function pickFromFamily(page: Page, ok: (name: string) => boolean) {
 }
 
 async function validateSet(page: Page) {
+	// the first set of a picked exercise waits for « Commencer »
+	const start = page.getByTestId('set-start');
+	await expect(start.or(done(page))).toBeVisible();
+	if (await start.isVisible()) await start.click();
 	await done(page).click();
 	const side = page.getByTestId('side-go');
 	if (await side.isVisible().catch(() => false)) {
@@ -94,16 +98,6 @@ async function validateSet(page: Page) {
 		await done(page).click();
 	}
 	await expect(page.getByTestId('rest-timer')).toBeVisible();
-}
-
-/** Plays the current exercise to its last set; stops on the transition rest (rest kept). */
-async function playExercise(page: Page) {
-	for (let i = 0; i < 8; i++) {
-		await validateSet(page);
-		if (await page.getByTestId('rest-next-free').isVisible()) return;
-		await skip(page).click();
-	}
-	throw new Error('the exercise never ended');
 }
 
 const heading = (page: Page) => page.locator('h1').first();
@@ -161,7 +155,7 @@ test('A2 « Proposé » : 1 tap lance l’exercice choisi sur l’écran de sér
 	expect(errors).toEqual([]);
 });
 
-test('A3 + A5 dernière série : « À toi de choisir », jamais le bilan ; Passer → « Exercice suivant ? » ; Terminer → bilan', async ({
+test('A3 + A5 exercice choisi : séries sans total, jamais le bilan tout seul ; Terminer → bilan', async ({
 	page
 }) => {
 	const errors = watch(page);
@@ -169,13 +163,43 @@ test('A3 + A5 dernière série : « À toi de choisir », jamais le bilan ; Pass
 	await startFree(page);
 	await pickFirst(page, 'pick-proposed');
 	await expect(page.getByTestId('set-hand')).toBeVisible();
-	await playExercise(page);
-	await expect(page.getByTestId('rest-next-free-text')).toHaveText('À toi de choisir');
-	await expect(page.getByTestId('rest-choose')).toBeVisible();
-	await expect(page).not.toHaveURL(/bilan/);
-	await expect(page.getByTestId('bilan')).toHaveCount(0);
+	const meta = page.locator('.sih-meta');
+	await expect(page.getByTestId('set-start')).toBeVisible();
+	await expect(done(page)).toHaveCount(0);
+	for (let n = 1; n <= 5; n++) {
+		await expect(meta).toContainText(`Série ${n} ·`);
+		await expect(meta).not.toContainText(`Série ${n}/`);
+		await expect(page.getByTestId('open-next')).toBeVisible();
+		await expect(page.getByTestId('open-finish')).toBeVisible();
+		await validateSet(page);
+		// a new set is always waiting: no « Exercice suivant ? » and no bilan by itself
+		await expect(page.getByTestId('rest-next')).toContainText(`série ${n + 1}`);
+		await expect(page.getByTestId('rest-next-free')).toHaveCount(0);
+		await expect(page.getByTestId('open-next')).toBeVisible();
+		await expect(page.getByTestId('open-finish')).toBeVisible();
+		await expect(page).not.toHaveURL(/bilan/);
+		await skip(page).click();
+		// only the very first set is prepared
+		await expect(page.getByTestId('set-start')).toHaveCount(0);
+	}
 
+	await page.getByTestId('open-finish').tap();
+	await expect(page).toHaveURL(/\/seance\/bilan$/);
+	await expect(page.getByTestId('bilan')).toContainText('Séance libre');
+	expect(errors).toEqual([]);
+});
+
+test('A3 bis « Passer l’exercice » : « Exercice suivant ? », Terminer → bilan', async ({
+	page
+}) => {
+	const errors = watch(page);
+	await onboard(page);
+	await startFree(page);
+	await pickFirst(page, 'pick-proposed');
+	await validateSet(page);
 	await skip(page).click();
+	await page.getByTestId('more').tap();
+	await page.getByTestId('skip-exercise').tap();
 	await expect(page.getByTestId('pick-screen')).toBeVisible();
 	await expect(page.getByTestId('pick-title')).toHaveText('Exercice suivant ?');
 	await expect(page).not.toHaveURL(/bilan/);
@@ -187,33 +211,37 @@ test('A3 + A5 dernière série : « À toi de choisir », jamais le bilan ; Pass
 	expect(errors).toEqual([]);
 });
 
-test('A4 choisir pendant le repos : la transition montre l’exercice choisi avant la fin du repos', async ({
+test('A4 « Autre exercice » pendant le repos : la transition montre l’exercice choisi, les récents passent avant « Proposé »', async ({
 	page
 }) => {
 	const errors = watch(page);
 	await onboard(page);
 	await startFree(page);
-	const first = await pickFirst(page, 'pick-proposed');
-	await playExercise(page);
-	await expect(page.getByTestId('rest-next-free')).toBeVisible();
+	await pickFirst(page, 'pick-proposed');
+	await validateSet(page);
 
-	await page.getByTestId('rest-choose').tap();
+	await page.getByTestId('open-next').tap();
 	await expect(page.getByTestId('exercise-picker')).toBeVisible();
+	await expect(page.getByTestId('pick-search-input')).toBeVisible();
 	await expect(rows(page, 'pick-proposed').first()).toBeVisible();
+	const recent = page.getByTestId('pick-recent');
+	if (await recent.count()) {
+		const r = (await recent.boundingBox())!;
+		const q = (await page.getByTestId('pick-proposed').boundingBox())!;
+		expect(r.y).toBeLessThan(q.y);
+	}
 	const row = await repsRow(page, 'pick-proposed');
 	const name = await rowName(row);
 	await row.tap();
 
 	await expect(page.getByTestId('exercise-picker')).toHaveCount(0);
 	await expect(page.getByTestId('transition-screen')).toBeVisible();
-	await expect(page.getByTestId('rest-next-free')).toHaveCount(0);
 	await expect(page.getByTestId('next-name')).toContainText(name);
 	await expect(page.getByTestId('rest-timer')).toBeVisible();
 
 	await skip(page).click();
 	await expect(heading(page)).toHaveText(name);
 	expect(name).not.toBe('');
-	expect(first.id).toBeTruthy();
 	expect(errors).toEqual([]);
 });
 
@@ -241,6 +269,12 @@ test('A6 rechargement sur l’écran de choix : carte « Séance libre », repri
 	const errors = watch(page);
 	await onboard(page);
 	await startFree(page);
+	await pickFirst(page, 'pick-proposed');
+	await validateSet(page);
+	await skip(page).click();
+	await page.getByTestId('more').tap();
+	await page.getByTestId('skip-exercise').tap();
+	await expect(page.getByTestId('pick-screen')).toBeVisible();
 	await page.reload();
 	await page.goto('/aujourdhui');
 	const resume = page.getByTestId('resume');
@@ -249,7 +283,55 @@ test('A6 rechargement sur l’écran de choix : carte « Séance libre », repri
 	await resume.tap();
 	await expect(page).toHaveURL(/\/seance$/);
 	await expect(page.getByTestId('pick-screen')).toBeVisible();
-	await expect(page.getByTestId('pick-title')).toBeVisible();
+	await expect(page.getByTestId('pick-title')).toHaveText('Exercice suivant ?');
+	expect(errors).toEqual([]);
+});
+
+test('A6 sans aucune série : pas de carte « en cours », « Démarrer » reste là', async ({
+	page
+}) => {
+	const errors = watch(page);
+	await onboard(page);
+	await startFree(page);
+	await pickFirst(page, 'pick-proposed');
+	await expect(page.getByTestId('set-hand')).toBeVisible();
+	await page.goto('/aujourdhui');
+	await expect(page.getByTestId('start')).toBeVisible();
+	await expect(page.getByTestId('resume')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+test('A6 « Terminer » sans série : la séance est abandonnée, sans bilan', async ({ page }) => {
+	await onboard(page);
+	await startFree(page);
+	await pickFirst(page, 'pick-proposed');
+	await page.getByTestId('open-finish').tap();
+	await expect(page).toHaveURL(/\/aujourdhui$/);
+	await expect(page.getByTestId('start')).toBeVisible();
+	const events = await readEvents(page);
+	expect(events.filter((e) => e.type === 'SessionAbandoned')).toHaveLength(1);
+	expect(events.filter((e) => e.type === 'SessionEnded')).toHaveLength(0);
+});
+
+test('« Démarrer » après des séries libres : la séance prévue reste à faire, pas de bilan', async ({
+	page
+}) => {
+	const errors = watch(page);
+	await onboard(page);
+	await startFree(page);
+	await pickFirst(page, 'pick-proposed');
+	await validateSet(page);
+	await skip(page).click();
+	await page.getByTestId('open-finish').tap();
+	await expect(page).toHaveURL(/\/seance\/bilan$/);
+	await page.getByTestId('bilan-finish').tap();
+	await expect(page).toHaveURL(/\/aujourdhui$/, { timeout: 10_000 });
+	await page.getByTestId('start').tap();
+	await expect(page).toHaveURL(/\/seance$/);
+	await expect(
+		page.getByTestId('set-hand').or(page.getByTestId('hold-screen')).first()
+	).toBeVisible();
+	await expect(page).not.toHaveURL(/bilan/);
 	expect(errors).toEqual([]);
 });
 
@@ -312,6 +394,9 @@ test('A8 « Autre exercice » remplace l’exercice en cours', async ({ page }) 
 	await expect(page.getByTestId('exercise-picker')).toBeVisible();
 	await expect(page.getByTestId('pick-title')).toHaveText('Remplacer par…');
 	await expect(page.getByTestId('pick-proposed')).toHaveCount(0);
+	// replacing shows the alternatives first: the search stays behind its button
+	await expect(page.getByTestId('pick-search-input')).toHaveCount(0);
+	await expect(page.getByTestId('pick-search')).toBeVisible();
 	const { name } = await pickFromFamily(page, (n) => n !== before);
 	await expect(page).toHaveURL(/\/seance$/);
 	await expect(page.getByTestId('set-hand')).toBeVisible();
@@ -410,10 +495,11 @@ test('recherche : saisir un nom, choisir le résultat ; aucun résultat', async 
 	const id = await rowId(target);
 	const name = await rowName(target);
 
-	await expect(page.getByTestId('pick-search-input')).toHaveCount(0);
-	await page.getByTestId('pick-search').tap();
+	// choosing = typing its name: the field is open from the start, with no button to open it
 	const input = page.getByTestId('pick-search-input');
 	await expect(input).toBeVisible();
+	await expect(input).toBeFocused();
+	await expect(page.getByTestId('pick-search')).toHaveCount(0);
 	await input.fill('zzzzqq');
 	await expect(page.getByTestId('pick-search-empty')).toBeVisible();
 	await expect(page.getByTestId('pick-proposed')).toHaveCount(0);
@@ -448,6 +534,8 @@ test('A6 la carte « Séance en cours » d’une séance libre porte le titre «
 }) => {
 	await onboard(page);
 	await startFree(page);
+	await pickFirst(page, 'pick-proposed');
+	await validateSet(page);
 	await page.goto('/aujourdhui');
 	await expect(page.getByTestId('resume')).toBeVisible();
 	await expect(page.getByTestId('session-name')).toHaveText('Séance libre');

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fmt, STR } from '../../src/lib/ui/strings.fr';
-import { holdPress, journal, noOverflow, watch } from './seance-helpers';
+import { holdPress, journal, noOverflow, watch, moveToTop } from './seance-helpers';
 
 type Hooks = {
 	__helioFakeVoice?: {
@@ -366,8 +366,7 @@ test('E07-01 isométrique : « go », décompte, « stop » à la voix', async (
 	// aller à la planche via le plan de séance
 	await page.getByTestId('pause').click();
 	await page.getByTestId('pause-plan').click();
-	await page.getByTestId('plan-bonus').click();
-	await page.getByRole('button', { name: 'Y aller' }).last().click();
+	await moveToTop(page, 'Planche');
 	await page
 		.getByTestId('pause-resume')
 		.click()

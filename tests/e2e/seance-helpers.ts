@@ -91,3 +91,23 @@ export async function noOverflow(page: Page, testid: string) {
 		.evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }));
 	expect(o.sh).toBeLessThanOrEqual(o.ch);
 }
+
+/** In the session sheet (open), moves an exercise up until it is the one in progress. */
+export async function moveToTop(page: Page, name: string) {
+	const rows = page.getByTestId('plan-row');
+	const names = () => rows.locator('.lr-title').allInnerTexts();
+	const row = rows.filter({ hasText: name }).first();
+	await row.getByTestId('sheet-row').click();
+	for (let i = 0; i < 20 && !(await names())[0].includes(name); i++) {
+		const before = await names();
+		// the row stays unfolded from one move to the next
+		await row.getByTestId('up').click();
+		await expect.poll(names).not.toEqual(before);
+	}
+	await expect(rows.first()).toContainText(name);
+	// the session sheet stays open after a move: close it to get back to the pause sheet
+	await page
+		.getByRole('dialog', { name: 'La séance' })
+		.getByRole('button', { name: 'Fermer' })
+		.click();
+}

@@ -50,25 +50,30 @@ test('Proposer une autre séance change la liste', async ({ page }) => {
 	expect(errors).toEqual([]);
 });
 
-test('Swipe gauche change, swipe droit retire, court swipe ne fait rien', async ({ page }) => {
+test('Balayage à gauche retire (annulable), à droite ou court : rien', async ({ page }) => {
 	await onboard(page);
 	await openSheet(page);
 	const before = await names(page);
+	const n = before.length;
 
 	await swipe(page, 0, -0.1);
+	await swipe(page, 0, 0.6);
 	expect(await names(page)).toEqual(before);
+	await expect(page.getByTestId('removed-row')).toHaveCount(0);
 
-	await swipe(page, 0, -0.6);
-	await expect.poll(async () => (await names(page))[0]).not.toBe(before[0]);
-	await expect(page.getByTestId('sheet-live')).toContainText('Remplacé par');
-	await expect(page.getByTestId('why-sheet')).toHaveCount(0);
-
-	const n = before.length;
-	const second = (await names(page))[1];
-	await swipe(page, 1, 0.6);
+	await swipe(page, 1, -0.6);
 	await expect(page.getByTestId('prep-item')).toHaveCount(n - 1);
 	await expect(page.getByTestId('removed-row')).toHaveCount(1);
-	await expect(page.getByTestId('removed-row')).toContainText(second.split('\n')[0]);
+	await expect(page.getByTestId('removed-row')).toContainText(before[1].split('\n')[0]);
+	await expect(page.getByTestId('sheet-live')).toContainText('retiré');
+	await expect(page.getByTestId('edit-panel')).toHaveCount(0);
+	await expect(page.getByTestId('why-sheet')).toHaveCount(0);
+	await page.getByTestId('edit-undo').tap();
+	await expect(page.getByTestId('prep-item')).toHaveCount(n);
+	expect(await names(page)).toEqual(before);
+
+	// « Remettre » gives the same way back once « Annuler » is gone
+	await swipe(page, 1, -0.6);
 	await page.getByTestId('restore').tap();
 	await expect(page.getByTestId('prep-item')).toHaveCount(n);
 });

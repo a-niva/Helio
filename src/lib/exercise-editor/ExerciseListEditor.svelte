@@ -15,6 +15,8 @@
 	import MiniStepper from '$lib/settings/MiniStepper.svelte';
 	import { Chip, Icon, TextAction } from '$lib/ui';
 	import LoadStepper from '../../routes/seance/LoadStepper.svelte';
+	import { append } from '$lib/db';
+	import LoadBuilderSheet from '$lib/loading-bar/LoadBuilderSheet.svelte';
 	import {
 		MAX_SETS,
 		addSet,
@@ -53,7 +55,8 @@
 		onremove,
 		onsets,
 		onreplace,
-		onadd
+		onadd,
+		onequipment = (e) => void append({ type: 'EquipmentChanged', payload: { equipment: e } })
 	}: {
 		items: EditorItem[];
 		equipment: Equipment;
@@ -71,6 +74,8 @@
 		onsets: (id: string, sets: EditorSet[]) => void;
 		onreplace?: (id: string) => void;
 		onadd?: () => void;
+		/** Bare bar weight changed while loading; by default written to the journal. */
+		onequipment?: (equipment: Equipment) => void;
 	} = $props();
 
 	const tid = $derived<TestIds>({
@@ -350,6 +355,12 @@
 							load={set.load}
 							haptic={() => pulseStepper(haptics)}
 							onchange={(load) => onsets(item.id, patchSet(item.sets, k, { load }, done))}
+						/>
+						<LoadBuilderSheet
+							load={set.load}
+							{equipment}
+							onload={(load) => onsets(item.id, patchSet(item.sets, k, { load }, done))}
+							{onequipment}
 						/>
 					</div>
 				{/if}

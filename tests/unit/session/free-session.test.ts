@@ -79,6 +79,28 @@ describe('séance libre : contrôleur', () => {
 		expect(c.draft.reps).toBe(7);
 	});
 
+	it('remplacer un exercice sans total le laisse sans total', async () => {
+		const c = await mk();
+		await c.startFree(row(c, 'push-up'));
+		const [a] = c.pending;
+		const other = row(c, 'goblet-squat', 2);
+		await c.rewritePending([{ ...a, exerciseId: other.exerciseId, sets: other.sets }]);
+		expect(c.current).toMatchObject({ open: true, setCount: 1 });
+		expect(c.current?.block.exerciseId).toBe('goblet-squat');
+	});
+
+	it('écrit un changement de liste d’un seul bloc : aucun état intermédiaire', async () => {
+		const c = await mk();
+		await c.startFree(row(c, 'push-up'));
+		const append = vi.spyOn(journal, 'append');
+		const many = vi.spyOn(journal, 'appendMany');
+		const [a] = c.pending;
+		await c.rewritePending([{ ...a, sets: [{ ...a.sets[0], plannedReps: 4 }] }]);
+		await c.addExercise(row(c, 'goblet-squat'));
+		expect(append).not.toHaveBeenCalled();
+		expect(many).toHaveBeenCalledTimes(2);
+	});
+
 	it('annuler puis refaire une série n’empile pas de série en attente', async () => {
 		const c = await mk();
 		await c.startFree(row(c, 'push-up'));
@@ -193,5 +215,23 @@ describe('réécrire la suite de la séance (éditeur)', () => {
 		const before = c.events.length;
 		await c.rewritePending(c.pending);
 		expect(c.events).toHaveLength(before);
+	});
+});
+
+describe('retour sur l’écran de séance', () => {
+	it('n’est pas « prêt » tant que le journal n’a pas été relu', async () => {
+		const c = await mk();
+		c.detach();
+		expect(c.ready).toBe(false);
+		await journal.append({
+			type: 'SessionStarted',
+			payload: {
+				sessionId: 'ailleurs',
+				readiness: null,
+				plan: { sessionId: 'ailleurs', name: 'X', blocks: [], estimatedMin: 0, checks: [] }
+			}
+		});
+		await c.attach();
+		expect(c.session?.sessionId).toBe('ailleurs');
 	});
 });

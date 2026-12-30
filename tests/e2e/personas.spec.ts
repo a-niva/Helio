@@ -131,11 +131,14 @@ test('feuille séance : forme, changer un exercice, signaler une gêne', async (
 	await page.getByTestId('prepare').tap();
 	await page.getByTestId('sheet-form-tired').tap();
 	await expect(page.getByTestId('sheet-form-tired')).toHaveAttribute('aria-checked', 'true');
-	await page.getByTestId('edit-order').tap();
 	const first = page.locator('[data-testid="sheet-row"] .lr-title').first();
 	const before = await first.textContent();
-	await page.getByTestId('swap').first().tap();
+	await page.getByTestId('sheet-row').first().tap();
+	await page.getByTestId('swap').tap();
+	await expect(page.getByTestId('past-picker')).toBeVisible();
+	await page.getByTestId('past-picker').getByTestId('past-pick-row').first().tap();
 	await expect(first).not.toHaveText(before ?? '');
+	await expect(page.getByTestId('sheet-live')).toContainText('Remplacé par');
 	await page.getByTestId('pain-toggle').tap();
 	await page.getByTestId('pain-shoulder').tap();
 	await page.getByTestId('pain-apply').tap();

@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { doSet, doSets, holdPress, laterMic, startCompact, watch } from './seance-helpers';
+import {
+	doSet,
+	doSets,
+	holdPress,
+	laterMic,
+	startCompact,
+	watch,
+	moveToTop
+} from './seance-helpers';
 
 declare global {
 	interface Window {
@@ -157,8 +165,7 @@ test.describe('L7 view-transition-name uniqueness', () => {
 		await page.getByTestId('start-demo').click();
 		await page.getByTestId('pause').click();
 		await page.getByTestId('pause-plan').click();
-		await page.getByTestId('plan-bonus').click();
-		await page.getByRole('button', { name: 'Y aller' }).last().click();
+		await moveToTop(page, 'Planche');
 		await page
 			.getByTestId('pause-resume')
 			.click()

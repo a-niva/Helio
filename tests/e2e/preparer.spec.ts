@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { onboard } from './helpers-l10';
+import { laterMic } from './seance-helpers';
 import { readEvents, watch } from './helpers-l11';
 
 test.use({ hasTouch: true });
@@ -27,11 +28,11 @@ test('10-3 La séance : 30 min, retirer puis remettre, démarrer', async ({ page
 	expect(min).toBeGreaterThanOrEqual(27);
 	expect(min).toBeLessThanOrEqual(33);
 
-	await page.getByTestId('edit-order').tap();
 	const items = page.getByTestId('prep-item');
 	const n = await items.count();
 	expect(n).toBeGreaterThan(1);
 	const first = await items.first().getByTestId('sheet-row').textContent();
+	await items.first().getByTestId('sheet-row').tap();
 	await items.first().getByTestId('remove').tap();
 	await expect(page.getByTestId('removed-zone')).toContainText('Retiré pour tenir en 30');
 	await expect(page.getByTestId('restore')).toBeVisible();
@@ -41,6 +42,7 @@ test('10-3 La séance : 30 min, retirer puis remettre, démarrer', async ({ page
 	await expect(items).toHaveCount(n);
 	await expect(items.first().getByTestId('sheet-row')).toHaveText(first ?? '');
 
+	await items.nth(1).getByTestId('sheet-row').tap();
 	await items.nth(1).getByTestId('up').tap();
 	await expect(items.nth(0).getByTestId('sheet-row')).not.toHaveText(first ?? '');
 	const reordered = await items.nth(0).getByTestId('sheet-row').textContent();
@@ -62,11 +64,17 @@ test('R2-10 La séance : commandes impossibles masquées, « Séance libre » en
 	await openSheet(page);
 	const items = page.getByTestId('prep-item');
 	await expect(items.first()).toBeVisible();
-	// Outside the order mode there is no up / down / remove at all.
+	// Folded rows carry no up / down / remove at all.
 	await expect(page.getByTestId('up')).toHaveCount(0);
-	await page.getByTestId('edit-order').tap();
+	await expect(page.getByTestId('down')).toHaveCount(0);
+	await expect(page.getByTestId('remove')).toHaveCount(0);
+	await items.first().getByTestId('sheet-row').tap();
 	await expect(items.first().getByTestId('up')).toBeHidden();
 	await expect(items.first().getByTestId('down')).toBeVisible();
+	await expect(items.first().getByTestId('swap')).toBeVisible();
+	await expect(items.first().getByTestId('remove')).toBeVisible();
+	await items.last().getByTestId('sheet-row').tap();
+	await expect(items.last().getByTestId('up')).toBeVisible();
 	await expect(items.last().getByTestId('down')).toBeHidden();
 	await expect(page.getByTestId('free-session')).toHaveCount(1);
 	await expect(page.getByText('bientôt')).toHaveCount(0);
@@ -99,7 +107,7 @@ test('C1 la feuille : dock jaune visible, une seule action jaune, à 360×780', 
 	const sum = await page.getByTestId('estimated').boundingBox();
 	expect(sum!.y + sum!.height).toBeLessThan(box!.y);
 	// the list scrolls inside the sheet, the dock stays put
-	await page.getByTestId('edit-order').tap();
+	await page.getByTestId('sheet-row').first().tap();
 	await expect(page.getByTestId('down').first()).toBeVisible();
 	const bar = await page.getByTestId('down').first().boundingBox();
 	expect(bar!.width).toBeGreaterThanOrEqual(44);
@@ -113,4 +121,38 @@ test('C1 /preparer ouvre la feuille sur Aujourd’hui', async ({ page }) => {
 	await expect(page.getByTestId('session-sheet')).toBeVisible();
 	await expect(page).toHaveURL(/\/aujourdhui/);
 	await expect(page.getByTestId('sheet-start')).toBeVisible();
+});
+
+test('« Monter la barre » depuis une ligne dépliée : par-dessus la feuille, puis retour', async ({
+	page
+}) => {
+	await laterMic(page);
+	await page.goto('/onboarding');
+	await page.getByTestId('goal-hypertrophy').tap();
+	await page.getByTestId('exp-intermediate').tap();
+	await page.getByTestId('eq-barbell-toggle').tap();
+	await page.getByTestId('eq-bench-toggle').tap();
+	await page.getByTestId('continue').tap();
+	await page.getByTestId('continue').tap();
+	await page.getByTestId('min-45').tap();
+	await page.getByTestId('continue').tap();
+	await page.getByTestId('start').tap();
+	await openSheet(page);
+
+	const rows = page.getByTestId('sheet-row');
+	const open = page.getByTestId('bar-open').first();
+	for (let i = 0; i < (await rows.count()); i++) {
+		await rows.nth(i).tap();
+		if (await open.isVisible()) break;
+	}
+	await open.tap();
+	await expect(page.getByTestId('bar-loader')).toBeVisible();
+	// not clipped by the list underneath: its button is really on top and tappable
+	await page.getByTestId('bar-done').tap();
+	await expect(page.getByTestId('bar-loader')).toHaveCount(0);
+	await expect(page.getByTestId('session-sheet')).toBeVisible();
+	await open.tap();
+	await page.keyboard.press('Escape');
+	await expect(page.getByTestId('bar-loader')).toHaveCount(0);
+	await expect(page.getByTestId('session-sheet')).toBeVisible();
 });

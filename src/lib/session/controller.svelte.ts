@@ -405,6 +405,8 @@ export class SessionController {
 	}
 
 	detach(): void {
+		// the journal moves on while the screens are away: read it again before trusting it
+		this.ready = false;
 		clearInterval(this.#timer);
 		this.#timer = undefined;
 		clearTimeout(this.#abandonTimer);
@@ -1019,33 +1021,34 @@ export class SessionController {
 			while (taken(n)) n++;
 			const open = s.free || !s.position || isOpenBlock(s.position.blockId);
 			const after = s.position?.blockId ?? s.blocks.at(-1)?.block.blockId ?? null;
+			const before: NewEvent[] = [];
 			// an open exercise is left when another one is picked
 			if (open && s.position && isOpenBlock(s.position.blockId))
-				await this.#append(
-					{
-						type: 'ExerciseSkipped',
-						payload: { sessionId: s.sessionId, blockId: s.position.blockId, reason: null }
-					},
-					false
-				);
+				before.push({
+					type: 'ExerciseSkipped',
+					payload: { sessionId: s.sessionId, blockId: s.position.blockId, reason: null }
+				});
 			// Rows computed before the session existed (?libre=<id>) carry no real session id.
 			const suggestion = pick.suggestion ? { ...pick.suggestion, sessionId: s.sessionId } : null;
-			if (suggestion) await this.#append({ type: 'SuggestionShown', payload: { suggestion } });
-			await this.#append({
-				type: 'BlockAdded',
-				payload: {
-					sessionId: s.sessionId,
-					block: {
-						blockId: open ? `x${n}o` : `x${n}`,
-						exerciseId: pick.exerciseId,
-						sets: (open ? pick.sets.slice(0, 1) : pick.sets).map((x, index) => ({ ...x, index })),
-						restS: pick.restS,
-						supersetWith: null,
-						rung: suggestion?.rung ?? 'reps'
-					},
-					afterBlockId: after
+			if (suggestion) before.push({ type: 'SuggestionShown', payload: { suggestion } });
+			await this.#appendAll([
+				...before,
+				{
+					type: 'BlockAdded',
+					payload: {
+						sessionId: s.sessionId,
+						block: {
+							blockId: open ? `x${n}o` : `x${n}`,
+							exerciseId: pick.exerciseId,
+							sets: (open ? pick.sets.slice(0, 1) : pick.sets).map((x, index) => ({ ...x, index })),
+							restS: pick.restS,
+							supersetWith: null,
+							rung: suggestion?.rung ?? 'reps'
+						},
+						afterBlockId: after
+					}
 				}
-			});
+			]);
 			return true;
 		});
 	}
@@ -1146,20 +1149,18 @@ export class SessionController {
 			let from = 0;
 			while (from < before.length && same(before[from], next[from])) from++;
 			if (from === before.length && from === next.length) return true;
-			for (const block of before.slice(from))
-				await this.#append(
-					{
-						type: 'ExerciseSkipped',
-						payload: { sessionId: s.sessionId, blockId: block.blockId, reason: null }
-					},
-					false
-				);
+			const events: NewEvent[] = before.slice(from).map((block) => ({
+				type: 'ExerciseSkipped',
+				payload: { sessionId: s.sessionId, blockId: block.blockId, reason: null }
+			}));
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local
 			const used = new Set(s.blocks.map((b) => b.block.blockId));
 			for (const block of next.slice(from)) {
 				const old = s.blocks.find(
 					(b) => b.block.blockId === block.blockId && b.block.exerciseId === block.exerciseId
 				);
 				let blockId: string;
+				let sets = block.sets;
 				if (old) {
 					const base = baseId(block.blockId);
 					let k = 1;
@@ -1168,17 +1169,22 @@ export class SessionController {
 				} else {
 					let k = 1;
 					while ([...used].some((id) => [`x${k}`, `x${k}o`].includes(baseId(id)))) k++;
-					blockId = `x${k}`;
+					// an exercise replacing an open one stays open: no planned total
+					const open = isOpenBlock(block.blockId);
+					blockId = open ? `x${k}o` : `x${k}`;
+					if (open) sets = sets.slice(0, 1);
 				}
 				used.add(blockId);
-				await this.#append(
-					{
-						type: 'BlockAdded',
-						payload: { sessionId: s.sessionId, block: { ...block, blockId }, afterBlockId: null }
-					},
-					false
-				);
+				events.push({
+					type: 'BlockAdded',
+					payload: {
+						sessionId: s.sessionId,
+						block: { ...block, blockId, sets },
+						afterBlockId: null
+					}
+				});
 			}
+			await this.#appendAll(events);
 			return true;
 		});
 	}
@@ -1248,6 +1254,12 @@ export class SessionController {
 		]);
 		clearTimeout(guard);
 		await run();
+	}
+
+	/** Several events written at once: the screen never sees a list half rewritten. */
+	async #appendAll(events: NewEvent[]): Promise<void> {
+		const [first, ...rest] = events;
+		if (first) await this.#append(first, false, rest);
 	}
 
 	/** A rep was just counted (voice or ±): the next phase change must not animate under it. */

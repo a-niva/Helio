@@ -29,6 +29,12 @@
 	const usable = $derived(!!mode && !!loadingContext(equipment, mode, pair));
 	const label = $derived(mode === 'barbell' ? 'Monter la barre' : 'Monter l’haltère');
 
+	// The load field may sit in a scrolling list inside another sheet, which would clip this one.
+	function toBody(node: HTMLElement) {
+		document.body.append(node);
+		return { destroy: () => node.remove() };
+	}
+
 	function change(totalKg: number) {
 		if (load.kind === 'barbell') onload({ kind: 'barbell', totalKg });
 		else if (load.kind === 'implement') onload({ ...load, kg: totalKg });
@@ -38,15 +44,17 @@
 {#if mode && usable}
 	<Button variant="ghost" testid="bar-open" onclick={() => (open = true)}>{label}</Button>
 
-	<Sheet bind:open {label} title={label} detent="full">
-		<BarLoader
-			{equipment}
-			{mode}
-			{pair}
-			totalKg={load.kind === 'barbell' ? load.totalKg : load.kind === 'implement' ? load.kg : 0}
-			onchange={change}
-			onbarchange={(barKg) => onequipment(withBarKg(equipment, barKg))}
-		/>
-		<Button size="xl" testid="bar-done" onclick={() => (open = false)}>C’est monté</Button>
-	</Sheet>
+	<div use:toBody>
+		<Sheet bind:open {label} title={label} detent="full">
+			<BarLoader
+				{equipment}
+				{mode}
+				{pair}
+				totalKg={load.kind === 'barbell' ? load.totalKg : load.kind === 'implement' ? load.kg : 0}
+				onchange={change}
+				onbarchange={(barKg) => onequipment(withBarKg(equipment, barKg))}
+			/>
+			<Button size="xl" testid="bar-done" onclick={() => (open = false)}>C’est monté</Button>
+		</Sheet>
+	</div>
 {/if}

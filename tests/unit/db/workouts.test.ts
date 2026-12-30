@@ -93,6 +93,34 @@ describe('groupWorkouts: a session is a 3 h slot', () => {
 		expect(s.sets.map((x) => x.blockId)).toEqual(['x1o', 'p~b0']);
 	});
 
+	it('keeps the planned exercises to do when a free one came first', () => {
+		const out = groupWorkouts(
+			[...free('a', 0), start(10, 'p', ['b0', 'b1'], 'Haut du corps')],
+			at(12)
+		);
+		const s = currentSession(out)!;
+		expect(s.position?.blockId).toBe('p~b0');
+		expect(s.blocks.filter((b) => b.skipped).map((b) => b.block.blockId)).not.toContain('p~b1');
+	});
+
+	it('starts a planned session cleanly after an empty free one', () => {
+		const out = groupWorkouts([start(0, 'a'), start(10, 'p', ['b0'], 'Haut du corps')], at(12));
+		expect(currentSession(out)!.position?.blockId).toBe('b0');
+	});
+
+	it('sets the planned leftovers aside at a later start, also behind a free head', () => {
+		const out = groupWorkouts(
+			[
+				...free('a', 0),
+				start(10, 'p', ['b0'], 'Haut du corps'),
+				start(20, 'c'),
+				add(20, 'c', 'x1o')
+			],
+			at(21)
+		);
+		expect(currentSession(out)!.position!.blockId).toBe('c~x1o');
+	});
+
 	it('leaves aside what was not done before a new start', () => {
 		const out = groupWorkouts(
 			[

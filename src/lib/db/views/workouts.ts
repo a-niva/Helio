@@ -120,12 +120,14 @@ export function groupWorkouts(events: readonly HelioEvent[], now: number): Helio
 		if (e.type === 'SessionStarted') {
 			const members = headOf.get(slot)!;
 			const plannedMember = members.find((m) => m.start.payload.plan.blocks.length > 0);
+			const headFree = members[0].start.payload.plan.blocks.length === 0;
 			if (raw === slot) {
 				const own = e.payload.plan.blocks.length > 0;
 				const from = own || !plannedMember ? members[0] : plannedMember;
 				const plan = from.start.payload.plan;
 				const blocks = plan.blocks.map((b) => ({ ...b, blockId: rename(from.id, b.blockId) }));
-				for (const b of blocks) track(slot, b);
+				// borrowed blocks can only be left over once their own session has started
+				if (from === members[0]) for (const b of blocks) track(slot, b);
 				out.push(
 					merged
 						? { ...e, payload: { ...e.payload, plan: { ...plan, sessionId: slot, blocks } } }
@@ -145,8 +147,11 @@ export function groupWorkouts(events: readonly HelioEvent[], now: number): Helio
 					} as HelioEvent);
 			pending.delete(slot);
 			// its planned blocks already stand in the head plan when the head was free
-			const headFree = members[0].start.payload.plan.blocks.length === 0;
-			if (headFree && plannedMember?.id === raw) return;
+			if (headFree && plannedMember?.id === raw) {
+				for (const b of e.payload.plan.blocks)
+					track(slot, { ...b, blockId: rename(raw, b.blockId) });
+				return;
+			}
 			e.payload.plan.blocks.forEach((b, k) => {
 				const block = { ...b, blockId: rename(raw, b.blockId) };
 				track(slot, block);

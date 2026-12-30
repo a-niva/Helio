@@ -9,7 +9,7 @@
 	import { STR } from '$lib/ui/strings.fr';
 	import ExercisePicker from './ExercisePicker.svelte';
 	import { getSessionController, planGroups } from '$lib/session';
-	import { isOpenBlock } from '$lib/session/blocks';
+	import { baseId, isOpenBlock } from '$lib/session/blocks';
 
 	const ctrl = getSessionController();
 
@@ -21,9 +21,20 @@
 
 	/** What is left to do, as the editor shows it: only the sets not done yet. */
 	const pending = $derived(ctrl.pending);
+	// A rewritten block takes a new id: rows are keyed on what survives it, so an unfolded
+	// row stays open while its sets are tuned.
+	const keys = $derived.by(() => {
+		const seen: string[] = [];
+		return pending.map((b) => {
+			const base = `${baseId(b.blockId)}|${b.exerciseId}`;
+			seen.push(base);
+			return `${base}|${seen.filter((x) => x === base).length}`;
+		});
+	});
+	const blockOf = (key: string) => pending[keys.indexOf(key)];
 	const items = $derived<EditorItem[]>(
-		pending.map((b) => ({
-			id: b.blockId,
+		pending.map((b, i) => ({
+			id: keys[i],
 			exerciseId: b.exerciseId,
 			name: exerciseById(b.exerciseId)?.name ?? 'Exercice retiré',
 			sets: toEditorSets(b),
@@ -47,27 +58,35 @@
 	);
 
 	function reorder(ids: string[]) {
-		void ctrl.rewritePending(ids.flatMap((id) => pending.find((b) => b.blockId === id) ?? []));
+		void ctrl.rewritePending(ids.flatMap((id) => blockOf(id) ?? []));
 	}
 
 	function setSets(id: string, sets: EditorSet[]) {
-		void ctrl.rewritePending(pending.map((b) => (b.blockId === id ? applySets(b, sets) : b)));
+		const target = blockOf(id);
+		void ctrl.rewritePending(pending.map((b) => (b === target ? applySets(b, sets) : b)));
 	}
 
 	function remove(id: string) {
-		void ctrl.skipExercise(null, id);
-		return () => void ctrl.resumeExercise(id);
+		const blockId = blockOf(id)?.blockId;
+		if (!blockId) return;
+		void ctrl.skipExercise(null, blockId);
+		return () => void ctrl.resumeExercise(blockId);
 	}
 
 	function choose(id: string | null) {
-		replacing = id;
+		replacing = id ? (blockOf(id)?.blockId ?? null) : null;
 		addOpen = true;
 	}
 
 	function pick(row: PickRow) {
 		addOpen = false;
 		if (replacing) {
-			const block = { ...entryFromPick(row).block, exerciseId: row.exerciseId };
+			// the old id tells the controller whether the exercise was open-ended
+			const block = {
+				...entryFromPick(row).block,
+				blockId: replacing,
+				exerciseId: row.exerciseId
+			};
 			if (EXERCISES.some((e) => e.id === row.exerciseId))
 				void ctrl.rewritePending(pending.map((b) => (b.blockId === replacing ? block : b)));
 			return;
@@ -104,6 +123,7 @@
 				onsets={setSets}
 				onreplace={(id) => choose(id)}
 				onadd={() => choose(null)}
+				onequipment={(e) => void ctrl.saveEquipment(e)}
 			/>
 			{#if groups.skipped.length > 0}
 				<Zone kicker label="Passé" testid="plan-skipped">

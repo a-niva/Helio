@@ -185,12 +185,24 @@ test('abandon confirmé en vraie séance : retour à Aujourd’hui sans écran d
 	await expect(page.getByTestId('start-demo')).toHaveCount(0);
 });
 
+/** Starts today's session and logs one set: an empty session has no bilan. */
+async function startWithOneSet(page: Page) {
+	await page.getByTestId('start').tap();
+	await expect(page).toHaveURL(/\/seance$/);
+	await page.getByTestId('set-done').tap();
+	const side = page.getByTestId('side-go');
+	if (await side.isVisible().catch(() => false)) {
+		await side.tap();
+		await page.getByTestId('set-done').tap();
+	}
+	await expect(page.getByTestId('rest-timer')).toBeVisible();
+}
+
 test('bilan : arrivée en remplacement, retour navigateur vers Aujourd’hui, sans record à 0', async ({
 	page
 }) => {
 	await onboard(page);
-	await page.getByTestId('start').tap();
-	await expect(page).toHaveURL(/\/seance$/);
+	await startWithOneSet(page);
 	await page.getByTestId('pause').tap();
 	await page.getByTestId('pause-finish').tap();
 	await expect(page).toHaveURL(/\/seance\/bilan$/);
@@ -201,8 +213,7 @@ test('bilan : arrivée en remplacement, retour navigateur vers Aujourd’hui, sa
 
 test('« Terminer la séance » passe par le bilan', async ({ page }) => {
 	await onboard(page);
-	await page.getByTestId('start').tap();
-	await expect(page).toHaveURL(/\/seance$/);
+	await startWithOneSet(page);
 	await page.goto('/aujourdhui');
 	await page.getByTestId('finish-interrupted').tap();
 	await expect(page).toHaveURL(/\/seance\/bilan/);
@@ -212,4 +223,18 @@ test('« Terminer la séance » passe par le bilan', async ({ page }) => {
 	await expect(page).toHaveURL(/\/aujourdhui$/, { timeout: 10_000 });
 	const ended = (await readEvents(page)).filter((e) => e.type === 'SessionEnded');
 	expect(ended).toHaveLength(1);
+});
+
+test('« Terminer la séance » sans aucune série : abandon, pas de bilan', async ({ page }) => {
+	await onboard(page);
+	await page.getByTestId('start').tap();
+	await expect(page).toHaveURL(/\/seance$/);
+	await page.goto('/aujourdhui');
+	await page.getByTestId('finish-interrupted').tap();
+	await expect
+		.poll(async () => (await readEvents(page)).filter((e) => e.type === 'SessionAbandoned').length)
+		.toBe(1);
+	await expect(page).toHaveURL(/\/aujourdhui$/);
+	await expect(page.getByTestId('start')).toBeVisible();
+	await expect(page.getByTestId('bilan')).toHaveCount(0);
 });

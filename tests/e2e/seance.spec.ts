@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { doSet, done, holdPress, laterMic, skip, watch } from './seance-helpers';
+import { doSet, done, holdPress, laterMic, skip, watch, moveToTop } from './seance-helpers';
 
 const ring = (page: Page) => page.getByTestId('rest-timer');
 
@@ -104,24 +104,40 @@ test('rechargement au milieu du repos : reprise au bon endroit', async ({ page }
 	expect(errors).toEqual([]);
 });
 
-test('plan de séance : passer, reprendre, série bonus, y aller', async ({ page }) => {
+test('plan de séance : retirer, reprendre, série bonus, monter', async ({ page }) => {
 	const { errors } = watch(page);
 	await laterMic(page);
 	await page.goto('/seance?plan=full');
 	await page.getByTestId('start-demo').click();
 	await page.getByTestId('pause').click();
 	await page.getByTestId('pause-plan').click();
-	await expect(page.getByTestId('plan-current')).toContainText('En cours');
-	await expect(
-		page.getByTestId('plan-current').getByRole('button', { name: /Y aller/ })
-	).toHaveCount(0);
-	const passer = await page.getByRole('button', { name: 'Passer Pompes' }).boundingBox();
-	expect(passer?.height).toBeGreaterThanOrEqual(56);
-	await page.getByRole('button', { name: 'Passer Pompes' }).click();
-	await expect(page.getByTestId('plan-skipped')).toBeVisible();
+	const rows = page.getByTestId('plan-row');
+	const current = rows.first();
+	await expect(current).toContainText('En cours');
+	await current.getByTestId('sheet-row').click();
+	await expect(current.getByTestId('up')).toBeHidden();
+	const remove = current.getByRole('button', { name: 'Retirer Pompes' });
+	expect((await remove.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+	await remove.click();
+	await expect(page.getByTestId('plan-skipped')).toContainText('Pompes');
 	await page.getByRole('button', { name: 'Reprendre Pompes' }).click();
+	await expect(page.getByTestId('plan-skipped')).toHaveCount(0);
 	await page.getByTestId('plan-bonus').click();
-	await page.getByRole('button', { name: 'Y aller' }).last().click();
+
+	// tuning a set rewrites the block: the row stays unfolded, the sheet stays put
+	const squat = rows.filter({ hasText: 'Squat gobelet' }).first();
+	await squat.getByTestId('sheet-row').click();
+	const reps = squat.getByRole('group', { name: 'Reps, série 1' });
+	const was = Number.parseInt((await reps.locator('.val, strong, span').first().innerText()) || '');
+	await reps.getByRole('button', { name: /^Plus/ }).click();
+	await expect(reps).toContainText(String(was + 1));
+	await reps.getByRole('button', { name: /^Plus/ }).click();
+	await expect(reps).toContainText(String(was + 2));
+	await expect(squat.getByTestId('edit-panel')).toBeVisible();
+	await expect(page).toHaveURL(/\/seance/);
+
+	// « Monter » until the plank is first: it becomes the exercise in progress
+	await moveToTop(page, 'Planche');
 	await page
 		.getByTestId('pause-resume')
 		.click()

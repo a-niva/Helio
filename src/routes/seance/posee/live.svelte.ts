@@ -9,6 +9,7 @@ import {
 } from '$lib/device';
 import type { Posture, PostureSource } from '$lib/domain';
 import { getSessionController } from '$lib/session';
+import { detached } from '$lib/session/detached.svelte';
 import { formatPlanned } from '$lib/session/format';
 import { BackgroundNotifier, type BackgroundSnapshot } from '$lib/notify/background';
 import { sessionNotifyOn } from '$lib/notify/settings';
@@ -557,7 +558,7 @@ export class HandsFree {
 let instance: HandsFree | undefined;
 
 export function getHandsFree(): HandsFree {
-	instance ??= new HandsFree();
+	instance ??= detached(() => new HandsFree());
 	return instance;
 }
 
