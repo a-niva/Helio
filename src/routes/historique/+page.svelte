@@ -3,11 +3,25 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { appendMany } from '$lib/db';
-	import type { NewEvent } from '$lib/domain';
+	import { exerciseById } from '$lib/catalog';
+	import type { Load, NewEvent, SetResult } from '$lib/domain';
+	import { formatResult } from '$lib/session/format';
+	import { withSides } from '$lib/session/correct';
+	import LoadStepper from '../seance/LoadStepper.svelte';
 	import { takeAdded } from '$lib/past/added';
 	import { dayKey, parseDay } from '$lib/past/days';
 	import { asRoute } from '$lib/settings/nav';
-	import { Button, EmptyState, Icon, Sheet, Stepper, TextAction, Toast, Zone } from '$lib/ui';
+	import {
+		Button,
+		EmptyState,
+		Icon,
+		RirPills,
+		Sheet,
+		Stepper,
+		TextAction,
+		Toast,
+		Zone
+	} from '$lib/ui';
 	import { getTodayStore } from '$lib/today';
 	import {
 		addMonths,
@@ -99,30 +113,60 @@
 	// Correction sheet: one exercise of the open session, values kept as a draft until « Enregistrer ».
 	let editing = $state<HistoryExercise | null>(null);
 	let sheetOpen = $state(false);
-	let draft = $state<Record<string, number>>({});
+	interface SetEdit {
+		value?: number;
+		load?: Load;
+		rir?: number | null;
+		removed?: boolean;
+	}
+	let draft = $state<Record<string, SetEdit>>({});
+	/** The one set unfolded in the sheet. */
+	let openSet = $state('');
 
 	function edit(ex: HistoryExercise) {
 		editing = ex;
 		draft = {};
+		openSet = ex.sets[0]?.eventId ?? '';
 		sheetOpen = true;
 	}
 
-	const value = (s: HistoryExercise['sets'][number]) =>
-		s.result.mode === 'isometric' ? (s.result.holdS ?? 0) : (s.result.reps ?? 0);
+	type HistorySet = HistoryExercise['sets'][number];
+	const isoSet = (s: HistorySet) => s.result.mode === 'isometric';
+
+	function change(id: string, patch: SetEdit) {
+		draft[id] = { ...draft[id], ...patch };
+	}
+
+	/** The set as it will be once saved. */
+	function edited(s: HistorySet): SetResult {
+		const d = draft[s.eventId] ?? {};
+		return {
+			...s.result,
+			load: d.load ?? s.result.load,
+			rir: d.rir !== undefined ? d.rir : s.result.rir,
+			...(d.value === undefined ? {} : isoSet(s) ? { holdS: d.value } : { reps: d.value })
+		};
+	}
 
 	async function saveCorrections() {
 		if (!editing) return;
 		const events: NewEvent[] = [];
 		for (const s of editing.sets) {
-			const v = draft[s.eventId];
-			if (v === undefined || v === value(s)) continue;
+			if (draft[s.eventId]?.removed) {
+				events.push({ type: 'SetUndone', payload: { setEventId: s.eventId, channel: 'tap' } });
+				continue;
+			}
+			const next = edited(s);
+			const patch: Partial<SetResult> = {};
+			if (next.reps !== s.result.reps) patch.reps = next.reps;
+			if (next.holdS !== s.result.holdS) patch.holdS = next.holdS;
+			if (next.rir !== s.result.rir) patch.rir = next.rir;
+			if (JSON.stringify(next.load) !== JSON.stringify(s.result.load))
+				patch.load = $state.snapshot(next.load) as Load;
+			if (Object.keys(patch).length === 0) continue;
 			events.push({
 				type: 'SetCorrected',
-				payload: {
-					setEventId: s.eventId,
-					patch: s.result.mode === 'isometric' ? { holdS: v } : { reps: v },
-					channel: 'tap'
-				}
+				payload: { setEventId: s.eventId, patch: withSides(s.result, patch), channel: 'tap' }
 			});
 		}
 		if (events.length) await appendMany(events);
@@ -328,17 +372,50 @@
 	{#if editing}
 		<div class="sets">
 			{#each editing.sets as s, i (s.eventId)}
-				<div class="label">
-					Série {i + 1}
-					{#if s.corrected}· corrigée{/if}
+				{@const now = edited(s)}
+				{@const gone = draft[s.eventId]?.removed === true}
+				<div class="set" class:gone data-testid="edit-set">
+					<div class="set-head">
+						<button
+							type="button"
+							class="set-line"
+							aria-expanded={openSet === s.eventId && !gone}
+							data-testid="edit-set-toggle"
+							onclick={() => (openSet = openSet === s.eventId ? '' : s.eventId)}
+						>
+							<span class="label">Série {i + 1}{s.corrected ? ' · corrigée' : ''}</span>
+							<b class="t-data">{formatResult(now, store.equipment)}</b>
+						</button>
+						<TextAction
+							label={gone ? 'Rétablir' : 'Supprimer'}
+							ariaLabel={`${gone ? 'Rétablir' : 'Supprimer'} la série ${i + 1}`}
+							tone={gone ? undefined : 'danger'}
+							align="end"
+							testid="edit-set-remove"
+							onclick={() => change(s.eventId, { removed: !gone })}
+						/>
+					</div>
+					{#if openSet === s.eventId && !gone}
+						<LoadStepper
+							exercise={exerciseById(editing.exerciseId)}
+							equipment={store.equipment}
+							load={now.load}
+							onchange={(load) => change(s.eventId, { load })}
+						/>
+						<Stepper
+							label={isoSet(s) ? `Durée, série ${i + 1}` : `Reps, série ${i + 1}`}
+							unit={isoSet(s) ? 's' : 'reps'}
+							bind:value={
+								() => (isoSet(s) ? now.holdS : now.reps) ?? 0,
+								(v) => change(s.eventId, { value: v })
+							}
+							min={0}
+							max={isoSet(s) ? 600 : 99}
+						/>
+						<div class="label">En réserve</div>
+						<RirPills value={now.rir} onchange={(rir) => change(s.eventId, { rir })} />
+					{/if}
 				</div>
-				<Stepper
-					label={s.result.mode === 'isometric' ? `Durée, série ${i + 1}` : `Reps, série ${i + 1}`}
-					unit={s.result.mode === 'isometric' ? 's' : undefined}
-					bind:value={() => draft[s.eventId] ?? value(s), (v) => (draft[s.eventId] = v)}
-					min={0}
-					max={s.result.mode === 'isometric' ? 600 : 99}
-				/>
 			{/each}
 			<Button variant="primary" testid="save-corrections" onclick={() => void saveCorrections()}>
 				Enregistrer
@@ -354,6 +431,36 @@
 {/if}
 
 <style>
+	.set {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		padding-bottom: var(--s-3);
+		border-bottom: 1px solid var(--line);
+	}
+	.set-head {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.set-line {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+		min-height: var(--hit-min);
+		text-align: left;
+	}
+	.set-line:focus-visible {
+		outline: 3px solid var(--coach);
+		outline-offset: 2px;
+	}
+	.gone .set-line b {
+		color: var(--dust);
+		text-decoration: line-through;
+	}
 	.cal {
 		display: grid;
 		gap: var(--s-4);

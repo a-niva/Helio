@@ -28,7 +28,14 @@
 		onwhy?: () => void;
 	} = $props();
 
-	const loads = $derived(exercise ? achievableLoads(equipment, exercise) : []);
+	/** A load done with other equipment stays in the list: it is shown as it is, not rounded. */
+	const loads = $derived.by(() => {
+		const all = exercise ? achievableLoads(equipment, exercise) : [];
+		if (all.length === 0 || all[0].kind === 'band' || load.kind === 'none') return all;
+		const kg = loadValueKg(equipment, load);
+		if (all.some((l) => Math.abs(loadValueKg(equipment, l) - kg) < 1e-6)) return all;
+		return [...all, load].sort((a, b) => loadValueKg(equipment, a) - loadValueKg(equipment, b));
+	});
 	const values = $derived(loads.map((l) => loadValueKg(equipment, l)));
 	const idx = $derived.by(() => {
 		const kg = loadValueKg(equipment, load);
