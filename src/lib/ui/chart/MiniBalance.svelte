@@ -44,7 +44,7 @@
 			</span>
 		</li>
 	{/each}
-	{#if more > 0}<li class="mb-more" data-testid="balance-more">+{more}</li>{/if}
+	{#if more > 0}<li class="mb-more" data-testid="balance-more">+{more}&nbsp;autres muscles</li>{/if}
 </ul>
 
 <style>

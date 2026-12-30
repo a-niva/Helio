@@ -159,24 +159,26 @@
 				</Button>
 			{/if}
 
-			<section class="facts" data-testid="facts">
-				<div>
-					<div class="t-label lbl"><Icon name="trophy" size={16} />Meilleure série</div>
-					<div class="val" data-testid="best-set">
-						{best ? formatResult(best.result, store.equipment) : '—'}
+			{#if sessionCount > 0}
+				<section class="facts" data-testid="facts">
+					<div>
+						<div class="t-label lbl"><Icon name="trophy" size={16} />Meilleure série</div>
+						<div class="val best" data-testid="best-set">
+							{best ? formatResult(best.result, store.equipment) : '—'}
+						</div>
 					</div>
-				</div>
-				<div>
-					<div class="t-label lbl"><Icon name="history" size={16} />Séances</div>
-					<div class="val" data-testid="session-count">{sessionCount}</div>
-				</div>
-				<div>
-					<div class="t-label lbl"><Icon name="trend-up" size={16} />Progression</div>
-					<div class="val" data-testid="rung">
-						{coach?.rung ? RUNG_LABEL[coach.rung].toLowerCase() : '—'}
+					<div>
+						<div class="t-label lbl"><Icon name="history" size={16} />Séances</div>
+						<div class="val" data-testid="session-count">{sessionCount}</div>
 					</div>
-				</div>
-			</section>
+					<div>
+						<div class="t-label lbl"><Icon name="trend-up" size={16} />Progresse</div>
+						<div class="val" data-testid="rung">
+							{coach?.rung ? RUNG_LABEL[coach.rung] : '—'}
+						</div>
+					</div>
+				</section>
+			{/if}
 
 			{#if fullSeries}
 				<Zone
@@ -208,10 +210,7 @@
 
 			<Zone label="Dernières séances" icon="clock">
 				{#if recent.length === 0}
-					<div class="empty">
-						<Skeleton variant="list" rows={2} label="Aucune séance pour cet exercice" />
-						<p class="body">Tes séances de cet exercice apparaîtront ici.</p>
-					</div>
+					<p class="body">Tes séances de cet exercice apparaîtront ici.</p>
 				{:else}
 					{#each recent as r (r.at)}
 						<div class="row" data-testid="recent-row">
@@ -225,15 +224,17 @@
 				{/if}
 			</Zone>
 
-			<Zone label="Réglages du coach" icon="coach">
-				<SwitchRow
-					label="Ne plus ajuster cet exercice"
-					sub={`Helio garde tes valeurs${NBSP}: ni hausse ni baisse proposée.`}
-					checked={coach?.locked ?? false}
-					testid="lock"
-					onchange={(v) => void setLocked(v)}
-				/>
-			</Zone>
+			{#if sessionCount > 0 || coach?.locked}
+				<Zone label="Réglages du coach" icon="coach">
+					<SwitchRow
+						label="Ne plus ajuster cet exercice"
+						sub={`Helio garde tes valeurs${NBSP}: ni hausse ni baisse proposée.`}
+						checked={coach?.locked ?? false}
+						testid="lock"
+						onchange={(v) => void setLocked(v)}
+					/>
+				</Zone>
+			{/if}
 		{/if}
 	</div>
 </div>
@@ -242,6 +243,7 @@
 	.stack {
 		display: grid;
 		gap: var(--gap-section);
+		align-content: start;
 		padding-top: var(--s-4);
 	}
 	/* the gap spaces the sections: no Zone margin on top of it */
@@ -295,6 +297,10 @@
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
+	/* "2 × 14 kg · 30 s" breaks at the dot, never inside a number or a unit */
+	.val.best {
+		white-space: normal;
+	}
 	.body {
 		font: var(--t-body);
 	}
@@ -302,12 +308,9 @@
 		display: grid;
 		gap: var(--s-1);
 	}
-	.rec {
+	/* same red as in Historique: beats the colour of .t-label */
+	.row .rec {
 		color: var(--pr-text);
-	}
-	.empty {
-		display: grid;
-		gap: var(--s-4);
 	}
 	.curve {
 		display: grid;

@@ -14,8 +14,9 @@
 	import SegmentBar from '$lib/ui/chart/SegmentBar.svelte';
 	import AnswerCard from './AnswerCard.svelte';
 
-	const NBSP = '\u00a0';
 	import { progressData, TRUST_PARTS } from './data.svelte';
+
+	const NBSP = '\u00a0';
 
 	const store = getTodayStore();
 	onMount(() => store.attach());
@@ -36,6 +37,14 @@
 			target: r.target,
 			below: r.below
 		}))
+	);
+	// the figure already says how many were kept: the sentence adds what it does not
+	const trustNote = $derived(
+		trust.keptPct === null
+			? trust.answer
+			: trust.mostChanged && trust.mostChanged.count >= 2
+				? `Le plus souvent corrigé${NBSP}: ${trust.mostChanged.name}.`
+				: `Sur ${trust.total}${NBSP}suggestions.`
 	);
 	const goal = $derived(data.goal);
 	const objective = $derived(
@@ -68,6 +77,7 @@
 				href={detail('progression')}
 				question="Je progresse&nbsp;?"
 				figure={series ? seriesFigure(series.points, series.unit) : '—'}
+				unit={series?.name ?? ''}
 				answer={series?.answer ?? 'Choisis un exercice.'}
 			>
 				{#snippet chart()}
@@ -120,8 +130,8 @@
 				href={detail('coach')}
 				question="Coach juste&nbsp;?"
 				figure={trust.keptPct !== null ? `${formatNumber(trust.keptPct)}${NBSP}%` : '—'}
-				unit={trust.keptPct !== null ? 'gardées' : ''}
-				answer={trust.answer}
+				unit={trust.keptPct !== null ? 'gardées telles quelles' : ''}
+				answer={trustNote}
 			>
 				{#snippet chart()}
 					<SegmentBar parts={TRUST_PARTS(trust)} testid="coach-bars" />

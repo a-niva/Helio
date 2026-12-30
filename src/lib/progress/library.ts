@@ -19,13 +19,14 @@ export const EQUIPMENT_LABEL: Record<EquipmentKind, string> = {
 	mat: 'Tapis'
 };
 
+/** What the coach makes harder, read after « Progresse ». */
 export const RUNG_LABEL: Record<ProgressionRung, string> = {
-	load: 'Charge',
-	reps: 'Répétitions',
-	tempo: 'Tempo',
-	pause: 'Pause',
-	variant: 'Variante',
-	unilateral: 'Unilatéral'
+	load: 'en poids',
+	reps: 'en reps',
+	tempo: 'en tempo',
+	pause: 'en pauses',
+	variant: 'variante',
+	unilateral: 'un côté'
 };
 
 /** "Chargé", "Poids du corps · unilatéral". */
