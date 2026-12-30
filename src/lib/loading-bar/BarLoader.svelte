@@ -313,6 +313,10 @@
 		line-height: 1.1;
 		font-variant-numeric: tabular-nums;
 	}
+	/* clear of the « g » above; the drawing below has room to spare */
+	.detail {
+		margin-block: var(--s-2) calc(-1 * var(--s-2));
+	}
 	.detail,
 	.warn {
 		font: var(--t-small);

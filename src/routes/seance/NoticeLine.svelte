@@ -95,8 +95,10 @@
 		color: var(--bone);
 	}
 	.nl.posed {
-		height: var(--s-8);
-		padding-inline: var(--pad);
+		/* two lines when the result is long: grows instead of touching the edge */
+		height: auto;
+		min-height: var(--s-8);
+		padding: 0 var(--pad) var(--s-2);
 		font: var(--t-h2);
 	}
 	.msg {
