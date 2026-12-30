@@ -1801,7 +1801,12 @@ const cell = (src, label, w) =>
 	`<figure style="--w:${w}px"><img src="${src}" width="${w}"><figcaption>${label}</figcaption></figure>`;
 
 async function sheets() {
-	const entries = manifest.filter((e) => !e.variant && !e.state.includes('pressed'));
+	// --only: keep the screens of the previous runs on the sheets
+	const fresh = new Set(manifest.map((e) => e.file));
+	const kept = ONLY
+		? prior.captures.filter((e) => !fresh.has(e.file) && fs.existsSync(path.join(OUT, e.file)))
+		: [];
+	const entries = [...kept, ...manifest].filter((e) => !e.variant && !e.state.includes('pressed'));
 	for (const theme of THEMES) {
 		const list = entries
 			.filter(
