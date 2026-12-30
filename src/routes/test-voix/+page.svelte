@@ -21,6 +21,9 @@
 	import {
 		createModelManager,
 		createVoiceController,
+		getSpeechRecognitionCtor,
+		MODEL_SIZE_LABEL,
+		writeMic,
 		type ModelState,
 		type VoiceController,
 		type VoiceStats
@@ -182,6 +185,8 @@
 		result = { stats, verdict: verdictOf(stats), engine: c.engineId };
 		c.setPhase('idle');
 		phase = 'result';
+		// a test that worked is an agreement: the session will listen too
+		writeMic('granted');
 		if (stats.learned.length > 0)
 			await changeSetting(
 				{ append },
@@ -257,15 +262,22 @@
 						{#if model.status === 'downloading'}
 							<p>Téléchargement du modèle… {Math.round(model.progress * 100)}&nbsp;%</p>
 						{:else}
-							<p class="dust">Le modèle de voix hors ligne n’est pas encore sur ce téléphone.</p>
+							<p class="dust" data-testid="model-missing">
+								Le modèle de voix hors ligne n’est pas encore sur ce téléphone.
+								{#if getSpeechRecognitionCtor()}
+									Le test portera sur la voix du navigateur : il faut du réseau, et le son peut
+									partir vers un serveur.
+								{/if}
+							</p>
 							{#if model.status === 'error'}<p class="dust">{model.message}</p>{/if}
 							<Button
 								variant="ghost"
 								testid="download-model"
 								onclick={() => void models.download()}
 							>
-								Télécharger le modèle
+								Télécharger le modèle ({MODEL_SIZE_LABEL})
 							</Button>
+							<p class="dust">De préférence en Wi-Fi.</p>
 						{/if}
 					</div>
 				{/if}

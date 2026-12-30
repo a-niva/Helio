@@ -35,14 +35,17 @@ import {
 	createVoiceController,
 	createVoiceLog,
 	VOICE_LOG_KEY,
+	readMic,
+	requestMic,
 	selectEngine,
+	writeMic,
+	type MicPermission,
 	type VoiceController
 } from '$lib/voice';
 
-export type MicState = 'unknown' | 'granted' | 'later' | 'denied';
+export type MicState = MicPermission;
 export type Indicator = 'off' | 'listening' | 'heard' | 'keyword' | 'unavailable';
 
-const MIC_KEY = 'helio.mic';
 const HINT_KEY = 'helio.hint.posed';
 const RECOVERED_MS = 2000;
 /** No change of posture within this long after a tap (spec 05). */
@@ -74,6 +77,10 @@ interface FakePostureHook {
 export class HandsFree {
 	/** True once the capabilities are known (no flash of the wrong screen). */
 	ready = $state(false);
+	/** The voice stays on the phone (offline model), rather than going through the browser. */
+	localVoice = $state(false);
+	/** Open sheets asking the voice to stop listening. */
+	#mutes = $state(0);
 	mic = $state<MicState>('unknown');
 	/** The refusal text (L-04) is waiting for its single showing. */
 	denialNote = $state(false);
@@ -130,6 +137,7 @@ export class HandsFree {
 				setRestStart: (open) => this.voice?.setRestStart(open)
 			},
 			sounds: this.#sounds,
+			muted: () => this.#mutes > 0,
 			onVoiceSet: (reps, uncertain) => this.#confirmTotal(reps, uncertain)
 		});
 		this.#bridge.subscribe((s) => (this.bridgeState = s));
@@ -159,6 +167,26 @@ export class HandsFree {
 
 	get voiceOn(): boolean {
 		return this.voice !== null;
+	}
+
+	/** The mic is really listening: only then may a screen say « Dis … ». */
+	get listening(): boolean {
+		const i = this.indicator;
+		return i === 'listening' || i === 'heard' || i === 'keyword';
+	}
+
+	/**
+	 * Ignores what is said until the returned function is called (a sheet is open). Safe in an
+	 * effect: `$effect(() => { if (open) return getHandsFree().mute(); })`.
+	 */
+	mute(): () => void {
+		untrack(() => this.#mutes++);
+		let released = false;
+		return () => {
+			if (released) return;
+			released = true;
+			untrack(() => this.#mutes--);
+		};
 	}
 
 	/** Visual state of the voice indicator (S22). */
@@ -209,14 +237,16 @@ export class HandsFree {
 	// ----- lifecycle -----
 
 	async init(): Promise<void> {
-		const stored = read(MIC_KEY);
-		if (stored === 'granted' || stored === 'later' || stored === 'denied') this.mic = stored;
+		// read again at each mount: Réglages may have changed or erased it meanwhile
+		this.mic = readMic();
 		this.hintSeen = read(HINT_KEY) === '1';
 		const settings = this.#ctrl.settings;
 		try {
-			this.#capable =
-				e2eVoice() ||
-				(await selectEngine(settings.voice.engine, { models: this.#models })) !== null;
+			const engine = e2eVoice()
+				? null
+				: await selectEngine(settings.voice.engine, { models: this.#models });
+			this.#capable = e2eVoice() || engine !== null;
+			this.localVoice = engine?.id === 'vosk';
 		} catch {
 			this.#capable = false;
 		}
@@ -317,15 +347,7 @@ export class HandsFree {
 
 	/** "Activer le micro": the system prompt, once. Resolves with the answer. */
 	async activate(): Promise<MicState> {
-		let answer: MicState = 'granted';
-		if (!e2eVoice() && typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
-			try {
-				const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-				for (const t of stream.getTracks()) t.stop();
-			} catch {
-				answer = 'denied';
-			}
-		}
+		const answer = e2eVoice() ? 'granted' : await requestMic();
 		this.#setMic(answer);
 		if (answer === 'denied') this.denialNote = true;
 		return answer;
@@ -342,7 +364,7 @@ export class HandsFree {
 
 	#setMic(m: MicState) {
 		this.mic = m;
-		write(MIC_KEY, m);
+		writeMic(m);
 	}
 
 	// ----- posture -----

@@ -7,10 +7,10 @@ const s = (patch: Partial<Settings> = {}): Settings => ({ ...DEFAULT_SETTINGS, .
 describe('groupSummary', () => {
 	it('summarises the defaults', () => {
 		expect(groupSummary('affichage', s(), 'dark')).toBe('Sombre · chiffres énormes');
-		expect(groupSummary('voix', s(), 'dark')).toBe('Voix active · moteur hors ligne');
+		expect(groupSummary('voix', s(), 'dark')).toBe('Voix active');
 		expect(groupSummary('sons', s(), 'dark')).toBe('Sons moyens · vibrations actives');
 		expect(groupSummary('seance', s(), 'dark')).toBe('Repos appris · enchaînement manuel');
-		expect(groupSummary('coach', s(), 'dark')).toBe('Coach · progression standard');
+		expect(groupSummary('coach', s(), 'dark')).toBe('Progression standard');
 		expect(groupSummary('engagement', s(), 'dark')).toBe('3 séances par semaine · rappels coupés');
 	});
 	it('follows the current values', () => {
@@ -25,5 +25,31 @@ describe('groupSummary', () => {
 		expect(groupSummary('seance', t, 'light')).toContain('Repos 60 s');
 		expect(groupSummary('engagement', t, 'light')).toBe('1 séance par semaine · rappels actifs');
 		expect(groupSummary('affichage', t, 'light')).toContain('Clair');
+	});
+});
+
+describe('groupSummary of Voix', () => {
+	const summary = (
+		mic: 'on' | 'off' | 'blocked',
+		engine: 'vosk' | 'webspeech' | null,
+		wanted: 'vosk' | 'webspeech' = 'vosk'
+	) => {
+		const settings = structuredClone(DEFAULT_SETTINGS);
+		settings.voice.engine = wanted;
+		return groupSummary('voix', settings, 'dark', undefined, { mic, engine });
+	};
+
+	it('tells what keeps the voice from listening', () => {
+		expect(summary('off', 'vosk')).toBe('Micro non activé');
+		expect(summary('blocked', 'vosk')).toBe('Micro refusé');
+		expect(summary('on', null)).toBe('Modèle hors ligne absent');
+		expect(summary('on', null, 'webspeech')).toBe('Voix indisponible ici');
+	});
+
+	it('names the engine really used', () => {
+		expect(summary('on', 'vosk')).toBe('Voix active · moteur hors ligne');
+		expect(summary('on', 'webspeech')).toBe('Modèle hors ligne absent · voix du navigateur');
+		expect(summary('on', 'webspeech', 'webspeech')).toBe('Voix active · moteur navigateur');
+		expect(summary('on', 'vosk', 'webspeech')).toBe('Voix active · moteur hors ligne');
 	});
 });

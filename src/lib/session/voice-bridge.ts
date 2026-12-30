@@ -69,6 +69,8 @@ export interface BridgeDeps {
 	 * number was refused during the set; the cue « 8, c'est noté » is said only then.
 	 */
 	onVoiceSet?: (reps: number, uncertain: boolean) => void;
+	/** A sheet is open over the session: what is said then is not for the app. */
+	muted?: () => boolean;
 }
 
 export interface BridgeState {
@@ -99,11 +101,13 @@ export interface PhaseSnapshot {
 	lastReps: number | null;
 	/** The rest is past zero or in its last 10 s: « un » may start the set. */
 	restOpen?: boolean;
+	/** Listening is muted (a sheet is open). */
+	muted?: boolean;
 }
 
 /** Voice phase that matches a session state (spec 04, "Vocabulaire et effets par phase"). */
 export function voicePhaseFor(s: PhaseSnapshot): VoicePhase {
-	if (s.blocked) return 'idle';
+	if (s.blocked || s.muted) return 'idle';
 	switch (s.phase) {
 		case 'set':
 			return s.sideSwitching ? 'idle' : 'set';
@@ -173,6 +177,8 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 	let announced = false;
 	let refused = false;
 	let startP: Promise<boolean> | null = null;
+	/** Set whose count is kept while a sheet mutes the listening. */
+	let mutedSet: string | null = null;
 	let cancelFlash: (() => void) | null = null;
 	let cancelRejected: (() => void) | null = null;
 
@@ -230,12 +236,13 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 			restKey: last?.eventId ?? '',
 			lastKey: last ? `${last.blockId}:${last.setIndex}` : '',
 			lastReps: last?.result.reps ?? null,
-			restOpen: session.phase === 'rest' && (session.restRemainingS ?? Infinity) <= 10
+			restOpen: session.phase === 'rest' && (session.restRemainingS ?? Infinity) <= 10,
+			muted: deps.muted?.() ?? false
 		};
 	}
 
 	function apply(s: PhaseSnapshot, force = false) {
-		voice.setRestStart?.(!!s.restOpen && !s.blocked && s.phase === 'rest');
+		voice.setRestStart?.(!!s.restOpen && !s.blocked && !s.muted && s.phase === 'rest');
 		const desired = voicePhaseFor(s);
 		// what the last set holds now (corrections included), for an undo that comes later
 		if (s.phase === 'rest') restReps = s.lastReps;
@@ -243,7 +250,15 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 		if (!force && key === lastKey) return;
 		lastKey = key;
 		if (s.phase === 'rest') restPos = s.lastKey;
+		if (s.muted && s.phase === 'set') mutedSet = s.setKey;
 		if (desired === 'set') {
+			// The sheet closed on the same set: the count goes on where it was.
+			const resumed = mutedSet === s.setKey;
+			mutedSet = null;
+			if (resumed) {
+				voice.setPhase('set', { keepCount: true });
+				return;
+			}
 			// Back on the set just logged (undo): keep what was counted.
 			const undone = restPos !== '' && restPos === s.setKey;
 			restPos = '';
@@ -276,6 +291,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 			apply(snapshot(), force);
 		},
 		handleIntent(intent) {
+			if (deps.muted?.()) return;
 			switch (intent.type) {
 				case 'count': {
 					if (startP) {
@@ -381,7 +397,7 @@ export function createVoiceBridge(deps: BridgeDeps): VoiceBridge {
 			}
 		},
 		rejectNumber(n) {
-			if (session.phase !== 'set' || session.sideSwitching) return;
+			if (deps.muted?.() || session.phase !== 'set' || session.sideSwitching) return;
 			refused = true;
 			cancelRejected?.();
 			set({ rejected: { n, at: now() } });

@@ -1,4 +1,5 @@
 import type { Settings } from '$lib/domain';
+import type { MicStatus } from '$lib/voice/mic';
 import { CUE_IDS, DEFAULT_AUDIO_PREFS, type AudioPrefs } from '$lib/domain/ext-cues';
 
 const THEME_LABEL: Record<string, string> = { dark: 'Sombre', light: 'Clair', system: 'Système' };
@@ -18,12 +19,29 @@ const VOLUME: Record<Settings['feedback']['volume'], string> = {
 	high: 'forts'
 };
 
+/** What the Voix line needs to know beyond the settings. */
+export interface VoiceState {
+	mic: MicStatus;
+	/** The engine that would listen now; null when none can. */
+	engine: 'vosk' | 'webspeech' | null;
+}
+
+function voiceSummary(wanted: Settings['voice']['engine'], v: VoiceState): string {
+	const modelMissing = wanted === 'vosk' && v.engine !== 'vosk';
+	if (v.engine === null) return modelMissing ? 'Modèle hors ligne absent' : 'Voix indisponible ici';
+	if (v.mic === 'blocked') return 'Micro refusé';
+	if (v.mic === 'off') return 'Micro non activé';
+	if (modelMissing) return 'Modèle hors ligne absent · voix du navigateur';
+	return `Voix active · moteur ${v.engine === 'vosk' ? 'hors ligne' : 'navigateur'}`;
+}
+
 /** Short French summary of the current values of a Réglages group (accordion sub-line). */
 export function groupSummary(
 	id: string,
 	s: Settings,
 	theme: string,
-	audio: AudioPrefs = DEFAULT_AUDIO_PREFS
+	audio: AudioPrefs = DEFAULT_AUDIO_PREFS,
+	voice?: VoiceState
 ): string {
 	switch (id) {
 		case 'annonces': {
@@ -37,9 +55,9 @@ export function groupSummary(
 		case 'affichage':
 			return `${THEME_LABEL[theme] ?? 'Sombre'} · chiffres ${s.display.counterSize === 'huge' ? 'énormes' : 'grands'}`;
 		case 'voix':
-			return s.voice.enabled
-				? `Voix active · moteur ${s.voice.engine === 'vosk' ? 'hors ligne' : 'navigateur'}`
-				: 'Voix coupée';
+			if (!s.voice.enabled) return 'Voix coupée';
+			// not read yet: say no more than what the setting says
+			return voice ? voiceSummary(s.voice.engine, voice) : 'Voix active';
 		case 'sons': {
 			if (audio.silent)
 				return `Mode silencieux · vibrations ${s.feedback.haptics ? 'actives' : 'coupées'}`;
@@ -51,8 +69,13 @@ export function groupSummary(
 			return `${s.session.rest === 'fixed' ? `Repos ${s.session.fixedRestS} s` : 'Repos appris'} · ${
 				s.session.autoAdvance ? 'enchaîne tout seul' : 'enchaînement manuel'
 			}`;
-		case 'coach':
-			return `${AUTONOMY[s.coach.autonomy]} · progression ${PROGRESSION[s.coach.progression]}`;
+		case 'coach': {
+			const progression = PROGRESSION[s.coach.progression];
+			// « Coach » alone would only repeat the title of the group
+			return s.coach.autonomy === 'coach'
+				? `Progression ${progression}`
+				: `${AUTONOMY[s.coach.autonomy]} · progression ${progression}`;
+		}
 		case 'engagement': {
 			const n = s.engagement.weeklyGoal;
 			return `${n} ${n > 1 ? 'séances' : 'séance'} par semaine · rappels ${

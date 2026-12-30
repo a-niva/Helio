@@ -10,6 +10,8 @@ export type ModelState =
 
 export const DEFAULT_MODEL_URL = `${BASE_PATH}/models/vosk-model-small-fr.tar.gz`;
 export const MODEL_CACHE_NAME = 'helio-models';
+/** Shown next to every download button. */
+export const MODEL_SIZE_LABEL = '42\u00a0Mo';
 
 export interface ModelManagerOptions {
 	url?: string;

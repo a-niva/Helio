@@ -43,5 +43,22 @@ export {
 	VOICE_LOG_KEY,
 	type VoiceLog
 } from './log';
-export { createModelManager, DEFAULT_MODEL_URL, type ModelManager, type ModelState } from './model';
+export {
+	createModelManager,
+	DEFAULT_MODEL_URL,
+	MODEL_SIZE_LABEL,
+	type ModelManager,
+	type ModelState
+} from './model';
 export * from './engines';
+export {
+	browserMicState,
+	clearMic,
+	MIC_KEY,
+	micStatus,
+	readMic,
+	requestMic,
+	writeMic,
+	type MicPermission,
+	type MicStatus
+} from './mic';

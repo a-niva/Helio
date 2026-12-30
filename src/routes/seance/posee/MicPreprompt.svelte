@@ -31,7 +31,15 @@
 				<span class="n">3</span>
 				<span class="label coach">STOP · 3</span>
 			</div>
-			<p class="small">Micro actif seulement en séance. Rien n’est enregistré.</p>
+			<p class="small" data-testid="mic-privacy">
+				Micro actif seulement en séance.
+				{#if hf.localVoice}
+					Tout reste sur ton téléphone, rien n’est enregistré.
+				{:else}
+					La voix passe par le navigateur : il faut du réseau, et le son peut partir vers un
+					serveur.
+				{/if}
+			</p>
 		{/if}
 	</div>
 	<div class="dock">
@@ -68,6 +76,10 @@
 		letter-spacing: var(--t-label-tracking);
 		text-transform: uppercase;
 		color: var(--dust);
+	}
+	/* the words to say stay inside the circle */
+	.demo .label {
+		letter-spacing: normal;
 	}
 	.label.coach {
 		color: var(--coach);
