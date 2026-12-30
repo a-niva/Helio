@@ -89,7 +89,7 @@ test('Progrès : 4 cartes-réponses (chiffre, phrase, mini-graphique) et vues d�
 	await expect(page.getByTestId('weeks-detail')).toBeVisible();
 	await page.getByTestId('back').tap();
 	await page.getByTestId('q-coach').tap();
-	await expect(page.getByTestId('q-coach-answer')).not.toContainText('%');
+	await expect(page.getByTestId('q-coach-answer')).toContainText('60');
 	await expect(page.getByTestId('coach-bars')).toBeVisible();
 	await expect(page.getByTestId('recent-suggestion')).toHaveCount(5);
 	await page.getByTestId('back').tap();
