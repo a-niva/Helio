@@ -497,7 +497,7 @@
 		display: grid;
 		place-items: end center;
 		padding-bottom: var(--s-1);
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
 		border-radius: var(--r-1);
 		font: var(--t-label);
 		color: var(--dust);

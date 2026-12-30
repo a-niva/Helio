@@ -56,7 +56,7 @@
 		height: 32px;
 		border-radius: var(--r-1);
 		background: var(--slab-2);
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
 		position: relative;
 		flex: none;
 	}
@@ -78,6 +78,9 @@
 	.sw.on::after {
 		left: 27px;
 		background: var(--floor);
+	}
+	.row:disabled .sw:not(.on) {
+		border-color: var(--line);
 	}
 	.row:disabled {
 		opacity: 0.5;

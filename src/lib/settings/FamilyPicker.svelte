@@ -60,7 +60,7 @@
 		min-height: 132px;
 		padding: var(--s-3);
 		text-align: left;
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
 		border-radius: var(--r-2);
 	}
 	.fam:focus-visible {
@@ -82,7 +82,7 @@
 		place-items: center;
 		width: 32px;
 		height: 32px;
-		border: 2px dashed var(--line);
+		border: 2px dashed var(--outline);
 		border-radius: 50%;
 	}
 	.title {

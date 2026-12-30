@@ -239,6 +239,9 @@
 		flex-direction: column;
 		gap: 10px;
 	}
+	select:disabled {
+		border-color: var(--line);
+	}
 	select {
 		display: block;
 		width: 100%;
@@ -246,7 +249,7 @@
 		padding: 12px;
 		background: var(--slab);
 		color: var(--bone);
-		border: 1px solid var(--line);
+		border: 1px solid var(--outline);
 		border-radius: var(--r);
 		font: var(--fs-body-l) var(--f-body);
 	}

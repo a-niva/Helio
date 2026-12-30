@@ -317,7 +317,7 @@
 		font: 600 16px var(--f-txt);
 	}
 	.yes {
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
 	}
 	.no {
 		color: var(--dust);

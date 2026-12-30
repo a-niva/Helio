@@ -412,7 +412,7 @@
 	.why-conf i {
 		width: var(--s-6);
 		height: var(--s-2);
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
 		border-radius: var(--r-1);
 	}
 	.why-conf i.on {

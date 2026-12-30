@@ -142,7 +142,7 @@
 		min-height: 48px;
 		padding: 0 var(--s-3) 0 calc(var(--s-3) + 20px + var(--s-2));
 		background: var(--slab);
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
 		border-radius: var(--r-2);
 		color: var(--bone);
 		font: var(--t-body);

@@ -283,7 +283,7 @@
 		display: grid;
 		place-items: center;
 		color: var(--dust);
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
 		border-radius: var(--r-2);
 	}
 	.adjb:focus-visible {

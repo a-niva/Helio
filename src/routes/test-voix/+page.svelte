@@ -547,7 +547,7 @@
 		width: 128px;
 		height: var(--btn);
 		flex: none;
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
 		border-radius: var(--r-2);
 		font: 800 20px var(--f-num);
 		letter-spacing: 0.06em;

@@ -65,7 +65,10 @@
 	.ghost {
 		height: var(--hit-session);
 		font-size: 20px;
-		border: 2px solid var(--line);
+		border: 2px solid var(--outline);
+	}
+	.ghost:disabled {
+		border-color: var(--line);
 	}
 	.text {
 		height: var(--hit-min);

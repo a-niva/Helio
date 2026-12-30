@@ -103,7 +103,8 @@ test.describe('/dev/ui', () => {
 						'action',
 						'on-current',
 						'current',
-						'mute'
+						'mute',
+						'outline'
 					]) {
 						// Resolve through a real property so any var() chain becomes rgb()
 						probe.style.color = `var(--${name})`;
