@@ -1,6 +1,12 @@
 <script lang="ts">
 	import { SessionHeader as Header } from '$lib/ui';
-	import { exerciseProgress, getSessionController, micAlert } from '$lib/session';
+	import {
+		exerciseProgress,
+		getSessionController,
+		headerState,
+		micAlert,
+		micShown
+	} from '$lib/session';
 	import { getHandsFree } from './posee/live.svelte';
 
 	let { posed = false }: { posed?: boolean } = $props();
@@ -13,6 +19,9 @@
 	const alert = $derived(
 		micAlert({ voiceEnabled: ctrl.settings.voice.enabled, mic: hf.mic, indicator })
 	);
+	const shown = $derived(
+		micShown({ voiceEnabled: ctrl.settings.voice.enabled, mic: hf.mic, indicator, posed })
+	);
 </script>
 
 <Header
@@ -24,6 +33,8 @@
 	{posed}
 	voice={indicator}
 	voiceAlert={alert}
+	voiceShown={shown}
+	state={headerState(ctrl.phase)}
 	paused={ctrl.paused}
 	onpause={() => (ctrl.paused ? ctrl.resume() : ctrl.pause())}
 />

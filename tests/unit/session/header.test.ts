@@ -4,7 +4,7 @@ import { EXAMPLE_EQUIPMENT, EXERCISES } from '$lib/catalog';
 import { createJournal, HelioDB, type Journal, type SessionState } from '$lib/db';
 import { buildDemoPlan } from '$lib/session/demo-plan';
 import { createSessionController, type SessionController } from '$lib/session/controller.svelte';
-import { exerciseProgress, micAlert } from '$lib/session/header';
+import { exerciseProgress, headerState, micAlert, micShown } from '$lib/session/header';
 
 type B = { id: string; ex: string; planned: number; logged: number; skipped?: boolean };
 
@@ -170,5 +170,39 @@ describe('micAlert (dark cockpit)', () => {
 		expect(micAlert({ ...base, indicator: 'off' })).toBe(true);
 		expect(micAlert({ ...base, indicator: 'unavailable' })).toBe(true);
 		expect(micAlert({ ...base, voiceEnabled: false, mic: 'denied' })).toBe(false);
+	});
+});
+
+describe('micShown', () => {
+	const base = {
+		voiceEnabled: true,
+		mic: 'granted' as const,
+		indicator: 'listening' as const,
+		posed: false
+	};
+
+	it('shows the listening mic on the hand screens only', () => {
+		expect(micShown(base)).toBe(true);
+		expect(micShown({ ...base, indicator: 'heard' })).toBe(true);
+		expect(micShown({ ...base, posed: true })).toBe(false);
+	});
+
+	it('shows nothing when the mic does not listen', () => {
+		expect(micShown({ ...base, indicator: 'off' })).toBe(false);
+		expect(micShown({ ...base, mic: 'later' })).toBe(false);
+		expect(micShown({ ...base, voiceEnabled: false })).toBe(false);
+	});
+});
+
+describe('headerState', () => {
+	it('names the state of each session phase', () => {
+		expect(['pick', 'set', 'rest', 'hold_ready', 'hold', 'idle'].map(headerState)).toEqual([
+			'pick',
+			'set',
+			'rest',
+			'hold',
+			'hold',
+			undefined
+		]);
 	});
 });
