@@ -1,6 +1,7 @@
 import { liveQuery, type Observable } from 'dexie';
 import { EVENT_SCHEMA_VERSION, type HelioEvent, type NewEvent } from '$lib/domain';
 import type { NewSetCadence } from '$lib/domain/ext-l9';
+import { placePastSessions } from '$lib/past/order';
 import { db, toEvent, type HelioDB } from './database';
 
 export interface JournalOptions {
@@ -8,8 +9,11 @@ export interface JournalOptions {
 	newId?: () => string;
 }
 
-/** An event to append; `id` presets the event id (to link an extension event written with it). */
-export type AppendInput = (NewEvent | NewSetCadence) & { id?: string };
+/**
+ * An event to append; `id` presets the event id (to link an extension event written with it),
+ * `at` backdates it (sessions recorded after the fact).
+ */
+export type AppendInput = (NewEvent | NewSetCadence) & { id?: string; at?: number };
 
 export interface Journal {
 	append<T extends AppendInput>(e: T): Promise<HelioEvent & { type: T['type'] }>;
@@ -27,7 +31,7 @@ export function createJournal(database: HelioDB, opts: JournalOptions = {}): Jou
 	const complete = (e: AppendInput): HelioEvent =>
 		({
 			id: e.id ?? newId(),
-			at: now(),
+			at: e.at ?? now(),
 			v: EVENT_SCHEMA_VERSION,
 			type: e.type,
 			payload: e.payload
@@ -42,7 +46,7 @@ export function createJournal(database: HelioDB, opts: JournalOptions = {}): Jou
 	}
 
 	async function allEvents(): Promise<HelioEvent[]> {
-		return (await database.events.orderBy('seq').toArray()).map(toEvent);
+		return placePastSessions((await database.events.orderBy('seq').toArray()).map(toEvent));
 	}
 
 	return {

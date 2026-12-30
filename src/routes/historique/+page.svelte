@@ -1,8 +1,12 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { appendMany } from '$lib/db';
 	import type { NewEvent } from '$lib/domain';
+	import { takeAdded } from '$lib/past/added';
+	import { dayKey, parseDay } from '$lib/past/days';
+	import { asRoute } from '$lib/settings/nav';
 	import { Button, Icon, Sheet, Skeleton, Stepper, TextAction, Toast, Zone } from '$lib/ui';
 	import { getTodayStore } from '$lib/today';
 	import {
@@ -55,6 +59,10 @@
 		})
 	);
 	const picked = $derived(month.weeks.flat().find((d) => d.inMonth && d.at === day) ?? null);
+	const addHref = $derived.by(() => {
+		const jour = picked && parseDay(dayKey(picked.at), store.now);
+		return resolve(asRoute(jour ? `/ajouter?jour=${jour}` : '/ajouter'));
+	});
 	const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 	function go(delta: number) {
@@ -139,6 +147,17 @@
 		removed = null;
 	}
 
+	// The session just recorded on /ajouter can be taken back for 5 s.
+	let added = $state(takeAdded());
+
+	function undoAdded() {
+		const s = all.find((x) => x.sessionId === added);
+		added = null;
+		if (!s) return;
+		hidden = [...hidden, s.sessionId];
+		void commitRemoval(s);
+	}
+
 	onDestroy(() => {
 		if (removed) void commitRemoval(removed);
 	});
@@ -154,6 +173,7 @@
 				<span class="empty-ico"><Icon name="history" size={40} /></span>
 				<Skeleton variant="list" rows={3} label="Aucune séance pour le moment" />
 				<p class="body">Tes séances apparaîtront ici.</p>
+				<TextAction label="Ajouter une séance" testid="add-past" href={addHref} />
 			</div>
 		{:else if store.ready}
 			<section class="cal" aria-label="Calendrier des séances">
@@ -282,6 +302,9 @@
 					{/each}
 				</Zone>
 			{/if}
+			<div class="add-past">
+				<TextAction label="Ajouter une séance" testid="add-past" href={addHref} />
+			</div>
 		{/if}
 	</div>
 </div>
@@ -311,6 +334,8 @@
 
 {#if removed}
 	<Toast message="Séance supprimée" onundo={undoRemoval} onexpire={expire} />
+{:else if added}
+	<Toast message="Séance ajoutée" onundo={undoAdded} onexpire={() => (added = null)} />
 {/if}
 
 <style>
@@ -476,6 +501,9 @@
 	.cal-summary {
 		font: var(--t-body);
 		padding: var(--s-3) 0 0;
+	}
+	.add-past {
+		margin-top: var(--gap-section);
 	}
 	.meta {
 		display: inline-flex;

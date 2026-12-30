@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildReminderPlan, remindersPaused } from '../../../src/lib/notify/plan';
+import {
+	buildReminderPlan,
+	habitStarts,
+	remindersPaused,
+	sessionStarts
+} from '../../../src/lib/notify/plan';
 import type { HelioEvent } from '../../../src/lib/domain/events';
 
 const at = (day: number, h: number, m = 0) => new Date(2026, 11, day, h, m).getTime();
@@ -82,5 +87,25 @@ describe('buildReminderPlan, alternating sessions', () => {
 			['2026-12-19', 'Corps entier B · 39\u00a0min']
 		]);
 		expect(plan.days[0].body).toBe('Plus lourd : Squat gobelet, +2 kg.');
+	});
+});
+
+describe('usual hour', () => {
+	it('ignores sessions recorded after the fact: their time of day is made up', () => {
+		const at = (day: number, hour: number) => new Date(2026, 11, day, hour, 0).getTime();
+		const started = (id: string, t: number) =>
+			({
+				id,
+				at: t,
+				v: 1,
+				type: 'SessionStarted',
+				payload: {
+					sessionId: id,
+					readiness: null,
+					plan: { sessionId: id, name: 'x', blocks: [], estimatedMin: 30, checks: [] }
+				}
+			}) as const;
+		expect(sessionStarts([started('past-a', at(1, 18)), started('b', at(2, 7))])).toHaveLength(2);
+		expect(habitStarts([started('past-a', at(1, 18)), started('b', at(2, 7))])).toEqual([at(2, 7)]);
 	});
 });

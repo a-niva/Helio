@@ -1,5 +1,6 @@
 /* Builds the reminder plan the page hands to the service worker (pure, no DOM). */
 import type { HelioEvent } from '../domain/events';
+import { PAST_PREFIX } from '../past/ids';
 import type { ReminderPlan, ShownReminder } from '../domain/ext-l8';
 import {
 	DEFAULT_HOUR,
@@ -18,6 +19,15 @@ export function sessionStarts(events: readonly HelioEvent[]): number[] {
 	const out: number[] = [];
 	for (const e of events) if (e.type === 'SessionStarted') out.push(e.at);
 	return out;
+}
+
+/** Starts that say something about the usual hour: a session recorded after the fact has none. */
+export function habitStarts(events: readonly HelioEvent[]): number[] {
+	return sessionStarts(
+		events.filter(
+			(e) => e.type !== 'SessionStarted' || !e.payload.sessionId.startsWith(PAST_PREFIX)
+		)
+	);
 }
 
 /** Local weekday, 0 = Monday. */
@@ -42,7 +52,7 @@ export interface PlanInput {
 export function buildReminderPlan(i: PlanInput): ReminderPlan {
 	const starts = sessionStarts(i.events).filter((t) => t <= i.now);
 	const sessionDays = starts.map(dayKey);
-	const hour = usualHour(starts) ?? DEFAULT_HOUR;
+	const hour = usualHour(habitStarts(i.events).filter((t) => t <= i.now)) ?? DEFAULT_HOUR;
 	const minutes = Math.round(hour * 60);
 	const days: ReminderPlan['days'] = [];
 	if (i.enabled && i.view && i.days?.length)
