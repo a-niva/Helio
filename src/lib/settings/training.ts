@@ -76,7 +76,9 @@ export function trainingEvents(profile: Profile, before: Training, after: Traini
 		goal: after.goal,
 		experience: after.experience,
 		sessionMinutes: after.minutes,
-		sessionsPerWeek: after.days.length
+		// The frequency may have moved on its own (accepted proposal): only a day change resets it.
+		sessionsPerWeek:
+			after.days.length === before.days.length ? profile.sessionsPerWeek : after.days.length
 	};
 	if (JSON.stringify(next) !== JSON.stringify(profile))
 		events.push({ type: 'ProfileSet', payload: { profile: next } });

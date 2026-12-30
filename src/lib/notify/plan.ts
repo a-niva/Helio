@@ -1,4 +1,5 @@
 /* Builds the reminder plan the page hands to the service worker (pure, no DOM). */
+import { countsAsSession, sessionTallies } from '../db/views/tally';
 import type { HelioEvent } from '../domain/events';
 import { PAST_PREFIX } from '../past/ids';
 import type { ReminderPlan, ShownReminder } from '../domain/ext-l8';
@@ -52,6 +53,10 @@ export interface PlanInput {
 export function buildReminderPlan(i: PlanInput): ReminderPlan {
 	const starts = sessionStarts(i.events).filter((t) => t <= i.now);
 	const sessionDays = starts.map(dayKey);
+	// A day is done with a session that counts, or one under way: a false start keeps its reminder.
+	const doneDays = sessionTallies(i.events)
+		.filter((t) => t.startedAt <= i.now && (t.status === 'running' || countsAsSession(t)))
+		.map((t) => dayKey(t.startedAt));
 	const hour = usualHour(habitStarts(i.events).filter((t) => t <= i.now)) ?? DEFAULT_HOUR;
 	const minutes = Math.round(hour * 60);
 	const days: ReminderPlan['days'] = [];
@@ -61,7 +66,7 @@ export function buildReminderPlan(i: PlanInput): ReminderPlan {
 			at.setDate(at.getDate() + k);
 			const day = dayKey(at.getTime());
 			// Once today is done, the next session goes to the following planned day.
-			if (!i.days.includes(weekDay(at.getTime())) || sessionDays.includes(day)) continue;
+			if (!i.days.includes(weekDay(at.getTime())) || doneDays.includes(day)) continue;
 			// Only the next planned day carries the coach's line: it is not known further ahead.
 			const session = days.length && i.week?.length ? i.week[days.length % i.week.length] : i.view;
 			const view = days.length

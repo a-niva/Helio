@@ -62,8 +62,12 @@
 		else void goFree(true);
 	});
 	// « Version courte » on the daily reminder (?court=1): 20 minutes, sheet open.
+	// Once: replaceState leaves page.url as it was, so the query alone would apply it again.
+	let shortApplied = false;
 	$effect(() => {
-		if (page.url.searchParams.get('court') !== '1' || !store.ready || !view) return;
+		if (shortApplied || page.url.searchParams.get('court') !== '1') return;
+		if (!store.ready || !view) return;
+		shortApplied = true;
 		replaceState(resolve('/aujourdhui'), page.state);
 		if (view.state.kind === 'interrupted') return;
 		store.availableMin = 20;

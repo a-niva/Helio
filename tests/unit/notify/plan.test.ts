@@ -9,7 +9,11 @@ import type { HelioEvent } from '../../../src/lib/domain/events';
 
 const at = (day: number, h: number, m = 0) => new Date(2026, 11, day, h, m).getTime();
 const started = (t: number): HelioEvent =>
-	({ type: 'SessionStarted', at: t, payload: { sessionId: String(t) } }) as unknown as HelioEvent;
+	({
+		type: 'SessionStarted',
+		at: t,
+		payload: { sessionId: String(t), plan: { name: 'x', blocks: [] } }
+	}) as unknown as HelioEvent;
 const view = { name: 'Corps entier A', durationMin: 44, change: null, deload: false };
 
 describe('buildReminderPlan', () => {

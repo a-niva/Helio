@@ -177,3 +177,11 @@ test('nouveau téléphone : la sauvegarde se restaure dès la première étape',
 	await expect(page).toHaveURL(/\/aujourdhui$/);
 	await expect(page.getByTestId('done-day')).toBeVisible();
 });
+
+test('« Version courte » : 20 minutes une fois, la durée reste modifiable', async ({ page }) => {
+	await home(page);
+	await page.goto('/aujourdhui?court=1');
+	await expect(page.getByTestId('min-20')).toHaveAttribute('aria-checked', 'true');
+	await page.getByTestId('min-45').tap();
+	await expect(page.getByTestId('min-45')).toHaveAttribute('aria-checked', 'true');
+});

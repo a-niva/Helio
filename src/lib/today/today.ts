@@ -616,7 +616,11 @@ export function buildToday(i: TodayInput): TodayView {
 	if (free) {
 		const before = coachEngine.planSessionDetailed(
 			coachContext({ ...i, events: withoutSession(i.events, free) }),
-			{ availableMin: i.availableMin ?? i.profile.sessionMinutes, readiness: i.readiness }
+			{
+				availableMin: i.availableMin ?? i.profile.sessionMinutes,
+				readiness: i.readiness,
+				avoid: i.edits?.avoid
+			}
 		);
 		adjustment = planDiffText(before.plan, planned.plan);
 	}
