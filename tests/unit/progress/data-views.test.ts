@@ -82,9 +82,24 @@ describe('calendarMonth', () => {
 
 	it('sums the month: sessions, records, weeks at the rhythm', () => {
 		const m = calendarMonth({ at: NOW, now: NOW, sessions, goal: 2 });
-		expect(m.summary).toMatchObject({ sessions: 3, records: 1, weeksMet: 1, weeksTotal: 3 });
-		expect(m.summary.text).toBe('3 séances · 1 record · 1/3 semaines au rythme');
+		expect(m.summary).toMatchObject({ sessions: 3, records: 1, weeksMet: 1, weeksTotal: 2 });
+		expect(m.summary.text).toBe('3\u00a0séances · 1\u00a0record · 1/2\u00a0semaines au rythme');
 		expect(m.title).toBe('décembre 2026');
+	});
+
+	it('counts the current week only once its goal is reached', () => {
+		const running = [...ev, ...pushups('d', NOW - 3_600_000, [8])];
+		const hist = buildHistory(running, EQUIPMENT);
+		const open = calendarMonth({ at: NOW, now: NOW, sessions: hist, goal: 2 });
+		expect(open.summary).toMatchObject({ weeksMet: 1, weeksTotal: 2 });
+		const met = calendarMonth({ at: NOW, now: NOW, sessions: hist, goal: 1 });
+		expect(met.summary).toMatchObject({ weeksMet: 3, weeksTotal: 3 });
+	});
+
+	it('says nothing about weeks when only the unfinished one has started', () => {
+		const monday = new Date(2026, 5, 1, 9).getTime(); // 1 June 2026 is a Monday
+		const m = calendarMonth({ at: monday, now: monday, sessions: [], goal: 2 });
+		expect(m.summary.text).toBe('0\u00a0séances · 0\u00a0records');
 	});
 });
 

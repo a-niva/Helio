@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { HelioEvent, SessionPlan } from '$lib/domain';
 import { DEFAULT_SETTINGS, MUSCLES } from '$lib/domain';
 import type { Muscle } from '$lib/domain';
+import { journal } from '../helpers/journal';
 import { defaultAnswers, draftToEquipment, onboardingEvents, toProfile } from '$lib/settings';
 import {
 	applyEdits,
@@ -16,7 +17,8 @@ import {
 	readyWhen,
 	startEvents,
 	weekCells,
-	type TodayInput
+	type TodayInput,
+	type TodayView
 } from '$lib/today';
 
 // Monday 14 Dec 2026, 18:00 local time (Monday is a preferred day of the default answers).
@@ -253,6 +255,39 @@ describe('Préparer (S03) edits', () => {
 	});
 });
 
+describe('deload check of the plan', () => {
+	const DAY_MS = 86_400_000;
+	const overdue = (deloads: 'proposed' | 'never') => {
+		const { input } = setup();
+		const events = [
+			...input.events,
+			...journal(MONDAY - 60 * DAY_MS)
+				.planned('old', 1)
+				.end('old').events
+		];
+		return buildToday({
+			...input,
+			events,
+			settings: { ...DEFAULT_SETTINGS, coach: { ...DEFAULT_SETTINGS.coach, deloads } }
+		});
+	};
+	const about = (v: TodayView) => v.checks.filter((c) => c.text.includes('Allègement'));
+
+	it('sends to Aujourd’hui, where the card to confirm it is', () => {
+		const v = overdue('proposed');
+		expect(v.deloadProposal).not.toBeNull();
+		expect(about(v).map((c) => c.text)).toEqual([
+			'Allègement proposé : à confirmer sur Aujourd’hui'
+		]);
+	});
+
+	it('says nothing when deloads are never proposed', () => {
+		const v = overdue('never');
+		expect(v.deloadProposal).toBeNull();
+		expect(about(v)).toEqual([]);
+	});
+});
+
 describe('formatting', () => {
 	it('labels dates and readiness days', () => {
 		expect(dateLabel(MONDAY)).toBe('Lun. 14 déc.');
@@ -304,7 +339,9 @@ describe('Aujourd’hui : changement principal et fatigue (V3)', () => {
 
 	it('falls back to reps, then to nothing', () => {
 		const r = mainChange([ex('Pompes', { prevReps: 10, nextReps: 11 })]);
-		expect(r?.text).toBe('Plus de reps : Pompes, +1 rep');
+		expect(r?.text).toBe('Plus de reps\u00a0: Pompes, +1\u00a0rep');
+		// beside the badge, the delta is not said twice
+		expect(r?.lead).toBe('Pompes');
 		expect(
 			mainChange([ex('Pompes', { prevKg: 10, nextKg: 8, prevReps: 10, nextReps: 10 })])
 		).toBeNull();

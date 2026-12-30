@@ -140,6 +140,8 @@
 				<p class="card-hero" data-testid="cycle-title">
 					{#if cycle.deload}
 						Semaine d’allègement
+					{:else if cycle.week !== null && cycle.week > cycle.total}
+						Semaine {cycle.week}
 					{:else}
 						Semaine {cycle.week} sur {cycle.total}
 					{/if}
@@ -148,7 +150,7 @@
 					{#each cycle.cells as c, i (i)}<i class={c} data-cell={c}></i>{/each}
 				</div>
 				<div class="t-small dust cycle-legend">
-					<span>S1</span><span>allègement</span>
+					<span>{cycle.total}&nbsp;semaines</span><span>puis allègement</span>
 				</div>
 
 				{#if proposal && kept !== proposalKey}

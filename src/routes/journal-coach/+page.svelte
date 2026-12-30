@@ -64,6 +64,9 @@
 				<span>Les propositions du coach apparaîtront ici.</span>
 			</p>
 		{:else}
+			{#if ready}
+				<p class="t-small dust jc-intro">Ses propositions et tes réponses.</p>
+			{/if}
 			<div data-testid="journal-list">
 				{#each days as day (day.key)}
 					<Zone label={day.label} icon="calendar-check">
@@ -94,6 +97,9 @@
 	/* the entries are wrapped for their test id: the rule between two rows is drawn here */
 	.jc-entry + .jc-entry > :global(.lr) {
 		background: var(--rule-full);
+	}
+	.jc-intro {
+		margin-bottom: var(--s-4);
 	}
 	.jc-empty {
 		font: var(--t-body);

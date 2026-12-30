@@ -648,7 +648,13 @@ function planWithFloor(env: Env, opts: PlanOptions, floor: number): PlanDetail {
 			`! Zone ${ZONE_LABEL[consult]} signalée 3 fois en 30 jours : pense à consulter un professionnel`
 		);
 	if (dl.active) checks.push('! Semaine d’allègement : −40\u00a0% de volume, réserve +2');
-	else if (dl.due) checks.push('! Allègement proposé : à confirmer dans le journal du coach');
+	else if (
+		dl.due &&
+		env.settings.coach.deloads === 'proposed' &&
+		!env.j.deloads.some((d) => d.weekStart === dl.weekStart)
+	)
+		// the card with the buttons is on Aujourd’hui, only in this case
+		checks.push('! Allègement proposé : à confirmer sur Aujourd’hui');
 	if (readiness === 'tired') checks.push('! Fatigué : une série en moins par exercice, réserve +1');
 	if (
 		lay.list.some(

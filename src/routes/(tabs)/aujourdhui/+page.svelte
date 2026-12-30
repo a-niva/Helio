@@ -233,7 +233,13 @@
 				<div class="t-label coach recap-title">
 					<Icon name="trophy" size={18} />{RECAP_TITLE}
 				</div>
-				<p class="t-small" data-testid="recap-text">{recap.summary}</p>
+				<div class="t-small" data-testid="recap-text">
+					<p>{recap.summary}</p>
+					{#each recap.adjustments as a (a.label)}
+						<p class="recap-label">{a.label}</p>
+						{#each a.names as name (name)}<p>{name}</p>{/each}
+					{/each}
+				</div>
 			</section>
 		{/if}
 
@@ -368,7 +374,7 @@
 						<div class="tj-form">
 							<div class="tj-formhead">
 								<span class="t-label tj-icon">
-									<Icon name="energy" size={18} />Ta forme aujourd’hui
+									<Icon name="energy" size={18} />Ta forme du jour
 								</span>
 								<span class="t-label">facultatif</span>
 							</div>
@@ -552,6 +558,10 @@
 	.tj-restico {
 		color: var(--dust);
 		margin-bottom: var(--s-2);
+	}
+	.recap-label {
+		margin-top: var(--s-2);
+		color: var(--dust);
 	}
 	.recap .coach {
 		color: var(--coach);

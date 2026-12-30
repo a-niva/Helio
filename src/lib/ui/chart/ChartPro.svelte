@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { scrollFade } from '../scrollFade';
 	import { pulseWith } from '$lib/device/haptics';
 	import { formatNumber } from '$lib/ui/format';
 	import ChartTable, { type TableHeader, type TableRow } from './ChartTable.svelte';
@@ -399,7 +398,7 @@
 					</div>
 				{/if}
 			</div>
-			<p class="cp-keys" use:scrollFade={{ axis: 'x' }}>
+			<p class="cp-keys">
 				{#if red.length}
 					<span class="cp-key">
 						<svg viewBox="0 0 12 12" aria-hidden="true">
@@ -595,10 +594,8 @@
 	}
 	.cp-keys {
 		display: flex;
-		flex-wrap: nowrap;
-		gap: var(--s-4);
-		overflow-x: auto;
-		scrollbar-width: none;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-4);
 		font: 500 13px/1.4 var(--f-txt);
 		color: var(--dust);
 	}

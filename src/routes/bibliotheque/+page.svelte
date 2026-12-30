@@ -5,7 +5,7 @@
 	import { EXERCISES } from '$lib/catalog';
 	import { MUSCLE_LABEL } from '$lib/coach/zones';
 	import { MUSCLES, type Muscle } from '$lib/domain';
-	import { Button, Chip, Icon, ListRow, Zone } from '$lib/ui';
+	import { Button, Chip, Icon, ListRow, Zone, scrollFade } from '$lib/ui';
 	import { exerciseIcon } from '$lib/catalog/exercise-icon';
 	import { getTodayStore } from '$lib/today';
 	import { filterLibrary, modeText, plural } from '$lib/progress';
@@ -63,7 +63,13 @@
 				bind:value={query}
 			/>
 		</div>
-		<div class="pills" role="group" aria-label="Filtres" data-testid="filters">
+		<div
+			class="pills"
+			role="group"
+			aria-label="Filtres"
+			data-testid="filters"
+			use:scrollFade={{ axis: 'x' }}
+		>
 			<span class="pill">
 				<Chip
 					text
@@ -108,6 +114,7 @@
 						title={x.name}
 						sub={`${MUSCLE_LABEL[x.primary[0]]} · ${lower(modeText(x))}`}
 						testid="library-row"
+						wrap
 						onclick={() => open(x.id)}
 					/>
 				{/each}

@@ -22,8 +22,10 @@ describe('cycleView', () => {
 		expect(c.week).toBeNull();
 		expect(c.cells.slice(0, 5)).toEqual(Array(5).fill('done'));
 	});
-	it('clamps an overdue cycle to the last week', () => {
-		expect(cycleView({ active: false, weeksSince: 9, threshold: 4 }).week).toBe(4);
+	it('keeps counting past the cycle, every training week done', () => {
+		const c = cycleView({ active: false, weeksSince: 9, threshold: 4 });
+		expect(c.week).toBe(10);
+		expect(c.cells).toEqual(['done', 'done', 'done', 'done', 'light']);
 	});
 });
 

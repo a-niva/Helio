@@ -2,7 +2,7 @@
 
 export const REPRISE = {
 	title: 'Content de te revoir.',
-	body: 'On reprend à environ 90 % pour que tes articulations suivent. Deux séances et tu retrouves tes charges.',
+	body: 'On reprend plus léger. Deux séances et tu retrouves tes charges.',
 	listLabel: 'Séance de reprise · ~{min} min',
 	go: 'Démarrer',
 	back: 'Plus tard'
